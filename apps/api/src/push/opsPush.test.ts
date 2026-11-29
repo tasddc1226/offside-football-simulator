@@ -84,19 +84,17 @@ describe('league3Entry', () => {
       dryRun: true,
       created: 0,
       remaining: 1,
-      total: 0,
     });
     expect(await rows('notifications')).toHaveLength(0);
     expect(await runOpsPush(ctx.env, { key: 'league3Entry', dryRun: false }, NOW)).toMatchObject({
       created: 1,
       remaining: 0,
-      total: 1,
     });
     expect(
       await runOpsPush(ctx.env, { key: 'league3Entry', dryRun: false }, NOW + 60_000),
     ).toMatchObject({
       created: 0,
-      total: 1,
+      remaining: 0,
     });
     const [n] = await rows('notifications');
     expect(n).toMatchObject({

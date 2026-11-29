@@ -18,18 +18,14 @@ const ago = (days: number) => `strftime('%Y-%m-%dT%H:%M:%fZ', ?1, '-${days} days
 type Campaign = {
   kind: 'team' | 'return';
   topic: 'league' | 'comeback';
+  /** 이 날 수 안에 갱신된 앱 기기가 있는 사람 중에서 고른다(기기 표에서 출발해 전체 프로필을 훑지 않는다). */
+  days: number;
   /** 받을 사람(p = profiles). ?1 = 지금, ?2 = 오늘 00:00 KST. */
   audience: string;
   /** 알림 유효 시간. */
   ttl: number;
 };
 
-/** 앱 세션이 살아 있고 최근 30일 안에 갱신된 앱 기기가 있는 사람. */
-const REACHABLE = (
-  since: string,
-) => `EXISTS (SELECT 1 FROM push_devices d JOIN sessions s ON s.id = d.session_id
-    WHERE d.profile_id = p.id AND s.profile_id = p.id AND s.channel = 'app' AND s.revoked_at IS NULL
-      AND s.expires_at > ?1 AND d.updated_at >= ${since})`;
 /** 방문(기기 등록 갱신 · 커리어 활동 중 늦은 쪽, retention.ts와 같다). */
 const VISIT = `max(COALESCE((SELECT MAX(d.updated_at) FROM push_devices d WHERE d.profile_id = p.id), ''),
   COALESCE((SELECT a.last_active_at FROM career_activity a WHERE a.profile_id = p.id), ''))`;
@@ -39,10 +35,10 @@ const CAMPAIGNS: Record<OpsPushKey, Campaign> = {
   league3Entry: {
     kind: 'team',
     topic: 'league',
+    days: 30,
     audience: `(p.google_sub IS NOT NULL OR p.apple_sub IS NOT NULL)
       AND EXISTS (SELECT 1 FROM owner_teams t WHERE t.profile_id = p.id AND t.season = 2 AND t.filled >= 8)
       AND NOT EXISTS (SELECT 1 FROM league_entries e WHERE e.profile_id = p.id AND e.season = 3)
-      AND ${REACHABLE(ago(30))}
       AND ${prefAllowsProfile('team', 'league', 'p.id')}`,
     ttl: 15 * HOUR,
   },
@@ -50,8 +46,8 @@ const CAMPAIGNS: Record<OpsPushKey, Campaign> = {
   league3Comeback: {
     kind: 'return',
     topic: 'comeback',
-    audience: `${REACHABLE(ago(28))}
-      AND ${VISIT} < ${ago(7)} AND ${VISIT} >= ${ago(28)}
+    days: 28,
+    audience: `${VISIT} < ${ago(7)} AND ${VISIT} >= ${ago(28)}
       AND substr(p.id, -2) >= '1a'
       AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.profile_id = p.id AND n.kind = 'return' AND n.created_at >= ?2)
       AND ${prefAllowsProfile('return', 'comeback', 'p.id')}`,
@@ -72,7 +68,11 @@ export async function runOpsPush(
   const today = iso(
     Date.parse(`${new Date(time + 9 * HOUR).toISOString().slice(0, 10)}T00:00:00+09:00`),
   );
-  const pending = `FROM profiles p WHERE p.deleted_at IS NULL AND ${c.audience}
+  // 앱 세션이 살아 있고 최근 c.days일 안에 갱신된 앱 기기가 있는 사람(기기 표의 갱신 시각 인덱스로 고른다).
+  const pending = `FROM (SELECT DISTINCT d.profile_id AS id FROM push_devices d JOIN sessions s ON s.id = d.session_id
+      WHERE d.updated_at >= ${ago(c.days)} AND s.profile_id = d.profile_id AND s.channel = 'app'
+        AND s.revoked_at IS NULL AND s.expires_at > ?1) dv
+    JOIN profiles p ON p.id = dv.id WHERE p.deleted_at IS NULL AND ${c.audience}
     AND NOT EXISTS (SELECT 1 FROM notifications o WHERE o.profile_id = p.id AND o.source_key = ?3 || p.id)`;
   const count = async () =>
     (
@@ -80,15 +80,7 @@ export async function runOpsPush(
         .bind(now, today, prefix(key))
         .first<{ n: number }>()
     )?.n ?? 0;
-  const total = async () =>
-    (
-      await env.DB.prepare(
-        `SELECT COUNT(*) AS n FROM notifications WHERE source_key LIKE ?1 || '%' AND kind = ?2`,
-      )
-        .bind(prefix(key), c.kind)
-        .first<{ n: number }>()
-    )?.n ?? 0;
-  if (dryRun) return { key, dryRun, created: 0, remaining: await count(), total: await total() };
+  if (dryRun) return { key, dryRun, created: 0, remaining: await count() };
   const expires = iso(time + c.ttl);
   const target = '{"type":"screen","screen":"home"}';
   const results = await env.DB.batch([
@@ -112,5 +104,5 @@ export async function runOpsPush(
   ]);
   const created = results[0]!.meta.changes;
   console.log(JSON.stringify({ job: 'ops-push', key, created }));
-  return { key, dryRun, created, remaining: await count(), total: await total() };
+  return { key, dryRun, created, remaining: await count() };
 }

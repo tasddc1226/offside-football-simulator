@@ -365,7 +365,5 @@ export const OpsPushResultSchema = z.strictObject({
   created: z.number().int().min(0),
   /** 아직 쌓지 않은 받을 사람 수. */
   remaining: z.number().int().min(0),
-  /** 지금까지 이 key로 쌓은 알림 수. */
-  total: z.number().int().min(0),
 });
 export type OpsPushResult = z.infer<typeof OpsPushResultSchema>;
