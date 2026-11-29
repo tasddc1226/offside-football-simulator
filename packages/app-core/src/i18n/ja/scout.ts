@@ -37,7 +37,7 @@ export const scout: Translation<ScoutMsgs> = {
   pitySure: (p) => (p.n <= 1 ? '次の1枚でS確定' : `S確定まであと${p.n}枚`),
   pityElite: (p) => (p.n <= 1 ? '次の1枚で特級S確定' : `特級Sまであと${p.n}枚`),
   pityHelp: (p) =>
-    `S確定のゲージはS候補なしで${p.sure}枚目に満タンになります。途中でS候補が出ると最初から数え直します。特級Sのゲージは累計${p.elite}枚目ごとに満タンになり、数え直しません。`,
+    `S確定のゲージはS候補なしで${p.sure}枚目に満タンになります。途中でS候補が出ると最初から数え直します。${p.floor ? `S確定候補のポテンシャルは${p.floor}以上です。` : ''}特級Sのゲージは累計${p.elite}枚目ごとに満タンになり、数え直しません。`,
   pityTitle: '天井',
   gaugeElite: '特級S（ポテンシャル96）',
   gaugeCount: (p) => `${p.have} / ${p.need}枚`,
@@ -60,5 +60,5 @@ export const scout: Translation<ScoutMsgs> = {
   fundsDone: (p) => `プレミアムスカウト券を買いました。${p.n}枚になりました。`,
   fundsFail: 'プレミアムスカウト券を買えませんでした。',
   oddsPity: (p) =>
-    `天井：S候補なしで${p.sure - 1}枚使うと、${p.sure}枚目の保証候補はSです。途中でS候補が出ると最初から数え直します。累計${p.elite}枚目ごとに保証候補のポテンシャルは最高値（96）です。`,
+    `天井：S候補なしで${p.sure - 1}枚使うと、${p.sure}枚目の保証候補はSです。途中でS候補が出ると最初から数え直します。${p.floor ? `S確定候補のポテンシャルは${p.floor}以上です。` : ''}累計${p.elite}枚目ごとに保証候補のポテンシャルは最高値（96）です。`,
 };
