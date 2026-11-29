@@ -80,6 +80,7 @@ beforeEach(async () => {
   f.accountCache.value = undefined;
   f.getAvailablePurchases.mockResolvedValue([]);
   f.claim.mockResolvedValue({ ok: true, data: { adFree: true } });
+  f.finishTransaction.mockResolvedValue(undefined);
   m = await import('./adFree');
 });
 
@@ -114,13 +115,51 @@ describe('ad-free account entitlement (T-11-849)', () => {
     await flush();
     expect(f.claim).not.toHaveBeenCalled();
     expect(m.adFree.owned).toBe(true);
-    f.claim.mockResolvedValue({ ok: false, error: { retryable: false } });
+    f.claim.mockResolvedValue({
+      ok: false,
+      error: { retryable: false, reason: 'IAP_OTHER_ACCOUNT' },
+    });
     setAccount({ ...OWNER, adFree: false });
     await flush();
     expect(f.claim).toHaveBeenCalledTimes(1);
     setAccount({ ...OWNER, adFree: false });
     await flush();
     expect(f.claim).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a store-check rejection later and the Restore button always resends', async () => {
+    f.getAvailablePurchases.mockResolvedValue([PURCHASE]);
+    f.claim.mockResolvedValue({ ok: false, error: { retryable: false, reason: 'IAP_INVALID' } });
+    setAccount({ ...OWNER, adFree: false });
+    await m.syncAdFree();
+    await flush();
+    expect(f.claim).toHaveBeenCalledTimes(1);
+    f.claim.mockResolvedValue({ ok: true, data: { adFree: true } });
+    setAccount({ ...OWNER, adFree: false });
+    await flush();
+    expect(f.claim).toHaveBeenCalledTimes(2);
+    expect(m.adFree.account).toBe(true);
+    await m.restoreAdFree();
+    expect(f.claim).toHaveBeenCalledTimes(3);
+    expect(m.adFree.message).toBe('linked');
+  });
+
+  it('keeps a fresh bind over an account response computed before it', async () => {
+    setAccount({ ...OWNER, adFree: false });
+    f.getAvailablePurchases.mockResolvedValue([PURCHASE]);
+    await m.syncAdFree();
+    await flush();
+    expect(m.adFree.account).toBe(true);
+    setAccount({ ...OWNER, adFree: false });
+    expect(m.adFree.account).toBe(true);
+  });
+
+  it('drops the account entitlement when the login is unlinked (session unchanged)', () => {
+    setAccount({ ...OWNER, adFree: true });
+    expect(m.adFree.account).toBe(true);
+    setAccount({ ...GUEST });
+    expect(m.adFree.account).toBe(false);
+    expect(m.adsOff(m.adFree)).toBe(false);
   });
 
   it('restore on another store explains account carry-over and logout clears the account flag', async () => {

@@ -96,6 +96,8 @@ export function registerIapRoutes(app: Hono<AppEnv>) {
     const me = await requireOwner(c);
     const input = readBody(c, AdFreeIapBodySchema);
     if (input.store === 'google' && !c.env.GOOGLE_PLAY_SA_JSON) throw unavailable();
+    // 요청마다 스토어 확인(Google API 할당량)을 쓰니 구단주당 횟수를 막는다. 앱은 거래 · 구단주마다 한 번만 보낸다.
+    await enforceLimit(getDb(c), 'AD_FREE_CLAIM', me.id, 30, nowIso(), 'RATE_LIMITED');
     const verdict = await verifyIapClaim(
       c.env,
       { store: input.store, token: input.token, productId: REMOVE_ADS_PRODUCT_ID },
@@ -113,6 +115,16 @@ export function registerIapRoutes(app: Hono<AppEnv>) {
     });
     if (!verdict.ok) throw reject(verdict.reason);
     const db = getDb(c);
+    // 거래에 다른 구단주(로그인 연결된 살아 있는 프로필) 표시가 붙어 있으면 그 구단주 것이다. 같은 폰에서 다른 계정으로 로그인해 먼저 묶지 못하게 한다.
+    // 표시가 없거나 게스트 · 지운 프로필이면(게스트 때 산 거래) 먼저 묶는 구단주가 갖는다.
+    if (verdict.marker && verdict.marker !== iapAccount(me.id).toLowerCase()) {
+      const other = await c.env.DB.prepare(
+        'SELECT 1 AS one FROM profiles WHERE id = ? AND deleted_at IS NULL AND (google_sub IS NOT NULL OR apple_sub IS NOT NULL)',
+      )
+        .bind(`prf_${verdict.marker}`)
+        .first<{ one: number }>();
+      if (other) throw reject('OTHER_ACCOUNT');
+    }
     // 가족 공유로 받은 광고 제거는 그 Apple 계정 기기에서만 쓴다(계정에 묶지 않는다).
     if (!verdict.inherited) {
       const mine = await bindAdFree(db, {

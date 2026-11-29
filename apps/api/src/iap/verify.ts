@@ -20,6 +20,8 @@ export type IapVerdict =
       test: boolean;
       metadata: VerifiedPurchaseMetadata;
       accountMatched: boolean;
+      /** 거래에 붙은 구단주 표시(Apple appAccountToken · Google obfuscatedExternalAccountId). 없으면 undefined. */
+      marker?: string;
       inherited?: boolean;
       /** 아이템을 준 뒤 스토어에 알릴 일(Google 승인). 없으면 undefined. */
       after?: () => Promise<void>;
@@ -91,6 +93,7 @@ export async function verifyIapClaim(
         ? { inherited: true }
         : {}),
       accountMatched: tx.appAccountToken?.toLowerCase() === account.toLowerCase(),
+      ...(tx.appAccountToken ? { marker: tx.appAccountToken.toLowerCase() } : {}),
     };
   }
   const sa = env.GOOGLE_PLAY_SA_JSON;
@@ -112,6 +115,9 @@ export async function verifyIapClaim(
     quantity: quantityOf(p.quantity),
     test: p.purchaseType === 0,
     accountMatched: p.obfuscatedExternalAccountId === account,
+    ...(p.obfuscatedExternalAccountId
+      ? { marker: p.obfuscatedExternalAccountId.toLowerCase() }
+      : {}),
     // products.get has no verified price/currency. Never use the catalogue display price.
     metadata: verifiedPurchaseMetadata({
       purchaseDate:

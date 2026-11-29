@@ -2,6 +2,7 @@ import { AdFreeIapResponseSchema, ProfileSchema, successEnvelope } from '@offsid
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDb } from '../db/client.js';
 import { handleAppleNotification, syncGoogleVoided } from '../iap/refunds.js';
+import { executeProfileDeletion, issueDeleteConfirmToken } from '../profile/delete-profile.js';
 import { createTestD1, type TestD1 } from '../test/d1.js';
 import { callJson, issueCookie, issueGoogleCookie } from '../test/http.js';
 
@@ -122,5 +123,37 @@ describe('T-11-849 광고 제거 계정 권한', () => {
     ).run();
     apple.tx = appleTx();
     expect(Res.parse(await (await claim(me.cookie)).json()).data).toEqual({ adFree: false });
+  });
+
+  it('다른 구단주 표시가 붙은 거래는 먼저 보내도 묶이지 않고, 그 구단주는 그대로 묶는다', async () => {
+    const a = await issueGoogleCookie(ctx);
+    const b = await issueGoogleCookie(ctx);
+    apple.tx = appleTx({ appAccountToken: a.profileId.replace(/^prf_/, '').toUpperCase() });
+    const first = await claim(b.cookie);
+    expect(first.status).toBe(409);
+    expect((await profile(b.cookie)).adFree).toBe(false);
+    expect(Res.parse(await (await claim(a.cookie)).json()).data).toEqual({ adFree: true });
+  });
+
+  it('게스트 프로필 표시가 붙은 거래(로그인 전에 산 것)는 로그인한 구단주가 묶는다', async () => {
+    const guest = await issueCookie(ctx);
+    const me = await issueGoogleCookie(ctx);
+    apple.tx = appleTx({ appAccountToken: guest.profileId.replace(/^prf_/, '') });
+    expect(Res.parse(await (await claim(me.cookie)).json()).data).toEqual({ adFree: true });
+  });
+
+  it('계정을 지우면 묶음이 풀려 새 구단주가 다시 묶을 수 있다', async () => {
+    const a = await issueGoogleCookie(ctx);
+    apple.tx = appleTx();
+    expect((await claim(a.cookie)).status).toBe(200);
+    const input = { sessionId: 's-del', sessionTokenHash: 'h', now: '2026-11-29T00:00:00.000Z' };
+    const { confirmToken } = await issueDeleteConfirmToken(input);
+    await executeProfileDeletion(createDb(ctx.env.DB), {
+      ...input,
+      profileId: a.profileId,
+      confirmToken,
+    });
+    const b = await issueGoogleCookie(ctx);
+    expect(Res.parse(await (await claim(b.cookie)).json()).data).toEqual({ adFree: true });
   });
 });

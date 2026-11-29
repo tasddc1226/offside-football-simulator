@@ -19,6 +19,7 @@ import {
   boardComments,
   careers,
   acquisitionSessions,
+  adFreeEntitlements,
   acquisitionConsents,
   creatorAttributions,
   idempotency,
@@ -168,6 +169,8 @@ export async function executeProfileDeletion(
     // T-11-614 구매 원장(iap_purchases · iap_ad_free_purchases)은 지우지 않는다. 전자상거래법 결제 기록 5년 보존 대상이고,
     // 프로필 행은 식별 정보를 비운 채 남으니 구단주 ID만 남는다. 유입 연결은 acquisition_sessions 삭제 때 FK로 비워진다.
     // 원장이 남아 같은 거래를 다른 계정이 다시 받을 수 없고, 탈퇴 뒤 온 환불도 원장에 표시된다.
+    // T-11-849 광고 제거 계정 권한은 원장이 아니라 묶음이라 푼다. 같은 스토어 계정으로 새 구단주가 다시 묶을 수 있다(환불 표시는 iap_refund_markers에 남아 다시 묶어도 끝난 권한).
+    db.delete(adFreeEntitlements).where(eq(adFreeEntitlements.profileId, input.profileId)),
     db.delete(profileAvatars).where(eq(profileAvatars.profileId, input.profileId)),
     db.delete(ownerTitleAwards).where(eq(ownerTitleAwards.profileId, input.profileId)),
     db.delete(ownerTitleProgress).where(eq(ownerTitleProgress.profileId, input.profileId)),

@@ -32,7 +32,7 @@ export const REMOVE_ADS = REMOVE_ADS_PRODUCT_ID;
 const OWNED = 'offside_ad_free';
 /** T-11-849 구단주 계정에 묶인 광고 제거(계정 응답 adFree). 로그아웃하면 지운다. */
 const ACCOUNT = 'offside_ad_free_account';
-/** T-11-849 이 기기 스토어의 광고 제거를 이미 묶은 구단주 id(다시 보내지 않는다). */
+/** T-11-849 이 기기 스토어의 광고 제거를 묶은(또는 다른 구단주 것으로 확인한) 구단주 · 거래(다시 보내지 않는다). */
 const BOUND = 'offside_ad_free_bound';
 export const SUPPORTED = STORE_SUPPORTED;
 
@@ -71,27 +71,32 @@ function ownerId() {
 /** 이 기기 스토어에서 확인한 광고 제거 거래(계정에 묶을 거래). */
 let storePurchase: Purchase | null = null;
 let binding: Promise<boolean> | null = null;
+/** 서버에서 바로 받은 권한(묶기 응답)을 남긴 시각. 그보다 먼저 계산된 계정 응답이 늦게 와도 덮지 않는다. */
+let accountAt = 0;
 
 /**
  * T-11-849 이 기기 스토어의 광고 제거를 로그인한 구단주 계정에 묶는다. 구단주가 아니거나 이 구단주에게 이미 묶었으면 부르지 않는다.
  * 묶었으면 true. 다른 구단주에게 묶인 거래 · 서버 오류면 false(스토어 기록으로 이 기기 광고는 그대로 꺼져 있다).
  */
-function bindToAccount(): Promise<boolean> {
+function bindToAccount(force = false): Promise<boolean> {
   const id = ownerId();
   const p = storePurchase;
-  if (!id || !p?.purchaseToken || kv.getString(BOUND) === id) return Promise.resolve(false);
+  if (!id || !p?.purchaseToken) return Promise.resolve(false);
+  const key = `${id}:${p.transactionId ?? p.purchaseToken}`;
+  if (!force && kv.getString(BOUND) === key) return Promise.resolve(false);
   binding ??= (async () => {
     const r = await claimAdFreeIap({
       store: Platform.OS === 'ios' ? 'apple' : 'google',
       token: p.purchaseToken!,
     }).catch(() => null);
     if (!r || ownerId() !== id) return false;
-    // 다른 구단주에게 묶인 거래처럼 다시 보내도 같은 거절이면 이 구단주로는 다시 보내지 않는다.
+    // 다른 구단주에게 묶인 거래면 이 구단주 · 거래로는 다시 보내지 않는다. 그 밖의 거절(스토어 확인 실패 등)은 다음 시작 · 복원 때 다시 보낸다.
     if (!r.ok) {
-      if (!r.error.retryable) kv.set(BOUND, id);
+      if (r.error.reason === 'IAP_OTHER_ACCOUNT') kv.set(BOUND, key);
       return false;
     }
-    kv.set(BOUND, id);
+    kv.set(BOUND, key);
+    accountAt = Date.now();
     setAccount(r.data.adFree);
     return true;
   })().finally(() => (binding = null));
@@ -107,7 +112,15 @@ function noteStorePurchase(purchases: Purchase[]) {
 /** 계정 응답의 광고 제거 권한을 따른다. 옛 서버라 값이 없으면 그대로 둔다. 구단주가 되면 스토어 거래를 묶는다. */
 export function followAccount(value: (typeof accountCache)['value']) {
   if (!value || value === 'error') return;
-  if (value.adFree !== undefined && value.adFree !== adFree.account) setAccount(value.adFree);
+  // 로그인을 풀어 게스트가 되면(세션은 그대로) 계정 권한도 끈다. 이 기기 스토어 구매(owned)는 그대로다.
+  if (!value.linked.google && !value.linked.apple) {
+    if (adFree.account) setAccount(false);
+    kv.remove(BOUND);
+    return;
+  }
+  const stale = !value.adFree && adFree.account && Date.now() - accountAt < 2 * 60_000;
+  if (value.adFree !== undefined && value.adFree !== adFree.account && !stale)
+    setAccount(value.adFree);
   void bindToAccount();
 }
 subscribe(accountCache, () => followAccount(accountCache.value));
@@ -134,8 +147,9 @@ async function onPurchase(p: Purchase) {
   adFree.busy = false;
   adFree.message = L.done;
   noteStorePurchase([p]);
-  if (await bindToAccount()) adFree.message = L.linked;
+  // 스토어 마무리(Google 승인)를 네트워크 묶기보다 먼저 한다(3일 안에 승인하지 않으면 Google이 환불한다).
   await finishOwnedPurchase(p);
+  if (await bindToAccount()) adFree.message = L.linked;
 }
 
 onStorePurchase((p) => void onPurchase(p));
@@ -219,7 +233,7 @@ export async function restoreAdFree() {
       for (const p of restored)
         if (p.productId === REMOVE_ADS && p.purchaseState === 'purchased')
           await finishOwnedPurchase(p);
-      adFree.message = (await bindToAccount()) ? L.linked : L.restored;
+      adFree.message = (await bindToAccount(true)) ? L.linked : L.restored;
     } else {
       adFree.message = adFree.account ? L.ownedAccount : L.noPurchase;
     }

@@ -44,6 +44,8 @@ export const authAttempts = sqliteTable(
         // T-11-802 게임 안 의견 보내기(프로필당 · IP당).
         'VOICE',
         'VOICE_IP',
+        // T-11-849 광고 제거 계정 권한 묶기(프로필당).
+        'AD_FREE_CLAIM',
       ],
     }).notNull(),
     subject: text('subject').notNull(),
