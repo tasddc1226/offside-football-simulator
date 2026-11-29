@@ -1,0 +1,30 @@
+{
+  "id": "t-11-854-s3-pass-tiers",
+  "title": "시즌 3 패스 보상 예고",
+  "items": [
+    "시즌 3 패스부터 11단계(은퇴 25명) 프리미엄 스카우트권이 3장에서 4장으로 늘어요. 모든 단계를 열면 프리미엄 스카우트권 15장이에요.",
+    "가격(9,900원)과 단계 수는 그대로예요. 시즌 3 패스는 시즌 3이 열리면 팔기 시작하고, 시즌 2 패스는 지금 보상 그대로예요."
+  ],
+  "en": {
+    "title": "Season 3 pass rewards preview",
+    "items": [
+      "From the season 3 pass, stage 11 (25 retirements) gives 4 premium scout tickets instead of 3. Opening every stage gives 15 premium scout tickets.",
+      "The price (₩9,900) and the number of stages stay the same. The season 3 pass goes on sale when season 3 opens, and the season 2 pass keeps its current rewards."
+    ]
+  },
+  "ja": {
+    "title": "シーズン3パス報酬の予告",
+    "items": [
+      "シーズン3のパスから、11段階(引退25人)のプレミアムスカウト券が3枚から4枚に増えます。すべての段階を開くとプレミアムスカウト券は15枚です。",
+      "価格(9,900ウォン)と段階数はそのままです。シーズン3のパスはシーズン3が始まると販売を始め、シーズン2のパスは今の報酬のままです。"
+    ]
+  },
+  "zh": {
+    "title": "賽季 3 通行證獎勵預告",
+    "items": [
+      "從賽季 3 通行證起，第 11 階段（退役 25 名）的高級球探券由 3 張增為 4 張。開放全部階段共可獲得高級球探券 15 張。",
+      "價格（9,900 韓元）與階段數不變。賽季 3 通行證會在賽季 3 開始時開賣，賽季 2 通行證維持現在的獎勵。"
+    ]
+  },
+  "availability": "web-app"
+}

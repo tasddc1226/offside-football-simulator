@@ -280,7 +280,7 @@ export function SeasonPass({ onClose }: { onClose: () => void }) {
                   {`${L.rule(PASS_RULE)} ${L.midSeason} ${L.once}`}
                 </Txt>
                 <Txt tone="muted" style={{ fontSize: rem(0.75) }}>
-                  {L.total({ reward: passTotalText() })}
+                  {L.total({ reward: passTotalText(current.season) })}
                 </Txt>
                 {ahead.map((s) => (
                   <View
