@@ -446,6 +446,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '은퇴 카드 체격 변경권', // i18n-ignore 운영 도구 설명
     desc: '1이면 체격 변경권을 판매하고 카드 표시 체격을 편집할 수 있다', // i18n-ignore 운영 도구 설명
   },
+  starterHomeCard: {
+    group: 'team',
+    label: '홈 스타터팩 카드', // i18n-ignore 운영 도구 설명
+    desc: '0이면 끔, 1이면 12/6 00:00 ~ 12/7 23:59(한국 시각)만, 2면 12/6부터 계속 앱 홈에 스타터팩 카드를 보인다. 아직 안 산 로그인 구단주에게만 보인다', // i18n-ignore 운영 도구 설명
+  },
   enhanceOpen: {
     group: 'team',
     label: '카드 강화 열기',

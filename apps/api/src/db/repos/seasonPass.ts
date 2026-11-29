@@ -63,7 +63,13 @@ export async function seasonPassesOf(
   ]);
   const view = (season: number, row?: PassRow): SeasonPassSeason => {
     const p = progress.get(season) ?? 0;
-    return { season, owned: !!row, progress: p, tier: passTierOf(p), claimed: row?.claimed ?? 0 };
+    return {
+      season,
+      owned: !!row,
+      progress: p,
+      tier: passTierOf(p, season),
+      claimed: row?.claimed ?? 0,
+    };
   };
   const mine = new Map(rows.map((r) => [r.season, r]));
   return [
@@ -145,9 +151,9 @@ export async function claimSeasonPass(
       .bind(profileId, season)
       .first<{ claimed: number }>();
     if (!row) return null;
-    const tier = passTierOf((await progressOf(db, profileId, [season])).get(season) ?? 0);
+    const tier = passTierOf((await progressOf(db, profileId, [season])).get(season) ?? 0, season);
     if (tier <= row.claimed) return NONE();
-    const reward = passRewardBetween(row.claimed, tier);
+    const reward = passRewardBetween(row.claimed, tier, season);
     const claimId = crypto.randomUUID();
     const guard = {
       sql: 'EXISTS (SELECT 1 FROM season_passes WHERE profile_id = ? AND season = ? AND claim_id = ?)',
@@ -185,12 +191,12 @@ export async function revokeSeasonPass(
     .prepare(
       `UPDATE season_passes SET refunded_at = ?
        WHERE store = ? AND transaction_id = ? AND refunded_at IS NULL
-       RETURNING profile_id AS profileId, claimed`,
+       RETURNING profile_id AS profileId, season, claimed`,
     )
     .bind(now, store, transactionId)
-    .first<{ profileId: string; claimed: number }>();
+    .first<{ profileId: string; season: number; claimed: number }>();
   if (!row) return !!(await passOfTransaction(db, store, transactionId));
-  const got = passRewardBetween(0, row.claimed);
+  const got = passRewardBetween(0, row.claimed, row.season);
   const take = OWNER_ITEMS.filter((k) => got[k]);
   if (take.length)
     await d1.batch(

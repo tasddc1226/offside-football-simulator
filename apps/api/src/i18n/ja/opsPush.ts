@@ -1,0 +1,12 @@
+import type { OpsPushMsgs } from '../ko/opsPush.js';
+
+export const opsPushText: OpsPushMsgs = {
+  league3Entry: {
+    title: '第3期リーグの申し込みは今日までです',
+    body: 'ホームのリーグ欄から申し込むと、明日9:00に組み分けされます。シーズン2のチームで戦います。',
+  },
+  league3Comeback: {
+    title: '第3期オフサイドリーグが始まりました',
+    body: '12月19日に途中参加の組み分けが1回あります。ホームのリーグ欄で日程を確認できます。',
+  },
+};
