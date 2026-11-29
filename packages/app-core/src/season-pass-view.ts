@@ -6,6 +6,7 @@ import {
   passRewardBetween,
   passRewardTotal,
   SEASON_PASS_TIERS,
+  tiersFor,
 } from '@offside/contracts/season-pass';
 import { rewardText } from './attendance-view';
 
@@ -14,7 +15,7 @@ export type PassTierKind = 'now' | 'base' | 'bonus';
 
 /** 단계표: 받은 단계 · 열린 단계 · 아직 잠긴 단계. 패스가 없어도 진행도로 열린 단계는 'open'이다(받기는 패스가 있어야 한다). */
 export const passTiers = (s: SeasonPassSeason) =>
-  SEASON_PASS_TIERS.map((t) => ({
+  tiersFor(s.season).map((t) => ({
     tier: t.tier,
     need: t.need,
     /** 'now' = 사면 바로 받는 단계, 'bonus' = 기본 단계 뒤 보너스 단계(T-11-519). */
@@ -29,7 +30,7 @@ export const passTiers = (s: SeasonPassSeason) =>
 
 /** 다음 단계와 남은 은퇴 수. 다 열었으면 null. */
 export function passNext(s: SeasonPassSeason) {
-  const t = SEASON_PASS_TIERS[s.tier];
+  const t = tiersFor(s.season)[s.tier];
   return t ? { tier: t.tier, left: t.need - s.progress } : null;
 }
 
@@ -41,9 +42,11 @@ export const passClaimable = (s: SeasonPassSeason) => s.owned && s.tier > s.clai
  * 앞으로 열릴 단계(전체 합계)를 지금 받는 보상처럼 보이지 않게 열린 단계까지만 합친다.
  */
 export const passBuyNowText = (s: SeasonPassSeason) =>
-  s.owned ? '' : rewardText(passRewardBetween(0, Math.max(1, s.tier)));
+  s.owned ? '' : rewardText(passRewardBetween(0, Math.max(1, s.tier), s.season));
 
+/** 단계 수(모든 시즌이 같다, T-11-854). */
 export const PASS_TIER_COUNT = SEASON_PASS_TIERS.length;
-export const passTotalText = () => rewardText(passRewardTotal());
+/** 그 시즌 패스의 모든 단계 보상 합계 문구. */
+export const passTotalText = (season: number) => rewardText(passRewardTotal(season));
 /** 진행도 규칙 안내에 넣는 숫자. */
 export const PASS_RULE = { age: SEASON_GAUGE.fullAge, daily: SEASON_GAUGE.dailyCap };
