@@ -1,0 +1,26 @@
+{
+  "id": "t-11-847-member-adfree-any-store",
+  "title": "다른 기기에서 산 멤버십도 앱 광고를 꺼요",
+  "items": [
+    "아이폰 · 안드로이드 중 다른 쪽에서 가입했거나 웹에서 결제한 클럽 멤버십도, 같은 계정으로 로그인하면 앱 광고를 끄고 광고 없이 보상을 받아요. 앱을 다시 켜도 꺼진 채로 남아요."
+  ],
+  "en": {
+    "title": "Membership bought elsewhere now removes app ads",
+    "items": [
+      "A Club Membership bought on the other phone platform or on the web now turns off app ads and gives ad rewards without ads when you sign in with the same account. It stays on after you restart the app."
+    ]
+  },
+  "ja": {
+    "title": "別の端末で購入したメンバーシップでもアプリの広告が消えます",
+    "items": [
+      "iPhone・Androidのもう一方やWebで購入したクラブメンバーシップでも、同じアカウントでログインすればアプリの広告が消え、広告なしで報酬を受け取れます。アプリを再起動しても消えたままです。"
+    ]
+  },
+  "zh": {
+    "title": "在其他裝置購買的會員也會關閉 App 廣告",
+    "items": [
+      "在 iPhone・Android 另一邊或網頁購買的俱樂部會員，只要用同一個帳號登入，App 就會關閉廣告，不看廣告也能領取獎勵。重新開啟 App 後仍會保持關閉。"
+    ]
+  },
+  "availability": "app"
+}

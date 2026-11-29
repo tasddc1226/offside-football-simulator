@@ -34,6 +34,7 @@ import {
 } from '../db/repos/profiles.js';
 import { isAcceptablePublicName, isReservedNickname } from '@offside/contracts/content-filter';
 import { revokeSession } from '../db/repos/sessions.js';
+import { memberUntilOf } from '../db/repos/memberships.js';
 import { getDb, type AppEnv } from '../env.js';
 import { AppError, parseWithAppError } from '../errors.js';
 import { idempotency } from '../middleware/idempotency.js';
@@ -112,7 +113,11 @@ export function registerProfileRoutes(app: Hono<AppEnv>): void {
       record = { ...record, lastSeenAt: now };
     }
 
-    return ok(c, ProfileSchema, buildProfileResponse(record, c.env.ADMIN_EMAILS));
+    const profile = buildProfileResponse(record, c.env.ADMIN_EMAILS);
+    // T-11-847 구단주만 멤버십 끝을 같이 싣는다(앱 시작 때 이미 부르는 요청이라 호출이 늘지 않는다, 인덱스 한 번).
+    if (record.googleSub !== null || record.appleSub !== null)
+      profile.memberUntil = await memberUntilOf(db, record.id);
+    return ok(c, ProfileSchema, profile);
   });
 
   // Public, opaque/versioned image URL: no session resolution and no profile IDs exposed.
