@@ -27,6 +27,7 @@ import { CupChampionPopup } from './CupChampionPopup';
 import { PartnerPopup } from './PartnerPopup';
 import { HomeFirsts } from './HomeFirsts';
 import { HomeGift } from './HomeGift';
+import { HomeStarter } from './HomeStarter';
 import { HomeAttendance } from './HomeAttendance';
 import { HomeEvents } from './HomeEvents';
 import { HomeLive } from './HomeLive';
@@ -118,7 +119,13 @@ export default function Home() {
     cup: <HomeEvents />,
     league: null,
     // 홈 선물 칸 · 시즌 업적 보상(T-11-386, 받으면 사라진다. T-11-472 구단주 선물은 없앴다).
-    gift: <HomeGift />,
+    // T-11-850 제3기 리그 개막 주말 스타터팩 카드(밸런스 starterHomeCard, 아직 안 산 로그인 구단주만).
+    gift: (
+      <>
+        <HomeGift />
+        <HomeStarter />
+      </>
+    ),
     attendance: <HomeAttendance auto={firstHome} />,
     // T-10-122 이적 · 서버 최초 기록 전광판은 같은 서버 소식인 라이브 현황 바로 위에 둔다(웹과 같다).
     live: (

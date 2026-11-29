@@ -47,9 +47,22 @@ describe('T-11-511 시즌 패스 화면', () => {
   });
 
   it('모든 단계 보상 합계', () => {
-    expect(passTotalText()).toBe(
+    expect(passTotalText(2)).toBe(
       '리롤권 59장, 잠재력 강화권 65장, 프리미엄 스카우트권 14장, 선수 이름 변경권 2장',
     );
+  });
+
+  it('T-11-854 시즌 3 패스는 11단계 스카우트권 4장, 합계 15장', () => {
+    const s3 = season({ season: 3, progress: 25, tier: 11, claimed: 0 });
+    expect(passTiers(s3)[10]).toMatchObject({
+      tier: 11,
+      reward: '잠재력 강화권 10장, 프리미엄 스카우트권 4장, 선수 이름 변경권 1장',
+    });
+    expect(passTiers(season())[10]!.reward).toContain('프리미엄 스카우트권 3장');
+    expect(passTotalText(3)).toBe(
+      '리롤권 59장, 잠재력 강화권 65장, 프리미엄 스카우트권 15장, 선수 이름 변경권 2장',
+    );
+    expect(passNext(season({ season: 3, progress: 21, tier: 10 }))).toEqual({ tier: 11, left: 4 });
   });
 
   it('T-11-748 지금 사면 받는 보상은 열린 단계까지만 합친다', () => {
@@ -63,10 +76,10 @@ describe('T-11-511 시즌 패스 화면', () => {
     expect(twelve).toBe(
       '리롤권 33장, 잠재력 강화권 23장, 프리미엄 스카우트권 5장, 선수 이름 변경권 1장',
     );
-    expect(twelve).not.toBe(passTotalText());
+    expect(twelve).not.toBe(passTotalText(2));
     // 모든 단계를 열었으면 전체 합계와 같다.
     expect(passBuyNowText(season({ ...none, progress: 60, tier: PASS_TIER_COUNT }))).toBe(
-      passTotalText(),
+      passTotalText(2),
     );
     // 이미 산 패스는 구매 안내가 없다.
     expect(passBuyNowText(season())).toBe('');
