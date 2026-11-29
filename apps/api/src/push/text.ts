@@ -6,6 +6,10 @@ import { attendanceReminderText as attendanceKo } from '../i18n/ko/attendanceRem
 import { attendanceReminderText as attendanceEn } from '../i18n/en/attendanceReminder.js';
 import { attendanceReminderText as attendanceJa } from '../i18n/ja/attendanceReminder.js';
 import { attendanceReminderText as attendanceZh } from '../i18n/zh/attendanceReminder.js';
+import { opsPushText as opsKo, type OpsPushKey } from '../i18n/ko/opsPush.js';
+import { opsPushText as opsEn } from '../i18n/en/opsPush.js';
+import { opsPushText as opsJa } from '../i18n/ja/opsPush.js';
+import { opsPushText as opsZh } from '../i18n/zh/opsPush.js';
 import { RETIRED_NUMBER_SCOUTS } from '@offside/contracts/cup';
 import { INVITE_REROLLS, INVITE_SCOUTS } from '@offside/contracts/owner-team';
 import { OLD_INVITEE, OLD_INVITER, PUSH_JA, PUSH_TAIL_JA } from '../i18n/ja/push.js';
@@ -90,6 +94,12 @@ export function pushText(ko: string, lang: Lang): string {
   const attendance = { en: attendanceEn, ja: attendanceJa, zh: attendanceZh }[lang];
   if (ko === attendanceKo.title) return attendance.title;
   if (ko === attendanceKo.body) return attendance.body;
+  // T-11-851 운영자가 한 번 보내는 푸시(i18n/ko/opsPush.ts).
+  const ops = { en: opsEn, ja: opsJa, zh: opsZh }[lang];
+  for (const key of Object.keys(opsKo) as OpsPushKey[]) {
+    if (ko === opsKo[key].title) return ops[key].title;
+    if (ko === opsKo[key].body) return ops[key].body;
+  }
   const T = TABLES[lang];
   const hit = T.exact[ko];
   if (hit) return hit;
