@@ -58,10 +58,29 @@ function remember(until: string | null) {
 }
 remember(kv.getString(UNTIL) ?? null);
 
-/** T-11-847 계정 응답의 혜택 끝(서버 기준)을 따른다. 옛 서버라 값이 없으면(undefined) 그대로 둔다. */
+/** 서버에서 바로 받은 혜택 끝(거래 확인 · 멤버십 화면)을 남긴 시각. 그보다 먼저 계산된 계정 응답이 늦게 와도 덮지 않게 쓴다. */
+let freshAt = 0;
+const FRESH_MS = 2 * 60_000;
+
+/**
+ * T-11-847 계정 응답의 혜택 끝(서버 기준)을 따른다. 옛 서버라 값이 없으면(undefined) 그대로 둔다. 구단주가 아니면(로그인 해제 ·
+ * 게스트) 혜택이 없다. 같은 값이어도 지금 시각으로 다시 판정해 앱을 켜 둔 채 끝난 혜택을 끈다.
+ */
 export function followAccount(value: (typeof accountCache)['value']) {
-  if (!value || value === 'error' || value.memberUntil === undefined) return;
-  if (value.memberUntil === (kv.getString(UNTIL) ?? null)) return;
+  if (!value || value === 'error') return;
+  if (!value.linked.google && !value.linked.apple) {
+    if (kv.getString(UNTIL)) remember(null);
+    return;
+  }
+  if (value.memberUntil === undefined) return;
+  const local = kv.getString(UNTIL) ?? null;
+  if (value.memberUntil === local) {
+    adFree.member = memberActive(local, new Date().toISOString());
+    return;
+  }
+  // 방금 거래 확인으로 받은 새 기간보다 먼저 계산된 계정 응답이 늦게 오면 옛 끝으로 되돌리지 않는다(다음 계정 응답이 맞춘다).
+  const older = value.memberUntil === null || (!!local && value.memberUntil < local);
+  if (older && Date.now() - freshAt < FRESH_MS) return;
   remember(value.memberUntil);
 }
 subscribe(accountCache, () => followAccount(accountCache.value));
@@ -74,6 +93,7 @@ async function claim(p: Purchase, quiet: boolean) {
     return false;
   }
   membership.state = r.data;
+  freshAt = Date.now();
   remember(r.data.until);
   await finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
   return true;
@@ -110,6 +130,7 @@ onSessionChanged(() => {
 /** 멤버십 화면이 서버 상태를 받은 뒤 부른다. 서버가 이 스토어에서 가입을 받을 때만 스토어 가격을 묻는다. */
 export async function syncMembershipStore(state: MembershipResponse) {
   membership.state = state;
+  freshAt = Date.now();
   remember(state.until);
   account = state.account ?? null;
   if (!STORE_SUPPORTED || !account || !state.stores.includes(STORE)) {
