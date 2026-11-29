@@ -217,4 +217,45 @@ describe('T-11-511 시즌 패스', () => {
       'revoked',
     );
   });
+
+  it('T-11-854 시즌 3 패스는 11단계 스카우트권 4장을 주고, 환불하면 그 시즌 표대로 회수한다', async () => {
+    const S3 = '2026-12-25T15:00:00.000Z';
+    await saveSeasonSchedule(ctx.env.DB, [
+      { id: 1, startsAt: '2026-10-05T15:00:00.000Z', endsAt: S2, retireAt: 45 },
+      { id: 2, startsAt: S2, endsAt: S3, retireAt: 46 },
+      { id: 3, startsAt: S3, endsAt: null, retireAt: 47 },
+    ]);
+    vi.setSystemTime(new Date('2026-12-27T00:00:00.000Z'));
+    const me = await issueGoogleCookie(ctx);
+    // 하루 20명까지 세므로 이틀에 나눠 25명(11단계).
+    await retire(me.profileId, 20, { day: '2026-12-26', season: 3 });
+    await retire(me.profileId, 5, { day: '2026-12-27', season: 3 });
+    // 시즌 2 은퇴는 시즌 3 진행도에 들어가지 않는다.
+    await retire(me.profileId, 5, { season: 2 });
+    appleTx.current = appleFor(me.profileId, '3000000031');
+    const bought = PassRes.parse(await (await buy(me.cookie)).json()).data;
+    expect(bought.seasons[0]).toEqual({
+      season: 3,
+      owned: true,
+      progress: 25,
+      tier: 11,
+      claimed: 0,
+    });
+    const got = ClaimRes.parse(await (await claim(me.cookie, 3)).json()).data;
+    // 1~11단계: 시즌 2 표(스카우트 10장)보다 11단계에서 1장 더.
+    expect(got.granted).toEqual({ reroll: 41, boost: 45, scout: 11, rename: 2 });
+    appleNote.current = {
+      notificationType: 'REFUND',
+      data: { bundleId: 'com.offsidelab.app', signedTransactionInfo: 'jws' },
+    };
+    expect(
+      await handleAppleNotification(
+        ctx.env,
+        createDb(ctx.env.DB),
+        'payload',
+        '2026-12-27T01:00:00.000Z',
+      ),
+    ).toBe('revoked');
+    expect(await items(me.cookie)).toMatchObject({ reroll: 0, boost: 0, scout: 0, rename: 0 });
+  });
 });
