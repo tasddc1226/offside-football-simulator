@@ -27,6 +27,11 @@ export const ProfileSchema = z.strictObject({
   /** T-10-028 댓글 닉네임(구글 로그인한 프로필만). 옛 응답엔 없다. */
   nickname: z.string().nullable().default(null),
   avatarId: z.uuid().nullable().optional(),
+  /**
+   * T-11-847 클럽 멤버십 혜택이 끝나는 시각(모든 구독 중 가장 늦은 끝). 구독한 적이 없으면 null. 구단주(구글 · 애플 연결)의
+   * GET /v1/profile에만 싣는다. 앱은 이 값으로 다른 스토어 · 웹 결제 멤버십의 광고 제거를 켠다. 옛 응답 · 다른 프로필 응답엔 없다.
+   */
+  memberUntil: z.string().nullable().optional(),
 });
 
 export type Profile = z.infer<typeof ProfileSchema>;

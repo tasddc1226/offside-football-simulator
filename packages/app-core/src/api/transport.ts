@@ -37,6 +37,7 @@ export type Profile = Pick<
   | 'createdAt'
   | 'nickname'
   | 'avatarId'
+  | 'memberUntil'
 >;
 
 export type ApiErrorCode = string;

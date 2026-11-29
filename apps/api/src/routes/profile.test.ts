@@ -83,6 +83,35 @@ describe('GET /v1/profile', () => {
     expect(sessionRows).toHaveLength(1);
   });
 
+  it('T-11-847: 구단주에겐 가장 늦은 멤버십 끝을, 게스트에겐 싣지 않는다', async () => {
+    const app = createApp();
+    const owner = await issueGoogleCookie(ctx);
+    const get = async (token: string) =>
+      successEnvelope(ProfileSchema).parse(
+        await (
+          await app.request(
+            '/v1/profile',
+            { headers: { Cookie: `offside_session=${token}` } },
+            ctx.env,
+          )
+        ).json(),
+      ).data;
+
+    expect((await get(owner.token)).memberUntil).toBeNull();
+    const insert = ctx.env.DB.prepare(
+      `INSERT INTO memberships (store, chain_id, profile_id, until, test, verified_at, created_at)
+       VALUES (?1, ?2, ?3, ?4, 0, ?4, ?4)`,
+    );
+    await ctx.env.DB.batch([
+      insert.bind('apple', 'c1', owner.profileId, '2026-12-01T00:00:00.000Z'),
+      insert.bind('xsolla', 'x1', owner.profileId, '2026-12-20T00:00:00.000Z'),
+    ]);
+    expect((await get(owner.token)).memberUntil).toBe('2026-12-20T00:00:00.000Z');
+
+    const guest = await issueCookie(ctx);
+    expect((await get(guest.token)).memberUntil).toBeUndefined();
+  });
+
   it('위조된 쿠키는 새 프로필을 발급한다', async () => {
     const app = createApp();
     const res = await app.request(
