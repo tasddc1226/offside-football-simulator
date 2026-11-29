@@ -131,12 +131,18 @@ describe('league3Comeback', () => {
       new Date(NOW - daysAgo * DAY).toISOString(),
       profileId,
     );
-  /** 비교군(프로필 끝 두 글자 < 0x1a)이 아닌 프로필. */
+  /** 끝 두 글자를 정한 프로필(리텐션 비교군 = 끝 두 글자 < 0x1a). 익명 프로필 생성 한도를 피해 직접 넣는다. */
+  let seq = 0;
   async function member(holdout = false) {
-    for (;;) {
-      const p = await issueCookie(ctx);
-      if (Number.parseInt(p.profileId.slice(-2), 16) < 26 === holdout) return p;
-    }
+    const profileId = `prf_00000000-0000-4000-8000-0000000000${(seq++).toString(16).padStart(2, '0')}${holdout ? '05' : 'f0'}`;
+    const at = new Date(NOW).toISOString();
+    await sql(
+      `INSERT INTO profiles (id, settings_json, created_at, last_seen_at) VALUES (?, '{}', ?, ?)`,
+      profileId,
+      at,
+      at,
+    );
+    return { profileId };
   }
 
   it('마지막 방문이 7~28일 전이고 비교군이 아닌 사람에게만 보낸다', async () => {
