@@ -57,7 +57,7 @@ export function createScoutItems(hasCandidates: () => boolean) {
     state.scouts = r.data.scout;
     if (r.data.pity) state.pity = r.data.pity;
     const mode = r.data.scoutMode ?? 'normal';
-    premiumScoutCandidates(plan.seed, mode, scoutSureFloor(mode));
+    premiumScoutCandidates(plan.seed, mode, scoutSureFloor(r.data));
     toast(scoutUseFeedback(r.data));
   }
   async function reroll() {

@@ -192,7 +192,7 @@ export function createScoutingActions(appState: AppState) {
   /**
    * T-11-196 프리미엄 스카우트권을 쓴 뒤(서버가 1장 차감) 프리미엄 후보를 뽑고 잠재력도 바로 공개한다. T-11-244 seed는
    * planPremiumScout가 정한 시드, mode는 서버가 정한 이번 장의 모드(sure · elite면 천장 확정 후보). T-11-853 floor는 S 확정
-   * 후보의 잠재력 하한(scoutItemsView scoutSureFloor, 시즌 3부터 92).
+   * 후보의 잠재력 하한(서버 응답 scoutFloor · scoutItemsView scoutSureFloor, 시즌 3부터 92).
    */
   function premiumScoutCandidates(
     seed: number = freshSeed(),

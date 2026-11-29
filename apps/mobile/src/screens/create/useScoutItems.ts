@@ -84,7 +84,7 @@ export function useScoutItems(hasCandidates: boolean, onUsed: () => void) {
       setScouts(r.data.scout);
       if (r.data.pity) setPity(r.data.pity);
       const mode = r.data.scoutMode ?? 'normal';
-      premiumScoutCandidates(plan.seed, mode, scoutSureFloor(mode));
+      premiumScoutCandidates(plan.seed, mode, scoutSureFloor(r.data));
       onUsed();
       toast(scoutUseFeedback(r.data));
     } finally {
