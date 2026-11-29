@@ -1,0 +1,31 @@
+{
+  "id": "t-11-853-s3-scout-pity",
+  "title": "시즌 3 프리미엄 스카우트 천장 예고",
+  "items": [
+    "서비스 시즌 3부터 프리미엄 스카우트권 천장이 당겨져요. S 후보 없이 15장째에 S 후보가, 누적 50장째마다 잠재력 96 S 후보가 확정돼요.",
+    "시즌 3부터 15장째 확정 S 후보의 잠재력은 92 이상이에요. 시즌 2에 쓴 장수는 그대로 이어서 세고, 시즌 2 동안은 지금 천장(20장 · 70장)을 써요."
+  ],
+  "en": {
+    "title": "Season 3 premium scout pity preview",
+    "items": [
+      "From service season 3, premium scout pity comes sooner: an S candidate is guaranteed on the 15th ticket without one, and a potential 96 S candidate on every 50th ticket in total.",
+      "From season 3, the guaranteed S candidate on the 15th ticket has potential 92 or higher. Tickets used in season 2 keep counting, and season 2 keeps the current pity (20 and 70 tickets)."
+    ]
+  },
+  "ja": {
+    "title": "シーズン3のプレミアムスカウト天井予告",
+    "items": [
+      "サービスシーズン3から、プレミアムスカウト券の天井が早まります。S候補なしで15枚目にS候補が、累計50枚目ごとにポテンシャル96のS候補が確定します。",
+      "シーズン3から、15枚目の確定S候補のポテンシャルは92以上です。シーズン2に使った枚数はそのまま数え続け、シーズン2の間は今の天井(20枚・70枚)のままです。"
+    ]
+  },
+  "zh": {
+    "title": "賽季 3 高級球探券保底預告",
+    "items": [
+      "從服務賽季 3 起，高級球探券的保底提前：連續沒有 S 候選時第 15 張必出 S 候選，每累計 50 張必出潛力 96 的 S 候選。",
+      "從賽季 3 起，第 15 張必出的 S 候選潛力為 92 以上。賽季 2 用掉的張數會接著計算，賽季 2 期間維持現在的保底（20 張・70 張）。"
+    ]
+  },
+  "availability": "web-app",
+  "balance": true
+}

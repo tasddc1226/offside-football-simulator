@@ -329,6 +329,26 @@ describe('candidate reveal and retirement minimum', () => {
     actions.premiumScoutCandidates(seed, 'normal');
     expect(gradeOf(state.candidates![sIdx]!.potential.value)).toBe('S');
   });
+  it('T-11-853 S 확정 하한은 뽑을 때 저장해 다시 열어도 같은 후보가 나온다', () => {
+    const { state, actions } = harness();
+    const dpos = draftCareerRules(state.C).dpos;
+    // 하한이 없으면 92 아래로 나오는 S 확정 시드를 찾는다.
+    let seed = 1;
+    const low = () =>
+      generateCandidates(state.C.pos, state.C.focus, dpos, seed, 3, 'sure').find(
+        (c) => c.guaranteed,
+      )!.potential.value < 92;
+    while (!low()) seed++;
+    actions.premiumScoutCandidates(seed, 'sure', 92);
+    const sure = state.candidates!.find((c) => c.guaranteed)!;
+    expect(sure.pity).toBe('sure');
+    expect(sure.potential.value).toBeGreaterThanOrEqual(92);
+    actions.rollCandidates();
+    expect(state.candidates!.find((c) => c.guaranteed)!.potential.value).toBe(sure.potential.value);
+    // 하한 없이 저장한 시즌 2 확정은 그대로 S 구간 전체에서 뽑는다.
+    actions.premiumScoutCandidates(seed, 'sure');
+    expect(state.candidates!.find((c) => c.guaranteed)!.potential.value).toBeLessThan(92);
+  });
   it('does not grant a reveal when saving fails', () => {
     const { state, actions } = harness();
     actions.rollCandidates();
