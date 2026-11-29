@@ -166,24 +166,33 @@
   let clubBusy = $state(false);
   let clubMsg = $state('');
   // T-11-848 클럽 멤버는 앱처럼 광고 없이(구단 자금 없이) 후보 잠재력을 본다. 후보 단계의 구단주일 때만 계정을 묻는다(5분 메모).
-  const member = $derived(clubMemberNow(accountCache.value));
+  // 앱을 켜 둔 채 혜택이 끝나면 1분 안에 무료 버튼을 거둔다(요청 없이 시각만 다시 본다).
+  let memberClock = $state(Date.now());
+  $effect(() => {
+    const t = setInterval(() => (memberClock = Date.now()), 60_000);
+    return () => clearInterval(t);
+  });
+  const member = $derived(clubMemberNow(accountCache.value, new Date(memberClock).toISOString()));
+  // 구단주인데 계정 응답을 아직 기다리면 구단 자금 버튼 · 상점 조회를 미룬다(멤버가 먼저 뜬 유료 버튼을 누르지 않게).
+  const memberWait = $derived(hasSessionHint() && ownerHintState() === true && accountCache.value === undefined);
   $effect(() => {
     if (step === 'candidates' && !appState.candidatePotentialOpen && hasSessionHint() && ownerHintState() === true) ensureAccount();
   });
   function revealAsMember() {
-    if (!member || appState.candidatePotentialOpen) return;
+    memberClock = Date.now();
+    if (!clubMemberNow(accountCache.value) || appState.candidatePotentialOpen) return;
     clubMsg = revealCandidatePotential(appState.candidates) ? '' : L.potentialSaveFailed;
   }
   $effect(() => {
-    if (step !== 'candidates' || !scoutItems.state.owner || appState.candidatePotentialOpen || member) return;
+    if (step !== 'candidates' || !scoutItems.state.owner || appState.candidatePotentialOpen || member || memberWait) return;
     void loadClubShop().then((r) => {
       club = r;
       clubLoaded = true;
     });
   });
   const memberCand = $derived(member && !appState.candidatePotentialOpen);
-  const clubCand = $derived(appState.candidatePotentialOpen || member ? null : clubOffer(club, 'candidates'));
-  const clubLock = $derived(appState.candidatePotentialOpen || member ? null : clubBlock(club, 'candidates'));
+  const clubCand = $derived(appState.candidatePotentialOpen || member || memberWait ? null : clubOffer(club, 'candidates'));
+  const clubLock = $derived(appState.candidatePotentialOpen || member || memberWait ? null : clubBlock(club, 'candidates'));
   // T-11-628 웹에서도 볼 수 있는데 앱 안내가 떠서 웹에는 없는 기능으로 읽혔다. 비로그인은 맨 위 소개, 자금 버튼 · 못 보는 이유가 있으면 그 안내로
   // 충분하다. 구단 자금 값을 받지 못했거나 팔지 않을 때만 앱 안내를 둔다.
   const appPotentialHint = $derived(!appState.candidatePotentialOpen && !member && scoutItems.state.owner && clubLoaded && !clubCand && !clubLock);
