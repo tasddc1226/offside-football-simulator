@@ -43,6 +43,10 @@ export const starterPackStore = proxy({
 
 let account: string | null = null;
 let syncing: Promise<void> | null = null;
+/** 마지막으로 서버 답을 받은 시각(ms). 홈처럼 자주 여는 화면이 maxAgeMs 안에 다시 묻지 않게 한다(T-11-850). */
+let syncedAt = 0;
+/** 계정이 바뀔 때마다 늘린다. 바뀌기 전에 시작한 조회의 답은 버린다. */
+let session = 0;
 /** 결제는 끝났는데 서버에서 받지 못한 묶음 거래가 스토어에 남았다(T-11-778). 이 동안은 새 결제를 시작하지 않고 그 거래를 다시 보낸다. */
 let left = false;
 /** 서버에 보내는 중인 거래. 같은 거래를 겹쳐 보내지 않고, 보내는 동안은 새 결제를 시작하지 않는다. */
@@ -104,7 +108,9 @@ onStoreError((e) => {
 });
 
 onSessionChanged(() => {
+  session += 1;
   account = null;
+  syncedAt = 0;
   left = false;
   starterPackStore.pack = null;
   starterPackStore.price = null;
@@ -112,13 +118,15 @@ onSessionChanged(() => {
 });
 
 async function sync() {
+  const mine = session;
   const r = await fetchStarterPack();
-  if (!r.ok) return;
+  if (!r.ok || mine !== session) return;
   const pack = r.data;
   starterPackStore.pack = pack;
   account = pack.account ?? null;
   if (pack.state !== 'eligible') {
     starterPackStore.price = null;
+    syncedAt = Date.now();
     // 샀으면 다시 묻지 않고, 살 수 없다는 답(결제 이력 · 대조군 · 아직 은퇴 선수 없음)은 하루 뒤에 다시 묻는다.
     if (pack.state !== 'off') quiet(pack.state === 'owned' ? FOREVER : Date.now() + DAY);
     // 서버는 줬는데 답을 못 받은 거래가 남았으면 다시 보내 스토어 거래를 마무리한다.
@@ -127,28 +135,35 @@ async function sync() {
   }
   if (!STORE_SUPPORTED || !account || !pack.stores.includes(STORE)) {
     starterPackStore.price = null;
+    syncedAt = Date.now();
     return;
   }
   if (!(await connectStore())) return;
+  let price: string | null = null;
   try {
     const products = await fetchProducts({ skus: [STARTER_PACK_PRODUCT_ID], type: 'in-app' });
-    starterPackStore.price =
-      products?.find((p) => p.id === STARTER_PACK_PRODUCT_ID)?.displayPrice ?? null;
+    price = products?.find((p) => p.id === STARTER_PACK_PRODUCT_ID)?.displayPrice ?? null;
   } catch {
-    starterPackStore.price = null;
+    // 가격을 못 받으면 카드를 숨긴다.
   }
+  if (mine !== session) return;
+  starterPackStore.price = price;
+  // 가격을 받았을 때만 답을 기억한다(스토어가 잠깐 안 되면 다음 홈 방문 때 다시 묻는다).
+  if (price) syncedAt = Date.now();
   // 결제는 끝났는데 받지 못한 거래가 있으면 여기서 다시 보낸다. 받으면 claim이 카드를 '샀음'으로 바꾼다.
   await resendLeft();
 }
 
 /**
  * 상점 · 은퇴 화면이 로그인한 구단주일 때 부른다. 팔지 않거나, 이 기기가 광고 제거를 샀거나, 최근에 살 수 없다는 답을 받았으면
- * 서버를 부르지 않는다. `fresh`는 은퇴가 방금 올라가 자격이 바뀌었을 수 있을 때만 준다.
+ * 서버를 부르지 않는다. `fresh`는 은퇴가 방금 올라가 자격이 바뀌었을 수 있을 때만 준다. `maxAgeMs`를 주면 그 시간 안에 받은 답이
+ * 있을 때 다시 묻지 않는다(홈 카드, T-11-850).
  */
-export function syncStarterPack(fresh = false): Promise<void> {
+export function syncStarterPack(fresh = false, maxAgeMs = 0): Promise<void> {
   if (!live()) return Promise.resolve();
   const until = quietUntil();
   if (until === FOREVER || (!fresh && Date.now() < until)) return Promise.resolve();
+  if (!fresh && maxAgeMs > 0 && Date.now() - syncedAt < maxAgeMs) return Promise.resolve();
   syncing ??= sync().finally(() => {
     syncing = null;
   });
