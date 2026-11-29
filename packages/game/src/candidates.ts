@@ -61,8 +61,8 @@ export const potDraw = (dpos?: DetailPos | null): PotDraw =>
 
 // T-11-196 프리미엄 후보의 잠재력 식은 premiumScout.ts에 있다. 첫 화면 번들에 넣지 않으려고 떼어 두고, 후보 선택 화면이
 // premiumScout.ts를 불러올 때 여기에 등록한다.
-// sure: 보장 후보(A 이상), 'S': T-11-244 천장으로 S 확정.
-type PremiumPot = (draw: PotDraw, r: () => number, sure: boolean | 'S') => number;
+// sure: 보장 후보(A 이상), 'S': T-11-244 천장으로 S 확정. floor: T-11-853 S 확정 후보의 잠재력 하한.
+type PremiumPot = (draw: PotDraw, r: () => number, sure: boolean | 'S', floor?: number) => number;
 let premiumPot: PremiumPot | null = null;
 export function setPremiumPot(fn: PremiumPot) {
   premiumPot = fn;
@@ -119,7 +119,8 @@ function candidateSeed(
 
 /** 후보 3명을 만든다. 세 후보의 attrs 합계는 모두 같다(baseline 총합과 동일) — 분포만 다르다.
  * T-10-112 seed를 주면 같은 시드·조건에서 늘 같은 후보가 나온다(다시 뽑아 고르는 리세 방지).
- * T-11-244 premium이 'sure'면 보장 후보가 S 확정, 'elite'면 보장 후보의 잠재력이 최고치(96)다(프리미엄 스카우트 천장). */
+ * T-11-244 premium이 'sure'면 보장 후보가 S 확정, 'elite'면 보장 후보의 잠재력이 최고치(96)다(프리미엄 스카우트 천장).
+ * T-11-853 sureFloor를 주면 S 확정 후보의 잠재력은 그 값 이상이다(시즌 3부터 92, contracts scoutPityOf). */
 export function generateCandidates(
   pos: Pos,
   focus: readonly AttrKey[],
@@ -127,6 +128,7 @@ export function generateCandidates(
   seed: number = Math.floor(Math.random() * 0xffffffff),
   n = 3,
   premium: boolean | 'sure' | 'elite' = false,
+  sureFloor?: number,
 ): Candidate[] {
   const base = baseline(pos, focus, dpos);
   const rand = localRng(candidateSeed(seed, pos, focus, dpos));
@@ -147,7 +149,7 @@ export function generateCandidates(
         : CLAMP(
             Math.round(
               premium
-                ? premiumPot!(draw, potRng, slot === 'sure' ? 'S' : slot)
+                ? premiumPot!(draw, potRng, slot === 'sure' ? 'S' : slot, sureFloor)
                 : draw.mean + gauss(potRng) * draw.sd,
             ),
             55,

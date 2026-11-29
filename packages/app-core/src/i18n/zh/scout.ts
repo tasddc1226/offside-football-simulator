@@ -35,7 +35,7 @@ export const scout: Translation<ScoutMsgs> = {
   pitySure: (p) => (p.n <= 1 ? '下一張必得 S' : `距離必得 S 還有 ${p.n} 張`),
   pityElite: (p) => (p.n <= 1 ? '下一張必得特級 S' : `距離特級 S 還有 ${p.n} 張`),
   pityHelp: (p) =>
-    `必得 S 欄在沒出現 S 候選的情況下，第 ${p.sure} 張時集滿。中途出現 S 候選就會從頭重新計算。特級 S 欄每累計 ${p.elite} 張集滿一次，不會重新計算。`,
+    `必得 S 欄在沒出現 S 候選的情況下，第 ${p.sure} 張時集滿。中途出現 S 候選就會從頭重新計算。${p.floor ? `必得 S 候選的潛力為 ${p.floor} 以上。` : ''}特級 S 欄每累計 ${p.elite} 張集滿一次，不會重新計算。`,
   pityTitle: '保底',
   gaugeElite: '特級 S（潛力 96）',
   gaugeCount: (p) => `${p.have} / ${p.need} 張`,
@@ -56,5 +56,5 @@ export const scout: Translation<ScoutMsgs> = {
   fundsDone: (p) => `已購買高級球探券，現在有 ${p.n} 張。`,
   fundsFail: '無法購買高級球探券。',
   oddsPity: (p) =>
-    `保底：在沒出現 S 候選的情況下用掉 ${p.sure - 1} 張，第 ${p.sure} 張的保證候選必為 S。中途出現 S 候選就會從頭重新計算。每累計 ${p.elite} 張，保證候選的潛力為最高值（96）。`,
+    `保底：在沒出現 S 候選的情況下用掉 ${p.sure - 1} 張，第 ${p.sure} 張的保證候選必為 S。中途出現 S 候選就會從頭重新計算。${p.floor ? `必得 S 候選的潛力為 ${p.floor} 以上。` : ''}每累計 ${p.elite} 張，保證候選的潛力為最高值（96）。`,
 };

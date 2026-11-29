@@ -23,6 +23,10 @@ export function scoutItemsView(
     mileage: result.ok ? (result.data.mileage ?? 0) : 0,
   };
 }
+/** T-11-853 이번 장이 S 확정(sure)이면 서버가 정한 그 후보의 잠재력 하한(시즌 3부터 92), 아니면 undefined. */
+export const scoutSureFloor = (
+  data: Pick<OwnerItemsResponse, 'scoutMode' | 'scoutFloor'>,
+): number | undefined => (data.scoutMode === 'sure' ? data.scoutFloor : undefined);
 export function scoutUseFeedback(data: Pick<OwnerItemsResponse, 'scout' | 'scoutMode' | 'pity'>) {
   const n = data.scout;
   const mode = data.scoutMode ?? 'normal';
