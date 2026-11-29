@@ -51,6 +51,7 @@ vi.mock('./store', () => ({
   onStorePurchase: () => {},
 }));
 
+const OWNER = { google: true, apple: false, toss: false };
 const LATER = new Date(Date.now() + 20 * 86_400_000).toISOString();
 const PAST = new Date(Date.now() - 86_400_000).toISOString();
 const setAccount = (value) => {
@@ -72,7 +73,7 @@ beforeEach(async () => {
 
 describe('membership ad-free follows the server (T-11-847)', () => {
   it('turns ads off from the account response even without a store subscription', async () => {
-    setAccount({ id: 'p', memberUntil: LATER });
+    setAccount({ id: 'p', linked: OWNER, memberUntil: LATER });
     expect(f.adFree.member).toBe(true);
     await m.recoverMembership();
     expect(f.adFree.member).toBe(true);
@@ -90,14 +91,54 @@ describe('membership ad-free follows the server (T-11-847)', () => {
   });
 
   it('follows a server end that moved back (refund) and ignores responses without the field', () => {
-    setAccount({ id: 'p', memberUntil: LATER });
-    setAccount({ id: 'p' });
+    setAccount({ id: 'p', linked: OWNER, memberUntil: LATER });
+    setAccount({ id: 'p', linked: OWNER });
     expect(f.adFree.member).toBe(true);
-    setAccount({ id: 'p', memberUntil: PAST });
+    setAccount({ id: 'p', linked: OWNER, memberUntil: PAST });
     expect(f.adFree.member).toBe(false);
-    setAccount({ id: 'p', memberUntil: null });
+    setAccount({ id: 'p', linked: OWNER, memberUntil: null });
     expect(f.store.has('offside_member_until')).toBe(false);
     setAccount('error');
+    expect(f.adFree.member).toBe(false);
+  });
+
+  it('does not let a profile computed before a renewal claim pull the end back', async () => {
+    const OLD = new Date(Date.now() + 3_600_000).toISOString();
+    f.store.set('offside_member_until', OLD);
+    f.subs.length = 0;
+    vi.resetModules();
+    m = await import('./membership');
+    f.getAvailablePurchases.mockResolvedValue([
+      {
+        productId: 'com.offsidelab.app.club_monthly',
+        purchaseState: 'purchased',
+        purchaseToken: 't',
+      },
+    ]);
+    f.claimMembershipIap.mockResolvedValue({ ok: true, data: { until: LATER } });
+    f.finishTransaction.mockResolvedValue(undefined);
+    await m.recoverMembership();
+    expect(f.store.get('offside_member_until')).toBe(LATER);
+    setAccount({ id: 'p', linked: OWNER, memberUntil: OLD });
+    expect(f.store.get('offside_member_until')).toBe(LATER);
+    expect(f.adFree.member).toBe(true);
+  });
+
+  it('drops the benefit when the profile is no longer an owner (unlinked login)', () => {
+    setAccount({ id: 'p', linked: OWNER, memberUntil: LATER });
+    setAccount({ id: 'p', linked: { google: false, apple: false, toss: false } });
+    expect(f.adFree.member).toBe(false);
+    expect(f.store.has('offside_member_until')).toBe(false);
+  });
+
+  it('re-judges an unchanged end so an expired benefit turns off while the app stays open', () => {
+    const SOON = new Date(Date.now() + 1000).toISOString();
+    setAccount({ id: 'p', linked: OWNER, memberUntil: SOON });
+    expect(f.adFree.member).toBe(true);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(Date.now() + 5000));
+    setAccount({ id: 'p', linked: OWNER, memberUntil: SOON });
+    vi.useRealTimers();
     expect(f.adFree.member).toBe(false);
   });
 });
