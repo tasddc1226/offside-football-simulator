@@ -2434,6 +2434,30 @@ export const iapAdFreePurchases = sqliteTable(
   ],
 );
 
+/**
+ * T-11-849 광고 제거(비소모성) 계정 권한. 스토어 기록은 그 스토어 안에서만 복원돼 iPhone ↔ Android로 이어지지 않으므로, 로그인한
+ * 구단주가 앱에서 산 · 복원한 거래를 프로필에 묶는다(거래마다 구단주 하나, 먼저 묶은 쪽). 계정 응답(GET /v1/profile adFree)으로
+ * 다른 기기 · 다른 스토어에서도 광고를 끈다. 환불되면 revoked_at(markPurchaseRefund). iap_ad_free_purchases(동의한 사람만 쌓는
+ * 분석 원장)와 따로 둔다.
+ */
+export const adFreeEntitlements = sqliteTable(
+  'ad_free_entitlements',
+  {
+    store: text('store').notNull(),
+    transactionId: text('transaction_id').notNull(),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    test: integer('test', { mode: 'boolean' }).notNull().default(false),
+    createdAt: text('created_at').notNull(),
+    revokedAt: text('revoked_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.store, t.transactionId] }),
+    index('ad_free_entitlements_profile_idx').on(t.profileId),
+  ],
+);
+
 /** Verified refund arriving before the optional ad-free record. No fabricated purchase row. */
 export const iapRefundMarkers = sqliteTable(
   'iap_refund_markers',

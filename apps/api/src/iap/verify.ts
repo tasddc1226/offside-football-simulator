@@ -46,7 +46,14 @@ export async function verifyIapClaim(
   env: Bindings,
   input: Pick<IapClaimBody, 'store' | 'token'> & { productId: string },
   account: string,
-  opts: { nowS: number; fetcher?: typeof fetch; appleRoot?: string; allowUnbound?: boolean },
+  opts: {
+    nowS: number;
+    fetcher?: typeof fetch;
+    appleRoot?: string;
+    allowUnbound?: boolean;
+    /** T-11-849 광고 제거 계정 권한: 구단주 표시가 달라도(게스트 때 산 거래 등) 통과시키고 먼저 묶은 구단주가 갖는다. */
+    anyAccount?: boolean;
+  },
 ): Promise<IapVerdict> {
   if (input.store === 'apple') {
     const tx = await verifyAppleTransaction(input.token, opts.appleRoot ?? APPLE_ROOT_G3_SHA256);
@@ -61,6 +68,7 @@ export async function verifyIapClaim(
       return { ok: false, reason: 'INVALID' };
     if (
       !(input.productId === REMOVE_ADS_PRODUCT_ID && tx.inAppOwnershipType === 'FAMILY_SHARED') &&
+      !opts.anyAccount &&
       !(opts.allowUnbound && !tx.appAccountToken) &&
       tx.appAccountToken?.toLowerCase() !== account.toLowerCase()
     )
@@ -92,6 +100,7 @@ export async function verifyIapClaim(
   if (p.purchaseState === 2) return { ok: false, reason: 'PENDING' };
   if (p.purchaseState !== 0) return { ok: false, reason: 'INVALID' };
   if (
+    !opts.anyAccount &&
     !(opts.allowUnbound && !p.obfuscatedExternalAccountId) &&
     p.obfuscatedExternalAccountId !== account
   )

@@ -65,5 +65,11 @@ export async function markPurchaseRefund(
         'UPDATE iap_ad_free_purchases SET refunded_at=coalesce(refunded_at,?) WHERE store=? AND transaction_id=?',
       )
       .bind(now, store, transactionId),
+    // T-11-849 계정에 묶은 광고 제거 권한도 끝낸다.
+    db
+      .prepare(
+        'UPDATE ad_free_entitlements SET revoked_at=coalesce(revoked_at,?) WHERE store=? AND transaction_id=?',
+      )
+      .bind(now, store, transactionId),
   ]);
 }

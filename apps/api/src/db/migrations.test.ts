@@ -240,6 +240,14 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'store_clicked_at',
   ],
   iap_refund_markers: ['store', 'transaction_id', 'refunded_at'],
+  ad_free_entitlements: [
+    'store',
+    'transaction_id',
+    'profile_id',
+    'test',
+    'created_at',
+    'revoked_at',
+  ],
   iap_ad_free_purchases: [
     'store',
     'transaction_id',

@@ -38,6 +38,7 @@ export type Profile = Pick<
   | 'nickname'
   | 'avatarId'
   | 'memberUntil'
+  | 'adFree'
 >;
 
 export type ApiErrorCode = string;
