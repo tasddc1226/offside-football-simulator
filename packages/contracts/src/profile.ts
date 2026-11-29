@@ -32,6 +32,11 @@ export const ProfileSchema = z.strictObject({
    * GET /v1/profile에만 싣는다. 앱은 이 값으로 다른 스토어 · 웹 결제 멤버십의 광고 제거를 켠다. 옛 응답 · 다른 프로필 응답엔 없다.
    */
   memberUntil: z.string().nullable().optional(),
+  /**
+   * T-11-849 이 구단주 계정에 묶인 광고 제거(비소모성)가 있나(환불되면 false). 구단주의 GET /v1/profile에만 싣는다. 앱은 이 값으로
+   * 다른 스토어(iPhone ↔ Android)에서 산 광고 제거도 켠다.
+   */
+  adFree: z.boolean().optional(),
 });
 
 export type Profile = z.infer<typeof ProfileSchema>;

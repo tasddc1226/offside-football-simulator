@@ -88,14 +88,11 @@ export const membersOf = (db: Db, profileIds: readonly string[], now: string) =>
     .from(memberships)
     .where(and(inArray(memberships.profileId, [...profileIds]), gt(memberships.until, now)));
 
-/** T-11-847 이 구단주의 가장 늦은 혜택 끝(memberships_profile_idx만 읽는다). 구독한 적이 없으면 null. */
-export async function memberUntilOf(db: Db, profileId: string) {
-  const row = await db.$client
+/** T-11-847 이 구단주의 가장 늦은 혜택 끝(memberships_profile_idx만 읽는다, 없으면 until null). batch에 넣을 수 있는 문장. */
+export const memberUntilStmt = (db: Db, profileId: string) =>
+  db.$client
     .prepare('SELECT max(until) AS until FROM memberships WHERE profile_id = ?')
-    .bind(profileId)
-    .first<{ until: string | null }>();
-  return row?.until ?? null;
-}
+    .bind(profileId);
 
 /** 지금 구독 중인가(인덱스 한 번). */
 export async function isMember(db: Db, profileId: string, now: string) {

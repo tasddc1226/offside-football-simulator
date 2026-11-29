@@ -34,8 +34,10 @@ import {
 } from '../db/repos/profiles.js';
 import { isAcceptablePublicName, isReservedNickname } from '@offside/contracts/content-filter';
 import { revokeSession } from '../db/repos/sessions.js';
-import { memberUntilOf } from '../db/repos/memberships.js';
+import { memberUntilStmt } from '../db/repos/memberships.js';
+import { adFreeOfStmt } from '../db/repos/adFreeEntitlements.js';
 import { getDb, type AppEnv } from '../env.js';
+import type { Db } from '../db/client.js';
 import { AppError, parseWithAppError } from '../errors.js';
 import { idempotency } from '../middleware/idempotency.js';
 import { getSessionOrThrow, requireProfile } from '../middleware/requireProfile.js';
@@ -53,6 +55,15 @@ import { recoverProfile } from '../profile/recover.js';
 const LAST_SEEN_REFRESH_MS = 60 * 60 * 1000;
 /** 한 주소에서 1시간에 새로 만들 수 있는 프로필 수(학교·회사 공유 주소도 넉넉히 지난다). */
 const PROFILE_CREATE_LIMIT = 30;
+
+/** 구단주의 멤버십 끝 · 광고 제거 권한(D1 batch 한 번). */
+async function ownerPerksOf(db: Db, profileId: string) {
+  const [member, adFree] = await db.$client.batch<{ until?: string | null; one?: number }>([
+    memberUntilStmt(db, profileId),
+    adFreeOfStmt(db, profileId),
+  ]);
+  return { memberUntil: member?.results[0]?.until ?? null, adFree: !!adFree?.results[0] };
+}
 
 function buildProfileResponse(record: ProfileRecord, adminEmails: string | undefined): Profile {
   return {
@@ -114,9 +125,10 @@ export function registerProfileRoutes(app: Hono<AppEnv>): void {
     }
 
     const profile = buildProfileResponse(record, c.env.ADMIN_EMAILS);
-    // T-11-847 구단주만 멤버십 끝을 같이 싣는다(앱 시작 때 이미 부르는 요청이라 호출이 늘지 않는다, 인덱스 한 번).
+    // T-11-847 구단주만 멤버십 끝을, T-11-849 광고 제거 계정 권한을 같이 싣는다(앱 시작 때 이미 부르는 요청이라 호출이 늘지
+    // 않는다, 인덱스 조회 둘을 한 번에).
     if (record.googleSub !== null || record.appleSub !== null)
-      profile.memberUntil = await memberUntilOf(db, record.id);
+      Object.assign(profile, await ownerPerksOf(db, record.id));
     return ok(c, ProfileSchema, profile);
   });
 

@@ -227,6 +227,7 @@ export * from './attendance.js';
 export * from './season-pass.js';
 export * from './starter-pack.js';
 export * from './membership.js';
+export * from './ad-free.js';
 export * from './friends.js';
 export * from './market.js';
 export * from './season-recap.js';
