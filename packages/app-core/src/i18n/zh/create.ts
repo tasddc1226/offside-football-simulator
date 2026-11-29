@@ -91,6 +91,7 @@ export const create: Translation<CreateMsgs> = {
   potentialLocked: '潛力未公開',
   potentialAd: '看廣告查看 3 名候選的潛力',
   potentialFree: '查看 3 名候選的潛力',
+  potentialMember: '俱樂部會員福利，不花球隊資金就能查看。',
   potentialShort: '查看潛力',
   potentialBusy: '正在載入廣告…',
   potentialWatch: '看完廣告就能查看 3 名候選的潛力等級範圍。廣告只會顯示範圍，不會改變潛力。',

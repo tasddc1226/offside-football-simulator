@@ -102,6 +102,8 @@ const ko = {
   potentialLocked: '잠재력 비공개',
   potentialAd: '광고 보고 후보 3명 잠재력 보기',
   potentialFree: '후보 3명 잠재력 보기',
+  /** T-11-848 웹: 클럽 멤버는 후보 잠재력을 구단 자금 없이 본다. */
+  potentialMember: '클럽 멤버십 혜택으로 구단 자금 없이 볼 수 있어요.',
   /** T-11-221 후보 화면 반폭 톤 버튼 글자(전체 문구는 potentialAd · potentialFree). */
   potentialShort: '잠재력 보기',
   potentialBusy: '광고를 불러오는 중이에요…',

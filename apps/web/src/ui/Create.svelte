@@ -41,6 +41,9 @@
   import ScoutOdds from './cup/ScoutOdds.svelte';
   import ScoutPityGauge from './ScoutPityGauge.svelte';
   import { hasSessionHint } from '@offside/app-core/api/client';
+  import { ownerHintState } from '@offside/app-core/api/friendPending';
+  import { clubMemberNow } from '@offside/app-core/account';
+  import { accountCache, ensureAccount } from './account-state.svelte.js';
   import { cupText as CL } from '@offside/app-core/i18n/ko/cup';
   import { go, goHome, goRerollShop } from './nav.js';
   import { bodyNote, focusNote, hiddenStrength, scoutLine, startOvr, ovrFocusView, seasonStartNote } from '@offside/app-core/create-view';
@@ -162,21 +165,31 @@
   let clubLoaded = $state(false);
   let clubBusy = $state(false);
   let clubMsg = $state('');
+  // T-11-848 클럽 멤버는 앱처럼 광고 없이(구단 자금 없이) 후보 잠재력을 본다. 후보 단계의 구단주일 때만 계정을 묻는다(5분 메모).
+  const member = $derived(clubMemberNow(accountCache.value));
   $effect(() => {
-    if (step !== 'candidates' || !scoutItems.state.owner || appState.candidatePotentialOpen) return;
+    if (step === 'candidates' && !appState.candidatePotentialOpen && hasSessionHint() && ownerHintState() === true) ensureAccount();
+  });
+  function revealAsMember() {
+    if (!member || appState.candidatePotentialOpen) return;
+    clubMsg = revealCandidatePotential(appState.candidates) ? '' : L.potentialSaveFailed;
+  }
+  $effect(() => {
+    if (step !== 'candidates' || !scoutItems.state.owner || appState.candidatePotentialOpen || member) return;
     void loadClubShop().then((r) => {
       club = r;
       clubLoaded = true;
     });
   });
-  const clubCand = $derived(appState.candidatePotentialOpen ? null : clubOffer(club, 'candidates'));
-  const clubLock = $derived(appState.candidatePotentialOpen ? null : clubBlock(club, 'candidates'));
+  const memberCand = $derived(member && !appState.candidatePotentialOpen);
+  const clubCand = $derived(appState.candidatePotentialOpen || member ? null : clubOffer(club, 'candidates'));
+  const clubLock = $derived(appState.candidatePotentialOpen || member ? null : clubBlock(club, 'candidates'));
   // T-11-628 웹에서도 볼 수 있는데 앱 안내가 떠서 웹에는 없는 기능으로 읽혔다. 비로그인은 맨 위 소개, 자금 버튼 · 못 보는 이유가 있으면 그 안내로
   // 충분하다. 구단 자금 값을 받지 못했거나 팔지 않을 때만 앱 안내를 둔다.
-  const appPotentialHint = $derived(!appState.candidatePotentialOpen && scoutItems.state.owner && clubLoaded && !clubCand && !clubLock);
+  const appPotentialHint = $derived(!appState.candidatePotentialOpen && !member && scoutItems.state.owner && clubLoaded && !clubCand && !clubLock);
   // 카드 아래 도구 묶음: 쓸 수 있는 도구가 있는 묶음만 보인다.
   const hasChangeTools = $derived(scoutItems.state.scouts > 0 || scoutItems.state.pity.used > 0 || scoutItems.state.rerolls > 0 || scoutItems.state.owner);
-  const hasPotentialTools = $derived(appState.candidatePotentialOpen || (!quiet && appPotentialHint) || !!clubLock || !!clubCand || !!clubMsg);
+  const hasPotentialTools = $derived(appState.candidatePotentialOpen || memberCand || (!quiet && appPotentialHint) || !!clubLock || !!clubCand || !!clubMsg);
   async function revealWithClub() {
     const o = clubCand;
     if (clubBusy || !o) return;
@@ -546,6 +559,10 @@
         {#if hasPotentialTools}
           <div class="tool-group" data-tools="potential">
             <h2 class="tool-h">{L.toolsPotential}</h2>
+            {#if memberCand}
+              <button class="btn btn-sm self-start btn-tonal" data-act="candidate-potential-member" aria-label={L.potentialFree} onclick={revealAsMember}>{L.potentialShort}</button>
+              <p class="muted fs-sm" data-cand-member>{L.potentialMember}</p>
+            {/if}
             {#if clubCand}
               <button class="btn btn-sm self-start" data-act="candidate-potential-club" disabled={clubBusy} onclick={revealWithClub}>
                 {clubBusy ? B.clubBusy : B.clubCandidates({ price: fundsText(clubCand.price) })}

@@ -9,7 +9,8 @@ export const membership: Translation<MembershipMsgs> = {
   perkBoost: '每天 1 張潛力強化券',
   perkBoostSub: '每次簽到都會額外獲得 1 張潛力強化券。',
   perkAds: '移除廣告',
-  perkAdsSub: '訂閱期間不用看廣告就能領取獎勵。',
+  perkAdsSub:
+    '訂閱期間，App 不用看廣告就能領取獎勵，網頁則不花資金就能查看球員潛力評估與候選潛力。',
   perkBadge: '支持者徽章',
   perkBadgeSub:
     '在俱樂部、排行榜、好友和留言中，名字旁會顯示支持者徽章。連續 3、6、9 個月時徽章會改變。',

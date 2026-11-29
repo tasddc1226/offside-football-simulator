@@ -2,8 +2,18 @@
 // 웹·앱이 같은 판정을 쓴다(웹은 구글만 보다가 애플 전용 계정을 게스트로 다룬 적이 있다, T-11-044).
 import type { ApiResult, Profile } from './api/client.js';
 import { accountText as L } from './i18n/ko/account.js';
+import { memberActive } from '@offside/contracts/membership';
 
 export const isMember = (p: Pick<Profile, 'linked'>): boolean => p.linked.google || p.linked.apple;
+
+/**
+ * T-11-848 계정 응답(GET /v1/profile의 memberUntil)으로 본 지금 클럽 멤버십 혜택이 있나. 계정을 아직 모르거나 받지 못했으면 false.
+ * 웹은 이 값으로 앱의 '광고 없이 보상' 자리(선수 잠재력 평가 · 후보 잠재력)를 무료로 연다.
+ */
+export const clubMemberNow = (
+  p: Pick<Profile, 'memberUntil'> | null | 'error' | undefined,
+  now: string = new Date().toISOString(),
+): boolean => !!p && p !== 'error' && memberActive(p.memberUntil, now);
 
 /** 계정 카드 제목·안내. 구글이 연결돼 있으면 구글을 먼저 보인다. */
 export function accountLabel(p: Pick<Profile, 'linked' | 'googleEmailMasked'>): {
