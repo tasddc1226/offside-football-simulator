@@ -12,6 +12,7 @@ import { requestId } from './middleware/requestId.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
 import { seasonScheduleMiddleware } from './seasonSchedule.js';
 import { registerAdminRoutes } from './routes/admin.js';
+import { registerAdminOpsPushRoutes } from './routes/adminOpsPush.js';
 import { registerKpiRoutes } from './routes/kpi.js';
 import { registerAppAuthRoutes } from './routes/appAuth.js';
 import { registerAppVersionRoutes } from './routes/appVersion.js';
@@ -135,6 +136,7 @@ export function createApp(options: { testRoutes?: boolean } = {}): Hono<AppEnv> 
   registerClubStrengthRoutes(app);
   registerRetireCohortRoutes(app);
   registerAdminRoutes(app);
+  registerAdminOpsPushRoutes(app);
   registerKpiRoutes(app);
   registerAdminCupRoutes(app);
   registerAdminLeagueRoutes(app);
