@@ -207,3 +207,22 @@ describe('starter pack resend (T-11-778)', () => {
     expect(f.requestPurchase).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('home card memo (T-11-850)', () => {
+  it('does not ask the server again within maxAgeMs, but shop and fresh calls still do', async () => {
+    await m.syncStarterPack(false, 600_000);
+    await m.syncStarterPack(false, 600_000);
+    expect(f.fetchStarterPack).toHaveBeenCalledTimes(1);
+    await m.syncStarterPack();
+    expect(f.fetchStarterPack).toHaveBeenCalledTimes(2);
+    await m.syncStarterPack(true, 600_000);
+    expect(f.fetchStarterPack).toHaveBeenCalledTimes(3);
+  });
+
+  it('asks again after the session changes', async () => {
+    await m.syncStarterPack(false, 600_000);
+    f.handlers.session();
+    await m.syncStarterPack(false, 600_000);
+    expect(f.fetchStarterPack).toHaveBeenCalledTimes(2);
+  });
+});

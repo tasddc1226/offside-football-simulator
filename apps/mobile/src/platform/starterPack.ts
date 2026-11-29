@@ -43,6 +43,8 @@ export const starterPackStore = proxy({
 
 let account: string | null = null;
 let syncing: Promise<void> | null = null;
+/** 마지막으로 서버 답을 받은 시각(ms). 홈처럼 자주 여는 화면이 maxAgeMs 안에 다시 묻지 않게 한다(T-11-850). */
+let syncedAt = 0;
 /** 결제는 끝났는데 서버에서 받지 못한 묶음 거래가 스토어에 남았다(T-11-778). 이 동안은 새 결제를 시작하지 않고 그 거래를 다시 보낸다. */
 let left = false;
 /** 서버에 보내는 중인 거래. 같은 거래를 겹쳐 보내지 않고, 보내는 동안은 새 결제를 시작하지 않는다. */
@@ -105,6 +107,7 @@ onStoreError((e) => {
 
 onSessionChanged(() => {
   account = null;
+  syncedAt = 0;
   left = false;
   starterPackStore.pack = null;
   starterPackStore.price = null;
@@ -114,6 +117,7 @@ onSessionChanged(() => {
 async function sync() {
   const r = await fetchStarterPack();
   if (!r.ok) return;
+  syncedAt = Date.now();
   const pack = r.data;
   starterPackStore.pack = pack;
   account = pack.account ?? null;
@@ -143,12 +147,14 @@ async function sync() {
 
 /**
  * 상점 · 은퇴 화면이 로그인한 구단주일 때 부른다. 팔지 않거나, 이 기기가 광고 제거를 샀거나, 최근에 살 수 없다는 답을 받았으면
- * 서버를 부르지 않는다. `fresh`는 은퇴가 방금 올라가 자격이 바뀌었을 수 있을 때만 준다.
+ * 서버를 부르지 않는다. `fresh`는 은퇴가 방금 올라가 자격이 바뀌었을 수 있을 때만 준다. `maxAgeMs`를 주면 그 시간 안에 받은 답이
+ * 있을 때 다시 묻지 않는다(홈 카드, T-11-850).
  */
-export function syncStarterPack(fresh = false): Promise<void> {
+export function syncStarterPack(fresh = false, maxAgeMs = 0): Promise<void> {
   if (!live()) return Promise.resolve();
   const until = quietUntil();
   if (until === FOREVER || (!fresh && Date.now() < until)) return Promise.resolve();
+  if (!fresh && maxAgeMs > 0 && Date.now() - syncedAt < maxAgeMs) return Promise.resolve();
   syncing ??= sync().finally(() => {
     syncing = null;
   });
