@@ -16,8 +16,9 @@ const SCOUT_REVEAL = 'ft_scout_reveal';
 // T-11-196 프리미엄 스카우트로 뽑은 시드. 새로 고침해도 같은 시드면 프리미엄 후보가 그대로 나온다.
 const SCOUT_PREMIUM = 'ft_scout_premium';
 // T-11-244 천장으로 뽑은 시드와 모드(sure · elite). 새로 고침해도 같은 시드면 확정 후보가 그대로 나온다.
+// T-11-853 floor = 뽑을 때 정한 S 확정 후보의 잠재력 하한(시즌 3부터 92). 시즌이 바뀐 뒤 새로 고쳐도 같은 후보가 나오게 함께 둔다.
 const SCOUT_PITY = 'ft_scout_pity';
-type PityDraw = { seed: number; mode: 'sure' | 'elite' };
+type PityDraw = { seed: number; mode: 'sure' | 'elite'; floor?: number };
 function scoutSeed(): number {
   const kept = loadKey<number>(SCOUT_SEED);
   if (typeof kept === 'number') return kept;
@@ -26,11 +27,14 @@ function scoutSeed(): number {
   return seed;
 }
 export const releaseScoutSeed = () => saveKey(SCOUT_SEED, null);
-/** 이 시드로 뽑을 후보의 프리미엄 모드: 일반이면 false, 프리미엄이면 true, 천장이면 sure · elite. */
-function premiumModeOf(seed: number): boolean | 'sure' | 'elite' {
-  if (loadKey<number>(SCOUT_PREMIUM) !== seed) return false;
+/** 이 시드로 뽑을 후보의 프리미엄 모드: 일반이면 false, 프리미엄이면 true, 천장이면 sure · elite(T-11-853 하한과 함께). */
+function premiumModeOf(seed: number): { mode: boolean | 'sure' | 'elite'; floor?: number } {
+  if (loadKey<number>(SCOUT_PREMIUM) !== seed) return { mode: false };
   const pity = loadKey<PityDraw>(SCOUT_PITY);
-  return pity?.seed === seed ? pity.mode : true;
+  if (pity?.seed !== seed) return { mode: true };
+  return typeof pity.floor === 'number'
+    ? { mode: pity.mode, floor: pity.floor }
+    : { mode: pity.mode };
 }
 // T-11-225 다시 뽑아도 남겨 두는 후보 한 명. 같은 포지션·주력·세부 포지션으로 뽑을 때만 원래 자리에 다시 넣는다.
 const SCOUT_KEEP = 'ft_scout_keep';
@@ -95,13 +99,15 @@ export function createScoutingActions(appState: AppState) {
     applyLatestBalance();
     fillDraftIdentity(appState.C);
     appState.candidatePotentialOpen = loadKey<number>(SCOUT_REVEAL) === scoutSeed();
+    const premium = premiumModeOf(scoutSeed());
     const batch: Candidate[] = generateCandidates(
       appState.C.pos,
       appState.C.focus,
       draftCareerRules(appState.C).dpos,
       scoutSeed(),
       3,
-      premiumModeOf(scoutSeed()),
+      premium.mode,
+      premium.floor,
     );
     const open = batch.map(() => false);
     const k = loadKey<KeptCandidate>(SCOUT_KEEP);
@@ -185,12 +191,23 @@ export function createScoutingActions(appState: AppState) {
 
   /**
    * T-11-196 프리미엄 스카우트권을 쓴 뒤(서버가 1장 차감) 프리미엄 후보를 뽑고 잠재력도 바로 공개한다. T-11-244 seed는
-   * planPremiumScout가 정한 시드, mode는 서버가 정한 이번 장의 모드(sure · elite면 천장 확정 후보).
+   * planPremiumScout가 정한 시드, mode는 서버가 정한 이번 장의 모드(sure · elite면 천장 확정 후보). T-11-853 floor는 S 확정
+   * 후보의 잠재력 하한(서버 응답 scoutFloor · scoutItemsView scoutSureFloor, 시즌 3부터 92).
    */
-  function premiumScoutCandidates(seed: number = freshSeed(), mode: ScoutMode = 'normal') {
+  function premiumScoutCandidates(
+    seed: number = freshSeed(),
+    mode: ScoutMode = 'normal',
+    floor?: number,
+  ) {
     saveKey(SCOUT_SEED, seed);
     saveKey(SCOUT_PREMIUM, seed);
-    saveKey(SCOUT_PITY, mode === 'normal' ? null : ({ seed, mode } satisfies PityDraw));
+    const pity: PityDraw | null =
+      mode === 'normal'
+        ? null
+        : mode === 'sure' && typeof floor === 'number'
+          ? { seed, mode, floor }
+          : { seed, mode };
+    saveKey(SCOUT_PITY, pity);
     saveKey(SCOUT_REVEAL, seed);
     rollCandidates();
   }

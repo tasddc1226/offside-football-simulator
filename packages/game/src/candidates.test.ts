@@ -275,6 +275,26 @@ describe('T-11-196 프리미엄 스카우트', () => {
     }
   });
 
+  it('T-11-853 하한 92를 주면 S 확정 후보는 92 이상, 나머지 두 명과 특급 · 하한 없는 S 확정은 그대로다', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const plain = generateCandidates('DF', ['def', 'phy'], 'CB', seed, 3, 'sure');
+      const floored = generateCandidates('DF', ['def', 'phy'], 'CB', seed, 3, 'sure', 92);
+      const i = floored.findIndex((c) => c.guaranteed);
+      expect(i).toBe(plain.findIndex((c) => c.guaranteed));
+      expect(floored[i]!.pity).toBe('sure');
+      expect(floored[i]!.potential.value).toBeGreaterThanOrEqual(92);
+      expect(floored[i]!.potential.value).toBeGreaterThanOrEqual(plain[i]!.potential.value);
+      seen.add(floored[i]!.potential.value);
+      floored.forEach((c, j) => j !== i && expect(c).toEqual(plain[j]));
+      expect(generateCandidates('DF', ['def', 'phy'], 'CB', seed, 3, 'elite', 92)).toEqual(
+        generateCandidates('DF', ['def', 'phy'], 'CB', seed, 3, 'elite'),
+      );
+    }
+    // 92 · 93 · 94 · 95 · 96이 모두 나온다(위쪽 꼬리만 뽑되 한 값에 몰리지 않는다).
+    expect([...seen].sort()).toEqual([92, 93, 94, 95, 96]);
+  });
+
   it('프리미엄이 아니면 후보가 그대로다(일반 경로 불변)', () => {
     const a = generateCandidates('MF', ['pas', 'dri'], 'CM', 42);
     const b = generateCandidates('MF', ['pas', 'dri'], 'CM', 42, 3, false);

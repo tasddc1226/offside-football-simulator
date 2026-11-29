@@ -107,8 +107,9 @@ export async function spendItem(
   item: OwnerItem,
   now: string,
   scout: { pity: boolean; hit: boolean } = { pity: false, hit: false },
-): Promise<(Items & { scoutMode?: ScoutMode; mileageScout?: true }) | null> {
+): Promise<(Items & { scoutMode?: ScoutMode; scoutFloor?: number; mileageScout?: true }) | null> {
   const d1 = db.$client;
+  const cap = scoutPityAt(now);
   const results = await d1.batch<{ item: string; qty: number; mode?: ScoutMode }>([
     d1
       .prepare(
@@ -119,11 +120,7 @@ export async function spendItem(
     // T-11-739 바로 앞 차감이 성공했을 때만 하루 사용 수를 센다(이 문장이 차감 바로 뒤여야 changes()가 맞는다).
     itemUseStatement(d1, item, now),
     ...(item === 'scout'
-      ? [
-          d1
-            .prepare(pitySql(scoutPityAt(now)))
-            .bind(profileId, scout.pity ? 1 : 0, scout.hit ? 1 : 0, now),
-        ]
+      ? [d1.prepare(pitySql(cap)).bind(profileId, scout.pity ? 1 : 0, scout.hit ? 1 : 0, now)]
       : []),
     ...(item === 'reroll'
       ? [
@@ -140,7 +137,11 @@ export async function spendItem(
   const items = foldItems(results.at(-1)?.results ?? []);
   if (item === 'reroll') return results[3]?.meta.changes ? { ...items, mileageScout: true } : items;
   const mode = item === 'scout' ? results[2]?.results[0]?.mode : undefined;
-  return mode ? { ...items, scoutMode: mode } : items;
+  if (!mode) return items;
+  // T-11-853 하한은 천장 장수와 같은 cap에서 읽는다(기기 시계 · 일정과 상관없이 서버가 센 시즌).
+  return mode === 'sure' && cap.floor
+    ? { ...items, scoutMode: mode, scoutFloor: cap.floor }
+    : { ...items, scoutMode: mode };
 }
 
 /** 이 거래를 받은 구단주(없으면 undefined). */
