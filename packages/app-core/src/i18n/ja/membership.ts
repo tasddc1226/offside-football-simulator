@@ -9,7 +9,8 @@ export const membership: Translation<MembershipMsgs> = {
   perkBoost: '毎日潜在能力強化券1枚',
   perkBoostSub: '出席するたびに潜在能力強化券を1枚追加でもらえます。',
   perkAds: '広告なし',
-  perkAdsSub: '購読中は広告を見ずに報酬を受け取れます。',
+  perkAdsSub:
+    '購読中、アプリでは広告なしで報酬を受け取れ、Webでは選手のポテンシャル評価と候補のポテンシャルを資金なしで見られます。',
   perkBadge: 'サポーターバッジ',
   perkBadgeSub:
     'クラブ・ランキング・フレンド・コメントで、名前の横にサポーターバッジが付きます。3・6・9か月連続でバッジが変わります。',

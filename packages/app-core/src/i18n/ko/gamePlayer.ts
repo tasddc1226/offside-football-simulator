@@ -33,6 +33,8 @@ const ko = {
   tourLine: (p: { stage: string; apps: number; goals: number }) =>
     `${p.stage} · ${p.apps}경기 ${p.goals}골`,
   retire: '은퇴 선언하기',
+  /** T-11-848 웹: 클럽 멤버는 이번 시즌 평가를 자금 없이 본다. */
+  peekMember: '클럽 멤버십 혜택으로 자금 없이 볼 수 있어요.',
 };
 
 export type GamePlayerMsgs = typeof ko;
