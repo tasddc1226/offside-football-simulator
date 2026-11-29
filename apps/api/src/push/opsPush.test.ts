@@ -110,6 +110,59 @@ describe('league3Entry', () => {
     expect(sentTitles(send)).toEqual([opsPushText.league3Entry.title]);
   });
 
+  it('쌓은 뒤 보내기 전에 신청했으면 보내지 않고, 철회 · 탈락한 사람은 다시 받는다', async () => {
+    const later = await issueGoogleCookie(ctx);
+    const withdrawn = await issueGoogleCookie(ctx);
+    for (const p of [later, withdrawn]) {
+      await addAppPushDevice(ctx, p.profileId);
+      await team(p.profileId, 2, 11);
+    }
+    const at = new Date(NOW).toISOString();
+    await sql(
+      `INSERT INTO league_entries (season, profile_id, status, created_at, updated_at) VALUES (3, ?, 'withdrawn', ?, ?)`,
+      withdrawn.profileId,
+      at,
+      at,
+    );
+    expect(await runOpsPush(ctx.env, { key: 'league3Entry', dryRun: false }, NOW)).toMatchObject({
+      created: 2,
+    });
+    await sql(
+      `INSERT INTO league_entries (season, profile_id, status, created_at, updated_at) VALUES (3, ?, 'active', ?, ?)`,
+      later.profileId,
+      at,
+      at,
+    );
+    const send = transport();
+    await runPersonalPush(ctx.env, NOW + 60_000, send);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]![1]!.body).toContain(opsPushText.league3Entry.title);
+    const tokens = send.mock.calls.flatMap(([, init]) =>
+      JSON.parse(String(init?.body)).map((m: { to: string }) => m.to),
+    );
+    expect(tokens).toHaveLength(1);
+  });
+
+  it('알림은 그날 자정에, 푸시는 그날 20시에 끝나고 20시가 지나면 쌓지 않는다', async () => {
+    const p = await issueGoogleCookie(ctx);
+    await addAppPushDevice(ctx, p.profileId);
+    await team(p.profileId, 2, 11);
+    const late = Date.parse('2026-12-04T10:00:00.000Z'); // KST 19:00
+    await runOpsPush(ctx.env, { key: 'league3Entry', dryRun: false }, late);
+    const [n] = await rows('notifications');
+    expect(n!.expires_at).toBe('2026-12-04T15:00:00.000Z');
+    const [d] = await rows('push_deliveries');
+    expect(d!.expires_at).toBe('2026-12-04T11:00:00.000Z');
+    const p2 = await issueGoogleCookie(ctx);
+    await addAppPushDevice(ctx, p2.profileId);
+    await team(p2.profileId, 2, 11);
+    const night = Date.parse('2026-12-04T11:30:00.000Z'); // KST 20:30
+    expect(await runOpsPush(ctx.env, { key: 'league3Entry', dryRun: false }, night)).toMatchObject({
+      created: 0,
+      remaining: 1,
+    });
+  });
+
   it('리그 알림을 끈 사람에게는 쌓지 않는다', async () => {
     const off = await issueGoogleCookie(ctx);
     await addAppPushDevice(ctx, off.profileId);
@@ -145,6 +198,16 @@ describe('league3Comeback', () => {
     return { profileId };
   }
 
+  it('리텐션 비교군 기간이 끝났으면 비교군도 받는다', async () => {
+    const holdout = await member(true);
+    await addAppPushDevice(ctx, holdout.profileId);
+    await visit(holdout.profileId, 10);
+    const ended = { ...ctx.env, RETENTION_HOLDOUT_UNTIL: new Date(NOW - DAY).toISOString() };
+    expect((await runOpsPush(ended, { key: 'league3Comeback', dryRun: true }, NOW)).remaining).toBe(
+      1,
+    );
+  });
+
   it('마지막 방문이 7~28일 전이고 비교군이 아닌 사람에게만 보낸다', async () => {
     const lapsed = await member();
     const recent = await member();
@@ -155,12 +218,11 @@ describe('league3Comeback', () => {
     await visit(recent.profileId, 3);
     await visit(old.profileId, 29);
     await visit(holdout.profileId, 10);
-    expect(await runOpsPush(ctx.env, { key: 'league3Comeback', dryRun: false }, NOW)).toMatchObject(
-      {
-        created: 1,
-        remaining: 0,
-      },
-    );
+    const env = { ...ctx.env, RETENTION_HOLDOUT_UNTIL: new Date(NOW + DAY).toISOString() };
+    expect(await runOpsPush(env, { key: 'league3Comeback', dryRun: false }, NOW)).toMatchObject({
+      created: 1,
+      remaining: 0,
+    });
     const [n] = await rows('notifications');
     expect(n).toMatchObject({ profile_id: lapsed.profileId, kind: 'return', topic: 'comeback' });
     const send = transport();

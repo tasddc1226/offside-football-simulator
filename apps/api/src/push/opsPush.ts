@@ -24,6 +24,10 @@ type Campaign = {
   audience: string;
   /** 알림 유효 시간. */
   ttl: number;
+  /** 알림함 · 푸시 모두 이 KST 날짜 끝(다음 00:00)을 넘기지 않는다(신청 마감 뒤 '오늘까지' 안내 방지). */
+  endOfDay?: true;
+  /** 리텐션 비교군(RETENTION_HOLDOUT_UNTIL 전까지)을 뺀다. */
+  holdout?: true;
 };
 
 /** 방문(기기 등록 갱신 · 커리어 활동 중 늦은 쪽, retention.ts와 같다). */
@@ -38,20 +42,23 @@ const CAMPAIGNS: Record<OpsPushKey, Campaign> = {
     days: 30,
     audience: `(p.google_sub IS NOT NULL OR p.apple_sub IS NOT NULL)
       AND EXISTS (SELECT 1 FROM owner_teams t WHERE t.profile_id = p.id AND t.season = 2 AND t.filled >= 8)
-      AND NOT EXISTS (SELECT 1 FROM league_entries e WHERE e.profile_id = p.id AND e.season = 3)
+      AND NOT EXISTS (SELECT 1 FROM league_entries e WHERE e.profile_id = p.id AND e.season = 3
+        AND e.status NOT IN ('withdrawn', 'dropped'))
       AND ${prefAllowsProfile('team', 'league', 'p.id')}`,
     ttl: 15 * HOUR,
+    endOfDay: true,
   },
-  // 12-06: 마지막 방문이 7~28일 전인 사람. 리텐션 푸시처럼 비교군(프로필 끝 두 글자 < 0x1a)은 빼고, 오늘 다른 독려를 받았으면 뺀다.
+  // 12-06: 마지막 방문이 7~28일 전인 사람. 리텐션 비교군 기간(RETENTION_HOLDOUT_UNTIL 전)이면 비교군(프로필 끝 두 글자 < 0x1a)을
+  // 빼고, 오늘 다른 독려를 받았으면 뺀다.
   league3Comeback: {
     kind: 'return',
     topic: 'comeback',
     days: 28,
     audience: `${VISIT} < ${ago(7)} AND ${VISIT} >= ${ago(28)}
-      AND substr(p.id, -2) >= '1a'
       AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.profile_id = p.id AND n.kind = 'return' AND n.created_at >= ?2)
       AND ${prefAllowsProfile('return', 'comeback', 'p.id')}`,
     ttl: DAY,
+    holdout: true,
   },
 };
 
@@ -73,6 +80,7 @@ export async function runOpsPush(
       WHERE d.updated_at >= ${ago(c.days)} AND s.profile_id = d.profile_id AND s.channel = 'app'
         AND s.revoked_at IS NULL AND s.expires_at > ?1) dv
     JOIN profiles p ON p.id = dv.id WHERE p.deleted_at IS NULL AND ${c.audience}
+    ${c.holdout && time < Date.parse(env.RETENTION_HOLDOUT_UNTIL ?? '') ? `AND substr(p.id, -2) >= '1a'` : ''}
     AND NOT EXISTS (SELECT 1 FROM notifications o WHERE o.profile_id = p.id AND o.source_key = ?3 || p.id)`;
   const count = async () =>
     (
@@ -81,7 +89,13 @@ export async function runOpsPush(
         .first<{ n: number }>()
     )?.n ?? 0;
   if (dryRun) return { key, dryRun, created: 0, remaining: await count() };
-  const expires = iso(time + c.ttl);
+  // 개인 푸시는 09~20시(KST)에만 나가므로, 밤에 쌓은 알림이 다음 날 아침에 나가지 않게 전달은 오늘 20:00에 끝낸다.
+  const kstDate = new Date(time + 9 * HOUR).toISOString().slice(0, 10);
+  const dayEnd = Date.parse(`${kstDate}T00:00:00+09:00`) + DAY;
+  const expires = iso(c.endOfDay ? Math.min(time + c.ttl, dayEnd) : time + c.ttl);
+  const sendBy = iso(Math.min(Date.parse(expires), Date.parse(`${kstDate}T20:00:00+09:00`)));
+  // 오늘 보낼 수 있는 시간이 지났으면 쌓지 않는다(쌓으면 source_key가 남아 다음 날 다시 불러도 안 나간다).
+  if (Date.parse(sendBy) <= time) return { key, dryRun, created: 0, remaining: await count() };
   const target = '{"type":"screen","screen":"home"}';
   const results = await env.DB.batch([
     env.DB.prepare(
@@ -100,7 +114,7 @@ export async function runOpsPush(
           AND s.revoked_at IS NULL AND s.expires_at > ?1
         ORDER BY device.updated_at DESC, device.installation_hash LIMIT 1)
       WHERE n.created_at = ?1 AND substr(n.source_key, 1, ${prefix(key).length}) = ?3`,
-    ).bind(now, expires, prefix(key)),
+    ).bind(now, sendBy, prefix(key)),
   ]);
   const created = results[0]!.meta.changes;
   console.log(JSON.stringify({ job: 'ops-push', key, created }));

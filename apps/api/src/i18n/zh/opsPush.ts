@@ -6,7 +6,7 @@ export const opsPushText: OpsPushMsgs = {
     body: '在首頁的聯賽欄報名，明天 09:00（韓國時間）分組。將以賽季 2 的球隊出賽。',
   },
   league3Comeback: {
-    title: '第3期越位聯賽開始了',
+    title: '第3期 OFFSIDE 聯賽開始了',
     body: '12月19日有一次中途參加分組。可在首頁的聯賽欄查看賽程。',
   },
 };
