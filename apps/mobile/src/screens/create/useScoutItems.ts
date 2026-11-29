@@ -5,6 +5,7 @@ import {
   EMPTY_SCOUT_PITY as NO_PITY,
   scoutItemsView,
   scoutUseFeedback,
+  scoutSureFloor,
   rerollUseFeedback,
 } from '@offside/app-core/scoutItemsView';
 import type { ScoutPity } from '@offside/contracts/cup';
@@ -83,7 +84,7 @@ export function useScoutItems(hasCandidates: boolean, onUsed: () => void) {
       setScouts(r.data.scout);
       if (r.data.pity) setPity(r.data.pity);
       const mode = r.data.scoutMode ?? 'normal';
-      premiumScoutCandidates(plan.seed, mode);
+      premiumScoutCandidates(plan.seed, mode, scoutSureFloor(r.data));
       onUsed();
       toast(scoutUseFeedback(r.data));
     } finally {
