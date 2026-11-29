@@ -44,17 +44,22 @@ function normalOdds(draw: PotDraw): Record<ScoutGrade, number> {
   return { S: 1 - s, A: s - a, B: a - b, C: b - c, D: c };
 }
 
+/** T-11-853 S 확정 후보 하한의 누적확률(반올림해 floor 이상, S 경계보다 낮아지지 않는다). */
+const sureFloorCut = (draw: PotDraw, floor: number) =>
+  phi((Math.max(CUT.S, floor - 0.5) - draw.mean) / draw.sd);
+
 /** 정규분포를 [lo, hi) 누적확률 구간으로 자른 뒤 u(0~1)로 값 하나. */
 const within = (draw: PotDraw, lo: number, hi: number, u: number) =>
   draw.mean + draw.sd * phiInv(lo + (hi - lo) * u);
 
-function premiumPot(draw: PotDraw, r: () => number, sure: boolean | 'S'): number {
+function premiumPot(draw: PotDraw, r: () => number, sure: boolean | 'S', floor?: number): number {
   const sCut = phi((CUT.S - draw.mean) / draw.sd);
   const pS = Math.min(1, BAL.premiumSMult * (1 - sCut));
   const pick = r(),
     u = r();
-  // T-11-244 천장: S 구간 안에서만 뽑는다.
-  if (sure === 'S' || pick < pS) return within(draw, sCut, 1, u);
+  // T-11-244 천장: S 구간 안에서만 뽑는다. T-11-853 하한(floor, 시즌 3부터 92)이 있으면 그 위쪽에서만 뽑는다.
+  if (sure === 'S') return within(draw, floor ? sureFloorCut(draw, floor) : sCut, 1, u);
+  if (pick < pS) return within(draw, sCut, 1, u);
   if (sure) return within(draw, phi((CUT.A - draw.mean) / draw.sd), sCut, u);
   return within(draw, 0, sCut, u);
 }

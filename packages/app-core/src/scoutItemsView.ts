@@ -1,5 +1,10 @@
 import type { OwnerItemsResponse } from '@offside/contracts';
-import { REROLL_MILEAGE, scoutPityAt, type ScoutPity } from '@offside/contracts/cup';
+import {
+  REROLL_MILEAGE,
+  scoutPityAt,
+  type ScoutMode,
+  type ScoutPity,
+} from '@offside/contracts/cup';
 import { scoutText as SL } from './i18n/ko/scout';
 import { cupText as CL } from './i18n/ko/cup';
 
@@ -23,6 +28,9 @@ export function scoutItemsView(
     mileage: result.ok ? (result.data.mileage ?? 0) : 0,
   };
 }
+/** T-11-853 이번 장이 S 확정(sure)이면 그 후보의 잠재력 하한(시즌 3부터 92), 아니면 undefined. */
+export const scoutSureFloor = (mode: ScoutMode | undefined): number | undefined =>
+  mode === 'sure' ? scoutPityAt().floor : undefined;
 export function scoutUseFeedback(data: Pick<OwnerItemsResponse, 'scout' | 'scoutMode' | 'pity'>) {
   const n = data.scout;
   const mode = data.scoutMode ?? 'normal';

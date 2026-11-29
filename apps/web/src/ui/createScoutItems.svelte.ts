@@ -5,6 +5,7 @@ import {
   EMPTY_SCOUT_PITY as NO_PITY,
   scoutItemsView,
   scoutUseFeedback,
+  scoutSureFloor,
   rerollUseFeedback,
 } from '@offside/app-core/scoutItemsView';
 import type { ScoutPity } from '@offside/contracts/cup';
@@ -56,7 +57,7 @@ export function createScoutItems(hasCandidates: () => boolean) {
     state.scouts = r.data.scout;
     if (r.data.pity) state.pity = r.data.pity;
     const mode = r.data.scoutMode ?? 'normal';
-    premiumScoutCandidates(plan.seed, mode);
+    premiumScoutCandidates(plan.seed, mode, scoutSureFloor(mode));
     toast(scoutUseFeedback(r.data));
   }
   async function reroll() {
