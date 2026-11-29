@@ -40,6 +40,9 @@
   import type { CareTier } from '@offside/game/care';
   import { fetchItems } from '@offside/app-core/api/cup';
   import { hasSessionHint } from '@offside/app-core/api/client';
+  import { ownerHintState } from '@offside/app-core/api/friendPending';
+  import { clubMemberNow } from '@offside/app-core/account';
+  import { accountCache, ensureAccount } from '../account-state.svelte.js';
   import { iapText as IL } from '@offside/app-core/i18n/ko/iap';
   import WebPayPacks from '../cup/WebPayPacks.svelte';
   import TermHelp from '../TermHelp.svelte';
@@ -63,11 +66,28 @@
   let editing = $state(false);
   // T-11-133 자금을 내고 이번 시즌 스카우트 평가 보기(앱은 보상형 광고).
   let peek = $state(loadPeek());
-  const pot = $derived(peekView(s, peek, 'pay'));
+  // T-11-848 클럽 멤버는 앱처럼 광고 없이(자금 없이) 본다. 평가를 볼 수 있는 구단주일 때만 계정을 묻는다(5분 메모).
+  // 앱을 켜 둔 채 혜택이 끝나면 1분 안에 무료 버튼을 거둔다(요청 없이 시각만 다시 본다).
+  let memberClock = $state(Date.now());
+  $effect(() => {
+    const t = setInterval(() => (memberClock = Date.now()), 60_000);
+    return () => clearInterval(t);
+  });
+  const member = $derived(clubMemberNow(accountCache.value, new Date(memberClock).toISOString()));
+  // 구단주인데 계정 응답을 아직 기다리면 자금으로 여는 버튼 · 상점 조회를 미룬다(멤버가 먼저 뜬 유료 버튼을 누르지 않게).
+  const memberWait = $derived(hasSessionHint() && ownerHintState() === true && accountCache.value === undefined);
+  const pot = $derived(peekView(s, peek, member ? 'free' : 'pay'));
+  $effect(() => {
+    if ((pot.kind === 'available' || pot.kind === 'short') && hasSessionHint() && ownerHintState() === true) ensureAccount();
+  });
   // T-11-371 이번에 연 평가만 등급 공개 연출(저장한 뒤 보여 준다). 다시 들어오면 그대로 글자.
   let peekFx = $state(false);
   function onPeek() {
-    const p = buyPeek(s);
+    if (memberWait) return;
+    memberClock = Date.now();
+    // 누르는 순간 다시 판정한다. 무료로 보이던 버튼이 혜택이 막 끝난 뒤 자금을 내지 않게 이번 누름은 넘긴다.
+    if (member !== clubMemberNow(accountCache.value)) return;
+    const p = member ? peekOf(s) : buyPeek(s);
     if (!p) return;
     save();
     savePeek(p);
@@ -98,7 +118,7 @@
   const freeOpen = $derived(boostFreeOpen(s));
   // T-11-184 강화권은 추가 시도 상한 없이 쓴다 — 이번 시즌의 한 번을 썼거나 자금이 모자라면.
   const ticketOpen = $derived(boostTicketOpen(s));
-  const peekClosed = $derived(pot.kind === 'available' || pot.kind === 'short');
+  const peekClosed = $derived(!member && !memberWait && (pot.kind === 'available' || pot.kind === 'short'));
   $effect(() => {
     if (freeOpen || peekClosed) void loadClubShop().then((r) => (club = r));
   });
@@ -247,7 +267,8 @@
   {#if pot.kind === 'available' || pot.kind === 'short'}
     <div class="pot-peek" data-pot-peek={pot.kind}>
       <p class="muted fs-sm">{pot.text}</p>
-      {#if pot.kind === 'available'}
+      {#if member}<p class="muted fs-sm" data-pot-member>{L.peekMember}</p>{/if}
+      {#if pot.kind === 'available' && !memberWait}
         <button class="btn btn-sm btn-block btn-tonal" data-act="pot-peek" aria-label={pot.button} onclick={onPeek}>{pot.label}{#if pot.badge}<span class="btn-badge">{pot.badge}</span>{/if}</button>
       {/if}
       {#if clubPeek}

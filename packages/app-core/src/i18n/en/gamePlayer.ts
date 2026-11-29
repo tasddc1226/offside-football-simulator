@@ -32,4 +32,5 @@ export const gamePlayer: Translation<GamePlayerMsgs> = {
   hostTbd: 'Host to be decided',
   tourLine: (p) => `${p.stage} · ${plural(p.apps, 'app')}, ${plural(p.goals, 'goal')}`,
   retire: 'Announce retirement',
+  peekMember: 'Club Membership lets you see it without paying.',
 };
