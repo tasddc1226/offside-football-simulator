@@ -34,6 +34,7 @@ export const guild: Translation<GuildMsgs> = {
   search: '搜尋',
   langAll: '所有語言',
   langLabel: '語言',
+  langSheetTitle: '公會語言',
   welcomeOnly: '只看歡迎新人',
   empty: '沒有符合條件的公會。',
   more: '看更多',
@@ -82,6 +83,7 @@ export const guild: Translation<GuildMsgs> = {
   blockCareers: (p) => `完成${p.n}段生涯後即可建立公會。`,
   blockJoined: '你已經加入公會了。',
   blockCooldown: '剛退出公會不久,暫時還不能建立。',
+  blockCooldownUntil: (p) => `剛退出公會不久,${p.at}起可以建立。`,
 
   roleLeader: '會長',
   roleOfficer: '副會長',

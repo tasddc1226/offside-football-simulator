@@ -89,9 +89,9 @@
   .guild-mission-title {margin:0;font-size:var(--fs-body1);font-weight:700;}
   .guild-mission-meter {display:flex;gap:10px;align-items:flex-start;}
   .guild-mission-track {flex:1;min-width:0;display:grid;gap:4px;}
-  .guild-mission-bar {position:relative;height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden;}
+  .guild-mission-bar {position:relative;height:10px;background:var(--line);border-radius:5px;overflow:hidden;}
   .guild-mission-bar i {display:block;height:100%;background:var(--good);border-radius:5px;transition:width .4s ease;}
-  .guild-mission-bar .tick {position:absolute;top:0;bottom:0;width:2px;background:var(--line);}
+  .guild-mission-bar .tick {position:absolute;top:0;bottom:0;width:2px;background:var(--surface);}
   .guild-mission-stages {position:relative;height:1.4em;color:var(--muted);}
   .guild-mission-stages span {position:absolute;transform:translateX(-50%);white-space:nowrap;}
   .guild-mission-stages span:last-child {transform:translateX(-100%);}
