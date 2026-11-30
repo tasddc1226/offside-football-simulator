@@ -382,3 +382,22 @@ describe('T-11-475 시대의 라이벌 저장 호환성', () => {
     expect(G.era).toEqual(era);
   });
 });
+
+describe('데일리 시드 챌린지 저장 호환성 (PR-0)', () => {
+  it('daily가 없던 저장은 그대로 읽고 daily를 만들지 않는다', () => {
+    const s = current();
+    delete s.daily;
+    expect(loadSave(structuredClone(s))!.G.daily).toBeUndefined();
+  });
+
+  it('데일리 판 저장은 고정 조건(daily · bal · cs)을 그대로 보존한다', () => {
+    const s = current();
+    s.daily = { day: '2026-12-01', seed: 123 };
+    s.bal = { v: 9, values: { potMean: 77 } };
+    s.cs = { v: 3, values: { 'k1-0': 80 } };
+    const G = loadSave(structuredClone(s))!.G;
+    expect(G.daily).toEqual({ day: '2026-12-01', seed: 123 });
+    expect(G.bal).toEqual(s.bal);
+    expect(G.cs).toEqual(s.cs);
+  });
+});

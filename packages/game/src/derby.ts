@@ -5,7 +5,7 @@
 //
 // 문구 함수에서 부르므로 게임 RNG를 쓰지 않는다 — 커리어 ID · 연도 해시로만 고른다(언어가 결과를 바꾸면 안 된다).
 import { clubIdOf } from '@offside/contracts/club-names';
-import { hashStr } from './hash.js';
+import { careerKey, hashStr } from './hash.js';
 import { clubsIn } from './player.js';
 import { gVarietyText as V } from './i18n/ko/gVariety.js';
 import type { GameState } from './types.js';
@@ -117,12 +117,15 @@ export function derbyOf(s: GameState): DerbyPick | null {
     .map(([a, b], k) => ({ k, a: clubIdOf(s.leagueId, a), b: clubIdOf(s.leagueId, b) }))
     .filter((d) => (d.a === s.club.id || d.b === s.club.id) && nameOf.has(d.a) && nameOf.has(d.b));
   if (mine.length) {
-    const d = mine[hashStr(`${s.cid}:derby:${s.year}`) % mine.length]!;
+    const d = mine[hashStr(`${careerKey(s)}:derby:${s.year}`) % mine.length]!;
     return { k: d.k, opp: nameOf.get(d.a === s.club.id ? d.b : d.a)! };
   }
   const others = clubs.filter((c) => c.id !== s.club.id);
   if (!others.length) return null;
-  return { k: null, opp: others[hashStr(`${s.cid}:rival:${s.club.id}`) % others.length]!.name };
+  return {
+    k: null,
+    opp: others[hashStr(`${careerKey(s)}:rival:${s.club.id}`) % others.length]!.name,
+  };
 }
 
 /** 더비 장면 첫 문장 — 내 구단이 든 더비면 그 이름과 상대, 아니면 라이벌 구단과의 라이벌전(지금 언어로). name은 구단 이름을

@@ -62,7 +62,8 @@ export function useCareerClubStrength(s: GameState | null): void {
  * 맞춘다(같은 구단에 남으면 예전 시즌 값이 남아 있다). 새 버전을 받았으면 true.
  */
 export function adoptClubStrength(s: GameState): boolean {
-  const next = latest.v > (s.cs?.v ?? 0);
+  // 데일리 판은 그날 고정한 전력표(s.cs)를 끝까지 쓴다.
+  const next = !s.daily && latest.v > (s.cs?.v ?? 0);
   if (next) s.cs = { v: latest.v, values: { ...latest.values } };
   applyClubStrength(s.cs?.values);
   const mine = CLUBS.find((c) => c.id === s.club.id);

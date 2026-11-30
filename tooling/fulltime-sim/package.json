@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "manager-sim": "tsx manager.ts",
-    "manager3-sim": "tsx manager3.ts"
+    "manager3-sim": "tsx manager3.ts",
+    "daily-replay": "tsx daily-replay.ts"
   },
   "devDependencies": {
     "tsx": "4.23.13"
