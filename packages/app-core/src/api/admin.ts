@@ -2,6 +2,8 @@
 // 밸런스·댓글은 늘 최신을 봐야 하므로 매번 읽는다. 대시보드 집계만 탭을 오갈 때 다시 받지 않도록 1분 메모한다
 // (서버도 1분 엣지 캐시). 쓰기가 성공하면 메모는 전부 비워진다.
 import type {
+  AdminGuildDetail,
+  AdminGuildList,
   AdminCup,
   AdminCupCapsSuggest,
   AdminCupCreate,
@@ -36,6 +38,8 @@ import type {
 import { apiFetch, cachedGet, invalidateApiCache } from './client.js';
 
 export type {
+  AdminGuildDetail,
+  AdminGuildList,
   BalanceSchedule,
   AdminComment,
   AdminItemGrantInput,
@@ -217,3 +221,21 @@ export const recoverCupPredictions = (cupId: string, matchId: string, reason: st
     `/v1/admin/cups/${encodeURIComponent(cupId)}/matches/${encodeURIComponent(matchId)}/predictions/settle`,
     { method: 'POST', body: JSON.stringify({ reason }) },
   );
+
+// T-11-860f 길드 운영: 목록(이름 앞부분 검색 · 50개씩) · 상세 · 해산 · 길드장 교체. 운영 화면을 열 때만 부르고 메모하지 않는다.
+export const fetchAdminGuilds = (q = '', page = 0) => {
+  const qs = new URLSearchParams();
+  if (q.trim()) qs.set('q', q.trim());
+  if (page > 0) qs.set('page', String(page));
+  const s = qs.toString();
+  return apiFetch<AdminGuildList>(`/v1/admin/guilds${s ? `?${s}` : ''}`);
+};
+export const fetchAdminGuild = (id: string) =>
+  apiFetch<AdminGuildDetail>(`/v1/admin/guilds/${encodeURIComponent(id)}`);
+export const disbandGuildAsAdmin = (id: string) =>
+  apiFetch<null>(`/v1/admin/guilds/${encodeURIComponent(id)}/disband`, { method: 'POST' });
+export const setGuildLeaderAsAdmin = (id: string, profileId: string) =>
+  apiFetch<null>(`/v1/admin/guilds/${encodeURIComponent(id)}/leader`, {
+    method: 'POST',
+    body: JSON.stringify({ profileId }),
+  });

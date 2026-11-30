@@ -177,6 +177,11 @@ export const guild: Translation<GuildMsgs> = {
   rewardTitle: '先週のミッション報酬',
   rewardLead: (p) => `先週のギルドミッション${p.stage}段階を達成しました`,
   rewardUntil: (p) => `${p.at}まで受け取れます`,
+  promoTitle: 'ギルドに入ろう',
+  promoBody:
+    '最大20人で週間ミッションを進め、ギルドチャットで話せます。報酬はログインしたオーナーだけが受け取れます。',
+  promoOpen: 'ギルドを見る',
+  promoClose: '閉じる',
   rewardClaim: '報酬を受け取る',
   rewardDone: (p) => `報酬を受け取りました。${p.items}`,
 };

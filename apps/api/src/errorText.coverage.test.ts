@@ -7,6 +7,7 @@ import { localizeMessage } from './errorText.js';
 const OPERATOR_FILES = new Set([
   'auth/admin.ts',
   'routes/admin.ts',
+  'routes/adminGuilds.ts',
   'routes/balance.ts',
   'routes/releaseNotes.ts',
   'db/repos/releaseNotes.ts',
