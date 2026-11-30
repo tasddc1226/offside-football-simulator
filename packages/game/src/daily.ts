@@ -9,8 +9,14 @@
 //   - 데일리 판은 그날 고정한 밸런스 · 구단 전력표 · 기본 구단명으로 돈다(GameState.daily, engine.ts newGame의 daily).
 //   - 선수 자금 밖의 도움(보상형 광고 보너스 · 광고 강화 · 잠재력 평가 구매 · 구단 자금 · 강화권)은 저널 입력에 없어 쓸 수 없다.
 //   - 일반 커리어는 이 파일을 거치지 않는다. 일반 커리어의 결과 · 난수 순서는 그대로다(golden.test.ts).
-import { applyClubNames, clubById } from './clubs.js';
-import { CLUBS, type AttrKey } from './data.js';
+import { applyClubNames, clubById, clubByName, resetClubNameIndex } from './clubs.js';
+import { SANGMU } from './sangmu-data.js';
+import { BAL, choiceOdds } from './balance.js';
+import { offsetToRoll } from './minigame.js';
+import { momentChoices, momentPick } from './moment-choices.js';
+import { leagueOf } from './player.js';
+import { LOOK_ITEMS } from './look.js';
+import { CLUBS, LAST_PHASE, type AttrKey } from './data.js';
 import { newGame } from './engine.js';
 import { resolveChoice, txt } from './event-runner.js';
 import { eventById } from './events-data.js';
@@ -25,8 +31,15 @@ import { editPlayerInfo } from './player-edit.js';
 import { buyLook, buyLookRecord, LOOK_RECORDS, setLook, wearLookRecord } from './look-shop.js';
 import { momentHooks, type MomentPicks } from './moments.js';
 import { createRng, getActiveRng, setActiveRng, setRngFence } from './rng.js';
-import { acceptOption, canAcceptRenewal, endSeason, market, retirementEntry } from './season.js';
-import { nextSeasonTraining } from './training.js';
+import {
+  acceptOption,
+  canAcceptRenewal,
+  endSeason,
+  market,
+  MIN_RETIRE_AGE,
+  retirementEntry,
+} from './season.js';
+import { INVESTS, nextSeasonTraining, TRAININGS } from './training.js';
 import { playPhase, type PhaseResult } from './turn.js';
 import { formerAwayMilestone } from './i18n/ko/gTurn.js';
 import type { CareerBalance } from './balance.js';
@@ -57,10 +70,16 @@ export interface DailySpec {
 
 /** 결과를 바꾸는 입력 하나. 화면 액션(app-core game-actions)과 1:1이다. */
 export type DailyOp =
-  /** 한 구간 진행. tr · inv는 진행 직전의 훈련 · 투자, mo는 결정적 장면에서 고른 선택(맡긴 장면은 없음). */
-  | { t: 'phase'; tr: string; inv?: string | undefined; mo?: MomentPicks | undefined }
-  /** 이벤트 선택. roll은 원터치 미니게임 탭 판정값(없으면 확률 판정). */
-  | { t: 'ev'; id: string; c: number; roll?: number | undefined }
+  /**
+   * 한 구간 진행. tr · inv는 진행 직전의 훈련 · 투자. mo가 있으면 결정적 장면을 켠 진행이고, 장면 키 → 고른 선택지 id를 고른
+   * 순서대로 담는다(맡긴 장면은 없음). 확률은 저널에 두지 않고 화면(keyMoments)과 같은 순서로 다시 계산한다.
+   */
+  | { t: 'phase'; tr: string; inv?: string | undefined; mo?: Record<string, string> | undefined }
+  /**
+   * 이벤트 선택. d는 원터치 미니게임의 탭 오차(minigame tapOffset, 0~2, 시간 초과는 2). 판정값은 화면과 같은 offsetToRoll로
+   * 다시 계산한다. 없으면 확률 판정.
+   */
+  | { t: 'ev'; id: string; c: number; d?: number | undefined }
   /** 시즌 결산. */
   | { t: 'end' }
   /** 이적 시장 열기(선택지 생성). */
@@ -98,11 +117,24 @@ export interface DailyJournal {
   ops: DailyOp[];
 }
 
-/** 진행 중인 데일리 판. m은 열려 있는 이적 시장(화면은 pending.m에 같은 값을 둔다). */
+/**
+ * 진행 중인 데일리 판. m은 열려 있는 이적 시장(화면은 pending.m에 같은 값을 둔다). f는 진행 흐름으로, 화면이 낼 수 없는 순서의
+ * 입력을 거절한다. broken이면 더 받지 않는다.
+ */
 export interface DailyRun {
   s: GameState;
   j: DailyJournal;
   m: MarketResult | null;
+  f: DailyFlow;
+  broken?: true;
+}
+export interface DailyFlow {
+  /** season: 구간 진행 중 · ended: 결산 끝(시장 열기 전) · market: 시장 열림. */
+  at: 'season' | 'ended' | 'market';
+  /** 추첨됐지만 아직 고르지 않은 이벤트. */
+  ev: string | null;
+  /** 옛 구단 원정 기록을 남긴 해(한 해 한 번). */
+  fa?: number | undefined;
 }
 
 export class DailyError extends Error {}
@@ -127,6 +159,28 @@ function inside<T>(fn: () => T): T {
   } finally {
     inStep--;
   }
+}
+
+/**
+ * 데일리 판이 바꾸는 전역 상태(구단명 · 밸런스 · 구단 전력 · 활성 RNG)를 담아 두고 되돌리는 함수를 돌려준다. 앱은 데일리 판에 들어가기
+ * 전에 부르고 일반 커리어로 돌아갈 때 되돌린다. replayDaily는 스스로 되돌린다.
+ */
+export function captureWorld(): () => void {
+  const names = CLUBS.map((c) => c.name);
+  const strs = CLUBS.map((c) => c.str);
+  const sangmu = SANGMU.name;
+  const bal = structuredClone(BAL);
+  const rng = getActiveRng().getState().seed;
+  return () => {
+    CLUBS.forEach((c, i) => {
+      c.name = names[i]!;
+      c.str = strs[i]!;
+    });
+    SANGMU.name = sangmu;
+    resetClubNameIndex();
+    Object.assign(BAL, bal);
+    setActiveRng(createRng(rng));
+  };
 }
 
 /** 그날의 고정 세계를 끼운다: 기본 구단명(구단명 커스텀은 결과 · 기록을 바꾼다). 밸런스 · 전력표는 newGame · newSeason이 끼운다. */
@@ -170,6 +224,7 @@ export function startDaily(
       ops: [],
     },
     m: null,
+    f: { at: 'season', ev: null },
   };
 }
 
@@ -197,40 +252,173 @@ function prerender(s: GameState, evId: string): void {
 const jobKinds = new Set(['offer', 'renew', 'stay', 'uni', 'sangmu', 'army', 'serve']);
 const optMark = (o: MarketOption) => (o.kind === 'offer' ? o.clubId : undefined);
 
-/** 입력 하나를 적용하고 저널에 덧붙인다. 적용할 수 없는 입력이면 DailyError(상태 · 저널을 바꾸지 않는다). */
+/**
+ * 입력 하나를 적용하고 저널에 덧붙인다. 흐름 · 형식이 맞지 않는 입력은 상태를 바꾸기 전에 DailyError로 거절한다(저널에도 남지 않는다).
+ * 적용 도중 엔진이 예외를 내면 상태가 반쯤 바뀌었을 수 있으므로 판을 broken으로 두고 더 받지 않는다.
+ */
 export function dailyStep(run: DailyRun, op: DailyOp): DailyStepResult {
-  const res = inside(() => apply(run, op));
+  if (run.broken) throw new DailyError('broken');
+  check(run, op);
+  let res: DailyStepResult;
+  try {
+    res = inside(() => apply(run, op));
+  } catch (e) {
+    run.broken = true;
+    throw e;
+  }
   run.j.ops.push(op);
   return res;
 }
 
+const TRAINING_IDS = new Set<string>(TRAININGS.map((t) => t.id));
+const INVEST_IDS = new Set<string>(INVESTS.map((d) => d.id));
+const FA_ENDINGS = new Set(['hands', 'run', 'assist', 'played', 'unused', 'injured', 'bench']);
+
+/** 상태를 바꾸지 않고 입력이 지금 흐름 · 형식에 맞는지 본다. 화면 액션(game-actions)이 거치는 조건과 같다. */
+function check(run: DailyRun, op: DailyOp): void {
+  const s = run.s;
+  const f = run.f;
+  const t = (op as { t?: unknown } | null)?.t;
+  const no = (why: string): never => {
+    throw new DailyError(`${String(t)}: ${why}`);
+  };
+  if (s.retired) no('retired');
+  switch (op.t) {
+    case 'phase':
+      if (f.at !== 'season' || f.ev || s.phase > LAST_PHASE) no('flow');
+      if (!TRAINING_IDS.has(op.tr)) no('training');
+      if (op.inv !== undefined && !INVEST_IDS.has(op.inv)) no('invest');
+      if (
+        op.mo !== undefined &&
+        (typeof op.mo !== 'object' || op.mo === null || Array.isArray(op.mo))
+      )
+        no('mo');
+      return;
+    case 'ev': {
+      if (f.ev === null || op.id !== f.ev) no('not drawn');
+      const c = Number.isInteger(op.c) ? eventById(op.id)?.choices[op.c] : undefined;
+      if (!c) no('choice');
+      if (op.d !== undefined && (!c!.p || !c!.mg || !(op.d >= 0 && op.d <= 2))) no('tap');
+      return;
+    }
+    case 'end':
+      if (f.at !== 'season' || f.ev || s.phase <= LAST_PHASE) no('flow');
+      return;
+    case 'mkt':
+      if (f.at !== 'ended') no('flow');
+      return;
+    case 'opt': {
+      if (f.at !== 'market') no('flow');
+      const o = run.m?.options[op.i];
+      if (!o || o.kind !== op.k || optMark(o) !== op.club) no(`option ${op.i}`);
+      if (o!.kind === 'renew' && !canAcceptRenewal(s, o!)) no('renew');
+      return;
+    }
+    case 'retire': {
+      // 화면: 25세부터 은퇴 버튼(retireAsk), 그 전엔 시장에 고를 것이 없을 때(강제 은퇴)만.
+      const forced = f.at === 'market' && !!run.m && !run.m.options.length;
+      if (f.ev) no('flow');
+      if (s.age < MIN_RETIRE_AGE && !forced) no('age');
+      return;
+    }
+    case 'fa': {
+      // 화면 formerAwayFixture: 시즌 중, 지난해 다른 구단에서 뛰었고 그 구단 원정일 때. 한 해 한 번.
+      const last = s.career[s.career.length - 1];
+      if (f.at !== 'season' || f.fa === s.year || !last || last.year !== s.year - 1) no('flow');
+      if (op.club === s.club.id || (last!.clubId ?? clubByName(last!.club)?.id) !== op.club)
+        no('club');
+      if (!FA_ENDINGS.has(op.ending)) no('ending');
+      return;
+    }
+    case 'care':
+      if (![1, 2, 3].includes(op.tier)) no('tier');
+      return;
+    case 'legacy':
+      if (!['academy', 'charity', 'club'].includes(op.k)) no('kind');
+      return;
+    case 'lot':
+      if (!Number.isInteger(op.i) || op.i < 0) no('lot');
+      return;
+    case 'title':
+      if (op.id !== undefined && !s.titles?.some((x) => x.id === op.id)) no('title');
+      return;
+    case 'look':
+    case 'lookSet':
+      if (!(op.item in LOOK_ITEMS) || !Number.isInteger(op.value)) no('look');
+      return;
+    case 'lookRec':
+    case 'lookWear':
+      if (!LOOK_RECORDS.some((x) => x.id === op.id)) no('look');
+      return;
+    case 'name':
+      if (typeof op.name !== 'string') no('name');
+      return;
+    case 'boost':
+    case 'prime':
+      return;
+    default:
+      no('unknown');
+  }
+}
+
+/**
+ * 결정적 장면을 켠 구간 진행(keyMoments createMomentDriver.decide와 같은 순서): 맡긴 채 한 번 진행한 뒤, 고른 순서대로 그때 상태의
+ * 선택지 확률을 다시 계산해 구간 전부터 다시 진행한다.
+ */
+function playPhaseWithMoments(s: GameState, mo: Record<string, string>): PhaseResult {
+  const pre = JSON.stringify(s);
+  const rngPre = getActiveRng().getState().seed;
+  const picks: MomentPicks = {};
+  let r = playPhase(s, momentHooks(s, picks));
+  for (const [key, id] of Object.entries(mo)) {
+    const m = r.moments.find((x) => x.key === key);
+    const c = m && momentChoices(s, m, leagueOf(s.leagueId).avg).find((x) => x.id === id);
+    if (!c) throw new DailyError(`moment ${key}:${id}`);
+    picks[key] = momentPick(c);
+    restoreState(s, pre);
+    setActiveRng(createRng(rngPre));
+    r = playPhase(s, momentHooks(s, picks));
+  }
+  return r;
+}
+
+function restoreState(s: GameState, json: string): void {
+  const o = s as unknown as Record<string, unknown>;
+  for (const k of Object.keys(o)) delete o[k];
+  Object.assign(o, JSON.parse(json));
+}
+
 function apply(run: DailyRun, op: DailyOp): DailyStepResult {
   const s = run.s;
-  if (s.retired) throw new DailyError('retired');
+  const f = run.f;
   switch (op.t) {
     case 'phase': {
       s.training = op.tr;
       if (op.inv === undefined) delete s.invest;
       else s.invest = op.inv;
-      const r = playPhase(s, op.mo ? momentHooks(s, op.mo) : undefined);
+      const r = op.mo ? playPhaseWithMoments(s, op.mo) : playPhase(s);
+      f.ev = r.ev;
       if (r.ev) prerender(s, r.ev);
       return { t: 'phase', r };
     }
     case 'ev': {
-      const ev = eventById(op.id);
-      if (!ev?.choices[op.c]) throw new DailyError(`event ${op.id}:${op.c}`);
-      return { t: 'ev', r: resolveChoice(s, op.id, op.c, op.roll) };
+      const c = eventById(op.id)!.choices[op.c]!;
+      // 화면 chooseEvent와 같은 판정: 탭 오차 → offsetToRoll(오차, 서버 가감을 더한 확률).
+      const roll =
+        op.d === undefined ? undefined : offsetToRoll(op.d, choiceOdds(c.p!(s), op.id, op.c));
+      f.ev = null;
+      return { t: 'ev', r: resolveChoice(s, op.id, op.c, roll) };
     }
     case 'end':
+      f.at = 'ended';
       return { t: 'end', r: endSeason(s) };
     case 'mkt':
       run.m = market(s);
+      f.at = 'market';
       return { t: 'mkt', m: run.m };
     case 'opt': {
-      const options = run.m?.options ?? [];
-      const o = options[op.i];
-      if (!o || o.kind !== op.k || optMark(o) !== op.club) throw new DailyError(`option ${op.i}`);
-      if (o.kind === 'renew' && !canAcceptRenewal(s, o)) throw new DailyError('renew');
+      const options = run.m!.options;
+      const o = options[op.i]!;
       // 화면 settleOption과 같은 순서: 확정 → (병역) 훈련 휴식 · 시장 다시 열기 / (그 밖) 다음 시즌 훈련.
       const r = acceptOption(s, o, options);
       let reopen: MarketResult | null = null;
@@ -239,6 +427,7 @@ function apply(run: DailyRun, op: DailyOp): DailyStepResult {
         if (r.reopen) reopen = market(s);
       } else s.training = nextSeasonTraining(s.training);
       run.m = reopen;
+      if (!reopen) run.f.at = 'season';
       return { t: 'opt', r, reopen };
     }
     case 'boost':
@@ -253,8 +442,7 @@ function apply(run: DailyRun, op: DailyOp): DailyStepResult {
     case 'lot':
       return { t: 'other', ok: !!buyLot(s, op.i) };
     case 'title':
-      // 화면 TitleDex와 같다: 가진 칭호만, 같은 칭호를 다시 고르면 내린다.
-      if (op.id && !s.titles?.some((x) => x.id === op.id)) throw new DailyError(`title ${op.id}`);
+      // 화면 TitleDex와 같다: 가진 칭호만(check), 같은 칭호를 다시 고르면 내린다.
       if (!op.id || s.titleSel === op.id) delete s.titleSel;
       else s.titleSel = op.id;
       return { t: 'other', ok: true };
@@ -264,8 +452,7 @@ function apply(run: DailyRun, op: DailyOp): DailyStepResult {
       return { t: 'other', ok: setLook(s, op.item, op.value) };
     case 'lookRec':
     case 'lookWear': {
-      const rec = LOOK_RECORDS.find((x) => x.id === op.id);
-      if (!rec) throw new DailyError(`look ${op.id}`);
+      const rec = LOOK_RECORDS.find((x) => x.id === op.id)!;
       return {
         t: 'other',
         ok: op.t === 'lookRec' ? buyLookRecord(s, rec) : wearLookRecord(s, rec, op.on),
@@ -278,6 +465,7 @@ function apply(run: DailyRun, op: DailyOp): DailyStepResult {
       const base =
         CLUBS.find((c) => c.id === op.club)?.baseName ?? clubById(op.club)?.name ?? op.club;
       s.miles = [...(s.miles ?? []), { year: s.year, t: formerAwayMilestone(base, op.ending) }];
+      run.f.fa = s.year;
       return { t: 'other', ok: true };
     }
     case 'retire':
@@ -285,20 +473,22 @@ function apply(run: DailyRun, op: DailyOp): DailyStepResult {
   }
 }
 
-/** 화면이 결정적 장면을 고른 뒤 구간을 처음부터 다시 진행할 때: 마지막 구간 입력을 고른 선택으로 바꿔 다시 적용한다. */
+/**
+ * 화면이 결정적 장면을 고른 뒤 구간을 처음부터 다시 진행할 때: 구간 전 상태(pre · rngPre)로 되돌리고 마지막 구간 입력을 지금까지
+ * 고른 선택(mo, 고른 순서)으로 바꿔 다시 적용한다.
+ */
 export function dailyRedoPhase(
   run: DailyRun,
   pre: string,
   rngPre: number,
-  mo: MomentPicks,
+  mo: Record<string, string>,
 ): PhaseResult {
   const last = run.j.ops[run.j.ops.length - 1];
   if (last?.t !== 'phase') throw new DailyError('redo without phase');
-  const s = run.s as unknown as Record<string, unknown>;
-  for (const k of Object.keys(s)) delete s[k];
-  Object.assign(s, JSON.parse(pre));
+  restoreState(run.s, pre);
   setActiveRng(createRng(rngPre));
   run.j.ops.pop();
+  run.f.ev = null;
   const r = dailyStep(run, { ...last, mo });
   if (r.t !== 'phase') throw new DailyError('redo');
   return r.r;
@@ -318,21 +508,32 @@ export function replayDaily(spec: DailySpec, j: DailyJournal): ReplayResult {
   if (j.v !== 1 || j.rev !== ENGINE_REV || spec.rev !== ENGINE_REV)
     return { ok: false, at: -1, error: 'rev' };
   if (j.day !== spec.day || j.seed !== spec.seed) return { ok: false, at: -1, error: 'spec' };
-  let run: DailyRun;
+  // 커리어 ID가 UUID가 아니면 newGame이 새로 만들어 재현마다 달라진다.
+  if (typeof j.cid !== 'string' || !UUID.test(j.cid) || !Array.isArray(j.ops))
+    return { ok: false, at: -1, error: 'journal' };
+  const restore = captureWorld();
   try {
-    run = startDaily(spec, { name: j.name, number: j.number, cid: j.cid });
-  } catch (e) {
-    return { ok: false, at: -1, error: String(e) };
-  }
-  for (let i = 0; i < j.ops.length; i++) {
+    let run: DailyRun;
     try {
-      dailyStep(run, j.ops[i]!);
+      run = startDaily(spec, { name: j.name, number: j.number, cid: j.cid });
     } catch (e) {
-      return { ok: false, at: i, error: String(e) };
+      return { ok: false, at: -1, error: String(e) };
     }
+    for (let i = 0; i < j.ops.length; i++) {
+      try {
+        dailyStep(run, j.ops[i]!);
+      } catch (e) {
+        return { ok: false, at: i, error: String(e) };
+      }
+    }
+    // 결과는 은퇴로 끝난 판만 센다.
+    if (!run.s.retired) return { ok: false, at: j.ops.length, error: 'not retired' };
+    return { ok: true, s: run.s, rng: getActiveRng().getState().seed };
+  } finally {
+    restore();
   }
-  return { ok: true, s: run.s, rng: getActiveRng().getState().seed };
 }
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * 결과 비교용 상태. 화면 전용 칸(pending · 업로드용 버퍼)과 세이브 때만 갱신되는 rng를 빼고, 지금 RNG 위치를 따로 넣는다.

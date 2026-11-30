@@ -10,6 +10,9 @@ import { CLUB_STRENGTH } from '../club-strength-data.js';
 import { useCareerClubStrength } from '../clubStrength.js';
 import { transferOutlook } from '../comps.js';
 import { ATTR_KEYS, DETAILS_OF, LAST_PHASE, TRAITS, typesFor, type Pos } from '../data.js';
+import { clubByName } from '../clubs.js';
+import { momentChoices } from '../moment-choices.js';
+import { leagueOf } from '../player.js';
 import {
   armDailyFence,
   dailyRedoPhase,
@@ -153,6 +156,7 @@ export function playDaily(
   };
 
   try {
+    let faYear = -1;
     for (let y = 0; y < 30 && !run.s.retired; y++) {
       for (let ph = 0; ph <= LAST_PHASE; ph++) {
         extras(run, r, pickR, step);
@@ -166,11 +170,15 @@ export function playDaily(
         if (res.t !== 'phase') throw new Error('phase');
         let pr = res.r;
         // 결정적 장면: 화면처럼 처음 진행으로 장면을 알고, 고르면 구간 전 상태로 되돌려 다시 진행한다.
-        if (withMo && pr.moments.length && r() < 0.7) {
-          const picks = Object.fromEntries(
-            pr.moments.map((mo) => [mo.key, { pct: r(), shot: r() < 0.5 }]),
-          );
-          pr = dailyRedoPhase(run, pre, rngPre, picks);
+        // 장면이 열린 순서대로(다시 진행한 결과의 다음 장면) 고르거나 맡긴다. 선택지 id만 보내고 확률은 엔진이 다시 계산한다.
+        if (withMo) {
+          const picks: Record<string, string> = {};
+          for (let k = 0; k < 4; k++) {
+            const m = pr.moments.find((x) => !(x.key in picks));
+            if (!m || r() < 0.3) break;
+            picks[m.key] = pickR(momentChoices(run.s, m, leagueOf(run.s.leagueId).avg)).id;
+            pr = dailyRedoPhase(run, pre, rngPre, { ...picks });
+          }
         }
         opts.between?.(r);
         if (opts.reload && r() < opts.reload) reload(run);
@@ -178,16 +186,25 @@ export function playDaily(
         if (pr.ev) {
           const ev = eventById(pr.ev)!;
           const c = Math.floor(r() * ev.choices.length);
-          // 원터치 미니게임이면 탭 판정값이 들어온다(화면은 offsetToRoll). 여기선 정책 RNG로 흉내 낸다.
-          const roll = ev.choices[c]!.p && r() < 0.4 ? r() : undefined;
-          step({ t: 'ev', id: pr.ev, c, roll });
+          // 원터치 미니게임이면 탭 오차가 들어온다(판정값은 엔진이 offsetToRoll로 계산). 여기선 정책 RNG로 흉내 낸다.
+          const ch = ev.choices[c]!;
+          const d = ch.p && ch.mg && r() < 0.6 ? (r() < 0.1 ? 2 : r() * 1.5) : undefined;
+          step({ t: 'ev', id: pr.ev, c, d });
         }
-        if (r() < 0.02)
-          step({
-            t: 'fa',
-            club: run.s.club.id,
-            ending: pickR(['hands', 'run', 'played'] as const),
-          });
+        // 옛 구단 원정 장면(화면 formerAwayFixture): 지난해 다른 구단이었으면 시즌 중 한 번.
+        const last = run.s.career[run.s.career.length - 1];
+        const lastId = last && (last.clubId ?? clubByName(last.club)?.id);
+        if (
+          ph >= 1 &&
+          faYear !== run.s.year &&
+          last?.year === run.s.year - 1 &&
+          lastId &&
+          lastId !== run.s.club.id &&
+          r() < 0.5
+        ) {
+          faYear = run.s.year;
+          step({ t: 'fa', club: lastId, ending: pickR(['hands', 'run', 'played'] as const) });
+        }
       }
       const end = step({ t: 'end' });
       if (end.t === 'end' && opts.audit) {

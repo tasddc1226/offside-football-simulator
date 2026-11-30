@@ -13,5 +13,5 @@ export const ENGINE_REV = 1;
 
 /** 판 → 그 판의 결정성 스냅샷 지문(engine-rev.test.ts의 snapshotFingerprint). 덧붙이기만 한다. */
 export const ENGINE_FINGERPRINTS: Readonly<Record<number, string>> = {
-  1: '6415578d8c95994b',
+  1: 'de794cd3e865a7c1',
 };
