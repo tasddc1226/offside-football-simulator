@@ -89,8 +89,12 @@ export function defaultLogo(club: Pick<Club, 'id' | 'name'>): ClubLogo {
  */
 const allClubs = (): Pick<Club, 'id' | 'name'>[] => [...CLUBS, SANGMU];
 let byName: Map<string, Pick<Club, 'id' | 'name'>> | null = null;
+/** 이름 색인을 비운다(applyClubNames 밖에서 이름을 되돌렸을 때 — daily.ts captureWorld). */
+export function resetClubNameIndex(): void {
+  byName = null;
+}
 export function clubByName(name: string): Pick<Club, 'id' | 'name'> | null {
-  // 이름이 바뀌는 곳은 applyClubNames뿐 — 거기서 비우고 다음 조회 때 다시 만든다. 지금 이름이 기본 별칭보다 우선.
+  // 이름이 바뀌는 곳은 applyClubNames(와 daily captureWorld 되돌리기)뿐 — 거기서 비우고 다음 조회 때 다시 만든다. 지금 이름이 기본 별칭보다 우선.
   byName ??= new Map<string, Pick<Club, 'id' | 'name'>>([
     ...CLUBS.flatMap((c) => (c.baseName ? [[c.baseName, c] as const] : [])),
     ...allClubs().map((c) => [c.name, c] as const),
