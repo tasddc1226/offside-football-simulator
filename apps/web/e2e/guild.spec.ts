@@ -320,13 +320,19 @@ test('길드: 주간 미션 진행과 지난주 보상 받기(T-11-860e)', async
   await page.locator('[data-act="owner"]').click();
   await page.locator('[data-act="guild"]').click();
   const root = page.locator('[data-guild]');
-  // 지난주 보상은 받을 게 있을 때만 탭 아래 띠로 보인다(채팅 탭에서도).
+  // 지난주 보상은 채팅 탭에서는 띠 대신 미션 탭 배지로 알리고(T-11-860h), 미션 탭 맨 위에만 띠로 보인다.
   const reward = root.locator('[data-guild-reward="2026-11-30"]');
-  await expect(reward).toContainText('지난주 길드 미션 2단계를 채웠어요');
-  await expect(reward).toContainText('프리미엄 스카우트권 1장 · 리롤권 1장');
+  await expect(root.locator('[data-guild-tab="mission"] [data-guild-tab-badge]')).toBeVisible();
+  await expect(reward).toHaveCount(0);
   await expect(root.locator('[data-guild-mission]')).toHaveCount(0);
+  // 탭을 바꿔도 화면 틀이 같아 탭 줄 자리가 그대로다(T-11-860h).
+  const tabY = async () => (await root.locator('[role="tablist"]').boundingBox())!.y;
+  const chatY = await tabY();
 
   await root.locator('[data-guild-tab="mission"]').click();
+  expect(Math.abs((await tabY()) - chatY)).toBeLessThan(2);
+  await expect(reward).toContainText('지난주 길드 미션 2단계를 채웠어요');
+  await expect(reward).toContainText('프리미엄 스카우트권 1장 · 리롤권 1장');
   const mission = page.locator('[data-guild] [data-guild-mission="retire"]');
   await expect(mission).toContainText('은퇴 모으기');
   await expect(mission).toContainText('1단계 달성');

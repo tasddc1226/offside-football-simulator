@@ -80,7 +80,7 @@
         <TeamLogo logo={draft.emblem} name={draft.name || L.title} size={64} />
         <b>{draft.name || L.title}</b>
       </div>
-      <LogoPresetPicker logo={draft.emblem} name={draft.name || L.title} prefix="guild" onchange={(next) => (draft.emblem = { ...draft.emblem, shape: next.shape, pattern: next.pattern, bg: next.bg, fg: next.fg })} />
+      <LogoPresetPicker logo={draft.emblem} name={draft.name || L.title} prefix="guild" colorLabel={L.colorLabel} onchange={(next) => (draft.emblem = { ...draft.emblem, shape: next.shape, pattern: next.pattern, bg: next.bg, fg: next.fg })} />
       <label class="field"><span class="lbl">{L.emblemText}</span>
         <input type="text" maxlength="3" bind:value={draft.emblem.text} oninput={() => (emblemTouched = true)} data-guild-emblem-text />
       </label>
