@@ -143,7 +143,7 @@ export function ShareCardView({ c }: { c: ShareCardData }) {
 
       {/* 레전드 점수(영구결번이면 왼쪽으로 비키고 오른쪽에 결번 유니폼) */}
       <T y={500} size={210} color={C.gold} display={700} x={scoreX - CARD_W / 2}>
-        {String(c.score)}
+        {c.scoreText ?? String(c.score)}
       </T>
       <T y={546} size={30} color={C.muted} display={600} gap={8} x={scoreX - CARD_W / 2}>
         LEGEND SCORE
@@ -273,7 +273,7 @@ export function ShareCardView({ c }: { c: ShareCardData }) {
       {c.honours.length ? (
         <>
           <T y={lowY} size={28} color={C.gold} display={600} gap={6}>
-            HONOURS
+            {c.honoursHead ?? 'HONOURS'}
           </T>
           {honourRows.map(({ y: ry, h }) => (
             <View key={h.name}>

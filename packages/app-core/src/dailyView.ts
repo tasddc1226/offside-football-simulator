@@ -129,7 +129,15 @@ export function dailyShareCard(
     ],
     clubs: [],
     style: null,
-    honours: [],
+    // 간 길 대신 통산 기록 줄로 아래 칸을 채운다(구단 · 우승은 그날 스포일러라 싣지 않는다).
+    honours: [
+      { count: L.age({ n: r.summary.retireAge }), name: L.retireAge },
+      { count: num(r.summary.seasons), name: L.seasons },
+      { count: num(r.summary.apps), name: L.apps },
+      { count: num(r.summary.assists), name: L.assists },
+    ],
+    honoursHead: 'CAREER',
+    scoreText: num(r.score),
     jersey: null,
     noUrl: true,
   };

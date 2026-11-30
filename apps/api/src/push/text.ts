@@ -84,8 +84,8 @@ const TABLES: Record<
 const DAILY_BODY = new RegExp(
   `^${dailyKo.body
     .replace(/[.*+?^$()|[\]\\]/g, '\\$&')
-    .replace('{total}', '(\\d+)')
-    .replace('{rank}', '(\\d+)')}$`,
+    .replace('{total}', '([\\d,]+)')
+    .replace('{rank}', '([\\d,]+)')}$`,
 );
 
 /** T-11-588 푸시를 쓸 언어. career_activity.lang이 옮기는 언어가 아니면(기록이 없으면) 한국어. */

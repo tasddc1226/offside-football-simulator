@@ -238,7 +238,7 @@ export default (guideCopy) => {
       "Today's Career",
       [
         "A daily challenge where everyone gets the same player and the same seed at midnight (Korea time). Start it from the Today's Career tile on Home. You get one official attempt a day. Your current career stays as it is, Today's Career is saved separately, and you can continue it on the device you started on.",
-        "When you retire, your legend score sets your rank. Only signed-in owners appear on the leaderboard. After the day ends, the server replays the top runs with the same inputs to check them, and runs with a different result are removed. Today's Career results do not go into player cards, the Hall of Fame or club funds.",
+        "When you retire, your legend score sets your rank. Only signed-in owners appear on the leaderboard. After the day ends, the server replays the top runs with the same inputs to check them, and runs with a different result are removed. The leaderboard is in the Same player view of the Daily tab in Records. The Own careers view next to it ranks players who retired that day from each owner's own career. Today's Career results do not go into player cards, the Hall of Fame or club funds.",
         "The top 3 of a confirmed day get a mark, and turning in a result every day builds your streak. You can share your result as an image. The path the day's player took (retirement age, seasons, goals) is shown on the leaderboard after the day ends.",
       ],
     ],
@@ -447,7 +447,7 @@ export default (guideCopy) => {
     ],
     [
       "How many times can I play Today's Career?",
-      "You get one official attempt a day. You can continue it on the device you started on, and once you retire, that day's result is set and you can't try again. A new player arrives at midnight (Korea time). Only signed-in owners appear on the leaderboard, and results do not go into player cards, the Hall of Fame or club funds.",
+      "You get one official attempt a day. You can continue it on the device you started on, and once you retire, that day's result is set and you can't try again. A new player arrives at midnight (Korea time). Only signed-in owners appear on the leaderboard, and results do not go into player cards, the Hall of Fame or club funds. The leaderboard is in the Same player view of the Daily tab in Records.",
     ],
   ];
   return {

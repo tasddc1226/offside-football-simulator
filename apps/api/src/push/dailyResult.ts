@@ -34,7 +34,7 @@ export async function queueDailyResultPush(env: Bindings, time = Date.now()) {
     env.DB.prepare(
       `INSERT OR IGNORE INTO notifications (id, profile_id, source_key, kind, topic, title, body, target_json, created_at, expires_at)
       SELECT 'ntf_' || lower(hex(randomblob(16))), p.id, ?1 || p.id, 'return', 'attendance', ?2,
-        replace(replace(?3, '{total}', t.n), '{rank}', r.rk), '{"type":"screen","screen":"home"}', ?4, ?5
+        replace(replace(?3, '{total}', printf('%,d', t.n)), '{rank}', printf('%,d', r.rk)), '{"type":"screen","screen":"home"}', ?4, ?5
       FROM (SELECT profile_id, ROW_NUMBER() OVER (ORDER BY score DESC, finished_at, run_id) AS rk
           FROM daily_runs WHERE day = ?6 AND linked = 1 AND status IN (${ranked}) AND score IS NOT NULL) r
       CROSS JOIN (SELECT count(*) AS n FROM daily_runs WHERE day = ?6 AND linked = 1 AND status IN (${ranked}) AND score IS NOT NULL) t

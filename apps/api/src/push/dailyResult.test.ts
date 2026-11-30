@@ -92,7 +92,11 @@ describe('T-11-865d 오늘의 커리어 아침 결과 푸시', () => {
     expect(pushText(got[a.profileId]!.body, 'en')).toBe(
       'You placed 3 of 3. A new player is ready today.',
     );
-    expect(pushText(dailyPushText.title, 'ja')).toBe('昨日の今日のキャリアの結果が出ました');
+    expect(pushText(dailyPushText.title, 'ja')).toBe('昨日の「今日のキャリア」の結果が出ました');
+    // 천 단위 쉼표가 붙은 숫자도 옮긴다.
+    expect(pushText('1,234명 중 37위였어요. 오늘 새 선수가 나왔어요.', 'en')).toBe(
+      'You placed 37 of 1,234. A new player is ready today.',
+    );
   });
 
   it('9시대가 아니거나 꺼져 있으면 쌓지 않는다', async () => {
