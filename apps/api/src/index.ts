@@ -155,11 +155,6 @@ export default {
         .then((r) => r && console.log(JSON.stringify({ level: 'info', job: 'daily-rank', ...r })))
         .catch(logged('daily-rank'));
       mark('runDailyRank');
-      // T-11-860e 길드 주간 미션: 월 04:00 KST 뒤 지난주를 길드마다 굳히고, 12:00 KST 뒤 받을 보상 알림을 남긴다.
-      await runGuildWeeks(env, controller.scheduledTime)
-        .then((r) => r && console.log(JSON.stringify({ level: 'info', job: 'guild-weeks', ...r })))
-        .catch(logged('guild-weeks'));
-      mark('runGuildWeeks');
       // T-11-387 고르지 않고 떠난 장면 경기를 자동 선택으로 마감한다.
       await finishStaleLive(createDb(env.DB), new Date(controller.scheduledTime).toISOString())
         .then(
@@ -243,6 +238,12 @@ export default {
         .then((r) => r && console.log(JSON.stringify({ level: 'info', job: 'report-alert', ...r })))
         .catch(logged('report-alert'));
       mark('alertNewReports');
+      // T-11-860e 길드 주간 미션: 월 04:00 KST 뒤 지난주를 길드마다 굳히고, 12:00 KST 뒤 받을 보상 알림을 남긴다.
+      // 시간이 급한 일(장면 경기 마감 · 컵 · 리그) 뒤에 둔다.
+      await runGuildWeeks(env, controller.scheduledTime)
+        .then((r) => r && console.log(JSON.stringify({ level: 'info', job: 'guild-weeks', ...r })))
+        .catch(logged('guild-weeks'));
+      mark('runGuildWeeks');
       // A cron round can commit before a later step fails; purge even on a partial run.
       if (cupChanged && env.PUBLIC_API_ORIGIN)
         await purgeEdgeOrigin(env.PUBLIC_API_ORIGIN, STALE.cupChanged()).catch((e) =>

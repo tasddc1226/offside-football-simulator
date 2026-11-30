@@ -6,9 +6,9 @@ import { INVITE_REROLLS, INVITE_SCOUTS } from '@offside/contracts/owner-team';
 export const PUSH_ZH: Record<string, string> = {
   // T-11-860e guild weekly mission result (keys: i18n/ko/guildPush.ts).
   [guildPushKo.weekTitle]: '公會每週任務結果出爐了',
-  [guildPushKo.weekBody[0]]: '上週公會任務達成第 1 階段。到公會畫面領取獎勵吧。',
-  [guildPushKo.weekBody[1]]: '上週公會任務達成第 2 階段。到公會畫面領取獎勵吧。',
-  [guildPushKo.weekBody[2]]: '上週公會任務三個階段全部達成。到公會畫面領取獎勵吧。',
+  [guildPushKo.weekBody[0]]: '上週公會任務達成第 1 階段。到我的俱樂部的公會領取獎勵吧。',
+  [guildPushKo.weekBody[1]]: '上週公會任務達成第 2 階段。到我的俱樂部的公會領取獎勵吧。',
+  [guildPushKo.weekBody[2]]: '上週公會任務三個階段全部達成。到我的俱樂部的公會領取獎勵吧。',
   '오프사이드 공지': 'OFFSIDE 公告',
   '오프사이드 릴리즈 노트': 'OFFSIDE 更新資訊',
   '오프사이드 알림 테스트': 'OFFSIDE 通知測試',

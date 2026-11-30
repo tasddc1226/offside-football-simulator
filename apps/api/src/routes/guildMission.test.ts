@@ -225,7 +225,7 @@ describe('길드 주간 마감 · 보상 받기 (T-11-860e)', () => {
       });
     const res = await call('POST', '/v1/guilds', {
       cookie: who.cookie,
-      body: { name: '새벽축구회', emblem: EMBLEM, lang: 'ko' },
+      body: { name: `${nickname}축구회`, emblem: EMBLEM, lang: 'ko' },
     });
     expect(res.status).toBe(201);
     return { ...who, guildId: Created.parse(await res.json()).data.id };
@@ -405,5 +405,104 @@ describe('길드 주간 마감 · 보상 받기 (T-11-860e)', () => {
     const r = chat.named(guildRoomName(a.guildId)).room;
     expect(r.missionState(WEEK, 2, a.profileId)).toMatchObject({ progress: 1, mine: 1 });
     expect(r.missionState(WEEK, 2, b.profileId).mine).toBe(0);
+  });
+
+  it('같은 순간에 두 번 받아도 아이템은 한 번만 들어간다', async () => {
+    await balance({ guildOpen: 1 });
+    const a = await leader('가');
+    contribute(a.guildId, a.profileId, 1);
+    fill(a.guildId, targets[2] - 1);
+    vi.setSystemTime(new Date(RESULT_AT));
+    await runGuildWeeks(env, Date.now());
+    const [x, y] = await Promise.all([
+      call('POST', `/v1/guilds/missions/${WEEK}/claim`, { cookie: a.cookie }),
+      call('POST', `/v1/guilds/missions/${WEEK}/claim`, { cookie: a.cookie }),
+    ]);
+    expect([x.status, y.status].sort()).toEqual([200, 409]);
+    const items = await ctx.db
+      .select()
+      .from(ownerItems)
+      .where(eq(ownerItems.profileId, a.profileId));
+    expect(Object.fromEntries(items.map((i) => [i.item, i.qty]))).toEqual({ scout: 1, reroll: 2 });
+  });
+
+  it('상한을 0으로 내리면 보상 카드 · 알림 · 받기가 모두 없다', async () => {
+    await balance({ guildOpen: 1, guildRewardScout: 0, guildRewardReroll: 0 });
+    const a = await leader('가');
+    contribute(a.guildId, a.profileId, 1);
+    fill(a.guildId, targets[2] - 1);
+    vi.setSystemTime(new Date(RESULT_AT));
+    await runGuildWeeks(env, Date.now());
+    expect(await runGuildWeeks(env, Date.now())).toEqual({ week: WEEK, pushed: 0 });
+    expect(await ctx.db.select().from(notifications)).toEqual([]);
+    const me = Me.parse(await (await call('GET', '/v1/guilds/me', { cookie: a.cookie })).json());
+    expect(me.data.reward).toBeNull();
+    expect(
+      (await call('POST', `/v1/guilds/missions/${WEEK}/claim`, { cookie: a.cookie })).status,
+    ).toBe(404);
+  });
+
+  it('길드를 떠나도 지난주 보상은 받을 수 있다', async () => {
+    await balance({ guildOpen: 1 });
+    const a = await leader('가');
+    const b = await member(a.guildId, '나');
+    contribute(a.guildId, b.profileId, 1);
+    fill(a.guildId, stage1 - 1);
+    vi.setSystemTime(new Date(RESULT_AT));
+    await runGuildWeeks(env, Date.now());
+    expect((await call('POST', '/v1/guilds/leave', { cookie: b.cookie })).status).toBe(204);
+    const me = Me.parse(await (await call('GET', '/v1/guilds/me', { cookie: b.cookie })).json());
+    expect(me.data.guild).toBeNull();
+    expect(me.data.reward).toMatchObject({ week: WEEK, stage: 1, scout: 1, reroll: 0 });
+    expect(
+      (await call('POST', `/v1/guilds/missions/${WEEK}/claim`, { cookie: b.cookie })).status,
+    ).toBe(200);
+  });
+
+  it('한 길드 방이 실패해도 다른 길드는 굳히고, 포기 시각 뒤에는 마감을 끝낸다', async () => {
+    await balance({ guildOpen: 1 });
+    const a = await leader('가');
+    const c2 = await leader('다');
+    const bad = chat.named(guildRoomName(a.guildId)).room;
+    vi.spyOn(bad, 'missionClose').mockImplementation(() => {
+      throw new Error('boom');
+    });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.setSystemTime(new Date('2026-12-06T20:00:00.000Z'));
+    expect(await runGuildWeeks(env, Date.now())).toEqual({ week: WEEK, closed: 1 });
+    expect((await ctx.db.select().from(guildWeeks)).map((r) => r.guildId)).toEqual([c2.guildId]);
+    // 아직 마감이 끝나지 않아 다음 cron이 다시 한다.
+    expect(await runGuildWeeks(env, Date.now())).toEqual({ week: WEEK, closed: 0 });
+    vi.setSystemTime(new Date('2026-12-07T01:00:00.000Z'));
+    expect(await runGuildWeeks(env, Date.now())).toEqual({ week: WEEK, closed: 1 });
+    expect(await runGuildWeeks(env, Date.now())).toBeNull();
+    err.mockRestore();
+  });
+
+  it('이미 있던 시즌을 다시 올리면 세지 않는다', async () => {
+    await balance({ guildOpen: 1 });
+    const a = await leader('가');
+    const id = crypto.randomUUID();
+    vi.setSystemTime(new Date('2026-11-25T00:00:00.000Z'));
+    expect(
+      (
+        await call('PUT', `/v1/careers/${id}/seasons/2026`, {
+          cookie: a.cookie,
+          body: seasonBody(),
+        })
+      ).status,
+    ).toBe(200);
+    vi.setSystemTime(new Date('2026-12-02T00:00:00.000Z'));
+    expect(
+      (
+        await call('PUT', `/v1/careers/${id}/seasons/2026`, {
+          cookie: a.cookie,
+          body: seasonBody(),
+        })
+      ).status,
+    ).toBe(200);
+    await new Promise((r) => setTimeout(r, 20));
+    const r = chat.named(guildRoomName(a.guildId)).room;
+    expect(r.missionState(WEEK, 1, a.profileId).mine).toBe(0);
   });
 });

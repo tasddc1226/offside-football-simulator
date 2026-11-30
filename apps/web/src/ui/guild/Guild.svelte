@@ -11,6 +11,7 @@
   import GuildFind from './GuildFind.svelte';
   import GuildCreate from './GuildCreate.svelte';
   import GuildHome from './GuildHome.svelte';
+  import GuildMission from './GuildMission.svelte';
 
   let me = $state<GuildMeResponse | null>(null);
   let failed = $state(false);
@@ -43,6 +44,8 @@
     {:else if me.guild}
       <GuildHome {me} onchange={load} />
     {:else}
+      <!-- 길드를 떠났어도 지난주 보상은 받는다. -->
+      <GuildMission {me} onchange={load} />
       <div class="hof-sorts guild-tabs" role="group" aria-label={L.title}>
         <button class="hof-sort" aria-pressed={tab === 'find'} data-guild-tab="find" onclick={() => (tab = 'find')}>{L.tabFind}</button>
         <button class="hof-sort" aria-pressed={tab === 'create'} data-guild-tab="create" onclick={() => (tab = 'create')}>{L.tabCreate}</button>

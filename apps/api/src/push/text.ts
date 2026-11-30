@@ -27,11 +27,11 @@ const EN: Record<string, string> = {
   // T-11-860e guild weekly mission result (keys: i18n/ko/guildPush.ts).
   [guildPushKo.weekTitle]: "Your guild's weekly mission results are in",
   [guildPushKo.weekBody[0]]:
-    "Your guild cleared stage 1 of last week's mission. Claim your reward on the guild screen.",
+    "Your guild cleared stage 1 of last week's mission. Claim it from Guild on your club screen.",
   [guildPushKo.weekBody[1]]:
-    "Your guild cleared stage 2 of last week's mission. Claim your reward on the guild screen.",
+    "Your guild cleared stage 2 of last week's mission. Claim it from Guild on your club screen.",
   [guildPushKo.weekBody[2]]:
-    "Your guild cleared all 3 stages of last week's mission. Claim your reward on the guild screen.",
+    "Your guild cleared all 3 stages of last week's mission. Claim it from Guild on your club screen.",
   '오프사이드 공지': 'OFFSIDE notice',
   '오프사이드 릴리즈 노트': 'OFFSIDE release notes',
   '오프사이드 알림 테스트': 'OFFSIDE notification test',

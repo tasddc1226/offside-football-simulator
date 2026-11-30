@@ -6,17 +6,21 @@ import {
   guildWeekShift,
   guildWeekStart,
   guildWeekEnd,
+  guildStageReward,
 } from '@offside/contracts/guild';
 import { guildRoom } from '../chat/socket.js';
 import type { Bindings } from '../env.js';
-import { activeBalanceQuery, guildOpenFrom } from '../db/repos/balance.js';
+import { activeBalanceQuery, guildOpenFrom, guildRewardCapsFrom } from '../db/repos/balance.js';
 import { createDb } from '../db/client.js';
 import { retryTransientWrite } from '../db/retry.js';
 import { eventNotificationStatements } from '../push/events.js';
 import { guildPushKo } from '../i18n/ko/guildPush.js';
 
-/** 한 cron에 굳히는 길드 수(길드마다 DO 호출 1 + D1 쓰기 1 batch). */
+/** 한 cron에 굳히는 길드 수(길드마다 DO 호출 1 + D1 쓰기 1 batch, DO는 CLOSE_PARALLEL개씩 나란히). */
 export const GUILD_CLOSE_BATCH = 40;
+const CLOSE_PARALLEL = 8;
+/** 이 시각(주 끝 + 6시간 = 월 10:00 KST)까지 굳히지 못한 길드는 건너뛰고 마감을 끝낸다(한 길드 오류가 알림 전체를 막지 않게). */
+const CLOSE_GIVE_UP_MS = 6 * 60 * 60 * 1000;
 /** 한 cron에 남기는 알림 수. */
 const PUSH_BATCH = 200;
 /** 결과 알림 시각: 주 시작(월 04:00 KST) + 8시간 = 월 12:00 KST. */
@@ -45,7 +49,8 @@ export async function runGuildWeeks(env: Bindings, at: number) {
   if (has.has(closeKey(week))) closedWeek = week;
   if (has.has(pushKey(week))) pushedWeek = week;
   if (closedWeek !== week) return { week, closed: await closeSome(env, week, now) };
-  if (pushDue && pushedWeek !== week) return { week, pushed: await pushSome(d1, week, now) };
+  if (pushDue && pushedWeek !== week)
+    return { week, pushed: await pushSome(d1, week, now, guildRewardCapsFrom(balance)) };
   return null;
 }
 
@@ -63,7 +68,7 @@ async function closeSome(env: Bindings, week: string, now: string): Promise<numb
     .bind(week, guildWeekEnd(week), guildWeekStart(week), GUILD_CLOSE_BATCH)
     .all<{ id: string; member_count: number }>();
   const ns = env.CHAT;
-  for (const g of results) {
+  const closeOne = async (g: { id: string; member_count: number }) => {
     const res = ns
       ? await guildRoom(ns, g.id).missionClose(week, g.member_count)
       : { mission: 'seasons', progress: 0, stage: 0, people: [] };
@@ -85,8 +90,23 @@ async function closeSome(env: Bindings, week: string, now: string): Promise<numb
         ),
       ]),
     );
+  };
+  // 한 길드가 실패해도 나머지는 굳힌다. 실패한 길드는 다음 cron에 다시 한다.
+  let failed = 0;
+  for (let i = 0; i < results.length; i += CLOSE_PARALLEL) {
+    const settled = await Promise.allSettled(results.slice(i, i + CLOSE_PARALLEL).map(closeOne));
+    for (const r of settled)
+      if (r.status === 'rejected') {
+        failed++;
+        console.error(
+          JSON.stringify({ level: 'error', job: 'guild-weeks', week, error: String(r.reason) }),
+        );
+      }
   }
-  if (results.length < GUILD_CLOSE_BATCH) {
+  const giveUp = Date.parse(now) >= Date.parse(guildWeekEnd(week)) + CLOSE_GIVE_UP_MS;
+  if (failed && !giveUp) return results.length - failed;
+  // 다 굳혔거나, 포기 시각이 지나 실패한 길드를 건너뛸 때 마감을 끝낸다.
+  if (results.length < GUILD_CLOSE_BATCH || failed) {
     await d1
       .prepare('INSERT OR IGNORE INTO app_meta (key, value) VALUES (?, ?)')
       .bind(closeKey(week), now)
@@ -97,7 +117,12 @@ async function closeSome(env: Bindings, week: string, now: string): Promise<numb
 }
 
 /** 받을 보상이 있는 길드원에게 알림을 PUSH_BATCH개씩 남긴다(같은 주 · 같은 사람은 source_key로 한 번). */
-async function pushSome(d1: D1Database, week: string, now: string): Promise<number> {
+async function pushSome(
+  d1: D1Database,
+  week: string,
+  now: string,
+  caps: { scout: number; reroll: number },
+): Promise<number> {
   const cursorKey = `${pushKey(week)}:cursor`;
   const cursor =
     (
@@ -117,7 +142,12 @@ async function pushSome(d1: D1Database, week: string, now: string): Promise<numb
     .all<{ profile_id: string; stage: number }>();
   // 앞 문장의 changes()에 기대지 않는다(기본 guard는 같은 batch의 앞 사람 알림 결과를 본다).
   const always = { sql: '1' };
-  const stmts = results.flatMap((r) =>
+  // 상한을 0으로 내려 받을 것이 없는 단계는 알리지 않는다(커서는 그대로 넘긴다).
+  const due = results.filter((r) => {
+    const g = guildStageReward(r.stage, caps);
+    return g.scout + g.reroll > 0;
+  });
+  const stmts = due.flatMap((r) =>
     eventNotificationStatements(
       d1,
       {
@@ -150,7 +180,7 @@ async function pushSome(d1: D1Database, week: string, now: string): Promise<numb
   );
   await retryTransientWrite(() => d1.batch(stmts));
   if (finished) pushedWeek = week;
-  return results.length;
+  return due.length;
 }
 
 /** 테스트에서 아이솔레이트 기억을 지운다. */

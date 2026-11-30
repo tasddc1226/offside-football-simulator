@@ -12,6 +12,7 @@ import { LoginButtons } from '../owner/LoginButtons';
 import { TabOpt } from '../board/parts';
 import { GuildCreate, GuildFind } from './GuildFind';
 import { GuildHome } from './GuildHome';
+import { GuildMission } from './GuildMission';
 
 export default function Guild() {
   const [me, setMe] = useState<GuildMeResponse | null>(null);
@@ -59,6 +60,8 @@ export default function Guild() {
           <GuildHome me={me} onchange={reload} />
         ) : (
           <>
+            {/* 길드를 떠났어도 지난주 보상은 받는다. */}
+            <GuildMission me={me} onchange={reload} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <TabOpt

@@ -109,7 +109,8 @@ async function openOwner(c: Context<AppEnv>) {
   await requireOpen(c);
   try {
     return await requireOwner(c);
-  } catch {
+  } catch (e) {
+    if (!(e instanceof AppError) || e.code !== 'FORBIDDEN') throw e;
     throw forbidden(c, 'GOOGLE_LOGIN_REQUIRED', T(c).login);
   }
 }

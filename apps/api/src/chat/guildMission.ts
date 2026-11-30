@@ -14,7 +14,8 @@ type Row = Record<string, SqlStorageValue>;
 
 /** 길드원 활동 하나(서버가 이미 받는 시즌 업로드 · 첫 은퇴). */
 export type GuildActivity =
-  { kind: 'season'; key: string } | { kind: 'retire'; key: string; legend: boolean; pos: string };
+  | { kind: 'season'; key: string }
+  | { kind: 'retire'; key: string; legend: boolean; pos: string | null };
 
 export type GuildMissionState = {
   week: string;
@@ -82,7 +83,8 @@ function gainOf(sql: SqlStorage, week: string, mission: GuildMission, a: GuildAc
         ? a.kind === 'retire'
         : mission === 'legend'
           ? a.kind === 'retire' && a.legend
-          : a.kind === 'retire';
+          : // 세부 포지션이 없는 옛 커리어는 포지션 미션에 세지 않는다(큰 묶음과 세부가 따로 세지지 않게).
+            a.kind === 'retire' && !!a.pos;
   if (!counts) return 0;
   const key = mission === 'positions' && a.kind === 'retire' ? `pos:${a.pos}` : a.key;
   const [seen] = sql

@@ -146,6 +146,7 @@ export async function rewardView(
   const until = claimUntil(week);
   if (now >= until) return null;
   const r = guildStageReward(row.stage, caps);
+  if (!(r.scout + r.reroll)) return null;
   return {
     week,
     mission: row.mission as GuildMission,
@@ -165,7 +166,9 @@ export function registerGuildMissionRoutes(app: Hono<AppEnv>): void {
     let me;
     try {
       me = await requireOwner(c);
-    } catch {
+    } catch (e) {
+      // 로그인 전만 안내로 바꾸고, D1 오류 같은 건 그대로 올린다(재시도할 수 있는 5xx).
+      if (!(e instanceof AppError) || e.code !== 'FORBIDDEN') throw e;
       throw new AppError({
         code: 'FORBIDDEN',
         message: T(c).login,
@@ -175,15 +178,21 @@ export function registerGuildMissionRoutes(app: Hono<AppEnv>): void {
     const week = c.req.param('week');
     const now = nowIso();
     const row = /^\d{4}-\d{2}-\d{2}$/.test(week) ? await rewardRow(db, week, me.id) : null;
-    if (!row || row.stage < 1 || row.contribution < 1 || now >= claimUntil(week))
+    const reward = row && guildStageReward(row.stage, guildRewardCapsFrom(balance));
+    // 상한을 0으로 내려 보상을 멈췄으면 받을 것이 없다.
+    if (
+      !row ||
+      !reward ||
+      row.contribution < 1 ||
+      !(reward.scout + reward.reroll) ||
+      now >= claimUntil(week)
+    )
       throw notFoundError(T(c).rewardGone, 'GUILD_REWARD_NOT_FOUND');
     if (row.claimed_at) throw conflictError(T(c).rewardClaimed, 'GUILD_REWARD_CLAIMED');
-    const reward = guildStageReward(row.stage, guildRewardCapsFrom(balance));
     const d1 = db.$client;
-    const claimed = {
-      sql: 'EXISTS (SELECT 1 FROM guild_week_members WHERE week = ? AND profile_id = ? AND claimed_at = ?)',
-      params: [week, me.id, now],
-    };
+    // 아이템은 바로 앞 문장이 한 줄을 바꿨을 때만 넣는다(UPDATE가 claimed_at을 처음 적었을 때). 같은 밀리초에 두 요청이
+    // 와도 뒤 요청의 UPDATE는 0줄이라 아이템이 들어가지 않는다(시각 비교로 막으면 같은 시각에 뚫린다).
+    const claimed = { sql: 'changes() > 0' };
     const [update] = await d1.batch([
       d1
         .prepare(
