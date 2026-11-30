@@ -47,7 +47,7 @@ export type EnhanceRules = {
    * T-11-864c 새 구단주 강화 할인. 첫 팀을 만든 뒤 rookieEnhanceDays일 동안(until 전까지) +1~+4 시도(지금 단계 0~3) 비용에
    * scale을 더 곱한다. 서버가 그 구단주에게만 계산해 넣고, 기간 밖 · 다른 구단주에게는 없다. 확률 · 강화 가치 · 판매 가격엔 영향이 없다.
    */
-  rookie?: { until: string; scale: number };
+  rookie?: { until: string; scale: number } | undefined;
 };
 
 /** T-11-864c 새 구단주 할인을 받는 단계 수(지금 단계 0~3 = +1~+4 시도). */
