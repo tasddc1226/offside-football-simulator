@@ -38,6 +38,8 @@ async function stub(page: Page, opts: { open?: boolean } = {}) {
   const s = { me: 0, list: 0, page: 0, joins: 0, tickets: 0, reports: [] as unknown[] };
   let joined = false;
   await page.clock.setFixedTime(new Date(NOW));
+  // 제휴 팝업(게재 기간이 NOW를 덮는다)이 내 구단 버튼을 가리지 않게 오늘 하루 숨긴다.
+  await page.addInitScript(() => localStorage.setItem('ft_partner_amachuggu_hide', '2026-12-07'));
   await page.route(`${API}/v1/profile`, (r) =>
     r.fulfill(
       ok({
