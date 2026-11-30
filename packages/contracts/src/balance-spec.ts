@@ -626,6 +626,20 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-860i 길드 오픈 첫 주 예외. 첫 주 월요일 KST 날짜(YYYYMMDD)와 가입 마감 KST 시각(YYYYMMDDHH). 둘 다 있어야 켜진다.
+  // 그 주에는 마감 전에 가입한 길드원의 기여를 '그 주 시작 전 가입 · 3일' 규칙 없이 인정한다(contracts/guild guildLaunchRule).
+  guildLaunchWeek: {
+    def: 0,
+    min: 0,
+    max: 20991231,
+    step: 1,
+  },
+  guildLaunchJoinBy: {
+    def: 0,
+    min: 0,
+    max: 2099123123,
+    step: 1,
+  },
   enhanceCostScale: {
     def: 1,
     min: 0.1,

@@ -4,13 +4,16 @@
   // 카드(이번 주 진행 · 단계 목표 · 내 기여, 규칙은 펼쳐서)로 그린다. 값은 /v1/guilds/me에 같이 오므로 따로 부르지 않는다.
   import { toast } from '../helpers.js';
   import { claimGuildReward, type GuildMeResponse } from '@offside/app-core/api/guild';
-  import { guildDateTime, guildMissionRatio, guildMissionText, guildRewardItems, guildStageRewardLines } from '@offside/app-core/guildView';
+  import { guildDateTime, guildMissionRatio, guildMissionRule, guildMissionText, guildRewardItems, guildStageRewardLines } from '@offside/app-core/guildView';
+  import { latestBalance } from '@offside/game/balance';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 
   let { me, part, onchange }: { me: GuildMeResponse; part: 'reward' | 'mission'; onchange: () => void } = $props();
   const m = $derived(me.mission ?? null);
   const reward = $derived(me.reward ?? null);
   const text = $derived(m ? guildMissionText(m.mission) : null);
+  // T-11-860i 오픈 첫 주면 가입 마감 안내(기기가 받아 둔 밸런스 값으로).
+  const rule = $derived(m ? guildMissionRule(m.week, latestBalance().values) : '');
   let busy = $state(false);
   let showRules = $state(false);
 
@@ -66,14 +69,14 @@
       <b class="num fs-sm guild-mission-count" data-guild-mission-progress>{L.missionBar({ n: m.progress, target: m.targets[2] })}</b>
     </div>
     <span class="fs-sm">{L.missionMine({ n: m.mine, cap: m.cap })}</span>
-    {#if !m.counts}<span class="muted fs-xs" data-guild-mission-not-yet>{L.missionNotYet}</span>{/if}
+    {#if !m.counts}<span class="muted fs-xs" data-guild-mission-not-yet>{rule}</span>{/if}
     <span class="muted fs-xs">{L.missionEnds({ at: guildDateTime(m.endsAt) })}</span>
     <button class="link-btn fs-xs guild-mission-toggle" aria-expanded={showRules} onclick={() => (showRules = !showRules)}>{L.missionRewardsToggle}</button>
     {#if showRules}
       <ul class="guild-mission-rewards fs-xs">
         {#each guildStageRewardLines() as line (line)}<li>{line}</li>{/each}
         <li>{L.missionCapNote}</li>
-        {#if m.counts}<li>{L.missionNotYet}</li>{/if}
+        {#if m.counts}<li>{rule}</li>{/if}
       </ul>
     {/if}
   </section>
