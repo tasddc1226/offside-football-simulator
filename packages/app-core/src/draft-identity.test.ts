@@ -100,7 +100,7 @@ describe('선수 만들기 이름·등번호 이어 쓰기', () => {
     expect(state.G!.cid).not.toBe(old.cid);
     expect(host.save).toHaveBeenCalledTimes(saves + 1);
     expect(host.analytics.replace).toHaveBeenCalledTimes(1);
-    expect(host.analytics.start).toHaveBeenLastCalledWith(state.G, old);
+    expect(host.analytics.start).toHaveBeenLastCalledWith(state.G, old, 'other');
   });
 
   it('빈 이름·0번으로 시작하면 실제로 쓴 무작위 값을 저장한다', () => {

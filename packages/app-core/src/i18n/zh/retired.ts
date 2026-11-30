@@ -18,4 +18,10 @@ export const retired: Translation<RetiredMsgs> = {
   cohortTrophies: '獎盃',
   cohortCaps: '國家隊出場',
   cohortBallon: '金球獎',
+  nextPlayer: '下一位球員 →',
+  nextTitle: '下一位球員',
+  nextSameText: (p: { pos: string; focus: string }) =>
+    `可以用剛退休球員的相同條件（${p.pos} · 主力 ${p.focus}）直接查看候選人。`,
+  nextSame: '用這個條件看候選人',
+  nextOther: '換個位置',
 };

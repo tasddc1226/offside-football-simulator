@@ -1,10 +1,11 @@
 // ───────── 화면 전환 (웹 ui/nav.ts와 같은 동작) ─────────
 // go·openHof·openBoard는 맨 위로 올리고, goHome·goNew·goContinue는 스크롤을 그대로 둔다.
+import { setStartVia } from '@offside/app-core/startVia';
 import type { BoardKey } from '@offside/contracts/board-limits';
 import { hofStart, type Screen } from '@offside/app-core/state';
 import { appState } from '../store';
 import { scrollTo } from '../ui/scroll';
-import { closeSheet, confirmNew, navStack, nextPending } from './host';
+import { closeSheet, confirmNew, navStack, nextPending, nextRunAsk } from './host';
 
 /** 화면을 바꾸고 맨 위로 올린다. 다른 화면으로 가면 아직 읽히지 않은 focus는 버린다. */
 export function go(screen: Screen) {
@@ -72,8 +73,16 @@ export function takeFocus(focus: Focus): boolean {
   return hit;
 }
 export function goNew() {
+  // T-11-856 어디서 새 커리어를 시작하러 왔는지(career_start start_via). 시작할 때 한 번 읽고 지운다.
+  setStartVia(
+    appState.screen === 'retired' ? 'retire_full' : appState.screen === 'home' ? 'home' : 'other',
+  );
   if (appState.G && !appState.G.retired) return confirmNew();
   appState.screen = 'create';
+}
+/** T-11-856 은퇴 화면 '다음 선수'(실험군). 같은 조건 후보 보기 · 다른 포지션으로 시트를 띄운다(웹 nav goNextRun). */
+export function goNextRun(track: (cta: 'same' | 'other_pos') => void) {
+  nextRunAsk(goNew, track);
 }
 export function goContinue() {
   appState.screen = 'game';

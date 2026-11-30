@@ -666,6 +666,14 @@ export const BALANCE_SPEC = {
     step: 0.05,
     unit: 'pct',
   },
+  // T-11-856 은퇴 화면 '다음 판' 실험 비율. 게임 엔진은 읽지 않는다(은퇴 화면이 latestBalance를 바로 읽는다).
+  nextRunExpShare: {
+    def: 0,
+    min: 0,
+    max: 0.5,
+    step: 0.05,
+    unit: 'pct',
+  },
 } as const satisfies Record<string, BalanceKnob>;
 
 export type BalanceKey = keyof typeof BALANCE_SPEC;
