@@ -14,6 +14,7 @@ export type HomeBlock =
   | 'seasonGauge'
   | 'cup'
   | 'league'
+  | 'teamRank'
   | 'live';
 
 /** 받을 게 없을 때의 순서(T-11-435 전 홈 순서 그대로). */
@@ -26,6 +27,8 @@ export const HOME_BLOCKS: readonly HomeBlock[] = [
   'league',
   'gift',
   'attendance',
+  // T-11-864a 내 팀 구간 순위 한 줄(출석 조회에 실려 온다, 팀이 없으면 그리지 않는다).
+  'teamRank',
   'live',
 ];
 

@@ -572,6 +572,8 @@ export const BALANCE_SPEC = {
     max: 500,
     step: 1,
   },
+  // T-11-864a 팀 랭킹 구간(OVR 90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭과 홈 · 팀 화면의 '구간 n위'. 1이면 보인다. 보상은 없다.
+  rankGroupsOpen: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-839 은퇴 카드 체격 변경권. 기본 0(닫힘)이고 1이면 상품 노출 · 구매 · 편집이 열린다. 닫아도 잔액과 바꾼 체격은 그대로.
   retiredPhysiqueOpen: { def: 0, min: 0, max: 1, step: 1 },
   // T-11-850 앱 홈 스타터팩 카드. 0 = 끔, 1 = 정한 기간(starter-pack-rules STARTER_HOME_FROM ~ UNTIL)만, 2 = 기간이 시작된 뒤 계속.

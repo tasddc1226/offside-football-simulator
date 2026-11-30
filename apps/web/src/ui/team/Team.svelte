@@ -97,6 +97,8 @@
   let current = $state<number | null>(null);
   /** T-11-552 끝나지 않은 컵에 참가 중인 지난 시즌(그 시즌 팀은 컵 명단으로 고친다). */
   let cupSeason = $state<number | null>(null);
+  /** T-11-864a 보고 있는 시즌 팀의 구간 순위(팀 응답에 실려 온다). */
+  let groupRank = $state<OwnerTeamResponse['groupRank']>(undefined);
   let seasons = $state<OwnerTeamResponse['seasons']>([]);
   let lastManager = $state<string | null>(null);
   // T-11-113 개막 뒤에도 프리시즌 팀은 친선전용으로 고칠 수 있다.
@@ -304,6 +306,7 @@
     ({ season, current, seasons, lastManager, players, matchesLeft } = r.data);
     matchesNextAt = r.data.matchesNextAt ?? null;
     cupSeason = r.data.cupSeason ?? null;
+    groupRank = r.data.groupRank;
     perDay = r.data.matchesPerDay;
     enhanceOpen = !!r.data.enhanceOpen;
     fatigue = r.data.fatigue ?? null;
@@ -541,6 +544,7 @@
         onseason={pickSeason}
         {divisionNotice}
         {cupSeason}
+        {groupRank}
       />
       {#if retireSyncing && editable}
         <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap" data-retire-syncing>

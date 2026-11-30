@@ -83,6 +83,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   teamDivGuard: '組別降級保護分數',
   teamDivRewardFrom: '組別獎勵開始賽季',
   teamDivMinMatches: '組別獎勵最低場數',
+  rankGroupsOpen: '球隊排行榜 OVR 區間與新秀分頁',
   retiredPhysiqueOpen: '退役球員卡體格變更券',
   starterHomeCard: '首頁新手組合包卡片',
   enhanceOpen: '開放卡牌強化',

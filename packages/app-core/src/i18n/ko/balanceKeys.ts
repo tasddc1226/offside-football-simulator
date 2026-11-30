@@ -83,6 +83,7 @@ const ko = {
   teamDivGuard: '디비전 강등 보호 점수',
   teamDivRewardFrom: '디비전 보상 시작 시즌',
   teamDivMinMatches: '디비전 보상 최소 경기 수',
+  rankGroupsOpen: '팀 랭킹 구간 · 루키 탭',
   retiredPhysiqueOpen: '은퇴 카드 체격 변경권',
   starterHomeCard: '홈 스타터팩 카드',
   enhanceOpen: '카드 강화 열기',

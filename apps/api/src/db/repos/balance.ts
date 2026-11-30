@@ -45,6 +45,10 @@ export const enhanceOpenFrom = (row: Row | undefined) =>
 export const tourOpenFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).tourOpen >= 1;
 
+/** T-11-864a 팀 랭킹 구간 · 루키 탭과 구간 순위를 보이는가(밸런스 rankGroupsOpen). */
+export const rankGroupsOpenFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).rankGroupsOpen >= 1;
+
 /** 랭크 경기 충전 간격(분, 0이면 끔). */
 export const matchRechargeFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).teamMatchRechargeMin;

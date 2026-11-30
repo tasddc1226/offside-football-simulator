@@ -104,6 +104,9 @@
     {:else if block === 'attendance'}
       <!-- T-11-360 출석 체크 한 줄 입구 + 하루 한 번 뜨는 출석 창(보상은 로그인한 구단주만). 첫 화면 번들 밖 지연 청크. -->
       {#await import('./HomeAttendance.svelte')}<div class="card" style="min-height:52px;box-sizing:border-box" aria-hidden="true"></div>{:then { default: HomeAttendance }}<HomeAttendance auto={firstHome} />{/await}
+    {:else if block === 'teamRank'}
+      <!-- T-11-864a 내 팀 구간 순위 한 줄(출석과 같은 메모 조회, 팀이 없으면 없다). 첫 화면 번들 밖 지연 청크. -->
+      {#await import('./HomeTeamRank.svelte') then { default: HomeTeamRank }}<HomeTeamRank />{/await}
     {:else if block === 'live'}
       <!-- T-10-122 이적 · 서버 최초 기록 전광판은 같은 서버 소식인 라이브 현황 바로 위에 둔다. -->
       <HomeTicker />

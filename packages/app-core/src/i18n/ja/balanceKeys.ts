@@ -83,6 +83,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   teamDivGuard: 'ディビジョン降格の猶予ポイント',
   teamDivRewardFrom: 'ディビジョン報酬の開始シーズン',
   teamDivMinMatches: 'ディビジョン報酬の最低試合数',
+  rankGroupsOpen: 'チームランキングのOVR帯・ルーキータブ',
   retiredPhysiqueOpen: '引退カード体格変更券',
   starterHomeCard: 'ホームのスターターパックカード',
   enhanceOpen: 'カード強化を開く',

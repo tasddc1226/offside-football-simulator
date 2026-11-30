@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TEAM_RANK_GROUPS } from './owner-team.js';
 
 // T-11-360 출석 체크 API 모양. 규칙 · 보상 표는 zod 없는 attendance-rules.ts(`@offside/contracts/attendance`).
 
@@ -17,6 +18,18 @@ export const AttendanceSchema = z.strictObject({
   member: z.boolean().optional(),
   /** T-11-720 오늘 광고를 보고 출석 보상을 한 번 더 받았다(앱 전용). 배포 전 응답 · 출석 전에는 없다. */
   adBonus: z.boolean().optional(),
+  /**
+   * T-11-864a 홈 '구간 n위' 줄: 지금 시즌 내 팀의 OVR 구간 순위(레이팅순)와 이번 시즌 루키면 루키 순위. 홈이 이미 부르는 출석
+   * 조회에 실어 요청을 더하지 않는다. 팀이 없거나 랭킹 밖 · 밸런스 rankGroupsOpen 0 · 배포 전 응답엔 없다.
+   */
+  teamGroup: z
+    .strictObject({
+      season: z.number().int().min(0),
+      group: z.enum(TEAM_RANK_GROUPS),
+      rank: z.number().int().min(1),
+      rookie: z.number().int().min(1).optional(),
+    })
+    .optional(),
 });
 export type Attendance = z.infer<typeof AttendanceSchema>;
 
