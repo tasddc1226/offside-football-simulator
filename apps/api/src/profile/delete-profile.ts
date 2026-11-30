@@ -13,6 +13,7 @@ import { deleteCareersStatements } from '../db/repos/careers.js';
 import { deleteClubCustomStatement } from '../db/repos/clubCustom.js';
 import { deleteCompCustomStatement } from '../db/repos/compCustom.js';
 import { deleteFriendsStatements } from '../db/repos/friends.js';
+import { deleteGuildStatements } from '../db/repos/guilds.js';
 import { deleteReferralsStatements } from '../db/repos/referrals.js';
 import { deleteOwnerTeamsStatements } from '../db/repos/ownerTeams.js';
 import {
@@ -164,6 +165,8 @@ export async function executeProfileDeletion(
     ...deleteOwnerTeamsStatements(db, input.profileId),
     // T-11-098 친구 줄(내 줄 + 나를 가리키는 줄). 친선전은 팀 FK CASCADE로 함께 지워진다.
     ...deleteFriendsStatements(db, input.profileId),
+    // T-11-860 길드(길드장이면 넘기거나 혼자면 해산) · 가입 신청 · 쿨다운.
+    ...deleteGuildStatements(db, input.profileId, input.now),
     // T-11-171 친구 초대 기록(초대한 줄 · 초대받은 줄).
     ...deleteReferralsStatements(db, input.profileId),
     // T-11-614 구매 원장(iap_purchases · iap_ad_free_purchases)은 지우지 않는다. 전자상거래법 결제 기록 5년 보존 대상이고,

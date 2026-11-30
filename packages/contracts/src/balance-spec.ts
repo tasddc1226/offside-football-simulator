@@ -594,6 +594,33 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-860 길드(구단주 모임 · 길드 채팅). 화면이 나가기 전에는 닫아 둔다. 1이면 목록 · 만들기 · 가입 · 채팅을 받는다.
+  guildOpen: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-860e 길드 주간 미션 개인 보상 상한(주당 장수). 단계 보상표(1단계 스카우트 1, 2 · 3단계 리롤 1씩)를 이 안에서 준다.
+  guildRewardScout: {
+    def: 1,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  guildRewardReroll: {
+    def: 2,
+    min: 0,
+    max: 2,
+    step: 1,
+  },
+  // T-11-860f 길드 추천 카드 노출 실험(신규 로그인 구단주 반씩, 2주). 1이면 켠다. guildOpen이 꺼져 있으면 무시한다.
+  guildPromo: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
   enhanceCostScale: {
     def: 1,
     min: 0.1,

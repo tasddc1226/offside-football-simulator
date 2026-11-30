@@ -23,6 +23,7 @@ import {
   type ChatClientEvent,
   type ChatRoomKey,
   type ChatMessage,
+  type ChatNotice,
   type ChatRejectCode,
   type ChatServerEvent,
 } from '@offside/contracts/chat';
@@ -33,7 +34,24 @@ import { getLocale } from '../i18n/core.js';
 import { chatRejectText } from '../i18n/ko/chatReject.js';
 import { apiBaseUrl, apiFetch, cachedGet, withProfile } from './client.js';
 
-export type { AdminChatReport, ChatMessage, ChatRejectCode, ChatRoomKey, ChatTicketResponse };
+export type {
+  AdminChatReport,
+  ChatMessage,
+  ChatNotice,
+  ChatRejectCode,
+  ChatRoomKey,
+  ChatTicketResponse,
+};
+
+/**
+ * T-11-860 방에 들어가는 방법: 입장권을 받아 소켓 주소를 준다. url이 null이면 잠시 뒤 다시 시도하고, stop이면 멈춘다(status closed).
+ * 라운지는 언어 방 키로 부르고, 길드 방은 api/guildChat.ts의 joinGuildChat을 넘긴다(길드 코드가 첫 화면 번들에 실리지 않게).
+ */
+export type ChatJoin = () => Promise<{
+  me: ChatTicketResponse | null;
+  url: string | null;
+  stop?: boolean;
+}>;
 
 const ROOM_KEY = 'ft_chat_room';
 /** T-11-583 들어갈 언어 방. 고른 방이 없으면 화면 언어 방이다(이 기기에만 기억한다). */
@@ -179,7 +197,8 @@ export const chatSocketUrl = (
 
 /** 화면에 그리는 채팅 상태. */
 export type ChatView = {
-  status: 'connecting' | 'open' | 'retrying';
+  /** closed(T-11-860): 길드 방에서 나왔거나 길드원이 아니다 — 다시 붙지 않는다. */
+  status: 'connecting' | 'open' | 'retrying' | 'closed';
   messages: ChatMessage[];
   online: number;
   write: boolean;
@@ -189,6 +208,8 @@ export type ChatView = {
   more: boolean;
   /** T-11-180 이전 줄을 부르는 중. */
   loadingOlder: boolean;
+  /** T-11-860 길드 방 공지(라운지는 늘 null). */
+  notice: ChatNotice | null;
 };
 export const EMPTY_CHAT: ChatView = {
   status: 'connecting',
@@ -198,6 +219,7 @@ export const EMPTY_CHAT: ChatView = {
   me: null,
   more: false,
   loadingOlder: false,
+  notice: null,
 };
 /** 화면에 들고 있는 최대 줄 수(오래된 줄부터 버린다). 이전 줄은 이만큼 찼으면 더 부르지 않는다. */
 const KEEP = 300;
@@ -239,6 +261,7 @@ export function applyChat(
         write: e.write,
         more: kept.length ? view.more : (e.more ?? e.messages.length >= CHAT_HISTORY),
         loadingOlder: false,
+        notice: e.notice ?? null,
       };
     }
     case 'older': {
@@ -266,6 +289,8 @@ export function applyChat(
       };
     case 'online':
       return { ...view, online: e.n };
+    case 'notice':
+      return { ...view, notice: e.notice };
     case 'hide':
       // T-11-573 가린 줄을 인용한 답장은 원문을 비운다.
       return { ...view, messages: cleanChat(view.messages, (m) => m.id === e.id) };
@@ -281,7 +306,7 @@ export function applyChat(
 interface Sock {
   onopen: (() => void) | null;
   onmessage: ((m: { data: unknown }) => void) | null;
-  onclose: (() => void) | null;
+  onclose: ((e?: { code?: number }) => void) | null;
   send(data: string): void;
   close(): void;
 }
@@ -307,12 +332,14 @@ export type ChatSession = {
 /**
  * 채팅방에 붙는다. 상태가 바뀔 때마다 onChange, 내 줄이 거절되면 onReject를 부른다. restore는 거절된 줄 —
  * 고쳐 다시 보낼 수 있을 때만(정지·읽기 전용이 아니면) 준다. room(T-11-583)은 세션 동안 바꾸지 않는다 —
- * 다른 방으로 가려면 닫고 새로 연다.
+ * 다른 방으로 가려면 닫고 새로 연다. room에 ChatJoin(T-11-860 길드 방)을 넘기면 그걸로 들어간다 — 들어갈 수 없거나(stop)
+ * 방이 나를 내보내면(탈퇴 · 추방, 4003) status 'closed'로 멈춘다.
  */
+
 export function openChat(
   onChange: (v: ChatView) => void,
   onReject: (code: ChatRejectCode, restore: string | null) => void = () => {},
-  room: ChatRoomKey = currentChatRoom(),
+  room: ChatRoomKey | ChatJoin = currentChatRoom(),
 ): ChatSession {
   let view = EMPTY_CHAT;
   /** 보냈지만 아직 방에서 돌아오지 않은 줄. */
@@ -332,18 +359,36 @@ export function openChat(
     onChange(view);
   };
 
+  const later = () => {
+    set({ ...view, status: 'retrying' });
+    retry = setTimeout(() => void open(), wait);
+    wait = Math.min(wait * 2, RETRY_MAX_MS);
+  };
+  const join: ChatJoin =
+    typeof room === 'function'
+      ? room
+      : async () => {
+          const r = await chatTicket(room);
+          const me = r.ok ? r.data : null;
+          return { me, url: chatSocketUrl(me?.ticket ?? null, room) };
+        };
   const open = async () => {
     const WS = g.WebSocket;
     if (stopped || !WS) return;
-    const r = await chatTicket(room);
+    const { me, url, stop } = await join();
     if (stopped) return;
-    const me = r.ok ? r.data : null;
     if (me) {
       blocked = new Set([...blocked, ...me.blocked]);
       for (const id of me.reported) dropped.add(id);
     }
+    if (stop) {
+      stopped = true;
+      set({ ...view, me, status: 'closed' });
+      return;
+    }
+    if (!url) return later();
     set({ ...view, me, status: view.status === 'open' ? 'retrying' : view.status });
-    const sock = new WS(chatSocketUrl(me?.ticket ?? null, room));
+    const sock = new WS(url);
     ws = sock;
     sock.onopen = () => {
       wait = RETRY_MIN_MS;
@@ -364,13 +409,16 @@ export function openChat(
         pending = '';
       }
     };
-    sock.onclose = () => {
+    sock.onclose = (ev) => {
       clearInterval(ping);
       ws = null;
       if (stopped) return;
-      set({ ...view, status: 'retrying' });
-      retry = setTimeout(() => void open(), wait);
-      wait = Math.min(wait * 2, RETRY_MAX_MS);
+      if (ev?.code === 4003) {
+        stopped = true;
+        set({ ...view, status: 'closed', write: false });
+        return;
+      }
+      later();
     };
   };
 
