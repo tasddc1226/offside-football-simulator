@@ -2010,6 +2010,8 @@ export const starterPacks = sqliteTable(
     storefront: text('storefront'),
     refundedAt: text('refunded_at'),
     revokedJson: text('revoked_json'),
+    /** T-11-862 환불 · 환불 취소 batch가 남긴 표시. 이 표시가 있을 때만 같은 batch의 회수 · 반환이 돈다(한 번만). */
+    refundOp: text('refund_op'),
   },
   (table) => [
     primaryKey({ columns: [table.store, table.transactionId] }),
@@ -2473,6 +2475,23 @@ export const iapRefundMarkers = sqliteTable(
     store: text('store').notNull(),
     transactionId: text('transaction_id').notNull(),
     refundedAt: text('refunded_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.store, t.transactionId] })],
+);
+
+/**
+ * T-11-862 Apple 환불(REFUND) · 환불 취소(REFUND_REVERSED) 알림의 순서 표시. 거래마다 마지막으로 받아들인 알림의 서명 시각(event_ms)과
+ * 종류다. 그보다 옛 알림(응답을 잃어 늦게 다시 온 환불 등)은 건너뛰고, 상품별 회수 · 반환 문장은 이 줄이 자기 알림을 가리킬 때만 돈다.
+ * 광고 제거는 원래 거래 id, 다른 상품은 거래 id로 적는다(iap_refund_markers와 같은 키).
+ */
+export const iapRefundEvents = sqliteTable(
+  'iap_refund_events',
+  {
+    store: text('store').notNull(),
+    transactionId: text('transaction_id').notNull(),
+    eventMs: integer('event_ms').notNull(),
+    kind: text('kind').notNull(),
+    updatedAt: text('updated_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.store, t.transactionId] })],
 );
