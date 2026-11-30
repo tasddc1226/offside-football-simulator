@@ -22,7 +22,7 @@ export const guild: Translation<GuildMsgs> = {
   tabInfo: 'Info',
   findIntro: (p) =>
     `Up to ${p.max} owners chat together and earn weekly mission rewards as a team.`,
-  emptyAllLangs: 'Show all languages',
+  emptyAllLangs: 'Clear filters',
   invite: 'Invite',
   emblemChange: 'Change emblem',
   emblemDone: 'Done',
