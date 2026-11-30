@@ -90,6 +90,7 @@ const ko = {
   guildOpen: '길드 열기',
   guildRewardScout: '길드 주간 보상 스카우트 상한',
   guildRewardReroll: '길드 주간 보상 리롤 상한',
+  guildPromo: '길드 추천 카드 실험',
   enhanceCostScale: '카드 강화 비용 배율',
   enhanceRateScale: '카드 강화 확률 배율',
   teamDivReward3: '프로 II 시즌 보상 리롤권',

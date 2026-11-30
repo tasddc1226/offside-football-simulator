@@ -28,6 +28,7 @@ import {
 } from '@offside/contracts/board-limits';
 import { CHAT_BODY_MAX, GUILD_NOTICE_MAX } from '@offside/contracts/chat';
 import { guildCan, type GuildRole } from '@offside/contracts/guild';
+import { trackFunnel } from '../../analytics';
 import { ChatShareCard } from '../../components/ChatShareCard';
 import { OwnerAvatar } from '../../components/OwnerAvatar';
 import { toast } from '../../game/host';
@@ -79,6 +80,7 @@ export function GuildChat({ role, onclosed }: { role: GuildRole; onclosed: () =>
   function send() {
     const body = text.trim();
     if (!body || !session.current?.send(body)) return;
+    trackFunnel({ kind: 'guild', action: 'chat_send' });
     atBottom.current = true;
     setText('');
   }

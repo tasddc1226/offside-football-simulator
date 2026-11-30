@@ -22,6 +22,7 @@ import {
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 import { GUILD_LANGS, GUILD_QUERY_MAX, type GuildLang } from '@offside/contracts/guild';
 import { LOCALE_NAMES, getLocale } from '@offside/contracts/i18n';
+import { trackFunnel } from '../../analytics';
 import { LoadState, type LoadStatus } from '../../components/LoadState';
 import { TeamLogo } from '../../components/TeamLogo';
 import { toast } from '../../game/host';
@@ -85,6 +86,11 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
   }, []);
 
   const applied = (id: string) => me.applications.some((a) => a.guildId === id);
+  function joined() {
+    trackFunnel({ kind: 'guild', action: 'join' });
+    return L.joined;
+  }
+
   async function act<T>(p: Promise<Done<T>>, done: string | ((d: T) => string)) {
     setBusy(true);
     const r = await p;
@@ -210,7 +216,7 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
                         disabled={busy || g.members >= g.max || !!me.cooldownUntil}
                         onPress={() =>
                           void act(joinGuild(g.id), (d) =>
-                            d.state === 'joined' ? L.joined : L.appliedToast,
+                            d.state === 'joined' ? joined() : L.appliedToast,
                           )
                         }
                       >
@@ -261,7 +267,7 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
           <Btn
             testID="guild-code-join"
             disabled={busy || !code.trim() || !!me.cooldownUntil}
-            onPress={() => void act(joinGuildByCode(code.trim()), L.joined)}
+            onPress={() => void act(joinGuildByCode(code.trim()), joined)}
           >
             {L.codeJoin}
           </Btn>
@@ -284,6 +290,7 @@ export function GuildCreate({ me, onchange }: { me: GuildMeResponse; onchange: (
   async function create(v: GuildFormValue) {
     const r = await createGuild(v);
     if (!r.ok) return toast(r.error.message);
+    trackFunnel({ kind: 'guild', action: 'create' });
     toast(L.created);
     onchange();
   }

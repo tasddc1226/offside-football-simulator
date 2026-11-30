@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { fetchGuildMe, type GuildMeResponse } from '@offside/app-core/api/guild';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
+import { trackFunnel } from '../../analytics';
 import { LoadState } from '../../components/LoadState';
 import { go } from '../../game/nav';
 import { BackBar, Card, Screen, Topbar, Txt } from '../../ui';
@@ -23,8 +24,10 @@ export default function Guild() {
     setFailed(false);
     const r = await fetchGuildMe();
     if (!alive.current) return;
-    if (r.ok) setMe(r.data);
-    else setFailed(true);
+    if (r.ok) {
+      setMe(r.data);
+      if (r.data.open) trackFunnel({ kind: 'guild', action: 'view' });
+    } else setFailed(true);
   }, []);
   useEffect(() => {
     alive.current = true;

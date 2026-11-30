@@ -12,6 +12,7 @@ import AdminAutomation from './admin/AdminAutomation';
 import AdminBalance from './admin/AdminBalance';
 import AdminComments from './admin/AdminComments';
 import AdminChatReports from './admin/AdminChatReports';
+import AdminGuilds from './admin/AdminGuilds';
 import AdminNameReports from './admin/AdminNameReports';
 import AdminDashboard from './admin/AdminDashboard';
 import AdminFunds from './admin/AdminFunds';
@@ -39,6 +40,7 @@ const TABS = [
     },
   },
   { id: 'comments', label: '신고·댓글' },
+  { id: 'guilds', label: '길드' },
   // T-11-802 게임 안 '의견 보내기'로 온 글.
   { id: 'voices', label: VOICE_TAB },
   { id: 'balance', label: '밸런스' },
@@ -112,6 +114,8 @@ export default function Admin() {
                 <AdminNameReports />
                 <AdminComments />
               </>
+            ) : tab === 'guilds' ? (
+              <AdminGuilds />
             ) : tab === 'voices' ? (
               <AdminVoices />
             ) : tab === 'automation' ? (

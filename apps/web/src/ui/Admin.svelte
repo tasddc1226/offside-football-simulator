@@ -8,6 +8,7 @@
   import AdminComments from './admin/AdminComments.svelte';
   import AdminNameReports from './admin/AdminNameReports.svelte';
   import AdminChatReports from './admin/AdminChatReports.svelte';
+  import AdminGuilds from './admin/AdminGuilds.svelte';
   import AdminDashboard from './admin/AdminDashboard.svelte';
   import AdminAutomation from './admin/AdminAutomation.svelte';
   import AdminPush from './admin/AdminPush.svelte';
@@ -31,6 +32,7 @@
     { id: 'push', label: '앱 푸시' },
     { id: 'cup', get label() { return L.adminCupTitle; } },
     { id: 'comments', label: '신고·댓글' },
+    { id: 'guilds', label: '길드' },
     { id: 'voices', label: VOICE_TAB },
     { id: 'balance', label: '밸런스' },
     { id: 'club-strength', label: strengthText.title },
@@ -69,6 +71,7 @@
       {:else if tab === 'push'}<AdminPush />
       {:else if tab === 'cup'}<AdminLeague /><AdminCups />
       {:else if tab === 'comments'}<AdminChatReports /><AdminNameReports /><AdminComments />
+      {:else if tab === 'guilds'}<AdminGuilds />
       {:else if tab === 'voices'}<AdminVoices />
       {:else if tab === 'automation'}<AdminAutomation />
       {:else if tab === 'funds'}<AdminFunds />

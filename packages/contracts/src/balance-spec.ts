@@ -612,6 +612,13 @@ export const BALANCE_SPEC = {
     max: 2,
     step: 1,
   },
+  // T-11-860f 길드 추천 카드 노출 실험(신규 로그인 구단주 반씩, 2주). 1이면 켠다. guildOpen이 꺼져 있으면 무시한다.
+  guildPromo: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
   enhanceCostScale: {
     def: 1,
     min: 0.1,

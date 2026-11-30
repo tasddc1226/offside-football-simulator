@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackFunnel } from '../../analytics/index.js';
   // T-11-860 내 길드: 머리 카드(엠블럼 · 이름 · 역할 · 초대 코드) + 채팅 · 길드원 · 관리 탭. 길드원 카드(공개 길드 페이지, 메모 1분)는
   // 길드원 탭을 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다.
   import TeamLogo from '../team/TeamLogo.svelte';
@@ -91,7 +92,7 @@
   function leave() {
     if (role === 'leader' && g.members > 1) return toast(L.leaderLeaveHint);
     if (!confirm(role === 'leader' ? L.disbandConfirm : L.leaveConfirm)) return;
-    void run(leaveGuild(), L.left);
+    void run(leaveGuild().then((r) => (r.ok && trackFunnel({ kind: 'guild', action: 'leave' }), r)), L.left);
   }
   const editValue = $derived<GuildFormValue>({ name: g.name ?? '', intro: g.intro, lang: g.lang, joinMode: g.joinMode, welcomeNew: g.welcomeNew, emblem: g.emblem });
   // 다른 동작으로 me가 다시 와도 길드 정보가 그대로면 입력 중인 폼을 다시 만들지 않는다.

@@ -30,6 +30,7 @@ import { hofStart } from '@offside/app-core/state';
 import { guildCan, type GuildRole } from '@offside/contracts/guild';
 import { LOCALE_NAMES } from '@offside/contracts/i18n';
 import { lastClosedSeason } from '@offside/contracts/service-seasons';
+import { trackFunnel } from '../../analytics';
 import { LoadState, type LoadStatus } from '../../components/LoadState';
 import { TeamLogo } from '../../components/TeamLogo';
 import { TierBadge } from '../../components/TierBadge';
@@ -115,7 +116,10 @@ export function GuildHome({ me, onchange }: { me: GuildMeResponse; onchange: () 
   async function leave() {
     if (role === 'leader' && g.members > 1) return toast(L.leaderLeaveHint);
     if (!(await confirmAsync(role === 'leader' ? L.disbandConfirm : L.leaveConfirm))) return;
-    void run(leaveGuild(), L.left);
+    void run(
+      leaveGuild().then((r) => (r.ok && trackFunnel({ kind: 'guild', action: 'leave' }), r)),
+      L.left,
+    );
   }
   const editValue: GuildFormValue = {
     name: g.name ?? '',

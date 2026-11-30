@@ -11,6 +11,7 @@ import {
   guildStageRewardLines,
 } from '@offside/app-core/guildView';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
+import { trackFunnel } from '../../analytics';
 import { toast } from '../../game/host';
 import { useColors } from '../../theme/useColors';
 import { Btn, Card, DisclosureRow, Pill, Row, Txt } from '../../ui';
@@ -28,6 +29,7 @@ export function GuildMission({ me, onchange }: { me: GuildMeResponse; onchange: 
     const r = await claimGuildReward(reward.week);
     setBusy(false);
     if (!r.ok) return toast(r.error.message);
+    trackFunnel({ kind: 'guild', action: 'mission_claim' });
     toast(L.rewardDone({ items: guildRewardItems(r.data) }));
     onchange();
   }
