@@ -6,7 +6,7 @@
   import { LOCALE_NAMES } from '@offside/contracts/i18n';
   import * as api from '@offside/app-core/api/chat';
   import type { AdminChatReport } from '@offside/app-core/api/chat';
-  import { REPORT_REASON_LABEL, kstDateTime as kst } from '@offside/app-core/boardText';
+  import { NAME_KIND_LABEL, REPORT_REASON_LABEL, kstDateTime as kst } from '@offside/app-core/boardText';
   import { toast } from '../helpers.js';
   import LoadState, { type LoadStatus } from '../LoadState.svelte';
 
@@ -46,7 +46,7 @@
           <div class="row" style="gap:6px;flex-wrap:wrap">
             <b>{it.nickname}</b>
             <span class="pill warn">신고 {it.reports}</span>
-            <span class="pill" data-chat-report-room={it.room}>{LOCALE_NAMES[it.room]}</span>
+            <span class="pill" data-chat-report-room={it.room}>{it.room === 'guild' ? NAME_KIND_LABEL.guild : LOCALE_NAMES[it.room]}</span>
             {#each it.reasons as r (r)}<span class="pill">{REPORT_REASON_LABEL[r]}</span>{/each}
           </div>
           <p>{it.body}</p>

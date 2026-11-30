@@ -7,7 +7,8 @@ describe('production release guards', () => {
     // 새 테이블을 만드는 마이그레이션 PR에서 이 목록을 함께 고치지 않으면 여기서 실패한다(배포 뒤가 아니라).
     const meta = new URL('../../apps/api/migrations/meta/', import.meta.url);
     const journal = JSON.parse(readFileSync(new URL('_journal.json', meta), 'utf8'));
-    const idx = String(journal.entries.at(-1).idx).padStart(4, '0');
+    // 파일 번호는 tag 앞 네 자리다(다른 PR이 번호를 맡아 두면 idx와 어긋날 수 있다).
+    const idx = journal.entries.at(-1).tag.slice(0, 4);
     const snapshot = JSON.parse(readFileSync(new URL(`${idx}_snapshot.json`, meta), 'utf8'));
     expect([...EXPECTED_TABLES].sort()).toEqual(Object.keys(snapshot.tables).sort());
   });
