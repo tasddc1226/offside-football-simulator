@@ -515,4 +515,10 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     // i18n-ignore 운영 도구 설명
     desc: '프로필 ID로 고정 배정해 이 비율만큼 실험군(대표 장면 · 내 구단 다음 행동), 같은 비율만큼 대조군(지금 화면)에 넣는다. 0이면 끈다. 나머지와 ID가 없는 사람은 지금 화면이다. 게임 결과는 바꾸지 않는다',
   },
+  nextRunExpShare: {
+    group: 'experiment',
+    label: '은퇴 화면 다음 판 실험 비율', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
+    // i18n-ignore 운영 도구 설명
+    desc: '프로필 ID로 고정 배정해 이 비율만큼 실험군(아래 고정 다음 선수 버튼 · 같은 조건 후보 바로 보기), 같은 비율만큼 대조군(지금 화면)에 넣는다. 0이면 끈다. 게임 결과는 바꾸지 않는다',
+  },
 };

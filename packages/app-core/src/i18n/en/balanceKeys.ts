@@ -97,6 +97,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   adSeasonBonus: 'Season-end ad bonus share',
   adSeasonBonusMin: 'Season-end ad bonus minimum',
   retireExpShare: 'Retirement screen experiment share',
+  nextRunExpShare: 'Retirement next-run experiment share',
   eventWeight: (p) => `Event frequency changes: ${p.n}`,
   choiceBonus: (p) => `Choice success chance changes: ${p.n}`,
 };
