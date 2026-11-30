@@ -48,11 +48,15 @@ export const dailyShift = (day: string, n: number): string =>
 export const dailyFinalizable = (day: string, nowIso: string): boolean =>
   !dailyAcceptsFinish(day, nowIso);
 
-/** 연속 참여 일수(지금 보이는 값). 마지막으로 확정된 참여일이 어제 · 오늘이 아니면 끊긴 것이다. */
+/**
+ * 연속 참여 일수(지금 보이는 값). 마지막으로 확정된 참여일이 어제 · 오늘이 아니면 끊긴 것이다. 어제가 아직 확정 전이면(0시 직후
+ * 받는 시간) 그제까지 이어진 기록도 살아 있다(어제 판이 확정되며 이어 붙는다).
+ */
 export const dailyStreakNow = (
   s: { current: number; lastDay: string } | null | undefined,
   today: string,
-): number => (s && s.lastDay >= dailyShift(today, -1) ? s.current : 0);
+  yesterdayFinal = true,
+): number => (s && s.lastDay >= dailyShift(today, yesterdayFinal ? -1 : -2) ? s.current : 0);
 
 /** 지금 시각(UTC ISO)의 데일리 날짜(한국 날짜). */
 export const dailyDayOf = (iso: string): string => kstDay(iso);

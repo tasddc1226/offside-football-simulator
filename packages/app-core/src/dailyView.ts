@@ -77,18 +77,21 @@ export function dailyResultView(
   };
 }
 
-/** 서버 결과(me)에서 순위 · 표식 · 연속 참여 문구. 확정된 날(verified · unverifiable)은 최종 순위로 적는다. */
+/** 서버 결과(me)에서 순위 · 표식 · 연속 참여 문구. 그날 확정이 끝났으면(final) 최종 순위로 적는다. */
 export function dailyMeView(
   me: DailyMeResponse | null,
 ): Pick<DailyResultView, 'rank' | 'rankNote' | 'mark' | 'streak'> {
   if (!me) return { rank: null, rankNote: null, mark: null, streak: null };
-  const final = me.status === 'verified' || me.status === 'unverifiable';
+  // 이 기기에 굳혀 둔 옛 결과(final · streak 칸 전)도 그린다.
+  const old: Partial<DailyMeResponse> = me;
+  const final = old.final ?? (me.status === 'verified' || me.status === 'unverifiable');
+  const streak = old.streak ?? { current: 0, best: 0 };
   const p = me.rank != null ? { rank: num(me.rank), total: num(me.ranked) } : null;
   return {
     rank: p ? (final ? L.finalRank(p) : L.rank(p)) : null,
     rankNote: me.status === 'rejected' ? L.rejected : p ? (final ? null : L.rankNote) : L.notRanked,
-    mark: me.mark ? L.mark({ n: me.mark }) : null,
-    streak: me.streak.current > 0 ? L.streak({ n: me.streak.current, best: me.streak.best }) : null,
+    mark: old.mark ? L.mark({ n: old.mark }) : null,
+    streak: streak.current > 0 ? L.streak({ n: streak.current, best: streak.best }) : null,
   };
 }
 

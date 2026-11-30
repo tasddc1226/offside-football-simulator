@@ -99,6 +99,8 @@ export const DailyMeResponseSchema = z.strictObject({
   /** 순위에 드는 로그인 구단주 수. */
   ranked: z.number().int().min(0),
   linked: z.boolean(),
+  /** 그날 0시 확정이 끝났다(순위가 최종이다). */
+  final: z.boolean(),
   /** 연속 참여(확정된 날 기준, 끊겼으면 0) · 가장 길었던 연속. */
   streak: z.strictObject({ current: z.number().int().min(0), best: z.number().int().min(0) }),
   /** 확정된 그날 순위가 1 · 2 · 3위면 그 순위(표식). */

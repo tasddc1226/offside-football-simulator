@@ -50,25 +50,33 @@ export type DailyFinalResult = {
 
 type Verdict = 'verified' | 'rejected' | 'unverifiable';
 
-/** 이 아이솔레이트가 마지막으로 확정을 확인한 날짜(5분마다 app_meta를 다시 읽지 않는다). */
-let finalDay: string | null = null;
-export const resetDailyFinalMemo = () => {
-  finalDay = null;
-};
+/** 이 아이솔레이트가 확정을 확인한 날짜들(5분마다 app_meta를 다시 읽지 않는다). */
+const finalDays = new Set<string>();
+export const resetDailyFinalMemo = () => finalDays.clear();
 
-/** 5분 cron: 어제 판을 아직 확정하지 않았고 받는 시간이 끝났으면 확정한다. 한 일이 없으면 null. */
+/** 놓친 날을 다시 보는 범위(일). 하루 내내 확정이 실패한 날도 이어서 확정한다(연속 참여가 날짜 순으로 쌓이게 오래된 날부터). */
+const CATCH_UP_DAYS = 3;
+
+/**
+ * 5분 cron: 받는 시간이 끝났는데 아직 확정하지 않은 날(어제, 놓쳤으면 그 전날들)을 오래된 날부터 한 번에 하루 확정한다.
+ * 챌린지가 없던 날(닫혀 있던 날)은 건너뛴다. 한 일이 없으면 null.
+ */
 export async function runDailyFinal(env: FinalEnv, at: number): Promise<DailyFinalResult | null> {
   const now = new Date(at).toISOString();
-  const day = dailyShift(dailyDayOf(now), -1);
-  if (finalDay === day || !dailyFinalizable(day, now)) return null;
+  const today = dailyDayOf(now);
   const db = createDb(env.DB);
-  if (await isFinal(db, day)) {
-    finalDay = day;
-    return null;
+  for (let n = CATCH_UP_DAYS; n >= 1; n--) {
+    const day = dailyShift(today, -n);
+    if (finalDays.has(day) || !dailyFinalizable(day, now)) continue;
+    if (await isFinal(db, day)) {
+      finalDays.add(day);
+      continue;
+    }
+    const out = await finalizeDay(env, db, day, now);
+    finalDays.add(day);
+    if (out) return out;
   }
-  const out = await finalizeDay(env, db, day, now);
-  finalDay = day;
-  return out;
+  return null;
 }
 
 export async function finalizeDay(
@@ -76,11 +84,11 @@ export async function finalizeDay(
   db: Db,
   day: string,
   now: string,
-): Promise<DailyFinalResult> {
+): Promise<DailyFinalResult | null> {
   const t0 = performance.now();
   const d1 = db.$client;
   const challenge = await getChallenge(db, day);
-  if (!challenge) return { day, verified: 0, rejected: 0, unverifiable: 0, replays: 0, ms: 0 };
+  if (!challenge) return null;
   const verdicts: { c: Candidate; v: Verdict; score?: number }[] = [];
   let replays = 0;
   {
@@ -119,14 +127,14 @@ export async function finalizeDay(
       )
       .bind(v, score ?? null, now, day, c.profileId, c.runId),
   );
-  // 연속 참여: 그날 결과를 낸(거절되지 않은) 프로필. 전날까지 이어졌으면 +1, 아니면 1부터.
+  // 연속 참여: 그날 결과를 낸(거절되지 않은) 로그인 구단주(보상 기준과 같다). 전날까지 이어졌으면 +1, 아니면 1부터.
   const prev = dailyShift(day, -1);
   stmts.push(
     d1
       .prepare(
         `INSERT INTO daily_streaks (profile_id, current, best, last_day)
          SELECT profile_id, 1, 1, ?1 FROM daily_runs
-         WHERE day = ?1 AND status IN ('finished', 'verified', 'unverifiable')
+         WHERE day = ?1 AND linked = 1 AND status IN ('finished', 'verified', 'unverifiable')
          ON CONFLICT(profile_id) DO UPDATE SET
            current = CASE WHEN daily_streaks.last_day = ?2 THEN daily_streaks.current + 1
                           WHEN daily_streaks.last_day = ?1 THEN daily_streaks.current ELSE 1 END,

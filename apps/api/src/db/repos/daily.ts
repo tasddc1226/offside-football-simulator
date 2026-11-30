@@ -9,6 +9,7 @@ import {
   DAILY_MARKS,
   DAILY_RANKED,
   dailyDayOf,
+  dailyShift,
   dailyStreakNow,
   type DailyStatus,
 } from '@offside/contracts/daily-challenge';
@@ -190,14 +191,24 @@ export async function meView(
           .where(
             and(
               ranked(day),
-              sql`(${dailyRuns.score} > ${run.score} OR (${dailyRuns.score} = ${run.score} AND ${dailyRuns.finishedAt} < ${run.finishedAt}))`,
+              // 순위표 · 확정과 같은 순서(점수 → 먼저 끝낸 순 → run_id).
+              sql`(${dailyRuns.score} > ${run.score} OR (${dailyRuns.score} = ${run.score} AND (${dailyRuns.finishedAt} < ${run.finishedAt} OR (${dailyRuns.finishedAt} = ${run.finishedAt} AND ${dailyRuns.runId} < ${run.runId}))))`,
             ),
           )
       : Promise.resolve(null),
     db.select().from(dailyStreaks).where(eq(dailyStreaks.profileId, profileId)),
-    rankedMe ? isFinal(db, day) : Promise.resolve(false),
+    day < dailyDayOf(now) ? isFinal(db, day) : Promise.resolve(false),
   ]);
   const rank = ahead ? (ahead[0]?.n ?? 0) + 1 : null;
+  const today = dailyDayOf(now);
+  // 그제까지 이어진 기록이면 어제가 확정됐는지 본다(확정 전이면 아직 끊기지 않았다). 그 밖에는 조회하지 않는다.
+  const yesterday = dailyShift(today, -1);
+  const yFinal =
+    streak?.lastDay === dailyShift(today, -2)
+      ? day === yesterday
+        ? final
+        : await isFinal(db, yesterday)
+      : true;
   return {
     day,
     status: (run?.status as DailyStatus | undefined) ?? null,
@@ -206,8 +217,9 @@ export async function meView(
     rank,
     ranked: total?.n ?? 0,
     linked: run?.linked === 1,
-    streak: { current: dailyStreakNow(streak, dailyDayOf(now)), best: streak?.best ?? 0 },
-    mark: final && rank !== null && rank <= DAILY_MARKS ? rank : null,
+    final,
+    streak: { current: dailyStreakNow(streak, today, yFinal), best: streak?.best ?? 0 },
+    mark: final && rankedMe && rank !== null && rank <= DAILY_MARKS ? rank : null,
   };
 }
 

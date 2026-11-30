@@ -227,4 +227,31 @@ describe('오늘의 커리어 순위표 · 0시 확정 (T-11-865c)', () => {
     [s] = await ctx.db.select().from(dailyStreaks);
     expect(s).toMatchObject({ current: 1, best: 9, lastDay: DAY });
   });
+
+  it('0시 직후 확정 전에는 그제까지 이어진 연속 참여가 살아 있고, 확정되면 이어 붙는다 · final은 재현 밖 판에도 붙는다', async () => {
+    const p = await issueGoogleCookie(ctx);
+    await submit(p.cookie, await record(9));
+    await ctx.db
+      .insert(dailyStreaks)
+      .values({ profileId: p.profileId, current: 4, best: 4, lastDay: '2026-11-30' });
+    const me = async () =>
+      Me.parse(await (await call('GET', `/v1/daily/${DAY}/me`, { cookie: p.cookie })).json()).data;
+    // 한국 12월 2일 0시 10분: 어제(12-01)는 아직 받는 시간.
+    vi.setSystemTime(new Date('2026-12-01T15:10:00.000Z'));
+    expect(await me()).toMatchObject({ final: false, streak: { current: 4, best: 4 } });
+    vi.setSystemTime(new Date(AFTER));
+    await runDailyFinal(ctx.env, Date.parse(AFTER));
+    expect(await me()).toMatchObject({ final: true, streak: { current: 5, best: 5 } });
+  });
+
+  it('하루 내내 확정하지 못한 날은 다음 날 cron이 오래된 날부터 이어서 확정한다', async () => {
+    const p = await issueGoogleCookie(ctx);
+    await submit(p.cookie, await record(13));
+    // 한국 12월 3일 낮: 12-01은 확정되지 않은 채 지나갔다.
+    const later = Date.parse('2026-12-03T03:00:00.000Z');
+    vi.setSystemTime(new Date(later));
+    expect(await runDailyFinal(ctx.env, later)).toMatchObject({ day: DAY, verified: 1 });
+    // 12-02는 챌린지가 없어 건너뛴다.
+    expect(await runDailyFinal(ctx.env, later + 300_000)).toBeNull();
+  });
 });

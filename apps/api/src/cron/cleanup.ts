@@ -41,8 +41,9 @@ const TARGETS: readonly { table: string; column: string; keepMs: number; ops?: t
   { table: 'api_status_buckets', column: 'bucket', keepMs: 35 * DAY_MS, ops: true },
   // T-11-331 앱·웹 오류(마지막으로 본 지 35일 지난 것).
   { table: 'client_errors', column: 'last_at', keepMs: 35 * DAY_MS, ops: true },
-  // T-11-865 오늘의 커리어 판은 30일(순위표 · 내 결과를 보여 주는 기간). day는 날짜 문자열이라 ISO 시각과 앞자리로 견준다.
-  { table: 'daily_runs', column: 'day', keepMs: DAILY_KEEP_DAYS * DAY_MS },
+  // T-11-865 오늘의 커리어 판은 30일(순위표 · 내 결과를 보여 주는 기간). day는 한국 날짜 문자열이라 UTC ISO 시각과 앞자리로
+  // 견주면 경계 날이 지워질 수 있어 이틀 넉넉히 둔다(순위표는 30일 전까지 연다).
+  { table: 'daily_runs', column: 'day', keepMs: (DAILY_KEEP_DAYS + 2) * DAY_MS },
 ];
 
 export type CleanupResult = Record<string, number>;

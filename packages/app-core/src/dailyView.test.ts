@@ -10,6 +10,7 @@ const me = (o: Partial<DailyMeResponse>): DailyMeResponse => ({
   rank: 3,
   ranked: 10,
   linked: true,
+  final: false,
   streak: { current: 0, best: 0 },
   mark: null,
   ...o,
@@ -24,7 +25,9 @@ describe('오늘의 커리어 결과 · 순위표 화면 모델 (T-11-865c)', ()
       streak: null,
     });
     expect(
-      dailyMeView(me({ status: 'verified', rank: 1, mark: 1, streak: { current: 4, best: 6 } })),
+      dailyMeView(
+        me({ status: 'verified', final: true, rank: 1, mark: 1, streak: { current: 4, best: 6 } }),
+      ),
     ).toEqual({
       rank: '최종 1위 / 10명',
       rankNote: null,
@@ -35,6 +38,20 @@ describe('오늘의 커리어 결과 · 순위표 화면 모델 (T-11-865c)', ()
     expect(dailyMeView(me({ rank: null, linked: false })).rankNote).toBe(
       '로그인하면 순위표에 올라가요.',
     );
+    // 재현 범위 밖의 판도 그날이 확정되면 최종 순위다.
+    expect(dailyMeView(me({ final: true, rank: 120, ranked: 300 }))).toMatchObject({
+      rank: '최종 120위 / 300명',
+      rankNote: null,
+    });
+    // 이 기기에 굳혀 둔 옛 결과(streak · final 칸 전)도 그린다.
+    const old: Partial<DailyMeResponse> = me({});
+    delete old.streak;
+    delete old.final;
+    delete old.mark;
+    expect(dailyMeView(old as DailyMeResponse)).toMatchObject({
+      rank: '지금 3위 / 10명',
+      streak: null,
+    });
     expect(dailyMeView(null)).toEqual({ rank: null, rankNote: null, mark: null, streak: null });
   });
 
