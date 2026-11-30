@@ -105,9 +105,7 @@ describe('guildDateTime', () => {
 describe('guildMissionRule (T-11-860i)', () => {
   const launch = { guildLaunchWeek: 20261207, guildLaunchJoinBy: 2026121004 };
   it('오픈 첫 주면 가입 마감 안내, 아니면 기본 규칙', () => {
-    expect(guildMissionRule('2026-12-07', launch)).toMatch(
-      /오픈 첫 주는 .+ 전에 가입한/,
-    );
+    expect(guildMissionRule('2026-12-07', launch)).toMatch(/오픈 첫 주는 .+ 전에 가입한/);
     expect(guildMissionRule('2026-12-14', launch)).toBe(
       '그 주가 시작하기 전에 가입해 3일이 지난 길드원의 기록만 들어가요.',
     );
