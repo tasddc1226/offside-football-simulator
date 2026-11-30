@@ -2,6 +2,7 @@
 // 조건은 메모 1분, 첫 페이지는 서버 엣지 캐시). 필터를 빨리 바꾸면 늦게 온 옛 응답은 버린다.
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import {
   cancelGuildApplication,
   createGuild,
@@ -31,6 +32,7 @@ import { trackFunnel } from '../../analytics';
 import { LoadState, type LoadStatus } from '../../components/LoadState';
 import { TeamLogo } from '../../components/TeamLogo';
 import { toast } from '../../game/host';
+import { useColors } from '../../theme/useColors';
 import { Btn, Card, Pill, Row, Txt } from '../../ui';
 import { Opt } from '../../ui/bits';
 import { PopSheet } from '../../ui/PopSheet';
@@ -53,6 +55,7 @@ export function GuildFind({
   onchange: () => void;
   oncreate: () => void;
 }) {
+  const c = useColors();
   const [lang, setLang] = useState<GuildLang | ''>(startLang ?? '');
   const [q, setQ] = useState('');
   const [welcome, setWelcome] = useState(false);
@@ -192,7 +195,17 @@ export function GuildFind({
             accessibilityLabel={`${L.langLabel}: ${lang ? LOCALE_NAMES[lang] : L.langAll}`}
             onPress={() => setLangOpen(true)}
           >
-            {`${L.langLabel} · ${lang ? LOCALE_NAMES[lang] : L.langAll} ▾`}
+            <Txt v="sm" bold>{`${L.langLabel} · ${lang ? LOCALE_NAMES[lang] : L.langAll}`}</Txt>
+            <Svg width={14} height={14} viewBox="0 0 24 24" accessible={false}>
+              <Path
+                d="m6 9 6 6 6-6"
+                stroke={c.ink}
+                strokeWidth={2}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
           </Btn>
           <Opt
             selected={welcome}

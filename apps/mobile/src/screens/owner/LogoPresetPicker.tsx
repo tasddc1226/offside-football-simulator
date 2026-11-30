@@ -18,10 +18,13 @@ export function LogoPresetPicker({
   value,
   onPick,
   prefix = 'logo',
+  colorLabel = L.colorLabel,
 }: {
   value: Preset;
   onPick: (patch: Partial<Preset>) => void;
   prefix?: 'logo' | 'guild';
+  /** 색 칸 이름(구단은 '팀 색상', 길드 엠블럼은 '색'). */
+  colorLabel?: string;
 }) {
   return (
     <>
@@ -47,7 +50,7 @@ export function LogoPresetPicker({
       />
       <View
         accessibilityRole="radiogroup"
-        accessibilityLabel={L.colorLabel}
+        accessibilityLabel={colorLabel}
         style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
       >
         {TEAM_LOGO_COLORS.map((color, i) => {
