@@ -72,7 +72,12 @@ import { putSnapshot, readSnapshotJson, titleIdsOf } from '../careerSnapshots.js
 import { retireAtOf } from '@offside/contracts/service-seasons';
 import { legendScoreOfRecord } from '@offside/contracts/hof-rules';
 import { resolveBalance } from '@offside/contracts';
-import { activeBalanceQuery, balanceVersionOf, guildOpenFrom } from '../db/repos/balance.js';
+import {
+  activeBalanceQuery,
+  balanceVersionOf,
+  guildLaunchFrom,
+  guildOpenFrom,
+} from '../db/repos/balance.js';
 import { membershipOf } from '../db/repos/guilds.js';
 import { postGuildSystem } from './guildChat.js';
 import { noteGuildActivity } from './guildMission.js';
@@ -466,6 +471,7 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
         },
         guildMember,
         guildOpenFrom(balanceRow),
+        guildLaunchFrom(balanceRow),
       );
     if (legendTier && guildOpenFrom(balanceRow)) {
       const tier = legendTier;

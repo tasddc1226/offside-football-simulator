@@ -148,6 +148,22 @@ export async function banUntil(
     .first<{ until: string; guildId: string }>();
 }
 
+/**
+ * T-11-860i since 뒤에 길드에서 나왔거나(탈퇴 · 해산, 24시간 쿨다운) 내보내졌는가(그 길드 7일 금지). 가입 제한 행은 늦게 끝나는
+ * 쪽으로만 늘어나고 지우지 않으므로, 끝 시각에서 제한 길이를 빼면 마지막으로 빠진 시각이다.
+ */
+export async function leftGuildSince(db: Db, profileId: string, since: string): Promise<boolean> {
+  const at = Date.parse(since);
+  const row = await d1(db)
+    .prepare(
+      `SELECT 1 AS ok FROM guild_bans WHERE profile_id = ?1
+       AND ((guild_id = '*' AND until > ?2) OR (guild_id <> '*' AND until > ?3)) LIMIT 1`,
+    )
+    .bind(profileId, iso(at + GUILD_LEAVE_COOLDOWN_MS), iso(at + GUILD_KICK_BAN_MS))
+    .first<{ ok: number }>();
+  return !!row;
+}
+
 /** 쿨다운 · 재가입 금지. 같은 batch의 앞 쓰기로 left 길드에서 실제로 빠졌을 때만 건다(실패한 탈퇴 · 추방엔 걸지 않는다). */
 const banStatement = (db: Db, profileId: string, guildId: string, until: string, left: string) =>
   d1(db)

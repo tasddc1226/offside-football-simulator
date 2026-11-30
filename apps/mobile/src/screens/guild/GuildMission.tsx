@@ -8,11 +8,13 @@ import { claimGuildReward, type GuildMeResponse } from '@offside/app-core/api/gu
 import {
   guildDateTime,
   guildMissionRatio,
+  guildMissionRule,
   guildMissionText,
   guildRewardItems,
   guildStageRewardLines,
 } from '@offside/app-core/guildView';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
+import { latestBalance } from '@offside/game/balance';
 import { trackFunnel } from '../../analytics';
 import { toast } from '../../game/host';
 import { alpha } from '../../theme/colors';
@@ -158,7 +160,7 @@ export function GuildMission({
         <Txt v="sm">{L.missionMine({ n: m.mine, cap: m.cap })}</Txt>
         {!m.counts ? (
           <Txt v="xs" tone="muted" testID="guild-mission-not-yet">
-            {L.missionNotYet}
+            {guildMissionRule(m.week, latestBalance().values)}
           </Txt>
         ) : null}
         <Txt v="xs" tone="muted">
@@ -178,7 +180,9 @@ export function GuildMission({
               </Txt>
             ))}
             <Txt v="xs">{`· ${L.missionCapNote}`}</Txt>
-            {m.counts ? <Txt v="xs">{`· ${L.missionNotYet}`}</Txt> : null}
+            {m.counts ? (
+              <Txt v="xs">{`· ${guildMissionRule(m.week, latestBalance().values)}`}</Txt>
+            ) : null}
           </View>
         ) : null}
       </View>

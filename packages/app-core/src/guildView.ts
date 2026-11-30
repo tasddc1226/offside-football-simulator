@@ -4,6 +4,7 @@ import type { ChatSystem } from '@offside/contracts/chat';
 import {
   GUILD_CREATE_MIN_CAREERS,
   GUILD_STAGE_REWARDS,
+  guildLaunchRule,
   type GuildMission,
   type GuildEmblem,
   type GuildJoinMode,
@@ -33,6 +34,18 @@ export const guildDateTime = (iso: string): string =>
     minute: '2-digit',
     hourCycle: 'h23',
   });
+
+/**
+ * T-11-860i 이번 주 기여 규칙 한 줄. 오픈 첫 주(밸런스 guildLaunchWeek · guildLaunchJoinBy)면 가입 마감 안내, 아니면 기본 규칙.
+ * values는 기기가 받아 둔 밸런스 값(latestBalance().values)이다.
+ */
+export function guildMissionRule(
+  week: string,
+  values: { guildLaunchWeek?: number; guildLaunchJoinBy?: number },
+): string {
+  const r = guildLaunchRule(values);
+  return r && r.week === week ? L.missionLaunch({ at: guildDateTime(r.joinBy) }) : L.missionNotYet;
+}
 
 /** 가려진 이름은 '이름 검토 중인 길드'. */
 export const guildName = (g: Pick<GuildCard, 'name'>): string => g.name ?? L.hiddenName;

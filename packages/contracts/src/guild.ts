@@ -136,6 +136,44 @@ export const guildWeekEnd = (week: string) =>
 /** n주 옮긴 주 키. */
 export const guildWeekShift = (week: string, n: number) =>
   new Date(Date.parse(`${week}T00:00:00.000Z`) + n * WEEK_MS).toISOString().slice(0, 10);
+/**
+ * T-11-860i 오픈 첫 주 예외. week = 첫 주 키(YYYY-MM-DD), joinBy = 이 시각(ISO UTC) 전에 가입한 길드원은 그 주 기여를
+ * '그 주 시작 전 가입 · 3일' 규칙 없이 인정한다(서버는 그 주에 다른 길드에서 나왔거나 내보내진 사람을 뺀다).
+ */
+export type GuildLaunchRule = { week: string; joinBy: string };
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * 밸런스 guildLaunchWeek(KST YYYYMMDD, 월요일) · guildLaunchJoinBy(KST YYYYMMDDHH)로 예외를 만든다. 하나라도 0이거나,
+ * 첫 주가 월요일이 아니거나, 마감이 그 주 밖이면 null(예외 없음).
+ */
+export function guildLaunchRule(v: {
+  guildLaunchWeek?: number;
+  guildLaunchJoinBy?: number;
+}): GuildLaunchRule | null {
+  const w = Math.trunc(v.guildLaunchWeek ?? 0);
+  const j = Math.trunc(v.guildLaunchJoinBy ?? 0);
+  if (w < 20000101 || j < 2000010100) return null;
+  const week = `${Math.floor(w / 10000)}-${pad2(Math.floor(w / 100) % 100)}-${pad2(w % 100)}`;
+  const day = Math.floor(j / 100);
+  const iso = `${Math.floor(day / 10000)}-${pad2(Math.floor(day / 100) % 100)}-${pad2(day % 100)}T${pad2(j % 100)}:00:00+09:00`;
+  const at = Date.parse(iso);
+  if (Number.isNaN(at) || Number.isNaN(Date.parse(`${week}T00:00:00Z`)) || j % 100 > 23)
+    return null;
+  if (guildWeekOf(guildWeekStart(week)) !== week) return null;
+  const joinBy = new Date(at).toISOString();
+  if (joinBy <= guildWeekStart(week) || joinBy > guildWeekEnd(week)) return null;
+  return { week, joinBy };
+}
+
+/** 그 주가 오픈 첫 주이고 마감 전에 가입했으면 true(다른 길드에서 옮겨 왔는지는 서버가 따로 본다). */
+export const guildLaunchExempt = (
+  rule: GuildLaunchRule | null,
+  joinedAt: string,
+  now: string,
+): boolean => !!rule && guildWeekOf(now) === rule.week && joinedAt < rule.joinBy;
+
 /** 그 주의 미션. */
 export function guildMissionOf(week: string): GuildMission {
   const i = Math.round((Date.parse(`${week}T00:00:00.000Z`) - MISSION_EPOCH) / WEEK_MS);
