@@ -4,6 +4,7 @@
   import { projectTeamDraft } from '@offside/app-core/teamDraftView';
   import LoginButtons from '../LoginButtons.svelte';
   import { trackFunnel } from '../../analytics/index.js';
+  import { teamDoneContext } from '@offside/app-core/funnelEvents';
   import { takeTeamSeason } from '@offside/app-core/teamOwner';
   import { seasonLabel } from '@offside/app-core/seasonName';
   import { needsOwnerLogin } from '@offside/app-core/market';
@@ -99,6 +100,8 @@
   let cupSeason = $state<number | null>(null);
   let seasons = $state<OwnerTeamResponse['seasons']>([]);
   let lastManager = $state<string | null>(null);
+  // T-11-864b 지난 시즌 팀 이름(null = 팀을 만든 적 없음). 첫 팀 저장 계측(first_team)에만 쓴다.
+  let lastTeamName: string | null | undefined;
   // T-11-113 개막 뒤에도 프리시즌 팀은 친선전용으로 고칠 수 있다.
   const editable = $derived(teamEditableIn(season, current, cupSeason));
   const seasonName = $derived(((o) => (o ? seasonLabel(o.id, o.name) : ''))(seasons.find((o) => o.id === season)));
@@ -313,6 +316,7 @@
     applyTeam(r.data.team);
     divisionNotice =
       editable && team && season === current ? (takeDivisionChange(season, team.division)?.text ?? null) : null;
+    lastTeamName = r.data.lastTeamName;
     const account = accountCache.value;
     // T-11-842 이번 시즌 팀이 없으면 가진 선수로 선발을 채우고 팀 · 감독 이름을 미리 넣어 둔다(저장 전까지 초안).
     autoDefaults = null;
@@ -416,7 +420,14 @@
     }
     if (sequence !== loadSequence) { if (key) writeTeamDraft(key, null); return false; }
     const created = !team;
-    if (creating) trackFunnel({ kind: 'team_done', starters: submitted.slots.filter((x) => x !== null).length });
+    if (creating) {
+      const acc = accountCache.value;
+      trackFunnel({
+        kind: 'team_done',
+        starters: submitted.slots.filter((x) => x !== null).length,
+        ...teamDoneContext(lastTeamName, acc && acc !== 'error' ? acc.createdAt : null),
+      });
+    }
     const unchanged = JSON.stringify(submitted) === JSON.stringify(draftValue());
     if (!unchanged) {
       team = r.data.team;

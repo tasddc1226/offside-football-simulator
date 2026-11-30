@@ -85,6 +85,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   teamDivMinMatches: 'Division rewards: minimum matches',
   retiredPhysiqueOpen: 'Retired card physique ticket',
   starterHomeCard: 'Starter pack card on home',
+  onboardingOpen: 'First-3-days guide card',
   enhanceOpen: 'Card enhance: open',
   tourOpen: 'Away tour: open',
   enhanceCostScale: 'Card enhance: cost multiplier',

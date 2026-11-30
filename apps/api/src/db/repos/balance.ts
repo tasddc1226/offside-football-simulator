@@ -45,6 +45,10 @@ export const enhanceOpenFrom = (row: Row | undefined) =>
 export const tourOpenFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).tourOpen >= 1;
 
+/** T-11-864b 가입 3일 안 홈 단계 카드를 보이는가(밸런스 onboardingOpen). */
+export const onboardingOpenFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).onboardingOpen >= 1;
+
 /** 랭크 경기 충전 간격(분, 0이면 끔). */
 export const matchRechargeFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).teamMatchRechargeMin;

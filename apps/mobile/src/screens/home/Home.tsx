@@ -35,6 +35,7 @@ import { HomeNews } from './HomeNews';
 import { HomeVoice } from './HomeVoice';
 import { HomeTicker } from './HomeTicker';
 import { SeasonGauge } from './SeasonGauge';
+import { HomeOnboarding } from './HomeOnboarding';
 import { Tile } from './Tile';
 import { PushOptInCard } from './PushOptInCard';
 import { ManagerResume } from '../owner/ManagerResume';
@@ -115,6 +116,8 @@ export default function Home() {
     // T-11-338 진행 중인 감독 커리어 이어 하기(기기 세이브가 있을 때만).
     managerResume: <ManagerResume />,
     seasonGauge: <SeasonGauge />,
+    // T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 출석과 같은 메모 조회).
+    onboarding: <HomeOnboarding />,
     // T-11-145 · T-11-418 컵 · 리그 소식은 한 줄 두 칸으로(하나만 있으면 한 칸). 신청은 각 대회 화면에서 한다.
     cup: <HomeEvents />,
     league: null,

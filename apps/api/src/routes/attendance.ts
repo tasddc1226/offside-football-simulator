@@ -13,6 +13,7 @@ import { getDb, type AppEnv } from '../env.js';
 import { idempotency } from '../middleware/idempotency.js';
 import { requireProfile } from '../middleware/requireProfile.js';
 import { requireOwner } from '../middleware/requireOwner.js';
+import { onboardingOf } from '../team/onboarding.js';
 import { conflictError, NO_STORE, nowIso, ok } from './shared.js';
 
 // T-11-360 출석 체크 1단계. 로그인한 구단주만(아니면 403 GOOGLE_LOGIN_REQUIRED) 하루(KST) 한 번 출석한다. 조회는 PK 한 번이고
@@ -22,11 +23,19 @@ export function registerAttendanceRoutes(app: Hono<AppEnv>) {
     const me = await requireOwner(c);
     const db = getDb(c);
     const now = nowIso();
-    const [attendance, member] = await Promise.all([
+    // T-11-864b 가입 3일 안이면 홈 '오늘 할 3가지' 단계를 함께 싣는다(3일이 지났으면 조회하지 않는다).
+    const [attendance, member, onboarding] = await Promise.all([
       attendanceOf(db, me.id, now),
       isMember(db, me.id, now),
+      onboardingOf(db, me, now),
     ]);
-    return ok(c, AttendanceSchema, { ...attendance, member }, 200, NO_STORE);
+    return ok(
+      c,
+      AttendanceSchema,
+      { ...attendance, member, ...(onboarding ? { onboarding } : {}) },
+      200,
+      NO_STORE,
+    );
   });
 
   app.post('/v1/attendance/check-in', requireProfile, idempotency, async (c) => {

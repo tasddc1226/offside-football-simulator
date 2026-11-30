@@ -451,6 +451,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '홈 스타터팩 카드', // i18n-ignore 운영 도구 설명
     desc: '0이면 끔, 1이면 12/6 00:00 ~ 12/7 23:59(한국 시각)만, 2면 12/6부터 계속 앱 홈에 스타터팩 카드를 보인다. 아직 안 산 로그인 구단주에게만 보인다', // i18n-ignore 운영 도구 설명
   },
+  onboardingOpen: {
+    group: 'team',
+    label: '첫 3일 안내 카드', // i18n-ignore 운영 도구 설명
+    desc: '1이면 가입 3일 안의 사용자 홈에 "오늘 할 3가지"(선수 은퇴 → 팀 만들기 → 랭크 경기) 단계 카드를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
+  },
   enhanceOpen: {
     group: 'team',
     label: '카드 강화 열기',

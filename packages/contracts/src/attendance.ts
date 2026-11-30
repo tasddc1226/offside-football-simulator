@@ -17,6 +17,18 @@ export const AttendanceSchema = z.strictObject({
   member: z.boolean().optional(),
   /** T-11-720 오늘 광고를 보고 출석 보상을 한 번 더 받았다(앱 전용). 배포 전 응답 · 출석 전에는 없다. */
   adBonus: z.boolean().optional(),
+  /**
+   * T-11-864b 가입 3일 안이면 홈 '오늘 할 3가지' 카드의 단계(밸런스 onboardingOpen이 켜졌을 때만). until은 안내가 끝나는 시각이고
+   * retire · team · ranked는 선수 은퇴 · 팀 만들기 · 랭크 경기를 한 번이라도 했는지다. 3일이 지났거나 배포 전 응답엔 없다.
+   */
+  onboarding: z
+    .strictObject({
+      until: z.string(),
+      retire: z.boolean(),
+      team: z.boolean(),
+      ranked: z.boolean(),
+    })
+    .optional(),
 });
 export type Attendance = z.infer<typeof AttendanceSchema>;
 

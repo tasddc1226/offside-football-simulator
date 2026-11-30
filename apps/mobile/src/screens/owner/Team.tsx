@@ -69,6 +69,7 @@ import { accountCache, appState, prefs } from '../../store';
 import { notificationDestination } from '../../platform/notificationDestination';
 import { askPushAfter } from '../../platform/pushAsk';
 import { trackFunnel } from '../../analytics';
+import { teamDoneContext } from '@offside/app-core/funnelEvents';
 import { useColors } from '../../theme/useColors';
 import { BackBar, Btn, Card, Screen, Topbar, Txt, scrollTo } from '../../ui';
 import { BarBelow } from '../../ui/Screen';
@@ -197,6 +198,8 @@ export default function Team() {
   // T-11-111 당겨서 새로고침이 편집 중인 초안·열려 있는 팀을 덮지 않도록 지금 값을 들고 있는다.
   const dirtyNow = useRef(false);
   const teamNow = useRef<OwnerTeam | null>(null);
+  // T-11-864b 지난 시즌 팀 이름(null = 팀을 만든 적 없음). 첫 팀 저장 계측(first_team)에만 쓴다.
+  const lastTeamNameRef = useRef<string | null | undefined>(undefined);
 
   /** T-11-098 '경기' 탭의 두 칸(랭크 경기 · 친구). 친구 칸은 처음 열 때만 불러온다. */
   const destination = useSnapshot(notificationDestination);
@@ -486,6 +489,7 @@ export default function Team() {
       trackFunnel({ kind: 'team_view', players: d.players.length });
     applyTeam(d.team, d.lastManager);
     // T-11-842 이번 시즌 팀이 없으면 가진 선수로 선발을 채우고 팀 · 감독 이름을 미리 넣어 둔다(저장 전까지 초안).
+    lastTeamNameRef.current = d.lastTeamName;
     const account = accountCache.value;
     const canEdit = teamEditableIn(d.season, d.current, d.cupSeason);
     if (!d.team && canEdit) {
@@ -584,8 +588,17 @@ export default function Team() {
       }
       const unchanged = JSON.stringify(draftNow.current) === snapshot;
       const created = !team;
-      if (creating)
-        trackFunnel({ kind: 'team_done', starters: body.slots.filter((x) => x !== null).length });
+      if (creating) {
+        const acc = accountCache.value;
+        trackFunnel({
+          kind: 'team_done',
+          starters: body.slots.filter((x) => x !== null).length,
+          ...teamDoneContext(
+            lastTeamNameRef.current,
+            acc && typeof acc === 'object' ? acc.createdAt : null,
+          ),
+        });
+      }
       if (unchanged) {
         applyTeam(r.data.team);
         setRenaming(false);

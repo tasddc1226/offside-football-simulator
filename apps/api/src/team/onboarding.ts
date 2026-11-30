@@ -1,0 +1,39 @@
+// T-11-864b 가입 3일 안 홈 '오늘 할 3가지' 카드의 단계. 출석 조회(GET /v1/attendance)에 실어 보내 홈에 요청을 더하지 않는다.
+// 가입 3일이 지난 계정은 아무것도 조회하지 않는다. 3일 안이면 프로필로 시작하는 인덱스(careers_profile_status_season_idx ·
+// owner_teams_profile_season_unique · team_matches_profile_created_idx)로 한 행씩만 본다.
+import type { Attendance } from '@offside/contracts';
+import { and, eq, sql } from 'drizzle-orm';
+import type { Db } from '../db/client.js';
+import { activeBalanceQuery, onboardingOpenFrom } from '../db/repos/balance.js';
+import { careers, ownerTeams, teamMatches } from '../db/schema.js';
+
+export const ONBOARDING_DAYS = 3;
+
+export type Onboarding = NonNullable<Attendance['onboarding']>;
+
+/** 안내가 끝나는 시각(가입 + 3일). */
+export const onboardingUntil = (createdAt: string) =>
+  new Date(Date.parse(createdAt) + ONBOARDING_DAYS * 86_400_000).toISOString();
+
+export async function onboardingOf(
+  db: Db,
+  profile: { id: string; createdAt: string },
+  now: string,
+): Promise<Onboarding | undefined> {
+  const until = onboardingUntil(profile.createdAt);
+  // 가입 시각보다 앞선 now(시계가 어긋난 경우)는 안내하지 않는다.
+  if (!(now < until) || now < profile.createdAt) return undefined;
+  const one = { one: sql<number>`1` };
+  const [bal, retire, team, ranked] = await db.batch([
+    activeBalanceQuery(db),
+    db
+      .select(one)
+      .from(careers)
+      .where(and(eq(careers.profileId, profile.id), eq(careers.status, 'retired')))
+      .limit(1),
+    db.select(one).from(ownerTeams).where(eq(ownerTeams.profileId, profile.id)).limit(1),
+    db.select(one).from(teamMatches).where(eq(teamMatches.profileId, profile.id)).limit(1),
+  ]);
+  if (!onboardingOpenFrom(bal[0])) return undefined;
+  return { until, retire: retire.length > 0, team: team.length > 0, ranked: ranked.length > 0 };
+}
