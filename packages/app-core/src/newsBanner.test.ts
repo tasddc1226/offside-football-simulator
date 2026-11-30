@@ -29,6 +29,8 @@ const EXPECTED: Record<Screen, boolean> = {
   firsts: true,
   chat: true,
   admin: true,
+  daily: true,
+  dailyResult: true,
   shared: true,
 };
 

@@ -47,6 +47,9 @@ import Cup from '../screens/owner/CupScreen';
 import League from '../screens/league/LeagueScreen';
 import Settings from '../screens/settings/Settings';
 import Admin from '../screens/settings/Admin';
+import Daily from '../screens/daily/Daily';
+import DailyResult from '../screens/daily/DailyResult';
+import { leaveDailyOnScreen } from '../game/daily';
 import { ReviewNudge } from '../components/ReviewNudge';
 import { AnalyticsAsk } from '../components/AnalyticsAsk';
 
@@ -84,6 +87,9 @@ const SCREENS: Record<Screen, ComponentType> = {
   league: League,
   settings: Settings,
   admin: Admin,
+  // T-11-865 오늘의 커리어(홈 칸으로 연다). 판은 게임 · 결과 화면에서만 열려 있다.
+  daily: Daily,
+  dailyResult: DailyResult,
 };
 
 const checkAch = () => {
@@ -97,6 +103,9 @@ export default function App() {
   useEffect(() => trackPage(snap.screen), [snap.screen]);
   // 상태가 바뀔 때마다(묶어서) 기록 단위가 바뀌었는지 본다 — 같으면 track()이 아무것도 안 한다.
   useEffect(() => subscribe(appState, () => navStack.track()), []);
+  // T-11-865 게임 · 결과 화면 밖으로 가면 데일리 판에서 나와 일반 커리어를 다시 읽는다(웹 App.svelte). 다음 화면을 그리기 전에
+  // 바꾸려고 렌더 효과가 아니라 상태 구독에서 한다(판이 열려 있지 않으면 바로 돌아온다).
+  useEffect(() => subscribe(appState, () => leaveDailyOnScreen(appState.screen)), []);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (sheetState.open) {

@@ -1,0 +1,52 @@
+// T-11-865 오늘의 커리어(데일리 시드 챌린지) API. today는 모두에게 같은 공개 조회라 1분 메모하고, 날짜가 바뀌었으면 다시 받는다.
+// 시작 · 결과는 익명 프로필로도 할 수 있어 세션이 없으면 새 익명 세션을 받은 뒤 한 번 더 보낸다(withProfile).
+import type {
+  DailyFinishRequest,
+  DailyMeResponse,
+  DailyStartResponse,
+  DailyTodayResponse,
+} from '@offside/contracts';
+import { dailyDayOf } from '@offside/contracts/daily-challenge';
+import { apiFetch, cachedGet, invalidateApiCache, withProfile, type ApiResult } from './client.js';
+
+const TODAY = '/v1/daily/today';
+
+/** 오늘의 커리어(열렸는지 · 그날 조건 · 참여 인원). 메모가 어제 것이면(자정을 넘겨 머문 경우) 다시 받는다. */
+export async function fetchDailyToday(): Promise<ApiResult<DailyTodayResponse>> {
+  let r = await cachedGet<DailyTodayResponse>(TODAY, 60_000);
+  if (
+    r.ok &&
+    (r.data.day !== dailyDayOf(new Date().toISOString()) || (r.data.open && !r.data.challenge))
+  ) {
+    // 날짜가 바뀌었거나 0시 직후 '준비 중'이면 메모를 버리고 한 번 더(서버 엣지 캐시는 준비 중을 30초만 담는다).
+    invalidateApiCache(TODAY);
+    r = await cachedGet<DailyTodayResponse>(TODAY, 60_000);
+  }
+  return r;
+}
+
+/** 도전권 받기(이미 받았으면 같은 도전권). rev는 이 기기 엔진 판. */
+export function startDailyRun(day: string, rev: number): Promise<ApiResult<DailyStartResponse>> {
+  return withProfile(() =>
+    apiFetch<DailyStartResponse>(`/v1/daily/${day}/start`, {
+      method: 'POST',
+      body: JSON.stringify({ rev }),
+    }),
+  );
+}
+
+/** 은퇴한 판의 결과 올리기(재시도해도 처음 받은 결과를 돌려준다). */
+export function finishDailyRun(
+  day: string,
+  body: DailyFinishRequest,
+): Promise<ApiResult<DailyMeResponse>> {
+  return apiFetch<DailyMeResponse>(`/v1/daily/${day}/finish`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+/** 내 결과와 임시 순위. */
+export function fetchDailyMe(day: string): Promise<ApiResult<DailyMeResponse>> {
+  return cachedGet<DailyMeResponse>(`/v1/daily/${day}/me`, 60_000);
+}

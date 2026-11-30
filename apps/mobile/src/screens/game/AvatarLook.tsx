@@ -6,13 +6,8 @@ import { View } from 'react-native';
 import { useSnapshot } from 'valtio';
 import { avatarSpec } from '@offside/game/avatar';
 import { lookEditable } from '@offside/game/look';
-import {
-  buyLookRecord,
-  wearLookRecord,
-  buyLook,
-  setLook,
-  type LookRecord,
-} from '@offside/game/look-shop';
+import type { LookRecord } from '@offside/game/look-shop';
+import { lookBuy, lookRecordBuy, lookRecordWear, lookSet } from '@offside/app-core/playerActions';
 import { fmtMoney } from '@offside/game/player';
 import type { GameState, LookItem } from '@offside/game/types';
 import {
@@ -53,23 +48,23 @@ export function AvatarLook({ close }: { close: () => void }) {
     setPendingRec(null);
     if (!owned) return setPending({ item, value });
     setPending(null);
-    if (setLook(appState.G!, item, value)) save();
+    if (lookSet(appState.G!, item, value)) save();
   };
   const pickRec = (r: LookRecord, owned: boolean, worn: boolean) => {
     if (!editable) return;
     setPending(null);
     if (!owned) return setPendingRec(pendingRec?.id === r.id ? null : r);
     setPendingRec(null);
-    if (wearLookRecord(appState.G!, r, !worn)) save();
+    if (lookRecordWear(appState.G!, r, !worn)) save();
   };
   const buyRec = (name: string) => {
-    if (!pendingRec || !buyLookRecord(appState.G!, pendingRec)) return;
+    if (!pendingRec || !lookRecordBuy(appState.G!, pendingRec)) return;
     save();
     toast(R.recBought({ item: name }));
     setPendingRec(null);
   };
   const buy = (name: string) => {
-    if (!pending || !buyLook(appState.G!, pending.item, pending.value)) return;
+    if (!pending || !lookBuy(appState.G!, pending.item, pending.value)) return;
     save();
     toast(L.bought({ item: name }));
     setPending(null);
