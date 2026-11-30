@@ -11,7 +11,7 @@
   import LoadState from '../LoadState.svelte';
   import { goHome } from '../nav.js';
   import { appState } from '../state.svelte.js';
-  import { playDaily } from './dailyNav.js';
+  import { openDailyBoard, playDaily } from './dailyNav.js';
 
   let t = $state<DailyTodayResponse | null>(null);
   let status = $state<'loading' | 'ready' | 'error'>('loading');
@@ -75,6 +75,7 @@
           {/if}
           {#if note}<p class="muted fs-sm" role="status" data-daily-note>{note}</p>{/if}
         {/if}
+        {#if t.open}<button class="btn btn-block" data-act="daily-board" onclick={openDailyBoard}>{L.boardOpen}</button>{/if}
       {/if}
     </LoadState>
   </section>

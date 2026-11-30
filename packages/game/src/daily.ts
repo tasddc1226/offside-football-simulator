@@ -498,7 +498,9 @@ export function dailyRedoPhase(
 export const hasJob = (m: MarketResult) => m.options.some((o) => jobKinds.has(o.kind));
 
 export type ReplayResult =
-  { ok: true; s: GameState; rng: number } | { ok: false; at: number; error: string };
+  /** entry: 마지막 은퇴 입력이 만든 명예의 전당 기록(레전드 점수 · 요약 비교용). */
+  | { ok: true; s: GameState; rng: number; entry: ReturnType<typeof retirementEntry> }
+  | { ok: false; at: number; error: string };
 
 /**
  * 서버 재현: 그날 조건과 저널로 처음부터 다시 돌린다. 활성 RNG · 밸런스 · 구단 전력 · 구단명(전역)을 바꾸므로 기기에서 부르면
@@ -519,16 +521,18 @@ export function replayDaily(spec: DailySpec, j: DailyJournal): ReplayResult {
     } catch (e) {
       return { ok: false, at: -1, error: String(e) };
     }
+    let last: DailyStepResult | null = null;
     for (let i = 0; i < j.ops.length; i++) {
       try {
-        dailyStep(run, j.ops[i]!);
+        last = dailyStep(run, j.ops[i]!);
       } catch (e) {
         return { ok: false, at: i, error: String(e) };
       }
     }
-    // 결과는 은퇴로 끝난 판만 센다.
-    if (!run.s.retired) return { ok: false, at: j.ops.length, error: 'not retired' };
-    return { ok: true, s: run.s, rng: getActiveRng().getState().seed };
+    // 결과는 은퇴로 끝난 판만 센다(마지막 입력이 은퇴여야 한다).
+    if (!run.s.retired || last?.t !== 'retire')
+      return { ok: false, at: j.ops.length, error: 'not retired' };
+    return { ok: true, s: run.s, rng: getActiveRng().getState().seed, entry: last.entry };
   } finally {
     restore();
   }

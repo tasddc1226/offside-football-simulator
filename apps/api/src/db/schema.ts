@@ -2860,6 +2860,19 @@ export const dailyRuns = sqliteTable(
 );
 
 /**
+ * T-11-865 오늘의 커리어 연속 참여(프로필마다 한 줄, 프로필 표를 넓히지 않는다). 0시 확정 때 그날 결과를 낸 프로필만 갱신한다:
+ * last_day가 전날이면 current + 1, 아니면 1. 보이는 값은 last_day가 어제 · 오늘일 때만 current(끊겼으면 0).
+ */
+export const dailyStreaks = sqliteTable('daily_streaks', {
+  profileId: text('profile_id')
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  current: integer('current').notNull(),
+  best: integer('best').notNull(),
+  lastDay: text('last_day').notNull(),
+});
+
+/**
  * T-11-860 길드(구단주 모임). 로그인 구단주만 만들고 든다(한 사람 한 길드). name_key는 이름 중복 검사용(공백 지우고 소문자),
  * code는 초대 코드. member_count는 목록 정렬 · 표시용 사본이다 — 가입 상한 검사는 guild_members 수로 한다. hidden은 이름 신고가
  * 쌓여 가려진 길드(목록에서 빼고 이름을 '검토 중'으로 그린다, 길드장이 이름을 바꾸면 풀린다). 해산한 길드는 disbanded_at을 채우고

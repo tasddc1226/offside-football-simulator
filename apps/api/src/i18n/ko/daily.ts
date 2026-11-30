@@ -7,4 +7,5 @@ export const dailyText = {
   run: '도전 정보가 맞지 않아요.',
   late: '오늘의 커리어가 끝나 결과를 받을 수 없어요.',
   journal: '기록이 오늘의 커리어와 맞지 않아요.',
+  noBoard: '그날 순위표가 없어요.',
 };

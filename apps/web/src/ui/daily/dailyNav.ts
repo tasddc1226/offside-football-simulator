@@ -1,6 +1,6 @@
 // T-11-865 오늘의 커리어(웹): 판에 들어가기 · 결과 화면 · 나오기. 판 저장 · 이어 하기는 app-core dailyRun이 맡는다.
 import type { DailyTodayResponse } from '@offside/contracts';
-import { appState } from '../state.svelte.js';
+import { appState, hofDaily } from '../state.svelte.js';
 import { save } from '../helpers.js';
 import { loadGameSheets } from '../sheets/gameSheets.svelte.js';
 
@@ -27,4 +27,11 @@ export async function playDaily(t: DailyTodayResponse): Promise<string | null> {
   window.scrollTo(0, 0);
   if (r.s.pending) void import('../actions.js').then((a) => a.nextPending());
   return null;
+}
+
+/** T-11-865c 오늘의 커리어 순위(기록실 데일리 탭의 '같은 선수' 칸)로 간다. 홈 칸 · 소개 · 결과 화면의 입구. */
+export function openDailyBoard() {
+  appState.hof = hofDaily();
+  appState.screen = 'hof';
+  window.scrollTo(0, 0);
 }

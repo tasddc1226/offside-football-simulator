@@ -3,6 +3,7 @@ import type { DailyTodayResponse } from '@offside/contracts';
 import { restoreGame } from '@offside/app-core/career';
 import { openDailyRun } from '@offside/app-core/dailyRun';
 import { leaveDailyNow } from '@offside/app-core/dailyHook';
+import { hofDaily } from '@offside/app-core/state';
 import { appState } from '../store';
 import {
   loadClubCustom,
@@ -40,4 +41,11 @@ export function leaveDailyOnScreen(screen: string): void {
   if (!leaveDailyNow()) return;
   loadClubCustom();
   appState.G = restoreGame({ uploadRetirement, uploadLegacyRetirement });
+}
+
+/** T-11-865c 오늘의 커리어 순위(기록실 데일리 탭의 '같은 선수' 칸)로 간다. 홈 칸 · 소개 · 결과 화면의 입구. */
+export function openDailyBoard(): void {
+  appState.hof = hofDaily();
+  appState.screen = 'hof';
+  scrollTo(0);
 }

@@ -8,4 +8,5 @@ export const dailyText: typeof Ko = {
   run: 'The challenge details do not match.',
   late: "Today's Career has ended, so the result can't be accepted.",
   journal: "The record doesn't match Today's Career.",
+  noBoard: 'No leaderboard for that day.',
 };

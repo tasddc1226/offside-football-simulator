@@ -99,5 +99,34 @@ export const DailyMeResponseSchema = z.strictObject({
   /** 순위에 드는 로그인 구단주 수. */
   ranked: z.number().int().min(0),
   linked: z.boolean(),
+  /** 그날 0시 확정이 끝났다(순위가 최종이다). */
+  final: z.boolean(),
+  /** 연속 참여(확정된 날 기준, 끊겼으면 0) · 가장 길었던 연속. */
+  streak: z.strictObject({ current: z.number().int().min(0), best: z.number().int().min(0) }),
+  /** 확정된 그날 순위가 1 · 2 · 3위면 그 순위(표식). */
+  mark: z.number().int().min(1).max(3).nullable(),
 });
 export type DailyMeResponse = z.infer<typeof DailyMeResponseSchema>;
+
+/** 순위표 한 줄. 구단주 닉네임(없으면 null). 간 길(summary)은 그날이 끝난 뒤에만 싣는다(그날 스포일러가 되지 않게). */
+export const DailyBoardRowSchema = z.strictObject({
+  rank: z.number().int().min(1),
+  owner: z.string().nullable(),
+  score: z.number().int(),
+  status: DailyStatusSchema,
+  summary: DailySummarySchema.nullable(),
+});
+export type DailyBoardRow = z.infer<typeof DailyBoardRowSchema>;
+
+/**
+ * GET /v1/daily/:day/board — 세션 없음, 엣지 캐시(첫 페이지만). 로그인 구단주 순위(점수 → 먼저 끝낸 순). final: 0시 확정이
+ * 끝났다(상위 판은 재현을 거쳤다 · 1~3위가 표식).
+ */
+export const DailyBoardResponseSchema = z.strictObject({
+  day: DailyDaySchema,
+  final: z.boolean(),
+  /** 순위에 드는 로그인 구단주 수. */
+  total: z.number().int().min(0),
+  rows: z.array(DailyBoardRowSchema).max(DAILY.boardLimit),
+});
+export type DailyBoardResponse = z.infer<typeof DailyBoardResponseSchema>;

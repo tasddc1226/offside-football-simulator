@@ -7,8 +7,9 @@ import { dailyDayOf } from '@offside/contracts/daily-challenge';
 import { fetchDailyMe } from '@offside/app-core/api/daily';
 import { uploadDailyResult } from '@offside/app-core/dailyRun';
 import { loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
-import { dailyDateLabel, dailyResultView } from '@offside/app-core/dailyView';
+import { dailyDateLabel, dailyMeView, dailyResultView } from '@offside/app-core/dailyView';
 import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
+import { openDailyBoard } from '../../game/daily';
 import { goHome } from '../../game/nav';
 import { rem } from '../../theme/type';
 import { ActionBar, Btn, Card, Screen, Topbar, Txt } from '../../ui';
@@ -28,6 +29,11 @@ export default function DailyResult() {
       if (r.ok) {
         setMe(r.me);
         setStatus('ready');
+        // 이미 올린 결과면 지금 순위 · 확정 표식 · 연속 참여를 한 번 새로 받는다(1분 메모).
+        if (local.me) {
+          const f = await fetchDailyMe(local.challenge.day);
+          if (f.ok) setMe(f.data);
+        }
       } else setStatus(r.error.reason === 'DAILY_LATE' ? 'late' : 'failed');
       return;
     }
@@ -42,14 +48,7 @@ export default function DailyResult() {
   const view = saved?.result
     ? dailyResultView(saved.result, me)
     : me?.score != null
-      ? {
-          score: me.score.toLocaleString(),
-          rank: me.rank
-            ? L.rank({ rank: me.rank.toLocaleString(), total: me.ranked.toLocaleString() })
-            : null,
-          rankNote: me.rank ? L.rankNote : L.notRanked,
-          stats: [],
-        }
+      ? { score: me.score.toLocaleString(), ...dailyMeView(me), stats: [] }
       : null;
   const day = saved?.challenge.day ?? me?.day ?? null;
 
@@ -80,6 +79,11 @@ export default function DailyResult() {
                   {view.score}
                 </Txt>
               </View>
+              {view.mark ? (
+                <Txt bold tone="accent" testID="daily-mark">
+                  {view.mark}
+                </Txt>
+              ) : null}
               {view.rank ? (
                 <Txt num testID="daily-rank">
                   {view.rank}
@@ -88,6 +92,11 @@ export default function DailyResult() {
               {view.rankNote ? (
                 <Txt v="sm" tone="muted">
                   {view.rankNote}
+                </Txt>
+              ) : null}
+              {view.streak ? (
+                <Txt v="sm" tone="muted" num testID="daily-streak">
+                  {view.streak}
                 </Txt>
               ) : null}
               {view.stats.length ? (
@@ -126,6 +135,11 @@ export default function DailyResult() {
             <Txt v="sm" tone="muted">
               {L.late}
             </Txt>
+          ) : null}
+          {day && me ? (
+            <Btn block testID="daily-board" onPress={openDailyBoard}>
+              {L.boardOpen}
+            </Btn>
           ) : null}
           <Txt v="sm" tone="muted">
             {L.tomorrow}

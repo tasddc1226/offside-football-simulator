@@ -7,6 +7,7 @@ import { runBackupStep } from './cron/backup.js';
 import { repairNextFirsts } from './cron/firstsRepair.js';
 import { runDailyTick } from './cron/dailyRunner.js';
 import { prepareDailyChallenge } from './daily/cron.js';
+import { runDailyFinal } from './daily/final.js';
 import { runSeasonEventsArchive } from './cron/seasonEventsArchive.js';
 import { runSeasonTelemetryArchive } from './cron/seasonTelemetryArchive.js';
 import { runSeasonGauge } from './cron/seasonGauge.js';
@@ -302,6 +303,10 @@ export default {
       mark('sweepAutomation');
       await updateClubStrength(env, controller.scheduledTime).catch(logged('club-strength'));
       mark('updateClubStrength');
+      // T-11-865 받는 시간이 끝난 날을 한 번 확정한다(상위 판 재현 · 연속 참여). 재현이 무거워 시즌 결산 · 컵 같은 앞 단계를
+      // 밀지 않게 뒤쪽에 둔다. 끝난 날은 메모만 보고 지나간다.
+      await runDailyFinal(env, controller.scheduledTime).catch(logged('daily-final'));
+      mark('runDailyFinal');
       // Health samples describe the database now, after the preceding cron work has finished.
       await runInfraHealth(env, Date.now(), daily?.status === 'complete').catch(
         logged('infra-health'),

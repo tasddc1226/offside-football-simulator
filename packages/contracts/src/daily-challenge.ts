@@ -26,8 +26,37 @@ export const DAILY_STATUSES = [
   'unverifiable',
 ] as const;
 export type DailyStatus = (typeof DAILY_STATUSES)[number];
-/** 순위에 드는 상태(확정 전 임시 순위는 finished도 센다). */
-export const DAILY_RANKED: readonly DailyStatus[] = ['finished', 'verified'];
+/**
+ * 순위에 드는 상태(확정 전 임시 순위는 finished도 센다). unverifiable은 그날 서버 엔진 판이 바뀌어 재현하지 못한 판이다 — 순위는
+ * 보이고 보상만 보류한다(오너 결정).
+ */
+export const DAILY_RANKED: readonly DailyStatus[] = ['finished', 'verified', 'unverifiable'];
+/** 순위표 위 표식(1 · 2 · 3위, 확정 뒤). */
+export const DAILY_MARKS = 3;
+/** 확정 때 재현하는 상위 판 수(V1). 거절된 판을 건너뛰며 이만큼 채운다. */
+export const DAILY_VERIFY_TOP = 50;
+/** 확정 한 번에 재현하는 판 수 상한(거절이 많아도 CPU를 넘지 않게). */
+export const DAILY_VERIFY_MAX = 80;
+/** 판 기록 · 저널 보관 기간(일). */
+export const DAILY_KEEP_DAYS = 30;
+
+/** 날짜(YYYY-MM-DD)를 n일 옮긴다. */
+export const dailyShift = (day: string, n: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+
+/** 그날 결과를 확정할 수 있나(받는 시간이 끝났다). */
+export const dailyFinalizable = (day: string, nowIso: string): boolean =>
+  !dailyAcceptsFinish(day, nowIso);
+
+/**
+ * 연속 참여 일수(지금 보이는 값). 마지막으로 확정된 참여일이 어제 · 오늘이 아니면 끊긴 것이다. 어제가 아직 확정 전이면(0시 직후
+ * 받는 시간) 그제까지 이어진 기록도 살아 있다(어제 판이 확정되며 이어 붙는다).
+ */
+export const dailyStreakNow = (
+  s: { current: number; lastDay: string } | null | undefined,
+  today: string,
+  yesterdayFinal = true,
+): number => (s && s.lastDay >= dailyShift(today, yesterdayFinal ? -1 : -2) ? s.current : 0);
 
 /** 지금 시각(UTC ISO)의 데일리 날짜(한국 날짜). */
 export const dailyDayOf = (iso: string): string => kstDay(iso);

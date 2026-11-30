@@ -26,6 +26,7 @@ export const EDGE = {
   balance: '/v1/balance',
   /** T-11-865 오늘의 커리어(그날 챌린지 · 참여 인원). 날짜마다 키가 바뀐다. 밸런스를 활성화하면 지운다. */
   dailyToday: (day: string) => `/v1/daily/today?day=${day}`,
+  dailyBoard: (day: string) => `/v1/daily/${day}/board`,
   /** T-11-758 강화 실제 결과(표시 확률별 성공 수). 하루에 몇 번만 새로 집계하고 TTL로만 새로 읽는다. */
   enhanceStats: '/v1/card-enhance/stats',
   /** T-11-141 공개 밸런스 이력. */

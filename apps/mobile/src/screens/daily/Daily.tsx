@@ -8,7 +8,7 @@ import { dailyStateFor } from '@offside/app-core/dailyStore';
 import { dailyDateLabel, dailyLeftText, dailyPlayerView } from '@offside/app-core/dailyView';
 import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
 import { LoadState, type LoadStatus } from '../../components/LoadState';
-import { playDaily } from '../../game/daily';
+import { openDailyBoard, playDaily } from '../../game/daily';
 import { goHome } from '../../game/nav';
 import { appState } from '../../store';
 import { useColors } from '../../theme/useColors';
@@ -118,6 +118,11 @@ export default function Daily() {
                   ) : null}
                 </>
               )}
+              {t.open ? (
+                <Btn block testID="daily-board" onPress={openDailyBoard}>
+                  {L.boardOpen}
+                </Btn>
+              ) : null}
             </View>
           ) : null}
         </LoadState>

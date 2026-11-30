@@ -8,4 +8,5 @@ export const dailyText: typeof Ko = {
   run: '挑戦の情報が一致しません。',
   late: '今日のキャリアは終了したため、結果を受け付けられません。',
   journal: '記録が今日のキャリアと一致しません。',
+  noBoard: 'その日のランキングはありません。',
 };
