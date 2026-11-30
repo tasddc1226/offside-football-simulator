@@ -27,7 +27,7 @@
   // (그리기 전에 바꿔 홈이 데일리 선수를 잠깐 보이지 않게).
   $effect.pre(() => {
     const sc = appState.screen;
-    if (sc !== 'game' && sc !== 'dailyResult' && sc !== 'dailyBoard') untrack(() => leaveDailyNow() && loadGame());
+    if (sc !== 'game' && sc !== 'dailyResult') untrack(() => leaveDailyNow() && loadGame());
   });
 
   // T-10-119 화면 전환 방향. 선수 생성은 1·2단계를 다른 화면으로 친다(상태는 appState에 있어 다시 그려도 된다).

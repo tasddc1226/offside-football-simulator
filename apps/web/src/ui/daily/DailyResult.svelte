@@ -5,14 +5,14 @@
   import { dailyDayOf } from '@offside/contracts/daily-challenge';
   import { fetchDailyMe } from '@offside/app-core/api/daily';
   import { uploadDailyResult } from '@offside/app-core/dailyRun';
-  import { dailyBoardAt, loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
+  import { loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
   import { dailyDateLabel, dailyMeView, dailyResultView } from '@offside/app-core/dailyView';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import Topbar from '../Topbar.svelte';
   import Skeleton from '../Skeleton.svelte';
   import DailyShare from './DailyShare.svelte';
   import { goHome } from '../nav.js';
-  import { appState } from '../state.svelte.js';
+  import { openDailyBoard } from './dailyNav.js';
 
   const first = loadDaily();
   let saved = $state<DailySaved | null>(first);
@@ -49,12 +49,6 @@
     saved?.result ? dailyResultView(saved.result, me) : me?.score != null ? { score: me.score.toLocaleString(), ...dailyMeView(me), stats: [] } : null,
   );
   const day = $derived(saved?.challenge.day ?? me?.day ?? null);
-  function board() {
-    if (!day) return;
-    dailyBoardAt.day = day;
-    appState.screen = 'dailyBoard';
-    window.scrollTo(0, 0);
-  }
 </script>
 
 <div class="wrap" data-daily-result>
@@ -90,7 +84,7 @@
     {:else if status === 'late'}
       <p class="muted fs-sm">{L.late}</p>
     {/if}
-    {#if day && me}<button class="btn btn-block" data-act="daily-board" onclick={board}>{L.boardOpen}</button>{/if}
+    {#if day && me}<button class="btn btn-block" data-act="daily-board" onclick={openDailyBoard}>{L.boardOpen}</button>{/if}
     {#if saved?.result}<DailyShare challenge={saved.challenge} result={saved.result} {me} />{/if}
     <p class="muted fs-sm">{L.tomorrow}</p>
     <button class="btn btn-accent btn-block" data-act="daily-back-career" onclick={goHome}>{L.back}</button>

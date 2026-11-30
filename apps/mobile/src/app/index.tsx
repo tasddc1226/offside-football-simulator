@@ -47,7 +47,6 @@ import League from '../screens/league/LeagueScreen';
 import Settings from '../screens/settings/Settings';
 import Admin from '../screens/settings/Admin';
 import Daily from '../screens/daily/Daily';
-import DailyBoard from '../screens/daily/DailyBoard';
 import DailyResult from '../screens/daily/DailyResult';
 import { leaveDailyOnScreen } from '../game/daily';
 import { ReviewNudge } from '../components/ReviewNudge';
@@ -88,7 +87,6 @@ const SCREENS: Record<Screen, ComponentType> = {
   // T-11-865 오늘의 커리어(홈 칸으로 연다). 판은 게임 · 결과 화면에서만 열려 있다.
   daily: Daily,
   dailyResult: DailyResult,
-  dailyBoard: DailyBoard,
 };
 
 const checkAch = () => {

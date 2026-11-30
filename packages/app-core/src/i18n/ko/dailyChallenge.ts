@@ -74,6 +74,14 @@ const ko = {
     `${p.date} 오늘의 커리어 레전드 점수 ${p.score}점`,
   publicCta: '오늘의 커리어 하러 가기',
   publicMissing: '이날은 오늘의 커리어가 없었거나 기록 보관 기간이 지났어요.',
+  segLabel: '데일리 순위 종류',
+  segSame: '같은 선수',
+  segFree: '자유 커리어',
+  segSameLead: '모두 같은 선수로 하루 한 판 뛴 순위예요.',
+  segFreeLead: '각자 키운 커리어로 오늘 은퇴한 선수 순위예요.',
+  seePlayer: '오늘 선수 보기',
+  todayBoard: '오늘 순위',
+  yesterdayTop: '어제 확정 순위',
 };
 
 export type DailyChallengeMsgs = typeof ko;

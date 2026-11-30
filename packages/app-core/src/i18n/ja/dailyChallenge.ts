@@ -72,4 +72,12 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   shareText: (p) => `${p.date} 今日のキャリア レジェンドスコア ${p.score}点`,
   publicCta: '今日のキャリアをプレイする',
   publicMissing: 'この日は今日のキャリアがなかったか、記録の保存期間が過ぎました。',
+  segLabel: 'デイリーランキングの種類',
+  segSame: '同じ選手',
+  segFree: '自由キャリア',
+  segSameLead: '全員が同じ選手で1日1回プレーしたランキングです。',
+  segFreeLead: 'それぞれ育てたキャリアで今日引退した選手のランキングです。',
+  seePlayer: '今日の選手を見る',
+  todayBoard: '今日のランキング',
+  yesterdayTop: '昨日の確定トップ3',
 };

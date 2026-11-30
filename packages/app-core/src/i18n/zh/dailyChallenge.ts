@@ -72,4 +72,12 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   shareText: (p) => `${p.date} 今日生涯 傳奇分數 ${p.score} 分`,
   publicCta: '去玩今日生涯',
   publicMissing: '這天沒有今日生涯，或紀錄已超過保存期間。',
+  segLabel: '每日排行種類',
+  segSame: '同一球員',
+  segFree: '自由生涯',
+  segSameLead: '所有人用同一名球員，每天挑戰一次的排行。',
+  segFreeLead: '各自培養的生涯中，今天退役的球員排行。',
+  seePlayer: '查看今日球員',
+  todayBoard: '今日排行榜',
+  yesterdayTop: '昨日確定前三名',
 };

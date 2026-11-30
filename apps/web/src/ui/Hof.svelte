@@ -1,6 +1,6 @@
 <script lang="ts">
   // 기록실(하단 메뉴) — 명예의 전당 전체 보기(100명씩 페이지)와 영구결번(T-10-076), 라이브 랭킹(팀 랭킹, T-10-092)을
-  // 탭으로 오간다. T-11-028 구단주 랭킹(구단주 시즌 업적 점수)을 더했다. T-11-463 시즌 BEST 11. T-11-723 오늘의 랭킹.
+  // 탭으로 오간다. T-11-028 구단주 랭킹(구단주 시즌 업적 점수)을 더했다. T-11-463 시즌 BEST 11. T-11-723 오늘의 랭킹. T-11-865c 데일리 탭은 오늘의 커리어(같은 선수)와 오늘의 랭킹(자유 커리어) 두 칸.
   import HallOfFame from './HallOfFame.svelte';
   import RetiredWall from './RetiredWall.svelte';
   import AchievementRanking from './team/AchievementRanking.svelte';
@@ -47,7 +47,7 @@
     {#if appState.hof.tab === 'rn'}
       <RetiredWall />
     {:else if appState.hof.tab === 'daily'}
-      {#await import('./DailyRank.svelte') then { default: DailyRank }}<DailyRank />{/await}
+      {#await import('./daily/DailyTab.svelte') then { default: DailyTab }}<DailyTab />{/await}
     {:else if appState.hof.tab === 'best11'}
       <Best11 />
     {:else if appState.hof.tab === 'teams'}

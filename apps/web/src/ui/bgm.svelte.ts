@@ -16,7 +16,6 @@ const TRACK_OF: Partial<Record<Screen, BgmTrack>> = {
   game: 'main',
   daily: 'main',
   dailyResult: 'main',
-  dailyBoard: 'main',
   home: 'main',
   board: 'main',
   owner: 'main',

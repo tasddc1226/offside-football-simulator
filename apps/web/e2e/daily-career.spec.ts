@@ -84,7 +84,7 @@ async function stubDaily(page: Page) {
     return r.fulfill(
       ok({
         day,
-        final: false,
+        final: day !== DAY,
         total: 2,
         rows: [
           { rank: 1, owner: '가나', score: 2000, status: 'finished', summary: null },
@@ -119,7 +119,13 @@ test('오늘의 커리어: 시작하면 그날 판을 뛰고, 홈으로 나오�
   const tile = page.locator('[data-act="home-daily"]');
   await expect(tile).toContainText('오늘의 커리어');
   await expect(tile).toContainText('128명 참여');
+  // 홈 칸은 기록실 데일리 탭의 '같은 선수' 칸으로 간다(T-11-865c). 거기서 소개 화면을 연다.
   await tile.click();
+  await expect(page.locator('[data-daily-seg="same"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-daily-seg-lead]')).toHaveText(
+    '모두 같은 선수로 하루 한 판 뛴 순위예요.',
+  );
+  await page.locator('[data-act="daily-open"]').click();
   await expect(page.locator('[data-daily-player]')).toBeVisible();
   await expect(page.locator('[data-daily]')).toContainText('12/1 오늘의 커리어');
   // 홈 칸과 소개 화면은 같은 today 메모를 쓴다.
@@ -158,6 +164,7 @@ test('오늘의 커리어: 시작하면 그날 판을 뛰고, 홈으로 나오�
   // 다시 들어가면 저널로 이어 한다(도전권을 다시 받지 않는다).
   await page.locator('[data-act="home"]').click();
   await tile.click();
+  await page.locator('[data-act="daily-open"]').click();
   await page.locator('[data-act="daily-start"]').click();
   await expect(page.locator('[data-daily-band]')).toBeVisible();
   await expect(page.locator('.player h1')).toHaveText(dailyName!);
@@ -213,7 +220,9 @@ test('오늘의 커리어 결과: 끝낸 판은 결과 화면에서 한 번만 �
   const tile = page.locator('[data-act="home-daily"]');
   await expect(tile).toContainText('오늘 결과 보기');
   await tile.click();
-  await page.locator('[data-act="daily-result"]').click();
+  // 끝낸 날은 '같은 선수' 칸의 버튼이 결과 화면으로 바로 간다.
+  await expect(page.locator('[data-act="daily-open"]')).toHaveText('오늘 결과 보기');
+  await page.locator('[data-act="daily-open"]').click();
   await expect(page.locator('[data-daily-score]')).toHaveText('1,234');
   await expect(page.locator('[data-daily-rank]')).toHaveText('지금 3위 / 10명');
   await expect(page.locator('[data-daily-result]')).toContainText('은퇴 나이');
@@ -222,7 +231,7 @@ test('오늘의 커리어 결과: 끝낸 판은 결과 화면에서 한 번만 �
   // 다시 열어도 이미 받은 결과를 쓴다(다시 올리지 않는다).
   await page.locator('[data-act="daily-back-career"]').click();
   await tile.click();
-  await page.locator('[data-act="daily-result"]').click();
+  await page.locator('[data-act="daily-open"]').click();
   await expect(page.locator('[data-daily-rank]')).toHaveText('지금 2위 / 11명');
   await expect(page.locator('[data-daily-streak]')).toHaveText('3일 연속 참여 · 최고 5일');
   expect(calls.finish).toBe(1);
@@ -232,13 +241,42 @@ test('오늘의 커리어 결과: 끝낸 판은 결과 화면에서 한 번만 �
   await page.locator('[data-act="daily-share-make"]').click();
   await expect(page.locator('[data-daily-share-preview]')).toBeVisible();
 
-  // 순위표: 결과 화면에서 열고, 뒤로 갔다 다시 열어도 1분 메모로 한 번만 받는다.
+  // 순위표: 결과 화면의 [순위표 보기]는 기록실 데일리 탭 '같은 선수' 칸(오늘 순위 + 어제 확정 1~3위)으로 간다. 다른 탭에 갔다 와도
+  // 날마다 1분 메모로 한 번만 받는다(오늘 · 어제 두 번).
   await page.locator('[data-act="daily-board"]').click();
-  await expect(page.locator('[data-daily-row]')).toHaveCount(2);
+  await expect(page.locator('[data-daily-seg="same"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-daily-row]')).toHaveCount(4);
+  await expect(page.locator('[data-daily-yesterday-top]')).toBeVisible();
   await expect(page.locator('[data-daily-board]')).toContainText('이름 없는 구단주');
-  await page.goBack();
-  await expect(page.locator('[data-daily-result]')).toBeVisible();
-  await page.locator('[data-act="daily-board"]').click();
-  await expect(page.locator('[data-daily-row]')).toHaveCount(2);
-  expect(calls.board).toBe(1);
+  const boards = calls.board;
+  await page.locator('[data-hof-tab="legends"]').click();
+  await page.locator('[data-hof-tab="daily"]').click();
+  await expect(page.locator('[data-daily-row]')).toHaveCount(4);
+  expect(calls.board).toBe(boards);
+  // '자유 커리어' 칸은 지금까지의 오늘의 랭킹 그대로다.
+  await page.route(`${API}/v1/hof/daily**`, (r) =>
+    r.fulfill(ok({ day: DAY, resetAt: '2026-12-01T15:00:00.000Z', entries: [], yesterday: null })),
+  );
+  await page.locator('[data-daily-seg="free"]').click();
+  await expect(page.locator('[data-daily-seg-lead]')).toHaveText(
+    '각자 키운 커리어로 오늘 은퇴한 선수 순위예요.',
+  );
+  await expect(page.locator('section[data-daily-rank]')).toBeVisible();
+});
+
+test('오늘의 커리어가 닫혀 있으면 데일리 탭은 칸 없이 오늘의 랭킹 그대로다', async ({ page }) => {
+  await page.clock.install({ time: NOW });
+  await page.clock.resume();
+  await page.route(`${API}/v1/daily/today**`, (r) =>
+    r.fulfill(ok({ ...today, open: false, challenge: null })),
+  );
+  await page.route(`${API}/v1/hof/daily**`, (r) =>
+    r.fulfill(ok({ day: DAY, resetAt: '2026-12-01T15:00:00.000Z', entries: [], yesterday: null })),
+  );
+  await page.goto('/');
+  await page.locator('[data-act="hof"]').click();
+  await page.locator('[data-hof-tab="daily"]').click();
+  await expect(page.locator('section[data-daily-rank]')).toBeVisible();
+  await expect(page.locator('[data-daily-seg]')).toHaveCount(0);
+  await expect(page.locator('[data-daily-board]')).toHaveCount(0);
 });

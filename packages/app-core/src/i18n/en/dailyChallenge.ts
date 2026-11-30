@@ -73,4 +73,12 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   shareText: (p) => `${p.date} Today's Career: ${p.score} legend score`,
   publicCta: "Play Today's Career",
   publicMissing: "There was no Today's Career on this day, or its records are no longer kept.",
+  segLabel: 'Daily ranking type',
+  segSame: 'Same player',
+  segFree: 'Own careers',
+  segSameLead: 'Everyone plays the same player, one run a day.',
+  segFreeLead: "Players who retired today from each owner's own career.",
+  seePlayer: "See today's player",
+  todayBoard: "Today's leaderboard",
+  yesterdayTop: "Yesterday's final top 3",
 };

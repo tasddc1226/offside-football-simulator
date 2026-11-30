@@ -7,7 +7,7 @@ import { fetchDailyToday } from '@offside/app-core/api/daily';
 import { dailyStateFor, pruneDaily } from '@offside/app-core/dailyStore';
 import { dailyLeftText } from '@offside/app-core/dailyClock';
 import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
-import { go } from '../../game/nav';
+import { openDailyBoard } from '../../game/daily';
 import { Card, Pill, Press, Txt } from '../../ui';
 
 export function HomeDaily() {
@@ -20,7 +20,7 @@ export function HomeDaily() {
   if (!t?.open) return null;
   const local = dailyStateFor(t.day);
   return (
-    <Press testID="home-daily" accessibilityRole="button" onPress={() => go('daily')}>
+    <Press testID="home-daily" accessibilityRole="button" onPress={openDailyBoard}>
       <Card>
         <View
           style={{

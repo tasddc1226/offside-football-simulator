@@ -30,7 +30,6 @@ const EXPECTED: Record<Screen, boolean> = {
   admin: true,
   daily: true,
   dailyResult: true,
-  dailyBoard: true,
   shared: true,
 };
 
