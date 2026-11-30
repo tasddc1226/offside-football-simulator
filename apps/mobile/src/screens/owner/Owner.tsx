@@ -47,6 +47,7 @@ import { accountText as A } from '@offside/app-core/i18n/ko/account';
 import { managerText as MG } from '@offside/app-core/i18n/ko/manager';
 import { exchangeText as XC } from '@offside/app-core/i18n/ko/exchange';
 import { tourText as TR } from '@offside/app-core/i18n/ko/tour';
+import { guildText as GD } from '@offside/app-core/i18n/ko/guild';
 import { CardExchange } from './CardExchange';
 import { SeasonPass } from './SeasonPass';
 import { seasonPassText as SP } from '@offside/app-core/i18n/ko/seasonPass';
@@ -275,6 +276,8 @@ export default function Owner() {
   const [exchangeOpen, setExchangeOpen] = useState(false);
   // T-11-825 원정 투어. 입구는 밸런스 tourOpen이 켜졌을 때만(내 팀 응답에 실려 온다). T-11-826부터 전용 화면(tour)으로 연다.
   const [tourOn, setTourOn] = useState(false);
+  // T-11-860 길드 입구도 밸런스 guildOpen이 켜졌을 때만(같은 내 팀 응답).
+  const [guildOn, setGuildOn] = useState(false);
   const [passOpen, setPassOpen] = useState(() => takeFocus('seasonPass'));
   // T-11-770b 광고 자리의 멤버십 안내로 들어왔으면 멤버십 창을 연 채로 시작한다(한 번만 읽힌다).
   const [memberOpen, setMemberOpen] = useState(() => takeFocus('membership'));
@@ -343,6 +346,7 @@ export default function Owner() {
       if (r.ok) {
         setCard(ownerTeamCard(r.data));
         setTourOn(!!r.data.tourOpen);
+        setGuildOn(!!r.data.guildOpen);
       } else setCardFailed(true);
     });
     void track(fetchMarketFunds()).then((r) => alive && r.ok && setMarket(r.data));
@@ -633,6 +637,16 @@ export default function Owner() {
                   sub={TR.entrySub}
                   fresh={XC.entryNew}
                   onPress={() => go('tour')}
+                />
+              ) : null}
+              {guildOn ? (
+                <Tile
+                  testID="guild"
+                  label={GD.entryAria}
+                  title={GD.entryTitle}
+                  sub={GD.entrySub}
+                  fresh={XC.entryNew}
+                  onPress={() => go('guild')}
                 />
               ) : null}
               <Tile
