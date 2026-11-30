@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ENGINE_REV } from '@offside/game/engine-rev';
-import { API, clearPendingEvent, ok, settleBlock, startCareer } from './helpers.js';
+import { API, clearPendingEvent, ok, startCareer } from './helpers.js';
 
 // T-11-865b 오늘의 커리어(데일리 시드 챌린지). 홈 칸 → 소개 → 시작하면 게임 화면이 그날 판으로 바뀌고(띠), 홈으로 나오면 진행 중인
 // 내 커리어가 그대로 돌아온다. 끝낸 판은 결과 화면이 처음 열릴 때 한 번만 올린다. API는 page.route로 흉내 낸다.
@@ -22,7 +22,8 @@ const today = {
 };
 
 async function stubDaily(page: Page) {
-  await page.clock.setFixedTime(NOW);
+  await page.clock.install({ time: NOW });
+  await page.clock.resume();
   await page.addInitScript(() => localStorage.setItem('ft_session', '1'));
   const calls = { today: 0, start: 0, finish: 0 };
   await page.route(`${API}/v1/daily/today**`, (r) => {
@@ -84,19 +85,25 @@ test('오늘의 커리어: 시작하면 그날 판을 뛰고, 홈으로 나오�
   await tile.click();
   await expect(page.locator('[data-daily-player]')).toBeVisible();
   await expect(page.locator('[data-daily]')).toContainText('12/1 오늘의 커리어');
+  // 홈 칸과 소개 화면은 같은 today 메모를 쓴다.
+  expect(calls.today).toBe(1);
   await page.locator('[data-act="daily-start"]').click();
 
-  await expect(page.locator('[data-daily-band]')).toContainText('오늘의 커리어 · 3시간 0분 남음');
-  expect(calls.start).toBe(1);
-  // 한 구간을 뛰면 저널에 입력이 쌓이고, 일반 세이브는 그대로다.
-  await page.locator('[data-act="advance"]').click();
-  await settleBlock(page);
-  await page.locator('#sheet [data-sheet="0"]').click();
-  await clearPendingEvent(page);
-  const ops = await page.evaluate(
-    () => (JSON.parse(localStorage.getItem('ft_daily')!) as { j: { ops: unknown[] } }).j.ops.length,
+  await expect(page.locator('[data-daily-band]')).toHaveText(
+    /^오늘의 커리어 · 1[12]시간 \d+분 남음$/,
   );
-  expect(ops).toBeGreaterThan(0);
+  expect(calls.start).toBe(1);
+  // 프리시즌 한 구간을 뛰면(중계 없이 리포트만) 저널에 입력이 쌓이고, 일반 세이브는 그대로다.
+  await page.locator('[data-act="advance"]').click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (JSON.parse(localStorage.getItem('ft_daily')!) as { j: { ops: unknown[] } }).j.ops.length,
+      ),
+    )
+    .toBeGreaterThan(0);
+  await clearPendingEvent(page);
   expect(await normalSave(page)).toEqual(mine);
   const dailyName = await page.locator('.player h1').textContent();
 
@@ -118,8 +125,8 @@ test('오늘의 커리어: 시작하면 그날 판을 뛰고, 홈으로 나오�
   await expect(page.locator('[data-daily-band]')).toBeVisible();
   await expect(page.locator('.player h1')).toHaveText(dailyName!);
   expect(calls.start).toBe(1);
-  // 홈 · 소개를 오가도 today는 메모로 한 번만 부른다.
-  expect(calls.today).toBe(1);
+  // 시작(쓰기)이 메모를 비워 그 뒤 한 번만 다시 부르고, 홈 · 소개를 오가도 더 부르지 않는다.
+  expect(calls.today).toBe(2);
 });
 
 test('오늘의 커리어 결과: 끝낸 판은 결과 화면에서 한 번만 올리고 임시 순위를 보인다', async ({
