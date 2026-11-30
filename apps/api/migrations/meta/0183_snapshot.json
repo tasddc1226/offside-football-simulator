@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d90557fa-f9c3-4337-91d9-9bb3bc9e3a5b",
+  "id": "1f7a83d7-bf34-4f98-a403-1a4a831f0951",
   "prevId": "2c1c08d6-d2c5-4d15-ab47-cf8d6177cf6d",
   "tables": {
     "acquisition_consents": {
@@ -9410,6 +9410,20 @@
         "revoked_json": {
           "name": "revoked_json",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refund_op": {
+          "name": "refund_op",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refund_event_ms": {
+          "name": "refund_event_ms",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

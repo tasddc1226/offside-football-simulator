@@ -226,9 +226,12 @@ describe('T-11-511 시즌 패스', () => {
     );
   });
 
-  const appleNotify = (type: string) => {
+  /** signedDate = 알림 서명 시각(ms). 재전송은 같은 값으로 다시 온다. */
+  let signed = Date.parse(NOW);
+  const appleNotify = (type: string, signedDate = ++signed) => {
     appleNote.current = {
       notificationType: type,
+      signedDate,
       data: { bundleId: 'com.offsidelab.app', signedTransactionInfo: 'jws' },
     };
     return handleAppleNotification(ctx.env, createDb(ctx.env.DB), 'payload', NOW);
@@ -320,6 +323,64 @@ describe('T-11-511 시즌 패스', () => {
     // 다시 환불되면 다시 회수한다(돌려준 만큼이 있으니 전부).
     expect(await appleNotify('REFUND')).toBe('revoked');
     expect(await items(me.cookie)).toMatchObject({ reroll: 0, boost: 10, scout: 10, rename: 10 });
+  });
+
+  it('T-11-855 환불 취소 뒤 옛 환불 알림이 다시 오거나, 취소가 환불보다 먼저 와도 패스를 다시 닫지 않는다', async () => {
+    const me = await issueGoogleCookie(ctx);
+    await retire(me.profileId, 5);
+    appleTx.current = appleFor(me.profileId, 'tx-order');
+    await buy(me.cookie);
+    await claim(me.cookie, 2);
+    const refundAt = Date.parse(NOW) + 1000;
+    expect(await appleNotify('REFUND', refundAt)).toBe('revoked');
+    expect(await appleNotify('REFUND_REVERSED', refundAt + 1000)).toBe('reinstated');
+    // 응답을 잃어 Apple이 첫 환불 알림을 다시 보냈다(같은 서명 시각) — 회수하지 않는다.
+    expect(await appleNotify('REFUND', refundAt)).toBe('revoked');
+    expect(await items(me.cookie)).toMatchObject({ reroll: 20, boost: 18, scout: 3 });
+    expect((await state(me.cookie)).seasons[0]).toMatchObject({ owned: true });
+
+    // 다른 패스: 취소가 먼저 오고 그보다 옛 환불이 늦게 도착했다.
+    const you = await issueGoogleCookie(ctx);
+    await retire(you.profileId, 5);
+    appleTx.current = appleFor(you.profileId, 'tx-late');
+    await buy(you.cookie);
+    await claim(you.cookie, 2);
+    expect(await appleNotify('REFUND_REVERSED', refundAt + 5000)).toBe('ignored');
+    expect(await appleNotify('REFUND', refundAt + 4000)).toBe('revoked');
+    expect(await items(you.cookie)).toMatchObject({ reroll: 20, boost: 18, scout: 3 });
+    expect((await state(you.cookie)).seasons[0]).toMatchObject({ owned: true });
+    // 그 뒤의 새 환불은 처리한다.
+    expect(await appleNotify('REFUND', refundAt + 9000)).toBe('revoked');
+    expect(await items(you.cookie)).toMatchObject({ reroll: 0, boost: 0, scout: 0 });
+  });
+
+  it('T-11-855 Apple 환불 취소를 결제 알림(reversal)에 남긴다', async () => {
+    ctx.env.BILLING_ALERTS_ENABLED = '1';
+    const me = await issueGoogleCookie(ctx);
+    await retire(me.profileId, 5);
+    appleTx.current = appleFor(me.profileId, 'tx-alert');
+    await buy(me.cookie);
+    const note = (type: string, signedDate: number) => {
+      appleNote.current = {
+        notificationType: type,
+        signedDate,
+        data: {
+          bundleId: 'com.offsidelab.app',
+          environment: 'Sandbox',
+          signedTransactionInfo: 'jws',
+        },
+      };
+      return handleAppleNotification(ctx.env, createDb(ctx.env.DB), 'payload', NOW);
+    };
+    expect(await note('REFUND', 1)).toBe('revoked');
+    expect(await note('REFUND_REVERSED', 2)).toBe('reinstated');
+    expect(await note('REFUND_REVERSED', 2)).toBe('ignored');
+    const kinds = (
+      await ctx.env.DB.prepare(`SELECT kind FROM billing_alerts WHERE product_id = ? ORDER BY kind`)
+        .bind(PASS)
+        .all<{ kind: string }>()
+    ).results.map((r) => r.kind);
+    expect(kinds).toEqual(['purchase', 'refund', 'reversal']);
   });
 
   it('T-11-855 환불 취소는 환불 뒤 다른 거래로 다시 산 패스에는 아무것도 하지 않는다', async () => {

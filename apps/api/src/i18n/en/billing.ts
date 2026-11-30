@@ -4,6 +4,7 @@ export const billing: typeof ko = {
     purchase: '💳 New purchase',
     renewal: '🔄 Subscription renewal',
     refund: '↩️ Refund',
+    reversal: '↪️ Refund reversed',
     test: '🧪 Connection test',
   },
   webKinds: {

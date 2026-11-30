@@ -59,7 +59,7 @@ export async function handleAppleNotification(
         now,
       );
     } else if (
-      ['ONE_TIME_CHARGE', 'SUBSCRIBED', 'DID_RENEW', 'REFUND'].includes(
+      ['ONE_TIME_CHARGE', 'SUBSCRIBED', 'DID_RENEW', 'REFUND', 'REFUND_REVERSED'].includes(
         note.notificationType ?? '',
       ) &&
       note.data?.signedTransactionInfo
@@ -82,9 +82,11 @@ export async function handleAppleNotification(
           kind:
             note.notificationType === 'REFUND'
               ? 'refund'
-              : note.notificationType === 'DID_RENEW'
-                ? 'renewal'
-                : 'purchase',
+              : note.notificationType === 'REFUND_REVERSED'
+                ? 'reversal'
+                : note.notificationType === 'DID_RENEW'
+                  ? 'renewal'
+                  : 'purchase',
           productId: tx.productId,
           test: tx.environment === 'Sandbox',
           offer: tx.productId === MEMBERSHIP_PRODUCT_ID ? appleOffer(tx.offerType) : null,
@@ -102,12 +104,21 @@ export async function handleAppleNotification(
     )
       return 'member';
   }
+  // 알림 서명 시각. 같은 알림의 재전송은 같은 값이라 환불 · 환불 취소가 늦게 다시 와도 순서를 지킨다.
+  const eventMs = typeof note.signedDate === 'number' ? note.signedDate : Date.parse(now);
   // T-11-855 환불 취소: 그 거래로 닫힌 시즌 패스를 다시 열고 회수했던 장수만 돌려준다(같은 알림을 다시 받아도 한 번).
+  // 결제 알림(위, 'reversal')은 상품과 상관없이 남아 운영자가 소모성 · 다시 산 패스의 취소도 본다.
   if (note.notificationType === 'REFUND_REVERSED' && note.data.signedTransactionInfo) {
     const tx = await verifyAppleTransaction(note.data.signedTransactionInfo, appleRoot);
-    if (!tx?.transactionId) return 'invalid';
+    if (
+      !tx?.transactionId ||
+      tx.bundleId !== (env.APPLE_BUNDLE_ID ?? DEFAULT_BUNDLE_ID) ||
+      (note.data.environment !== undefined && tx.environment !== note.data.environment)
+    )
+      return 'invalid';
     const id = String(tx.transactionId);
-    if (await reinstateSeasonPass(db, 'apple', id, now)) {
+    const r = await reinstateSeasonPass(db, 'apple', id, now, eventMs);
+    if (r === 'reinstated') {
       await db.$client
         .prepare('DELETE FROM iap_refund_markers WHERE store = ? AND transaction_id = ?')
         .bind('apple', id)
@@ -115,7 +126,12 @@ export async function handleAppleNotification(
       log('pass-refund-reversed', { store: 'apple', tx: id.slice(-6) });
       return 'reinstated';
     }
-    log('iap-apple-notify', { type: note.notificationType, handled: false });
+    // 환불 뒤 다른 거래로 다시 산 패스의 취소는 두 번 낸 셈이다 — 운영자가 보상하도록 경고로 남긴다.
+    if (r === 'none' && tx.productId === SEASON_PASS_PRODUCT_ID)
+      console.warn(
+        JSON.stringify({ level: 'warn', job: 'pass-refund-reversed-orphan', tx: id.slice(-6) }),
+      );
+    log('iap-apple-notify', { type: note.notificationType, handled: false, pass: r });
     return 'ignored';
   }
   if (note.notificationType !== 'REFUND' || !note.data.signedTransactionInfo) {
@@ -135,8 +151,9 @@ export async function handleAppleNotification(
     now,
   );
   // T-11-511 시즌 패스 거래면 패스를 닫고 그 패스로 받은 아이템을 회수한다.
-  if (await revokeSeasonPass(db, 'apple', String(tx.transactionId), now)) {
-    log('pass-refund', { store: 'apple', tx: String(tx.transactionId).slice(-6) });
+  const pass = await revokeSeasonPass(db, 'apple', String(tx.transactionId), now, eventMs);
+  if (pass) {
+    if (pass.fresh) log('pass-refund', { store: 'apple', tx: String(tx.transactionId).slice(-6) });
     return 'revoked';
   }
   // T-11-770d 첫 구매 묶음 거래면 그 판의 구성을 가진 만큼 회수한다.
@@ -187,7 +204,10 @@ export async function syncGoogleVoided(
           },
           now,
         );
-      if (pass.fresh) log('pass-refund', { store: 'google' });
+      if (pass.fresh) {
+        revoked++;
+        log('pass-refund', { store: 'google' });
+      }
       continue;
     }
     if (await revokeStarterPack(db, 'google', v.purchaseToken, now)) {

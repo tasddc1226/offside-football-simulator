@@ -1956,7 +1956,9 @@ export const ownerAttendanceDays = sqliteTable(
  * T-11-511 시즌 패스. 구단주 · 시즌마다 한 줄이고, 스토어 거래(store, transaction_id)마다 한 줄이다. claimed = 받은 단계까지,
  * claim_id는 마지막으로 받은 요청(같은 batch의 아이템 지급 조건). 환불되면 refunded_at을 적고 패스를 닫는다.
  * T-11-855 base_claimed = 환불로 닫힌 줄을 새 거래로 다시 열 때의 claimed(이 거래 전에 받은 단계, 환불 회수에서 뺀다),
- * revoked_json = 마지막 환불 때 실제로 회수한 장수(Apple 환불 취소 때 그만큼 돌려준다).
+ * revoked_json = 마지막 환불 때 실제로 회수한 장수(Apple 환불 취소 때 그만큼 돌려준다), refund_op = 마지막 환불 · 환불 취소
+ * 요청(같은 batch의 아이템 회수 · 반환 조건), refund_event_ms = 마지막으로 적용한 Apple 환불 · 환불 취소 알림의 서명 시각(늦게
+ * 다시 온 옛 알림을 건너뛴다).
  */
 export const seasonPasses = sqliteTable(
   'season_passes',
@@ -1975,6 +1977,8 @@ export const seasonPasses = sqliteTable(
     refundedAt: text('refunded_at'),
     baseClaimed: integer('base_claimed').notNull().default(0),
     revokedJson: text('revoked_json'),
+    refundOp: text('refund_op'),
+    refundEventMs: integer('refund_event_ms'),
   },
   (table) => [
     primaryKey({ columns: [table.profileId, table.season] }),

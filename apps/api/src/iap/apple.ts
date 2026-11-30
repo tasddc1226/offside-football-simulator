@@ -62,6 +62,8 @@ export interface AppleNotification {
   notificationType?: string;
   subtype?: string;
   notificationUUID?: string;
+  /** 알림을 서명한 시각(ms). T-11-855 환불 · 환불 취소 순서를 가른다. */
+  signedDate?: number;
   data?: {
     bundleId?: string;
     environment?: string;
