@@ -1,10 +1,19 @@
 import type { GuildMember } from '@offside/contracts';
 import { describe, expect, it } from 'vitest';
+import {
+  guildCreateBlockText,
+  guildDateTime,
+  guildMissionRatio,
+  guildMissionText,
+  guildRanked,
+  guildRewardItems,
+  guildStageRewardLines,
+  guildSystemText,
+} from './guildView.js';
 import { setLocale } from '@offside/contracts/i18n';
 import { en } from './i18n/en/index.js';
 import { ja } from './i18n/ja/index.js';
 import { zh } from './i18n/zh/index.js';
-import { guildCreateBlockText, guildDateTime, guildRanked, guildSystemText } from './guildView.js';
 
 const member = (key: string, name: string, ovr: number | null, joinedAt: string): GuildMember => ({
   key,
@@ -52,6 +61,22 @@ describe('T-11-860 길드 화면 규칙', () => {
     );
     expect(guildCreateBlockText(null)).toBeNull();
     expect(guildCreateBlockText('careers')).toContain('3개');
+  });
+});
+
+describe('길드 주간 미션 문구 (T-11-860e)', () => {
+  it('보상 묶음 · 단계 보상 · 진행 비율', () => {
+    expect(guildRewardItems({ scout: 1, reroll: 2 })).toBe('프리미엄 스카우트권 1장 · 리롤권 2장');
+    expect(guildRewardItems({ scout: 0, reroll: 1 })).toBe('리롤권 1장');
+    expect(guildStageRewardLines()).toEqual([
+      '1단계 보상: 프리미엄 스카우트권 1장',
+      '2단계 보상: 프리미엄 스카우트권 1장 · 리롤권 1장',
+      '3단계 보상: 프리미엄 스카우트권 1장 · 리롤권 2장',
+    ]);
+    expect(guildMissionRatio(30, [10, 20, 40])).toBe(0.75);
+    expect(guildMissionRatio(99, [10, 20, 40])).toBe(1);
+    expect(guildMissionText('legend').name).toBe('레전드 은퇴');
+    expect(guildSystemText({ kind: 'mission', stage: 2 })).toContain('2단계');
   });
 });
 

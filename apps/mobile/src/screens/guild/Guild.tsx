@@ -10,6 +10,7 @@ import { BackBar, Card, Screen, Topbar, Txt } from '../../ui';
 import { LoginButtons } from '../owner/LoginButtons';
 import { GuildCreate, GuildFind } from './GuildFind';
 import { GuildHome, type GuildHomeTab } from './GuildHome';
+import { GuildMission } from './GuildMission';
 import { GuildTabs } from './GuildTabs';
 
 export default function Guild() {
@@ -61,6 +62,8 @@ export default function Guild() {
           <GuildHome me={me} tab={homeTab} onTab={setHomeTab} onchange={reload} />
         ) : (
           <>
+            {/* 길드를 떠났어도 지난주 보상은 받는다. */}
+            <GuildMission me={me} part="reward" onchange={reload} />
             <GuildTabs
               tabs={[
                 { key: 'find', label: L.tabFind },

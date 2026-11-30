@@ -88,6 +88,8 @@ const ko = {
   enhanceOpen: '카드 강화 열기',
   tourOpen: '원정 투어 열기',
   guildOpen: '길드 열기',
+  guildRewardScout: '길드 주간 보상 스카우트 상한',
+  guildRewardReroll: '길드 주간 보상 리롤 상한',
   enhanceCostScale: '카드 강화 비용 배율',
   enhanceRateScale: '카드 강화 확률 배율',
   teamDivReward3: '프로 II 시즌 보상 리롤권',

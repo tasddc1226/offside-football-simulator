@@ -1167,6 +1167,7 @@ export const careerHeadQuery = (db: Db, careerId: string) =>
       pos: careers.pos,
       dpos: careers.dpos,
       serviceSeason: careers.serviceSeason,
+      hidden: careers.hidden,
     })
     .from(careers)
     .where(eq(careers.id, careerId));

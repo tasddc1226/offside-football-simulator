@@ -2897,3 +2897,36 @@ export const guildBans = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.profileId, t.guildId] })],
 );
+
+/**
+ * T-11-860e 길드 주간 미션 마감 결과(주 1회, 월요일 04:00 KST 뒤 5분 cron이 길드마다 한 줄). 진행 중인 주의 집계는 길드 방
+ * Durable Object에만 있고 D1에는 마감값만 남긴다(업로드마다 D1에 쓰지 않는다). week는 그 주 월요일 KST 날짜.
+ */
+export const guildWeeks = sqliteTable(
+  'guild_weeks',
+  {
+    guildId: text('guild_id').notNull(),
+    week: text('week').notNull(),
+    mission: text('mission').notNull(),
+    progress: integer('progress').notNull(),
+    stage: integer('stage').notNull(),
+    members: integer('members').notNull(),
+    closedAt: text('closed_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.guildId, t.week] })],
+);
+
+/** T-11-860e 길드원 주간 기여와 보상 받기(기여 1 이상인 사람만 남긴다). 같은 주 · 같은 사람은 한 줄이라 두 번 받지 못한다. */
+export const guildWeekMembers = sqliteTable(
+  'guild_week_members',
+  {
+    week: text('week').notNull(),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    guildId: text('guild_id').notNull(),
+    contribution: integer('contribution').notNull(),
+    claimedAt: text('claimed_at'),
+  },
+  (t) => [primaryKey({ columns: [t.week, t.profileId] })],
+);

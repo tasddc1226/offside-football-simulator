@@ -34,4 +34,6 @@ export const guildText: typeof ko = {
   writeLogin: '登入後才能聊天。',
   writeNickname: '設定暱稱後才能聊天。',
   writeMuted: '禁言期間無法發言。',
+  rewardGone: '無法領取上週的獎勵。',
+  rewardClaimed: '這份獎勵已經領過了。',
 };

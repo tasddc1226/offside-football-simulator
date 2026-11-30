@@ -4,6 +4,7 @@ import {
   GUILD_INTRO_MAX,
   GUILD_JOIN_MODES,
   GUILD_LANGS,
+  GUILD_MISSIONS,
   GUILD_NAME_MAX,
   GUILD_NAME_MIN,
   GUILD_QUERY_MAX,
@@ -105,6 +106,39 @@ export type GuildPageResponse = z.infer<typeof GuildPageResponseSchema>;
 /** 길드를 만들 수 없는 이유 — login: 로그인 전, team: 구단주 팀 없음, careers: 끝낸 커리어 부족, joined: 이미 길드원, cooldown: 탈퇴 직후. */
 export const GUILD_CREATE_BLOCKS = ['login', 'team', 'careers', 'joined', 'cooldown'] as const;
 
+/** T-11-860e 이번 주 미션 진행. */
+export const GuildMissionViewSchema = z.strictObject({
+  week: z.string(),
+  mission: z.enum(GUILD_MISSIONS),
+  progress: z.number().int().nonnegative(),
+  targets: z.tuple([z.number().int(), z.number().int(), z.number().int()]),
+  stage: z.number().int().min(0).max(3),
+  /** 내 이번 주 기여 · 상한. */
+  mine: z.number().int().nonnegative(),
+  cap: z.number().int().positive(),
+  /** 내 기여가 인정되는가(그 주 시작 전부터 · 가입 3일 이상). */
+  counts: z.boolean(),
+  endsAt: IsoUtcSchema,
+});
+export type GuildMissionView = z.infer<typeof GuildMissionViewSchema>;
+/** T-11-860e 받을 수 있는 지난주 보상. */
+export const GuildRewardViewSchema = z.strictObject({
+  week: z.string(),
+  mission: z.enum(GUILD_MISSIONS),
+  stage: z.number().int().min(1).max(3),
+  contribution: z.number().int().positive(),
+  scout: z.number().int().nonnegative(),
+  reroll: z.number().int().nonnegative(),
+  until: IsoUtcSchema,
+});
+export type GuildRewardView = z.infer<typeof GuildRewardViewSchema>;
+/** `POST /v1/guilds/missions/:week/claim` 응답. */
+export const GuildClaimResponseSchema = z.strictObject({
+  scout: z.number().int().nonnegative(),
+  reroll: z.number().int().nonnegative(),
+});
+export type GuildClaimResponse = z.infer<typeof GuildClaimResponseSchema>;
+
 /** `GET /v1/guilds/me` 내 길드 상태(사람마다 달라 엣지 캐시 안 함, 웹 · 앱은 메모 1분). */
 export const GuildMeResponseSchema = z.strictObject({
   open: z.boolean(),
@@ -136,6 +170,10 @@ export const GuildMeResponseSchema = z.strictObject({
   cooldownUntil: IsoUtcSchema.nullable(),
   /** 길드를 만들 수 없는 이유(만들 수 있으면 null). */
   createBlock: z.enum(GUILD_CREATE_BLOCKS).nullable(),
+  /** T-11-860e 이번 주 공동 미션(길드원에게만). */
+  mission: GuildMissionViewSchema.nullable().optional(),
+  /** T-11-860e 받을 수 있는 지난주 보상(받을 게 없으면 null). */
+  reward: GuildRewardViewSchema.nullable().optional(),
 });
 export type GuildMeResponse = z.infer<typeof GuildMeResponseSchema>;
 

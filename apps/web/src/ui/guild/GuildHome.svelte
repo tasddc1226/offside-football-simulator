@@ -1,9 +1,9 @@
 <script lang="ts" module>
-  export type GuildHomeTab = 'chat' | 'members' | 'manage';
+  export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage';
 </script>
 
 <script lang="ts">
-  // T-11-860 내 길드: 탭(채팅 · 길드원 · 정보)이 맨 위. 채팅은 라운지처럼 화면 전체를 쓰고(머리 줄에 길드 이름 · 접속 수 · 탭),
+  // T-11-860 내 길드: 탭(채팅 · 길드원 · 미션 · 정보)이 맨 위. 지난주 미션 보상은 받을 게 있을 때만 탭 바로 아래 작은 띠로 보인다. 채팅은 라운지처럼 화면 전체를 쓰고(머리 줄에 길드 이름 · 접속 수 · 탭),
   // 다른 탭은 한 줄 머리(엠블럼 · 이름 · 초대) 바로 아래에 탭을 둔다. 길드원 카드(공개 길드 페이지, 메모 1분)는
   // 길드원 탭을 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다. 탭 상태는 Guild.svelte가 갖는다(채팅 전체 화면 전환).
   import TeamLogo from '../team/TeamLogo.svelte';
@@ -17,6 +17,7 @@
   import GuildChat from './GuildChat.svelte';
   import GuildForm, { type GuildFormValue } from './GuildForm.svelte';
   import GuildTabs from './GuildTabs.svelte';
+  import GuildMission from './GuildMission.svelte';
   import MoreIcon from './MoreIcon.svelte';
   import {
     fetchGuildPage,
@@ -44,6 +45,8 @@
   const tabs = $derived([
     { key: 'chat' as const, label: L.tabChat },
     { key: 'members' as const, label: L.tabMembers },
+    // 미션이 꺼져 있으면(/v1/guilds/me에 mission이 없으면) 탭도 없다.
+    ...(me.mission ? [{ key: 'mission' as const, label: L.tabMission }] : []),
     {
       key: 'manage' as const,
       // 길드원에게는 관리할 게 없어 '정보'(초대 코드 · 나가기). 신청을 보거나 정보를 바꿀 수 있으면 '관리'.
@@ -121,6 +124,7 @@
 
 {#snippet tabBar()}
   <GuildTabs {tabs} value={tab} label={L.title} onpick={ontab} />
+  {#if me.reward}<div class:guild-chat-reward={tab === 'chat'}><GuildMission {me} part="reward" {onchange} /></div>{/if}
 {/snippet}
 
 {#if tab === 'chat'}
@@ -147,7 +151,9 @@
 
 {@render tabBar()}
 
-{#if tab === 'members'}
+{#if tab === 'mission'}
+  <GuildMission {me} part="mission" {onchange} />
+{:else if tab === 'members'}
   <section class="card stack" data-guild-members>
     <div class="hof-sorts" role="group" aria-label={L.sortLabel}>
       {#each GUILD_SORTS as s (s)}<button class="hof-sort" aria-pressed={sort === s} data-guild-sort={s} onclick={() => (sort = s)}>{guildSortLabel(s)}</button>{/each}
@@ -246,6 +252,7 @@
 {/if}
 
 <style>
+  .guild-chat-reward {margin:8px 12px 0;}
   .guild-head {display:flex;gap:10px;align-items:center;padding-block:10px;}
   .guild-head-body {gap:2px;min-width:0;flex:1;}
   .guild-head-name {overflow-wrap:anywhere;}

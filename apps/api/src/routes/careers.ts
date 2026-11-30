@@ -75,6 +75,8 @@ import { resolveBalance } from '@offside/contracts';
 import { activeBalanceQuery, balanceVersionOf, guildOpenFrom } from '../db/repos/balance.js';
 import { membershipOf } from '../db/repos/guilds.js';
 import { postGuildSystem } from './guildChat.js';
+import { noteGuildActivity } from './guildMission.js';
+import { guildMemberQuery } from '../db/repos/guilds.js';
 import { cardTier } from '@offside/contracts/card-tier';
 import { completeInvite } from '../db/repos/referrals.js';
 import { renameCareer } from '../db/repos/careerRename.js';
@@ -253,10 +255,14 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
     const body = readBody(c, PutCareerSeasonBodySchema);
     // T-11-276 커리어 머리와 지난 시즌 OVR을 한 왕복으로 읽는다(둘 다 기본 키 한 줄).
     // T-11-468 지운 버린 커리어의 흔적도 같은 왕복으로 읽는다(다시 만들 때 주인 · 처음 서비스 시즌).
-    const [[headRow], [prevRow], [pruned]] = await db.batch([
+    // T-11-860e 내 길드(주간 미션 세기용, 기본 키 한 줄)도 같은 왕복으로.
+    // 이 시즌이 이미 있었는지(미션은 처음 올라온 시즌만 센다)도 같은 왕복으로.
+    const [[headRow], [prevRow], [pruned], [guildMember], [sameRow]] = await db.batch([
       careerHeadQuery(db, careerId),
       seasonOvrQuery(db, careerId, year - 1),
       prunedCareerQuery(db, careerId),
+      guildMemberQuery(db, session.profileId),
+      seasonOvrQuery(db, careerId, year),
     ]);
     const head = assertOwnable(headRow, session.profileId);
     if (!head && pruned && pruned.profileId !== session.profileId) throw careerOwnerMismatch();
@@ -309,6 +315,14 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
     if (hide) purgeEdge(c, STALE.firstsChanged());
     else await recordFirsts(c, careerId);
     publishLive(c, 'season', careerId, now);
+    // T-11-860e 길드 주간 미션: 처음 올라온 시즌만 센다(숨긴 시즌 · 은퇴한 커리어 · 다음 주 재전송은 세지 않는다).
+    if (!hide && !sameRow && head?.status !== 'retired' && !head?.hidden)
+      noteGuildActivity(
+        c,
+        session.profileId,
+        { kind: 'season', key: `s:${careerId}:${year}` },
+        guildMember,
+      );
     return ok(c, CareerUpsertResponseSchema, {
       careerId,
       year,
@@ -323,11 +337,12 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
 
     // T-11-276 응답 전에 필요한 읽기를 한 왕복으로. 은퇴 PUT은 D1 왕복 수가 그대로 응답 시간이라(쿼리 자체는 1ms 아래)
     // 커리어 머리·받아 둔 시즌·활성 밸런스·구단명 커스텀(결번 심사용)을 한 batch로 받고, 뒤의 판정은 나란히 돌린다.
-    const [[career], seasonRows, [balanceRow], customRows] = await db.batch([
+    const [[career], seasonRows, [balanceRow], customRows, [guildMember]] = await db.batch([
       careerHeadQuery(db, careerId),
       storedSeasonsQuery(db, [careerId]),
       activeBalanceQuery(db),
       clubsJsonQuery(db, [session.profileId]),
+      guildMemberQuery(db, session.profileId),
     ]);
     if (career === undefined) {
       throw new AppError({
@@ -438,6 +453,20 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
     ]);
     purgeEdge(c, STALE.retirementPut(careerId));
     publishLive(c, 'retire', careerId, now);
+    // T-11-860e 길드 주간 미션(첫 은퇴만, 숨긴 커리어는 세지 않는다).
+    if (first && !career.hidden)
+      noteGuildActivity(
+        c,
+        session.profileId,
+        {
+          kind: 'retire',
+          key: `r:${careerId}`,
+          legend: !!legendTier,
+          pos: career.dpos,
+        },
+        guildMember,
+        guildOpenFrom(balanceRow),
+      );
     if (legendTier && guildOpenFrom(balanceRow)) {
       const tier = legendTier;
       waitUntil(

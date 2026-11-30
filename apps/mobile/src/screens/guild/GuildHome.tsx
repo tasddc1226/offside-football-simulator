@@ -43,10 +43,11 @@ import { Btn, Card, Pill, Row, Txt } from '../../ui';
 import { PopSheet } from '../../ui/PopSheet';
 import { TabOpt, confirmAsync } from '../board/parts';
 import { GuildChat } from './GuildChat';
+import { GuildMission } from './GuildMission';
 import { GuildForm, type GuildFormValue } from './GuildForm';
 import { GuildTabs, MoreButton } from './GuildTabs';
 
-export type GuildHomeTab = 'chat' | 'members' | 'manage';
+export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage';
 
 type Done = { ok: true } | { ok: false; error: { message: string } };
 const tierSeason = lastClosedSeason(new Date().toISOString()) ?? 0;
@@ -147,22 +148,32 @@ export function GuildHome({
   }
 
   const tabBar = (
-    <GuildTabs
-      tabs={[
-        { key: 'chat', label: L.tabChat },
-        { key: 'members', label: L.tabMembers },
-        {
-          key: 'manage',
-          // 길드원에게는 관리할 게 없어 '정보'(초대 코드 · 나가기). 신청을 보거나 정보를 바꿀 수 있으면 '관리'.
-          label: guildCan.review(role) || guildCan.edit(role) ? L.tabManage : L.tabInfo,
-          badge: guildCan.review(role) ? me.pending.length : 0,
-          badgeLabel: L.pendingTitle({ n: me.pending.length }),
-        },
-      ]}
-      value={tab}
-      label={L.title}
-      onPick={onTab}
-    />
+    <>
+      <GuildTabs
+        tabs={[
+          { key: 'chat', label: L.tabChat },
+          { key: 'members', label: L.tabMembers },
+          // 미션이 꺼져 있으면(/v1/guilds/me에 mission이 없으면) 탭도 없다.
+          ...(me.mission ? [{ key: 'mission' as const, label: L.tabMission }] : []),
+          {
+            key: 'manage',
+            // 길드원에게는 관리할 게 없어 '정보'(초대 코드 · 나가기). 신청을 보거나 정보를 바꿀 수 있으면 '관리'.
+            label: guildCan.review(role) || guildCan.edit(role) ? L.tabManage : L.tabInfo,
+            badge: guildCan.review(role) ? me.pending.length : 0,
+            badgeLabel: L.pendingTitle({ n: me.pending.length }),
+          },
+        ]}
+        value={tab}
+        label={L.title}
+        onPick={onTab}
+      />
+      {/* 지난주 미션 보상은 받을 게 있을 때만 탭 바로 아래 작은 띠로. */}
+      {me.reward ? (
+        <View style={tab === 'chat' ? { marginHorizontal: 12, marginTop: 8 } : undefined}>
+          <GuildMission me={me} part="reward" onchange={onchange} />
+        </View>
+      ) : null}
+    </>
   );
   const invite = (
     <>
@@ -214,7 +225,9 @@ export function GuildHome({
 
       {tabBar}
 
-      {tab === 'members' ? (
+      {tab === 'mission' ? (
+        <GuildMission me={me} part="mission" onchange={onchange} />
+      ) : tab === 'members' ? (
         <Card testID="guild-members">
           <Row gap={6}>
             {GUILD_SORTS.map((s) => (

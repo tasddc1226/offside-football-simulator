@@ -3,12 +3,15 @@ import type { GuildCard, GuildMember, GuildMeResponse } from '@offside/contracts
 import type { ChatSystem } from '@offside/contracts/chat';
 import {
   GUILD_CREATE_MIN_CAREERS,
+  GUILD_STAGE_REWARDS,
+  type GuildMission,
   type GuildEmblem,
   type GuildJoinMode,
   type GuildRole,
 } from '@offside/contracts/guild';
 import { intlLocale } from '@offside/contracts/i18n';
 import { defaultTeamLogo } from '@offside/contracts/team-logo';
+import { attendanceText as A } from './i18n/ko/attendance.js';
 import { guildText as L } from './i18n/ko/guild.js';
 
 export const guildRoleLabel = (role: GuildRole): string =>
@@ -105,3 +108,33 @@ export const guildDefaultEmblem = (name: string): GuildEmblem => {
   const { shape, pattern, text, bg, fg } = defaultTeamLogo(name || 'GD');
   return { shape, pattern, text, bg, fg };
 };
+
+// ───────── T-11-860e 주간 미션 ─────────
+
+const MISSION_TEXT = {
+  seasons: () => [L.missionSeasons, L.missionSeasonsDesc],
+  retire: () => [L.missionRetire, L.missionRetireDesc],
+  legend: () => [L.missionLegend, L.missionLegendDesc],
+  positions: () => [L.missionPositions, L.missionPositionsDesc],
+} satisfies Record<GuildMission, () => [string, string]>;
+/** 미션 이름 · 세는 법. */
+export const guildMissionText = (m: GuildMission) => {
+  const [name, desc] = MISSION_TEXT[m]();
+  return { name, desc };
+};
+
+/** 아이템 묶음 문장(예: '프리미엄 스카우트권 1장 · 리롤권 2장'). */
+export const guildRewardItems = (r: { scout: number; reroll: number }): string =>
+  [r.scout ? A.scout({ n: r.scout }) : null, r.reroll ? A.reroll({ n: r.reroll }) : null]
+    .filter(Boolean)
+    .join(' · ');
+
+/** 단계마다 누적 보상 문장(밸런스 상한 전 기본값). */
+export const guildStageRewardLines = (): string[] =>
+  [1, 2, 3].map((stage) =>
+    L.missionRewardOf({ stage, items: guildRewardItems(GUILD_STAGE_REWARDS[stage]!) }),
+  );
+
+/** 진행 막대 비율(3단계 목표 기준, 0~1). */
+export const guildMissionRatio = (progress: number, targets: readonly number[]) =>
+  Math.min(1, progress / Math.max(1, targets[2] ?? 1));

@@ -13,6 +13,7 @@
   import GuildCreate from './GuildCreate.svelte';
   import GuildHome, { type GuildHomeTab } from './GuildHome.svelte';
   import GuildTabs from './GuildTabs.svelte';
+  import GuildMission from './GuildMission.svelte';
 
   let me = $state<GuildMeResponse | null>(null);
   let failed = $state(false);
@@ -50,6 +51,8 @@
       {:else if me.guild}
         <GuildHome {me} tab={homeTab} ontab={(t) => (homeTab = t)} onchange={load} />
       {:else}
+        <!-- 길드를 떠났어도 지난주 보상은 받는다. -->
+        <GuildMission {me} part="reward" onchange={load} />
         <GuildTabs
           tabs={[
             { key: 'find', label: L.tabFind },

@@ -18,7 +18,7 @@ import {
 } from '@offside/contracts/guild';
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../client.js';
-import { guildApplications, guildBans, guildMembers, guilds } from '../schema.js';
+import { guildApplications, guildBans, guildMembers, guildWeekMembers, guilds } from '../schema.js';
 
 // T-11-860 길드 저장소. 인원 상한 · 한 사람 한 길드 · 권한 조건을 SQL 조건(가드)으로 걸어 한 batch(트랜잭션) 안에서 지킨다 —
 // 동시에 들어와도 21번째 길드원이 생기지 않는다. 모든 표가 작아(길드 수천 · 길드원 수만) 큰 표 인덱스가 없다. 읽기는 기본 키 ·
@@ -98,6 +98,20 @@ export async function membershipOf(
   const { profile_id, guild_id, role, joined_at, seen_at, ...guild } = row;
   return { member: { profile_id, guild_id, role, joined_at, seen_at }, guild: guild as GuildRow };
 }
+
+/** T-11-860e 업로드 읽기 batch에 끼우는 내 길드(기본 키 한 줄). 길드원이 아니면 빈 배열. */
+export const guildMemberQuery = (db: Db, profileId: string) =>
+  db
+    .select({
+      guildId: guildMembers.guildId,
+      joinedAt: guildMembers.joinedAt,
+      memberCount: guilds.memberCount,
+    })
+    .from(guildMembers)
+    .innerJoin(guilds, eq(guilds.id, guildMembers.guildId))
+    .where(eq(guildMembers.profileId, profileId))
+    .limit(1);
+export type GuildMemberBrief = { guildId: string; joinedAt: string; memberCount: number };
 
 /** 길드원 모두(닉네임 포함, 많아야 GUILD_MAX_MEMBERS명). */
 export async function membersOf(db: Db, guildId: string): Promise<MemberView[]> {
@@ -622,5 +636,7 @@ export function deleteGuildStatements(db: Db, profileId: string, now: string) {
     db.delete(guildMembers).where(eq(guildMembers.profileId, profileId)),
     db.delete(guildApplications).where(eq(guildApplications.profileId, profileId)),
     db.delete(guildBans).where(eq(guildBans.profileId, profileId)),
+    // T-11-860e 받지 않은 주간 보상 기록도(프로필은 지우지 않고 표시만 하므로 cascade가 돌지 않는다).
+    db.delete(guildWeekMembers).where(eq(guildWeekMembers.profileId, profileId)),
   ];
 }
