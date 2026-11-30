@@ -15,10 +15,12 @@ import {
   type RetireScene,
 } from '@offside/app-core/retireExperiment';
 import { accountFresh, accountGeneration, freshAccount, viewFromGame } from '../../game/host';
-import { go, goHome, goNew } from '../../game/nav';
+import { go, goHome, goNew, goNextRun } from '../../game/nav';
+import { nextRunArm, nextRunExpShare } from '@offside/app-core/retireNext';
+import { ActionBar } from '../../ui/ActionBar';
 import { loadHOF } from '@offside/game/hof-store';
 import { accountCache, appState } from '../../store';
-import { retireExp } from '../../analytics';
+import { retireExp, retireNext } from '../../analytics';
 import { Btn } from '../../ui/Btn';
 import { Topbar } from '../../ui/Topbar';
 import { CreditScreen } from './credit';
@@ -40,13 +42,16 @@ function useRetireExperiment(cid: string, firstRetire: boolean) {
   const t0 = useRef(Date.now());
   const [arm, setArm] = useState<RetireArm | null>(null);
   const [scenes, setScenes] = useState<RetireScene[]>([]);
+  // T-11-856 '다음 판' 실험(기본 꺼짐). 실험군만 아래 고정 줄에 '다음 선수'를 본다. 대조군은 노출만 남긴다.
+  const [nextArm, setNextArm] = useState<RetireArm | null>(null);
   const st = useRef({ left: false, interacted: false, arm: null as RetireArm | null });
   const { value: profile } = useSnapshot(accountCache);
   const account = retireAccount(profile as typeof accountCache.value);
 
   useEffect(() => {
     const share = retireExpShare(latestBalance());
-    if (share <= 0 || !cid) return;
+    const nextShare = nextRunExpShare(latestBalance());
+    if ((share <= 0 && nextShare <= 0) || !cid) return;
     let alive = true;
     void (async () => {
       // 처음이거나 5분 지난 캐시면 다시 확인이 끝날 때까지(최대 3초) 기다린다. 못 받았거나 옛 캐시만 남았거나
@@ -56,6 +61,11 @@ function useRetireExperiment(cid: string, firstRetire: boolean) {
       if (!alive || !accountFresh()) return;
       const p = accountCache.value;
       const id = p && p !== 'error' ? p.id : null;
+      const n = nextRunArm(id, nextShare);
+      if (n && gen === accountGeneration()) {
+        setNextArm(n);
+        retireNext.view({ arm: n, cid, order: firstRetire ? 'first' : 'repeat' });
+      }
       const a = retireArm(id, share);
       if (!a || !id) return;
       let picked: RetireScene[] = [];
@@ -96,6 +106,7 @@ function useRetireExperiment(cid: string, firstRetire: boolean) {
     return () => {
       alive = false;
       sub.remove();
+      retireNext.end();
       const s = st.current;
       if (s.arm && !s.left)
         retireExp.leave(s.arm, {
@@ -110,7 +121,7 @@ function useRetireExperiment(cid: string, firstRetire: boolean) {
   const touched = () => {
     st.current.interacted = true;
   };
-  return { arm, scenes, account, touched };
+  return { arm, scenes, account, touched, nextArm };
 }
 
 export default function Retired() {
@@ -131,8 +142,24 @@ export default function Retired() {
       go('team');
     } else go('owner');
   };
+  const onNext = () => {
+    exp.touched();
+    retireNext.click('treatment', 'next');
+    goNextRun((cta) => retireNext.click('treatment', cta));
+  };
+  const next = exp.nextArm === 'treatment' ? onNext : undefined;
+  // T-11-856 실험군은 아래 고정 줄에 '다음 선수'. 공유 바가 있으면 홈 버튼 자리에 넣고(공유 버튼은 그대로), 없으면 이 버튼만.
+  const footer = v.shareId ? (
+    <ShareBar id={v.shareId} next={next} />
+  ) : next ? (
+    <ActionBar>
+      <Btn kind="primary" block testID="next-run" onPress={next}>
+        {L.nextPlayer}
+      </Btn>
+    </ActionBar>
+  ) : null;
   return (
-    <CreditScreen footer={v.shareId ? <ShareBar id={v.shareId} /> : null}>
+    <CreditScreen footer={footer}>
       <Topbar />
       {exp.arm === 'treatment' ? (
         <RetireExp

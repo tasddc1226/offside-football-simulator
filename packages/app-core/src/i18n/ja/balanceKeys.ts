@@ -98,6 +98,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   adSeasonBonus: 'シーズン決算の広告ボーナス割合',
   adSeasonBonusMin: 'シーズン決算の広告ボーナス下限',
   retireExpShare: '引退画面の実験割合',
+  nextRunExpShare: '引退画面「次の選手」実験の割合',
   eventWeight: (p) => `イベント出現頻度の調整 ${p.n}件`,
   choiceBonus: (p) => `選択肢の成功確率の調整 ${p.n}件`,
 };

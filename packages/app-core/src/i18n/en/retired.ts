@@ -18,4 +18,10 @@ export const retired: Translation<RetiredMsgs> = {
   cohortTrophies: 'Trophies',
   cohortCaps: 'Caps',
   cohortBallon: "Ballon d'Or",
+  nextPlayer: 'Next player →',
+  nextTitle: 'Next player',
+  nextSameText: (p: { pos: string; focus: string }) =>
+    `See candidates right away with the same setup as the player you just retired (${p.pos} · focus ${p.focus}).`,
+  nextSame: 'See candidates with this setup',
+  nextOther: 'Pick another position',
 };

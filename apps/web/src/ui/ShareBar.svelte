@@ -14,12 +14,14 @@
   } from '@offside/app-core/shareLink';
   import { onUploadStatus, retirementUploadStatus } from '@offside/app-core/outboxStore';
   import { shareText as L } from '@offside/app-core/i18n/ko/share';
+  import { retiredText as RL } from '@offside/app-core/i18n/ko/retired';
   import { toast } from './helpers.js';
   import { goHome } from './nav.js';
   import { shareUrl } from './legend.js';
   import ActionBar from './ActionBar.svelte';
 
-  const { id, home = true, inline = false }: { id: string; home?: boolean; inline?: boolean } = $props();
+  // T-11-856 next: 은퇴 화면 '다음 판' 실험군. 홈 버튼 자리에 '다음 선수'를 둔다(공유 버튼 크기 · 자리는 그대로).
+  const { id, home = true, inline = false, next }: { id: string; home?: boolean; inline?: boolean; next?: (() => void) | undefined } = $props();
   let busy = $state(false);
   let url = $state<string | null>(null);
 
@@ -105,7 +107,9 @@
     <input class="share-url" readonly value={url} aria-label={L.linkLabel} onfocus={(e) => e.currentTarget.select()} />
   {/if}
   <div class="share-actions">
-    {#if home}
+    {#if next}
+      <button class="btn" data-act="next-run" onclick={next}>{RL.nextPlayer}</button>
+    {:else if home}
       <button class="btn" data-act="share-home" onclick={goHome}>{L.home}</button>
     {/if}
     <button class="btn btn-primary" data-act="share-career" disabled={busy} onclick={copy}>

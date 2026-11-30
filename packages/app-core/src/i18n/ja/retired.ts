@@ -18,4 +18,10 @@ export const retired: Translation<RetiredMsgs> = {
   cohortTrophies: 'トロフィー',
   cohortCaps: '代表出場',
   cohortBallon: 'バロンドール',
+  nextPlayer: '次の選手 →',
+  nextTitle: '次の選手',
+  nextSameText: (p: { pos: string; focus: string }) =>
+    `引退した選手と同じ条件（${p.pos} · 主力 ${p.focus}）で候補をすぐに見られます。`,
+  nextSame: 'この条件で候補を見る',
+  nextOther: '別のポジションで',
 };
