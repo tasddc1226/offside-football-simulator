@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { trackFunnel } from '../../analytics/index.js';
   // T-11-860 내 길드: 탭(채팅 · 길드원 · 미션 · 정보)이 맨 위. 지난주 미션 보상은 받을 게 있을 때만 탭 바로 아래 작은 띠로 보인다. 채팅은 라운지처럼 화면 전체를 쓰고(머리 줄에 길드 이름 · 접속 수 · 탭),
   // 다른 탭은 한 줄 머리(엠블럼 · 이름 · 초대) 바로 아래에 탭을 둔다. 길드원 카드(공개 길드 페이지, 메모 1분)는
   // 길드원 탭을 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다. 탭 상태는 Guild.svelte가 갖는다(채팅 전체 화면 전환).
@@ -110,7 +111,7 @@
   function leave() {
     if (role === 'leader' && g.members > 1) return toast(L.leaderLeaveHint);
     if (!confirm(role === 'leader' ? L.disbandConfirm : L.leaveConfirm)) return;
-    void run(leaveGuild(), L.left);
+    void run(leaveGuild().then((r) => (r.ok && trackFunnel({ kind: 'guild', action: 'leave' }), r)), L.left);
   }
   const editValue = $derived<GuildFormValue>({ name: g.name ?? '', intro: g.intro, lang: g.lang, joinMode: g.joinMode, welcomeNew: g.welcomeNew, emblem: g.emblem });
   // 다른 동작으로 me가 다시 와도 길드 정보가 그대로면 입력 중인 폼을 다시 만들지 않는다.

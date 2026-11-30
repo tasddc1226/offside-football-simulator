@@ -212,3 +212,41 @@ export type GuildJoinResponse = z.infer<typeof GuildJoinResponseSchema>;
 export const GuildCodeBodySchema = z.strictObject({ code: z.string().trim().min(4).max(12) });
 /** `POST /v1/guilds/:id/members/:key/role` — leader는 길드장 넘기기(나는 부길드장이 된다). */
 export const GuildRoleBodySchema = z.strictObject({ role: GuildRoleSchema });
+
+// ───────── T-11-860f 운영 도구(한국어만) ─────────
+
+/** `GET /v1/admin/guilds` 한 줄. 신고 수는 열린 것만(채팅 줄 · 이름). */
+export const AdminGuildRowSchema = z.strictObject({
+  id: z.string(),
+  name: z.string(),
+  lang: z.enum(GUILD_LANGS),
+  members: z.number().int().nonnegative(),
+  hidden: z.boolean(),
+  disbandedAt: IsoUtcSchema.nullable(),
+  createdAt: IsoUtcSchema,
+  lastActiveAt: IsoUtcSchema,
+  chatReports: z.number().int().nonnegative(),
+  nameReports: z.number().int().nonnegative(),
+});
+export type AdminGuildRow = z.infer<typeof AdminGuildRowSchema>;
+export const AdminGuildListSchema = z.strictObject({
+  items: z.array(AdminGuildRowSchema),
+  more: z.boolean(),
+});
+export type AdminGuildList = z.infer<typeof AdminGuildListSchema>;
+/** `GET /v1/admin/guilds/:id` 길드원(운영자만 프로필 id를 본다). */
+export const AdminGuildDetailSchema = z.strictObject({
+  guild: AdminGuildRowSchema.extend({ intro: z.string(), code: z.string() }),
+  members: z.array(
+    z.strictObject({
+      profileId: z.string(),
+      nickname: z.string().nullable(),
+      role: GuildRoleSchema,
+      joinedAt: IsoUtcSchema,
+      seenAt: IsoUtcSchema,
+    }),
+  ),
+});
+export type AdminGuildDetail = z.infer<typeof AdminGuildDetailSchema>;
+/** `POST /v1/admin/guilds/:id/leader` 길드장 교체(지금 길드장은 길드원이 된다). */
+export const AdminGuildLeaderBodySchema = z.strictObject({ profileId: z.string().min(1).max(64) });

@@ -110,6 +110,8 @@
       <HomeLive />
     {/if}
   {/each}
+  <!-- T-11-860f 길드 추천 카드 노출 실험(기본 꺼짐, 신규 로그인 구단주 반씩). 첫 화면 번들 밖 지연 청크. -->
+  {#await import('./guild/HomeGuildPromo.svelte') then { default: HomeGuildPromo }}<HomeGuildPromo />{/await}
   <!-- T-11-290 오프사이드 컵 우승 팝업 — 웹을 열어 홈에 왔을 때 한 번(결승 뒤 일주일, 기기마다 '다시 보지 않기'). 배너와 같은 응답. -->
   {#await import('./cup/CupChampionPopup.svelte') then { default: CupChampionPopup }}<CupChampionPopup />{/await}
   {#await import('./PartnerPopup.svelte') then { default: PartnerPopup }}<PartnerPopup />{/await}

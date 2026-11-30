@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackFunnel } from '../../analytics/index.js';
   // T-11-860e 길드 주간 미션. part='reward'는 지난주 보상을 받을 게 있을 때만 탭 아래 작은 띠로, part='mission'은 미션 탭의
   // 카드(이번 주 진행 · 단계 목표 · 내 기여, 규칙은 펼쳐서)로 그린다. 값은 /v1/guilds/me에 같이 오므로 따로 부르지 않는다.
   import { toast } from '../helpers.js';
@@ -19,6 +20,7 @@
     const r = await claimGuildReward(reward.week);
     busy = false;
     if (!r.ok) return toast(r.error.message);
+    trackFunnel({ kind: 'guild', action: 'mission_claim' });
     toast(L.rewardDone({ items: guildRewardItems(r.data) }));
     onchange();
   }

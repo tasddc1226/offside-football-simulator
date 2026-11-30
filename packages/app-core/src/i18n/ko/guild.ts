@@ -181,6 +181,11 @@ const ko = {
   rewardTitle: '지난주 미션 보상',
   rewardLead: (p: { stage: number }) => `지난주 길드 미션 ${p.stage}단계를 채웠어요`,
   rewardUntil: (p: { at: string }) => `${p.at}까지 받을 수 있어요`,
+  promoTitle: '함께할 길드를 찾아요',
+  promoBody:
+    '최대 20명이 함께 주간 미션을 채우고 길드 채팅으로 이야기해요. 보상은 로그인한 구단주만 받아요.',
+  promoOpen: '길드 둘러보기',
+  promoClose: '닫기',
   rewardClaim: '보상 받기',
   rewardDone: (p: { items: string }) => `보상을 받았어요. ${p.items}`,
 };

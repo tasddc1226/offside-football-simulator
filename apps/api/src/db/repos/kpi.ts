@@ -14,6 +14,7 @@ import {
 } from '@offside/contracts';
 import { DAY_MS, KST_MS } from '@offside/contracts/kst';
 import { termPlatform } from '@offside/contracts/acquisition';
+import { guildWeekOf, guildWeekShift } from '@offside/contracts/guild';
 import {
   MEMBER_INTRO_START,
   MEMBER_INTRO_STATS,
@@ -72,6 +73,10 @@ export const D1_SNAPSHOT_METRICS = [
   'push_topic_base',
   'push_topic_on',
   'push_topic_custom',
+  'guild_count',
+  'guild_members',
+  'guild_members_active7',
+  'guild_mission_done',
 ] as const;
 export const D1_METRICS = [
   'signups',
@@ -457,10 +462,47 @@ export async function collectD1Day(
     const mb = (bytes: number) => Math.round(bytes / 1024 / 1024);
     if (size(signups!.meta) > 0) add('db_size_mb', 'game', mb(size(signups!.meta)));
     if (ops !== d1 && size(errors!.meta) > 0) add('db_size_mb', 'ops', mb(size(errors!.meta)));
-    rows.push(...(await collectItemSnapshot(d1)), ...(await collectEngageSnapshot(d1)));
+    rows.push(
+      ...(await collectItemSnapshot(d1)),
+      ...(await collectEngageSnapshot(d1)),
+      ...(await collectGuildSnapshot(d1, Date.parse(end))),
+    );
   }
   rows.push(...(await collectFlowDay(d1, day)), ...(await collectEngageDay(d1, day)));
   return rows;
+}
+
+/**
+ * T-11-860f 길드 지금 상태(어제 수집 때만): 있는 길드 수 · 길드원 수 · 7일 안에 길드 화면을 연 길드원 수, 지난주 미션 단계별
+ * 길드 수(dim 1 · 2 · 3). 길드원은 길드당 20명까지라 표 전체를 한 번 훑어도 가볍다.
+ */
+export async function collectGuildSnapshot(d1: D1Database, at: number): Promise<KpiRow[]> {
+  const week = guildWeekShift(guildWeekOf(at), -1);
+  const [counts, missions] = await d1.batch<Record<string, unknown>>([
+    d1
+      .prepare(
+        `SELECT (SELECT count(*) FROM guilds WHERE disbanded_at IS NULL) guilds,
+                (SELECT count(*) FROM guild_members) members,
+                (SELECT count(*) FROM guild_members WHERE seen_at >= ?) active`,
+      )
+      .bind(new Date(at - 7 * DAY_MS).toISOString()),
+    d1
+      .prepare(
+        'SELECT stage, count(*) n FROM guild_weeks WHERE week = ? AND stage > 0 GROUP BY stage',
+      )
+      .bind(week),
+  ]);
+  const c = counts!.results[0];
+  return [
+    { metric: 'guild_count', dim: 'all', value: num(c?.guilds) },
+    { metric: 'guild_members', dim: 'all', value: num(c?.members) },
+    { metric: 'guild_members_active7', dim: 'all', value: num(c?.active) },
+    ...missions!.results.map((r) => ({
+      metric: 'guild_mission_done',
+      dim: String(r.stage),
+      value: num(r.n),
+    })),
+  ];
 }
 
 /**
