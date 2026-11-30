@@ -84,6 +84,8 @@ function accountKeyNow(): string | null | undefined {
 }
 /** T-11-669 은퇴 화면 실험 계측(웹 analytics retireExp와 같은 이벤트). */
 export const { retireExp } = nativeAnalytics;
+/** T-11-856 은퇴 화면 '다음 판' 실험 계측(웹 analytics retireNext와 같은 이벤트). */
+export const { retireNext } = nativeAnalytics;
 setClubAccountKey(accountKeyNow);
 // 서버가 팀 저장 · 구단 경기 결과를 돌려준 순간(api/team). 요청 당시 계정 키와 함께 넘긴다.
 onClubSignal((sig, requestKey) => retireExp.club(sig, requestKey));

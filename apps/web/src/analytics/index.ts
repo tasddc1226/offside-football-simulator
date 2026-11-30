@@ -49,7 +49,8 @@ export function trackPage(next: string) {
 export const analytics = {
   complete: (p: Progress) => adapter?.analytics.complete(p),
   replace: () => adapter?.analytics.replace(),
-  start: (s: Career, previous: Career | null) => adapter?.analytics.start(s, previous),
+  start: (s: Career, previous: Career | null, via?: string) =>
+    adapter?.analytics.start(s, previous, via),
   play: (s: Career, firstAction = false) => adapter?.analytics.play(s, firstAction),
   firstSeason: (s: Career) => adapter?.analytics.firstSeason(s),
   retire: (s: Career) => adapter?.analytics.retire(s),
@@ -143,6 +144,7 @@ function needRetireAccount() {
 }
 setClubAccountKey(accountKeyNow);
 function attachRetireExp(m: typeof import('./browser.js')) {
+  if (nextView) m.retireNext.view(nextView);
   m.setRetireAccountKey(accountKeyNow, needRetireAccount);
   m.onConsent(() => void commerceEpoch++);
   if (retireView) m.retireExp.view(retireView);
@@ -163,6 +165,20 @@ export const retireExp = {
   scene: (...a: Parameters<RetireExpApi['scene']>) => adapter?.retireExp.scene(...a),
   cta: (...a: Parameters<RetireExpApi['cta']>) => adapter?.retireExp.cta(...a),
   error: (...a: Parameters<RetireExpApi['error']>) => adapter?.retireExp.error(...a),
+};
+/** T-11-856 은퇴 화면 '다음 판' 실험 계측(@offside/app-core/retireNext). 어댑터가 오기 전 노출은 들고 있다가 넘긴다. */
+type RetireNextApi = typeof import('./browser.js').retireNext;
+let nextView: Parameters<RetireNextApi['view']>[0] | null = null;
+export const retireNext = {
+  view: (x: Parameters<RetireNextApi['view']>[0]) => {
+    nextView = x;
+    adapter?.retireNext.view(x);
+  },
+  click: (...a: Parameters<RetireNextApi['click']>) => adapter?.retireNext.click(...a),
+  end: () => {
+    nextView = null;
+    adapter?.retireNext.end();
+  },
 };
 // 서버가 팀 저장 · 구단 경기 결과를 돌려준 순간(api/team). 요청 당시 계정 키와 함께 넘긴다.
 onClubSignal((sig, requestKey) => adapter?.retireExp.club(sig, requestKey));

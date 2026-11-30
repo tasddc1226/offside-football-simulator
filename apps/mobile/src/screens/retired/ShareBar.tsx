@@ -20,6 +20,7 @@ import {
   uploadStatusLine,
 } from '@offside/app-core/shareLink';
 import { shareText as L } from '@offside/app-core/i18n/ko/share';
+import { retiredText as RL } from '@offside/app-core/i18n/ko/retired';
 import { trackShare } from '../../analytics';
 import { shareUrl, toast } from '../../game/host';
 import { goHome } from '../../game/nav';
@@ -34,10 +35,13 @@ export function ShareBar({
   id,
   home = true,
   inline = false,
+  next,
 }: {
   id: string;
   home?: boolean;
   inline?: boolean;
+  /** T-11-856 은퇴 화면 '다음 판' 실험군. 홈 버튼 자리에 '다음 선수'를 둔다(공유 버튼 크기 · 자리는 그대로). */
+  next?: (() => void) | undefined;
 }) {
   const c = useColors();
   const [busy, setBusy] = useState(false);
@@ -139,7 +143,11 @@ export function ShareBar({
         />
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {home ? (
+        {next ? (
+          <Btn style={{ flex: 1 }} testID="next-run" onPress={next}>
+            {RL.nextPlayer}
+          </Btn>
+        ) : home ? (
           <Btn style={{ flex: 1 }} testID="share-home" onPress={goHome}>
             {L.home}
           </Btn>
