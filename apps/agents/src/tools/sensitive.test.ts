@@ -31,6 +31,7 @@ const ALLOWED: Record<string, string[]> = {
   notifications: ['source_key'],
   idempotency: ['key', 'request_hash'],
   careers: ['detail_archive_key', 'snapshot_key'],
+  daily_runs: ['journal_key'],
   card_enhance_log: ['request_key'],
   career_seasons: ['upload_hash'],
   club_customs: ['img_key'],
