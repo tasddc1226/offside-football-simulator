@@ -62,6 +62,11 @@ describe('T-11-860 길드 화면 규칙', () => {
     );
     expect(guildCreateBlockText(null)).toBeNull();
     expect(guildCreateBlockText('careers')).toContain('3개');
+    // T-11-861 쿨다운은 풀리는 시각이 있으면 같이 보인다.
+    expect(guildCreateBlockText('cooldown')).toBe('탈퇴한 지 얼마 안 돼 아직 만들 수 없어요.');
+    expect(guildCreateBlockText('cooldown', '2026-12-01T03:00:00.000Z')).toMatch(
+      /부터 만들 수 있어요\.$/,
+    );
   });
 });
 

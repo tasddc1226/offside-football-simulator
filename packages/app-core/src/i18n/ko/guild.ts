@@ -35,6 +35,7 @@ const ko = {
   search: '찾기',
   langAll: '모든 언어',
   langLabel: '언어',
+  langSheetTitle: '길드 언어',
   welcomeOnly: '신규 환영만',
   empty: '조건에 맞는 길드가 없어요.',
   more: '더 보기',
@@ -83,6 +84,7 @@ const ko = {
   blockCareers: (p: { n: number }) => `커리어를 ${p.n}개 끝내면 길드를 만들 수 있어요.`,
   blockJoined: '이미 길드에 들어가 있어요.',
   blockCooldown: '탈퇴한 지 얼마 안 돼 아직 만들 수 없어요.',
+  blockCooldownUntil: (p: { at: string }) => `탈퇴한 지 얼마 안 돼 ${p.at}부터 만들 수 있어요.`,
 
   roleLeader: '길드장',
   roleOfficer: '부길드장',
