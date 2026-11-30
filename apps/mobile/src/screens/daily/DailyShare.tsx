@@ -2,11 +2,11 @@
 // 그려 react-native-view-shot으로 1080×1350 PNG를 찍고 공유 시트(expo-sharing)로 보낸다. 이미지에는 웹 주소를 넣지 않고(noUrl),
 // 간 길은 싣지 않는다.
 import { RADIUS } from '@offside/app-core/design-tokens';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
-import { captureRef } from 'react-native-view-shot';
+import { captureRef, releaseCapture } from 'react-native-view-shot';
 import type { DailyChallenge, DailyMeResponse, DailySummary } from '@offside/contracts';
 import { dailyShareCard } from '@offside/app-core/dailyView';
 import { CARD_H, CARD_W, type ShareCardData } from '@offside/app-core/shareCard';
@@ -31,6 +31,16 @@ export function DailyShare({
   const [card, setCard] = useState<ShareCardData | null>(null);
   const cardRef = useRef<View>(null);
   const laidOut = useRef<(() => void) | null>(null);
+  // 만든 임시 PNG는 다시 만들거나 화면을 떠날 때 지운다(RecapShare · TeamShare와 같다).
+  const mounted = useRef(true);
+  const uriRef = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+      if (uriRef.current) releaseCapture(uriRef.current);
+    },
+    [],
+  );
 
   async function make() {
     if (busy) return;
@@ -41,20 +51,27 @@ export function DailyShare({
       await Promise.race([ready, new Promise<void>((r) => setTimeout(r, 3000))]);
       await frame();
       await frame();
-      setShot(
-        await captureRef(cardRef, {
-          format: 'png',
-          result: 'tmpfile',
-          width: CARD_W,
-          height: CARD_H,
-        }),
-      );
+      const uri = await captureRef(cardRef, {
+        format: 'png',
+        result: 'tmpfile',
+        width: CARD_W,
+        height: CARD_H,
+      });
+      if (!mounted.current) {
+        releaseCapture(uri);
+        return;
+      }
+      if (uriRef.current) releaseCapture(uriRef.current);
+      uriRef.current = uri;
+      setShot(uri);
     } catch {
-      toast(L.shareFailed);
+      if (mounted.current) toast(L.shareFailed);
     } finally {
       laidOut.current = null;
-      setCard(null);
-      setBusy(false);
+      if (mounted.current) {
+        setCard(null);
+        setBusy(false);
+      }
     }
   }
 

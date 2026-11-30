@@ -10,6 +10,7 @@ const assets = {
     if (path === '/seo-policy.json')
       return Response.json({ indexingEnabled: true, origin: 'https://offside-lab.com' });
     if (path === '/news-shell') return new Response(template);
+    if (path === '/app-shell') return new Response('game');
     return new Response('', { status: 404 });
   },
 };
@@ -84,5 +85,12 @@ describe('오늘의 커리어 공개 페이지 (T-11-865d)', () => {
     const down = await get('/daily/2026-12-01/');
     expect(down.status).toBe(503);
     expect(down.headers.get('Cache-Control')).toBe('no-store');
+  });
+
+  it('게임으로 가는 /?daily=1은 홈과 겹쳐 색인되지 않게 앱 셸을 noindex로 준다', async () => {
+    const r = await get('/?daily=1');
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe('game');
+    expect(r.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
   });
 });

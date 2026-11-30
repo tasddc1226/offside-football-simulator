@@ -5,11 +5,13 @@ import { issueCookie, issueGoogleCookie } from '../test/http.js';
 import { addAppPushDevice } from '../test/push.js';
 import { dailyFinalKey } from '../db/repos/daily.js';
 import { queueDailyResultPush } from './dailyResult.js';
+import { queueAttendanceReminders } from './attendanceReminder.js';
+import { runPersonalPush } from './personal.js';
 import { pushText } from './text.js';
 import { dailyPushText } from '../i18n/ko/dailyPush.js';
 
 // T-11-865d 오늘의 커리어 아침 결과 푸시.
-const NOW = Date.parse('2026-12-01T23:05:00.000Z'); // KST 12월 2일 8:05
+const NOW = Date.parse('2026-12-02T00:05:00.000Z'); // KST 12월 2일 9:05
 const DAY = '2026-12-01';
 let ctx: TestD1;
 
@@ -50,6 +52,15 @@ const run = (profileId: string, score: number, linked = 1, status = 'verified') 
     startedAt: '2026-12-01T01:00:00.000Z',
     finishedAt: `2026-12-01T0${n}:00:00.000Z`,
   });
+const transport = () =>
+  vi.fn(async (_url: string | URL | Request, init?: RequestInit) =>
+    Response.json({
+      data: JSON.parse(String(init?.body)).map((_: unknown, i: number) => ({
+        status: 'ok',
+        id: `ticket_${i}`,
+      })),
+    }),
+  );
 const finalize = () =>
   ctx.db.insert(appMeta).values({ key: dailyFinalKey(DAY), value: '2026-12-01T16:00:00.000Z' });
 
@@ -84,7 +95,7 @@ describe('T-11-865d 오늘의 커리어 아침 결과 푸시', () => {
     expect(pushText(dailyPushText.title, 'ja')).toBe('昨日の今日のキャリアの結果が出ました');
   });
 
-  it('8시대가 아니거나 꺼져 있으면 쌓지 않는다', async () => {
+  it('9시대가 아니거나 꺼져 있으면 쌓지 않는다', async () => {
     const a = await issueGoogleCookie(ctx);
     await addAppPushDevice(ctx, a.profileId);
     await run(a.profileId, 900);
@@ -93,5 +104,30 @@ describe('T-11-865d 오늘의 커리어 아침 결과 푸시', () => {
     Object.assign(ctx.env, { DAILY_PUSH_ENABLED: undefined });
     expect(await queueDailyResultPush(ctx.env, NOW)).toEqual({ created: 0 });
     expect(await rows()).toEqual([]);
+  });
+
+  it('커리어를 하던 사람에게도 실제로 보내고, 저녁 출석 독려를 막지 않는다', async () => {
+    const a = await issueGoogleCookie(ctx);
+    await addAppPushDevice(ctx, a.profileId);
+    await ctx.env.DB.prepare(
+      "INSERT INTO career_activity (profile_id, state, last_active_at, lang) VALUES (?, 'active', ?, 'ko')",
+    )
+      .bind(a.profileId, '2026-12-01T12:00:00.000Z')
+      .run();
+    await run(a.profileId, 900);
+    await finalize();
+    expect(await queueDailyResultPush(ctx.env, NOW)).toEqual({ created: 1 });
+    const send = transport();
+    await runPersonalPush(ctx.env, NOW, send);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(send.mock.calls[0]![1]!.body))[0]).toMatchObject({
+      title: dailyPushText.title,
+      body: '1명 중 1위였어요. 오늘 새 선수가 나왔어요.',
+    });
+    // 같은 날 19시대 출석 독려는 그대로 쌓인다(결과 알림은 하루 하나 셈에 들지 않는다).
+    const evening = Date.parse('2026-12-02T10:05:00.000Z');
+    vi.setSystemTime(evening);
+    Object.assign(ctx.env, { ATTENDANCE_REMINDER_ENABLED: '1' });
+    expect(await queueAttendanceReminders(ctx.env, evening)).toEqual({ created: 1 });
   });
 });

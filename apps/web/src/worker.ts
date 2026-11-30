@@ -244,6 +244,12 @@ async function route(request: Request, env: Env, url: URL, ctx: Ctx): Promise<Re
       'noindex, nofollow',
     );
   }
+  // T-11-865d 오늘의 커리어 공개 페이지의 '하러 가기'(/?daily=1). 홈과 같은 주소가 색인되지 않게 앱 셸을 noindex로 준다.
+  if (url.pathname === '/' && url.searchParams.has('daily'))
+    return withRobots(
+      await env.ASSETS.fetch(new Request(new URL('/app-shell', url.origin))),
+      'noindex, nofollow',
+    );
   const isNews = url.pathname === '/news' || url.pathname.startsWith('/news/');
   const isLegends = /^\/legends(\/|$)/i.test(url.pathname);
   // T-11-865d 오늘의 커리어 공개 페이지(공유 링크).
