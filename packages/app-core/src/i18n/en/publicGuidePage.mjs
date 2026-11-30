@@ -179,14 +179,6 @@ export default (guideCopy) => {
       ],
     ],
     [
-      'Guilds',
-      [
-        'Guilds are groups of club owners. When guilds open, a Guild entrance appears on the owner screen. Anyone can browse the guild list, but only owners signed in with Google or Apple can join, use guild chat and get rewards. You can be in one guild at a time, and a guild holds up to 20 members. Creating a guild needs at least 3 finished careers, and you pick the guild language and how people join (open, apply and approve, or invite code only). After leaving a guild you cannot join another for 24 hours, and you cannot rejoin a guild that removed you for 7 days.',
-        'Weekly mission: every Monday at 04:00 (Korea time) one mission is set from Stack seasons, Retirements, Legend retirements or Fill the positions, and members fill it up to stage 3 with the records they upload. One person can fill at most 20% of the stage 3 target, so it takes several members. Only members who joined before the week started and have been in for 3 days count. The mission closes the next Monday at 04:00 and results are sent at 12:00 that day. Members who contributed get 1 premium scout ticket (stage 1), plus 1 reroll ticket (stage 2) and 1 more reroll ticket (stage 3), up to 1 premium scout ticket and 2 reroll tickets a week. Claim the reward on the guild screen before the next close.',
-        "Guild chat is visible only to that guild's members and is deleted after 14 days. As in the lounge, you can report or block any message, and you can also report a guild's name or intro. The lounge stays as it is.",
-      ],
-    ],
-    [
       'Daily check-in',
       [
         'Signed-in owners can stamp once a day in the check-in window on Home and receive that day’s reward. The window pops up on Home once a day, and after you close it you can reopen it from the check-in row on Home. A day changes at 00:00 KST. Stamps collect on a 28-slot stamp board and do not disappear when days are not consecutive; when you fill all 28, a new board starts.',
@@ -290,10 +282,6 @@ export default (guideCopy) => {
     [
       'Can I buy reroll tickets with club funds?',
       `Yes. Buy them in the reroll ticket shop on the ${guideCopy.hub} screen. The more you buy on the same day, the higher the price, and there is a daily purchase limit; both reset at 00:00 KST every day. Bought reroll tickets and club funds you spend cannot be returned. When you have no reroll tickets, tapping the shop notice on the candidate selection screen takes you straight to the shop.`,
-    ],
-    [
-      'Who gets guild rewards?',
-      "Signed-in owners who contributed to last week's guild mission. Only season and retirement records uploaded after you joined before the week started and stayed 3 days count, and depending on the stage reached you get up to 1 premium scout ticket and 2 reroll tickets a week. Claim it on the guild screen before the next weekly close.",
     ],
     [
       'What do I get for inviting a friend?',
