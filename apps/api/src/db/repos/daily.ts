@@ -125,6 +125,24 @@ export async function finishRun(
   return (res.meta.changes ?? 0) > 0;
 }
 
+/** R2 쓰기가 실패했을 때 저널을 D1에 옮겨 둔다. */
+export async function keepJournalInD1(
+  db: Db,
+  run: Pick<DailyRunRow, 'day' | 'profileId' | 'runId'>,
+  json: string,
+): Promise<void> {
+  await db
+    .update(dailyRuns)
+    .set({ journalKey: null, journalJson: json })
+    .where(
+      and(
+        eq(dailyRuns.day, run.day),
+        eq(dailyRuns.profileId, run.profileId),
+        eq(dailyRuns.runId, run.runId),
+      ),
+    );
+}
+
 /** 그날 시작한 사람 수. */
 export async function countPlayers(db: Db, day: string): Promise<number> {
   const [row] = await db.select({ n: count() }).from(dailyRuns).where(eq(dailyRuns.day, day));

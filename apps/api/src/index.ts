@@ -104,6 +104,16 @@ export default {
         })
         .catch(logged('balance-schedule'));
       mark('runScheduledBalance');
+      // T-11-865 오늘의 커리어: 열려 있으면 0시 뒤 첫 실행에서 그날 챌린지를 굳힌다(그때 활성 밸런스 · 전력표).
+      // 0시 직후 today가 '준비 중'인 시간을 줄이려고 앞쪽에서 돈다.
+      await prepareDailyChallenge(env, controller.scheduledTime)
+        .then(
+          (r) =>
+            r === 'created' &&
+            console.log(JSON.stringify({ level: 'info', job: 'daily-challenge', r })),
+        )
+        .catch(logged('daily-challenge'));
+      mark('prepareDailyChallenge');
       // 푸시 단계가 실패해도 뒤의 시즌 결산·컵 진행은 돈다(다음 5분에 다시 보낸다).
       await recoverBillingAlerts(env, controller.scheduledTime).catch(logged('billing-recovery'));
       mark('recoverBillingAlerts');
@@ -150,15 +160,6 @@ export default {
           ),
         );
       mark('runSeasonClose');
-      // T-11-865 오늘의 커리어: 열려 있으면 0시 뒤 첫 실행에서 그날 챌린지를 굳힌다(그때 활성 밸런스 · 전력표).
-      await prepareDailyChallenge(env, controller.scheduledTime)
-        .then(
-          (r) =>
-            r === 'created' &&
-            console.log(JSON.stringify({ level: 'info', job: 'daily-challenge', r })),
-        )
-        .catch(logged('daily-challenge'));
-      mark('prepareDailyChallenge');
       // T-11-723 오늘의 랭킹: 자정(한국 시각)이 지나면 전날 1 · 2 · 3위를 한 번 굳힌다(카드 표식 · 아이템 · 알림).
       await runDailyRank(createDb(env.DB), new Date(controller.scheduledTime).toISOString())
         .then((r) => r && console.log(JSON.stringify({ level: 'info', job: 'daily-rank', ...r })))

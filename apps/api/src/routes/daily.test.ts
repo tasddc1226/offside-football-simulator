@@ -120,6 +120,11 @@ describe('오늘의 커리어 API (T-11-865)', () => {
 
   it('그날 챌린지는 한 번만 만들고, 뒤에 밸런스가 바뀌어도 그날 값은 그대로다', async () => {
     await open();
+    // 공개 today는 만들지 않는다(준비 중).
+    expect(await today()).toMatchObject({ open: true, challenge: null });
+    expect(await ctx.db.select().from(dailyChallenges)).toEqual([]);
+    expect(await prepareDailyChallenge(ctx.env, Date.parse(NOW))).toBe('created');
+    // 엣지 캐시는 테스트 환경에 없어 바로 보인다.
     const a = await today();
     expect(a.open).toBe(true);
     expect(a.challenge).toMatchObject({ day: DAY, rev: ENGINE_REV, bal: { v: 1 } });
@@ -149,15 +154,21 @@ describe('오늘의 커리어 API (T-11-865)', () => {
       body: { rev: ENGINE_REV },
     });
     expect(yesterday.status).toBe(409);
-    const old = await start(cookie, ENGINE_REV + 1);
+    const old = await start(cookie, ENGINE_REV - 1);
     expect(old.status).toBe(409);
     expect(
       ((await old.json()) as { error: { details: { reason: string } } }).error.details.reason,
     ).toBe('DAILY_REV');
     const a = Start.parse(await (await start(cookie)).json()).data;
-    const b = Start.parse(await (await start(cookie)).json()).data;
+    // 이미 시작한 도전권은 기기 판이 달라져도 그대로 돌려준다(그날 배포로 엔진 판이 바뀐 경우).
+    const b = Start.parse(await (await start(cookie, ENGINE_REV + 1)).json()).data;
     expect(b.runId).toBe(a.runId);
+    expect(b.rev).toBe(ENGINE_REV);
     expect(a.status).toBe('started');
+    // 그날 판보다 새 엔진의 기기는 그 판으로 시작한다(확정 때 서버 판과 다르면 재현하지 않는다).
+    const newer = await issueCookie(ctx);
+    const n = Start.parse(await (await start(newer.cookie, ENGINE_REV + 1)).json()).data;
+    expect(n.rev).toBe(ENGINE_REV + 1);
     expect((await today()).players).toBeGreaterThanOrEqual(0);
   });
 

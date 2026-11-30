@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { BalanceOverridesSchema } from './balance.js';
 import { DAILY, DAILY_DAY, DAILY_STATUSES } from './daily-challenge.js';
 
 // T-11-865 데일리 시드 챌린지 API. 규칙 · 수치는 zod 없는 `./daily-challenge.js`에 있고, 여기는 요청 · 응답 모양만 둔다.
@@ -12,7 +11,8 @@ export const DailyChallengeSchema = z.strictObject({
   seed: z.number().int().min(0).max(0xffffffff),
   /** 발행 때의 엔진 판. 기기 판이 다르면 시작하지 않는다(업데이트 안내). */
   rev: z.number().int().min(1),
-  bal: z.strictObject({ v: z.number().int().min(0), values: BalanceOverridesSchema }),
+  // 그날 굳힌 값이라 그 뒤 배포로 밸런스 스펙(키 · 범위)이 바뀌어도 그대로 내려 준다(느슨하게 검사, 엔진이 읽을 때 거른다).
+  bal: z.strictObject({ v: z.number().int().min(0), values: z.record(z.string(), z.unknown()) }),
   cs: z.strictObject({
     v: z.number().int().min(0),
     values: z.record(z.string(), z.number().int().min(1).max(99)),
@@ -34,11 +34,16 @@ export type DailyTodayResponse = z.infer<typeof DailyTodayResponseSchema>;
 
 export const DailyStatusSchema = z.enum(DAILY_STATUSES);
 
-/** POST /v1/daily/:day/start — 기기 엔진 판을 보낸다. 이미 시작했으면 같은 도전권을 돌려준다. */
+/**
+ * POST /v1/daily/:day/start — 기기 엔진 판을 보낸다. 이미 시작했으면 같은 도전권을 돌려준다. 그날 판보다 옛 판이면 DAILY_REV(업데이트
+ * 안내). 같은 날 배포로 더 새 판이 된 기기는 그 판으로 기록하고, 0시 확정 때 서버 판과 다르면 재현하지 않는다(unverifiable).
+ */
 export const DailyStartRequestSchema = z.strictObject({ rev: z.number().int().min(1) });
 export const DailyStartResponseSchema = z.strictObject({
   runId: z.string(),
   status: DailyStatusSchema,
+  /** 이 도전이 기록되는 엔진 판(시작한 기기의 판). 기기 판이 다르면 이어서 할 수 없다(업데이트 안내). */
+  rev: z.number().int().min(1),
   startedAt: z.string(),
   challenge: DailyChallengeSchema,
 });

@@ -10,23 +10,20 @@ type JournalEnv = Pick<Bindings, 'BACKUP' | 'ENVIRONMENT'>;
 export const journalKeyOf = (environment: string, day: string, runId: string) =>
   `daily-journals/${environment}/${day}/${encodeURIComponent(runId)}.json`;
 
-/** R2에 쓰고 키를 돌려준다. 없거나 실패하면 null(호출한 쪽이 D1에 둔다). */
-export async function putJournal(
-  env: JournalEnv,
-  day: string,
-  runId: string,
-  json: string,
-): Promise<string | null> {
-  if (!env.BACKUP) return null;
-  const key = journalKeyOf(env.ENVIRONMENT, day, runId);
+/** R2에 둘 키. R2가 없으면 null(D1 journal_json에 둔다). */
+export const journalKeyFor = (env: JournalEnv, day: string, runId: string) =>
+  env.BACKUP ? journalKeyOf(env.ENVIRONMENT, day, runId) : null;
+
+/** R2에 쓴다. 실패하면 false(호출한 쪽이 D1에 옮겨 둔다). */
+export async function putJournal(env: JournalEnv, key: string, json: string): Promise<boolean> {
   try {
-    await env.BACKUP.put(key, json, { httpMetadata: { contentType: 'application/json' } });
-    return key;
+    await env.BACKUP!.put(key, json, { httpMetadata: { contentType: 'application/json' } });
+    return true;
   } catch (e) {
     console.error(
       JSON.stringify({ level: 'error', job: 'daily-journal-put', error: logErrorText(e, 300) }),
     );
-    return null;
+    return false;
   }
 }
 
