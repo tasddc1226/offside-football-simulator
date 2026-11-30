@@ -70,9 +70,11 @@ export async function grantStarterPack(
     d1
       .prepare(
         `INSERT INTO starter_packs (store, transaction_id, profile_id, version, test, grant_id, created_at,
-           purchased_at, price_milliunits, currency, storefront, refunded_at)
+           purchased_at, price_milliunits, currency, storefront, refunded_at, revoked_json)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11,
-           (SELECT refunded_at FROM iap_refund_markers WHERE store = ?1 AND transaction_id = ?2))
+           (SELECT refunded_at FROM iap_refund_markers WHERE store = ?1 AND transaction_id = ?2),
+           -- T-11-862 환불 표시가 먼저 와 주지 않은 묶음은 통째로 회수한 것으로 적는다(환불 취소 때 다 준다).
+           (SELECT ?12 FROM iap_refund_markers WHERE store = ?1 AND transaction_id = ?2))
          ON CONFLICT DO NOTHING`,
       )
       .bind(
@@ -87,6 +89,7 @@ export async function grantStarterPack(
         p.metadata?.priceMilliunits ?? null,
         p.metadata?.currency ?? null,
         p.metadata?.storefront ?? null,
+        JSON.stringify(Object.fromEntries(items.map((k) => [k, reward[k]]))),
       ),
     ...items.map((k) => grantItemStatement(d1, p.profileId, k, reward[k]!, p.now, mine)),
     d1

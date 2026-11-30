@@ -179,7 +179,7 @@ export async function grantIapPurchase(
     d1
       .prepare(
         `INSERT INTO iap_purchases (store, transaction_id, profile_id, product_id, item, qty, test, created_at,
-          purchased_at, price_milliunits, currency, storefront, first_touch_id, last_touch_id, refunded_at)
+          purchased_at, price_milliunits, currency, storefront, first_touch_id, last_touch_id, refunded_at, revoked_qty)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12,
           (SELECT s.id FROM acquisition_sessions s JOIN acquisition_consents c ON c.profile_id=s.profile_id
            WHERE ?13=1 AND s.profile_id=?3 AND s.linked_at IS NOT NULL AND s.linked_at<=?9
@@ -187,7 +187,9 @@ export async function grantIapPurchase(
           (SELECT s.id FROM acquisition_sessions s JOIN acquisition_consents c ON c.profile_id=s.profile_id
            WHERE ?13=1 AND s.profile_id=?3 AND s.linked_at IS NOT NULL AND s.linked_at<=?9
              AND s.received_at>=?14 AND s.received_at<=?9 ORDER BY s.received_at DESC, s.id DESC LIMIT 1),
-          (SELECT refunded_at FROM iap_refund_markers WHERE store=?1 AND transaction_id=?2))
+          (SELECT refunded_at FROM iap_refund_markers WHERE store=?1 AND transaction_id=?2),
+          -- T-11-862 환불 표시가 먼저 와 주지 않은 장수는 회수한 것으로 적는다(환불 취소 때 다 준다).
+          COALESCE((SELECT ?6 FROM iap_refund_markers WHERE store=?1 AND transaction_id=?2), 0))
          ON CONFLICT DO NOTHING`,
       )
       .bind(

@@ -138,7 +138,8 @@ export async function handleAppleNotification(
       ? String(tx.originalTransactionId ?? tx.transactionId)
       : id;
   // 알림 서명 시각. 같은 알림의 재전송은 같은 값이라 환불 · 환불 취소가 늦게 다시 와도 순서를 지킨다.
-  const eventMs = typeof note.signedDate === 'number' ? note.signedDate : Date.parse(now);
+  // 서명 시각이 없는 알림(Apple은 늘 보낸다)은 0으로 본다. 받은 시각으로 대신하면 재전송마다 새 시각이 돼 더 나중의 취소를 덮는다.
+  const eventMs = typeof note.signedDate === 'number' ? note.signedDate : 0;
   // T-11-862 거래마다 마지막으로 받아들인 환불 · 환불 취소 알림보다 옛 알림은 여기서 멈춘다. 상품별 문장은 이 표시가 아직 이
   // 알림일 때만 돌아, 동시에 온 더 새 알림을 덮지 않는다.
   const gate: RefundGate = {

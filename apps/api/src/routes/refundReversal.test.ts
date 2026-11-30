@@ -174,6 +174,27 @@ describe('T-11-862 Apple 환불 취소', () => {
     expect((await items(me.cookie)).reroll).toBe(5);
   });
 
+  it('환불 알림이 먼저 와 받지 못한 거래는 환불 취소 때 다 준다(소모성 · 첫 구매 묶음)', async () => {
+    const me = await issueGoogleCookie(ctx);
+    apple.tx = consumable(me.profileId, 'c6');
+    expect(await notify('REFUND')).toBe('revoked');
+    await buyItem(me.cookie);
+    expect((await items(me.cookie)).reroll).toBe(0);
+    expect(await purchaseRow('c6')).toMatchObject({ refundedAt: NOW, revoked: 5 });
+    expect(await notify('REFUND_REVERSED')).toBe('reinstated');
+    expect((await items(me.cookie)).reroll).toBe(5);
+    expect(await notify('REFUND_REVERSED')).toBe('ignored');
+    expect((await items(me.cookie)).reroll).toBe(5);
+
+    const you = await issueGoogleCookie(ctx);
+    apple.tx = consumable(you.profileId, 's2', STARTER);
+    expect(await notify('REFUND')).toBe('revoked');
+    expect((await buyStarter(you.cookie)).status).toBe(200);
+    expect(await items(you.cookie)).toMatchObject({ reroll: 0, boost: 0, scout: 0 });
+    expect(await notify('REFUND_REVERSED')).toBe('reinstated');
+    expect(await items(you.cookie)).toMatchObject({ reroll: 10, boost: 10, scout: 1 });
+  });
+
   it('첫 구매 묶음: 회수한 장수(revoked_json)만 한 번 돌려주고, 옛 환불이 다시 와도 닫지 않는다', async () => {
     const me = await issueGoogleCookie(ctx);
     apple.tx = consumable(me.profileId, 's1', STARTER);
