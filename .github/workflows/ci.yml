@@ -60,6 +60,13 @@ jobs:
         env:
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CI_HEAD_SHA: ${{ github.sha }}
+      # 데일리 시드 챌린지: 결정성 스냅샷이 바뀌면 엔진 판(ENGINE_REV)을 올리고 옛 판 지문은 고치지 않는다.
+      - name: Engine rev guard
+        if: steps.scope.outputs.code_changed == 'true'
+        run: node .github/scripts/engine-rev-guard.mjs
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CI_HEAD_SHA: ${{ github.sha }}
       - name: Documentation-only summary
         if: steps.scope.outputs.code_changed == 'false'
         run: echo 'Documentation-only change; game checks and deployment are not required.' >> "$GITHUB_STEP_SUMMARY"

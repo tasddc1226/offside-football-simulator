@@ -404,6 +404,11 @@ export interface GameState {
   cs?: CareerClubStrength;
   /** T-11-141 커리어를 만들 때의 RNG 시드와 실제 잠재력. 은퇴 리포트에서만 보여 준다. 옛 세이브엔 없다. */
   origin?: { seed: number; pot: number };
+  /**
+   * 데일리 시드 챌린지 판(daily.ts). 있으면 고정 실행 조건 모드다: 시즌이 바뀌어도 서버의 새 밸런스 · 구단 전력표를 받지 않고
+   * (bal · cs를 그대로), 화면이 부르는 라이벌 이름 · 결정적 장면 난수를 커리어 ID 대신 그날 시드로 정한다. 일반 커리어엔 없다.
+   */
+  daily?: { day: string; seed: number };
   /** T-11-191 선수 자금으로 산 꾸미기(없으면 커리어 ID로 정한 기본 모습). 옛 세이브엔 없다. */
   look?: LookState;
   v: typeof SAVE_VERSION;
