@@ -175,6 +175,9 @@ const ko = {
   missionMine: (p: { n: number; cap: number }) => `내 기여 ${p.n} / ${p.cap}`,
   missionCapNote: '한 사람이 채울 수 있는 몫은 정해져 있어요. 여럿이 함께 채워야 3단계까지 가요.',
   missionNotYet: '그 주가 시작하기 전에 가입해 3일이 지난 길드원의 기록만 들어가요.',
+  // T-11-860i 오픈 첫 주 예외(밸런스 guildLaunchWeek · guildLaunchJoinBy).
+  missionLaunch: (p: { at: string }) =>
+    `오픈 첫 주는 ${p.at} 전에 가입한 길드원의 기록이 들어가요. 그 주에 다른 길드에서 옮겨 온 길드원은 빠져요.`,
   missionRewardsToggle: '단계 보상과 규칙 보기',
   missionEnds: (p: { at: string }) => `${p.at}에 마감해요`,
   missionRewardOf: (p: { stage: number; items: string }) => `${p.stage}단계 보상: ${p.items}`,

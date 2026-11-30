@@ -171,6 +171,8 @@ export const guild: Translation<GuildMsgs> = {
   missionMine: (p) => `自分の貢献 ${p.n} / ${p.cap}`,
   missionCapNote: '1人で埋められる分は決まっています。3段階までは何人かで一緒に進めます。',
   missionNotYet: 'その週が始まる前に加入し、3日以上たったメンバーの記録だけが入ります。',
+  missionLaunch: (p: { at: string }) =>
+    `開始週は${p.at}より前に加入したメンバーの記録が入ります。その週にほかのギルドから移ってきたメンバーは含みません。`,
   missionRewardsToggle: '段階報酬とルールを見る',
   missionEnds: (p) => `${p.at}に締め切ります`,
   missionRewardOf: (p) => `${p.stage}段階の報酬: ${p.items}`,
