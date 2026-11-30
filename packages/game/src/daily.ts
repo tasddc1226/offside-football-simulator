@@ -235,7 +235,8 @@ export type DailyStepResult =
   | { t: 'mkt'; m: MarketResult }
   | { t: 'opt'; r: ReturnType<typeof acceptOption>; reopen: MarketResult | null }
   | { t: 'retire'; entry: ReturnType<typeof retirementEntry> }
-  | { t: 'other'; ok: boolean };
+  /** v: 엔진 함수가 돌려준 값(화면이 결과 문구를 그린다). */
+  | { t: 'other'; ok: boolean; v?: unknown };
 
 /**
  * 추첨된 이벤트의 문구를 입력 안에서 한 번 그린다. 이벤트 문구 중에는 처음 그릴 때 상태에 값을 남기는 것이 있다(라이벌 이름
@@ -388,6 +389,8 @@ function restoreState(s: GameState, json: string): void {
   Object.assign(o, JSON.parse(json));
 }
 
+const other = (v: unknown): DailyStepResult => ({ t: 'other', ok: !!v, v });
+
 function apply(run: DailyRun, op: DailyOp): DailyStepResult {
   const s = run.s;
   const f = run.f;
@@ -431,35 +434,32 @@ function apply(run: DailyRun, op: DailyOp): DailyStepResult {
       return { t: 'opt', r, reopen };
     }
     case 'boost':
-      return { t: 'other', ok: !!tryBoost(s, 'money') };
+      return other(tryBoost(s, 'money'));
     case 'prime':
-      return { t: 'other', ok: !!tryPrime(s, 'money') };
+      return other(tryPrime(s, 'money'));
     case 'care':
-      return { t: 'other', ok: !!buyCare(s, op.tier) };
+      return other(buyCare(s, op.tier));
     case 'legacy':
       pickLegacy(s, op.k);
       return { t: 'other', ok: true };
     case 'lot':
-      return { t: 'other', ok: !!buyLot(s, op.i) };
+      return other(buyLot(s, op.i));
     case 'title':
       // 화면 TitleDex와 같다: 가진 칭호만(check), 같은 칭호를 다시 고르면 내린다.
       if (!op.id || s.titleSel === op.id) delete s.titleSel;
       else s.titleSel = op.id;
       return { t: 'other', ok: true };
     case 'look':
-      return { t: 'other', ok: buyLook(s, op.item, op.value) };
+      return other(buyLook(s, op.item, op.value));
     case 'lookSet':
-      return { t: 'other', ok: setLook(s, op.item, op.value) };
+      return other(setLook(s, op.item, op.value));
     case 'lookRec':
     case 'lookWear': {
       const rec = LOOK_RECORDS.find((x) => x.id === op.id)!;
-      return {
-        t: 'other',
-        ok: op.t === 'lookRec' ? buyLookRecord(s, rec) : wearLookRecord(s, rec, op.on),
-      };
+      return other(op.t === 'lookRec' ? buyLookRecord(s, rec) : wearLookRecord(s, rec, op.on));
     }
     case 'name':
-      return { t: 'other', ok: editPlayerInfo(s, { name: op.name }) };
+      return other(editPlayerInfo(s, { name: op.name }));
     case 'fa': {
       // 화면 former-away.ts showFormerAway의 finish와 같다(난수 없음).
       const base =

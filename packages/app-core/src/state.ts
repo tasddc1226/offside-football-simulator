@@ -96,6 +96,10 @@ export type Screen =
   /** T-11-015 라운지 채팅(홈의 채팅 버튼으로 연다). */
   | 'chat'
   | 'admin'
+  /** T-11-865 오늘의 커리어 소개 · 시작(홈의 '오늘의 커리어' 칸으로 연다). 판 자체는 'game' 화면에서 한다. */
+  | 'daily'
+  /** T-11-865 오늘의 커리어 결과(데일리 판 은퇴 직후 · 이미 끝낸 날 소개 화면에서). */
+  | 'dailyResult'
   | 'shared';
 export type Tab = 'season' | 'player' | 'career' | 'trophy';
 

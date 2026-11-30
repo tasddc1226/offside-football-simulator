@@ -110,6 +110,8 @@
       <HomeLive />
     {/if}
   {/each}
+  <!-- T-11-865 오늘의 커리어(열려 있을 때만 보인다). 첫 화면 번들 밖 지연 청크. -->
+  {#await import('./daily/HomeDaily.svelte') then { default: HomeDaily }}<HomeDaily />{/await}
   <!-- T-11-290 오프사이드 컵 우승 팝업 — 웹을 열어 홈에 왔을 때 한 번(결승 뒤 일주일, 기기마다 '다시 보지 않기'). 배너와 같은 응답. -->
   {#await import('./cup/CupChampionPopup.svelte') then { default: CupChampionPopup }}<CupChampionPopup />{/await}
   {#await import('./PartnerPopup.svelte') then { default: PartnerPopup }}<PartnerPopup />{/await}

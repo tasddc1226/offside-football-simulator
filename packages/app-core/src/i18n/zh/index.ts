@@ -32,6 +32,7 @@ import { cup } from './cup';
 import { cupApp } from './cupApp';
 import { cupPush } from './cupPush';
 import { customNames } from './customNames';
+import { dailyChallenge } from './dailyChallenge';
 import { dex } from './dex';
 import { editFile } from './editFile';
 import { era } from './era';
@@ -172,6 +173,7 @@ export const zh = {
   cupApp,
   cupPush,
   customNames,
+  dailyChallenge,
   dex,
   editFile,
   era,

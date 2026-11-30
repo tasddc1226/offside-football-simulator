@@ -33,7 +33,7 @@
   import { doPrime, primeView } from '@offside/app-core/prime-view';
   import { legacyView } from '@offside/app-core/legacy-view';
   import { gameLegacyText as GL } from '@offside/app-core/i18n/ko/gameLegacy';
-  import { pickLegacy } from '@offside/game/legacy';
+  import { chooseLegacy } from '@offside/app-core/playerActions';
   import type { LegacyKind } from '@offside/game/types';
   import { gamePrimeText as PL } from '@offside/app-core/i18n/ko/gamePrime';
   import { gameCareText as CL } from '@offside/app-core/i18n/ko/gameCare';
@@ -218,7 +218,7 @@
   // T-11-733 은퇴 유산. 종류를 골라 두면 은퇴할 때 남은 자금으로 등급이 정해진다(같은 것을 다시 누르면 취소).
   const legacy = $derived(legacyView(s));
   function onLegacy(k: LegacyKind) {
-    pickLegacy(s, k);
+    chooseLegacy(s, k);
     save();
   }
   async function onClubBoost() {
