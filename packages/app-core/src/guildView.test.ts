@@ -1,6 +1,10 @@
 import type { GuildMember } from '@offside/contracts';
 import { describe, expect, it } from 'vitest';
-import { guildCreateBlockText, guildRanked, guildSystemText } from './guildView.js';
+import { setLocale } from '@offside/contracts/i18n';
+import { en } from './i18n/en/index.js';
+import { ja } from './i18n/ja/index.js';
+import { zh } from './i18n/zh/index.js';
+import { guildCreateBlockText, guildDateTime, guildRanked, guildSystemText } from './guildView.js';
 
 const member = (key: string, name: string, ovr: number | null, joinedAt: string): GuildMember => ({
   key,
@@ -48,5 +52,26 @@ describe('T-11-860 길드 화면 규칙', () => {
     );
     expect(guildCreateBlockText(null)).toBeNull();
     expect(guildCreateBlockText('careers')).toContain('3개');
+  });
+});
+
+describe('guildDateTime', () => {
+  it('화면 언어 형식으로 그린다(영어 · 일본어 · 번체 중국어에 한국어가 남지 않는다)', () => {
+    const at = '2026-12-14T12:00:00.000Z'; // 어느 시간대여도 14일
+    try {
+      expect(guildDateTime(at)).toMatch(/12월 14일/);
+      for (const [lang, dict] of [
+        ['en', en],
+        ['ja', ja],
+        ['zh', zh],
+      ] as const) {
+        setLocale(lang, dict);
+        const text = guildDateTime(at);
+        expect(text, lang).not.toMatch(/[가-힣]/);
+        expect(text, lang).toMatch(/14/);
+      }
+    } finally {
+      setLocale('ko');
+    }
   });
 });
