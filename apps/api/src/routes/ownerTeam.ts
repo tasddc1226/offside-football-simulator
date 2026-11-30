@@ -262,9 +262,10 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
     }
     const coach = team ? await coachOf(db, team) : null;
     const fatigue = team && editableSeason ? await fatigueOf(db, team.id, balance) : null;
-    // T-11-864a 보고 있는 시즌 팀의 구간 순위(밸런스 rankGroupsOpen, 이미 읽은 내 팀 목록으로 루키를 가린다).
+    // T-11-864a 지금 시즌 팀의 구간 순위(밸런스 rankGroupsOpen, 이미 읽은 내 팀 목록으로 루키를 가린다). 랭킹 탭은 지금
+    // 시즌으로 열리므로 지난 시즌 팀에는 싣지 않는다.
     const groupRank =
-      found && rankGroupsOpenFrom(balance)
+      found && found.season === current && rankGroupsOpenFrom(balance)
         ? await groupRankOf(db, found, isRookieIn(teams, found.season))
         : null;
     return ok(

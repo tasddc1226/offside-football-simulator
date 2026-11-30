@@ -26,7 +26,8 @@ export function registerAttendanceRoutes(app: Hono<AppEnv>) {
     const [attendance, member, teamGroup] = await Promise.all([
       attendanceOf(db, me.id, now),
       isMember(db, me.id, now),
-      homeTeamGroup(db, me.id, now),
+      // 홈 장식이라 실패해도 출석 조회는 그대로 답한다.
+      homeTeamGroup(c, db, me.id, now).catch(() => null),
     ]);
     return ok(
       c,

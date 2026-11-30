@@ -19,6 +19,7 @@ const ko = {
   homeAria: (p: { line: string }) => `내 팀 순위 ${p.line}, 팀 랭킹 열기`,
   emptyGroup: '이 구간에는 아직 팀이 없어요.',
   emptyRookie: '이번 시즌에 처음 팀을 만든 구단주가 아직 없어요.',
+  notInGroup: '내 팀은 이 탭에 없어요.',
   foot: '구간은 강화를 더한 팀 OVR로 나눠요. 루키는 이번 시즌에 처음 팀을 만든 구단주예요.',
 };
 export type TeamRankGroupMsgs = typeof ko;

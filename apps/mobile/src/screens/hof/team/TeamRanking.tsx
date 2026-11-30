@@ -142,7 +142,7 @@ export default function TeamRanking() {
   }, [jumpTick, data]);
   async function jumpToMe() {
     setJumping(true);
-    const j = myRankJump(await fetchMyTeamRank(season, sort, gr), 'team');
+    const j = myRankJump(await fetchMyTeamRank(season, sort, gr), gr ? 'teamGroup' : 'team');
     setJumping(false);
     if (!j.ok) return toast(j.message);
     setMyTeam(j.data.me?.teamId ?? null);

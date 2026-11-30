@@ -17,5 +17,6 @@ export const teamRankGroup: Translation<TeamRankGroupMsgs> = {
   homeAria: (p) => `マイチームの順位 ${p.line}、チームランキングを開く`,
   emptyGroup: 'この帯にはまだチームがありません。',
   emptyRookie: '今シーズン初めてチームを作ったオーナーはまだいません。',
+  notInGroup: 'マイチームはこのタブにいません。',
   foot: 'OVR帯は強化を含むチームOVRで分けます。ルーキーは今シーズン初めてチームを作ったオーナーです。',
 };

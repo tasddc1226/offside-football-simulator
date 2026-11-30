@@ -82,7 +82,8 @@
   let preset: TeamRankResponse | null = null;
   async function jumpToMe() {
     jumping = true;
-    const j = myRankJump(await fetchMyTeamRank(season, sort, sort === 'rating' ? group : undefined), 'team');
+    const g = sort === 'rating' ? group : undefined;
+    const j = myRankJump(await fetchMyTeamRank(season, sort, g), g ? 'teamGroup' : 'team');
     jumping = false;
     if (!j.ok) return toast(j.message);
     myTeam = j.data.me?.teamId ?? null;

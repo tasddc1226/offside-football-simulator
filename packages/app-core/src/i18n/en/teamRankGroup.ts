@@ -17,5 +17,6 @@ export const teamRankGroup: Translation<TeamRankGroupMsgs> = {
   homeAria: (p) => `My team rank: ${p.line}. Open team ranking`,
   emptyGroup: 'No teams in this band yet.',
   emptyRookie: 'No owner has made their first team this season yet.',
+  notInGroup: 'Your team is not in this tab.',
   foot: 'Bands use team OVR including enhancements. Rookies are owners who made their first team this season.',
 };
