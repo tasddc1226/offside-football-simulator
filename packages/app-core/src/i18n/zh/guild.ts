@@ -177,6 +177,10 @@ export const guild: Translation<GuildMsgs> = {
   rewardTitle: '上週任務獎勵',
   rewardLead: (p) => `公會已達成上週任務第${p.stage}階段`,
   rewardUntil: (p) => `${p.at}前可以領取`,
+  promoTitle: '加入公會吧',
+  promoBody: '最多20人一起完成每週任務，在公會聊天室交流。只有登入的俱樂部老闆能領取獎勵。',
+  promoOpen: '瀏覽公會',
+  promoClose: '關閉',
   rewardClaim: '領取獎勵',
   rewardDone: (p) => `已領取獎勵。${p.items}`,
 };

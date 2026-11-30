@@ -34,6 +34,7 @@ import {
 } from '@offside/contracts/board-limits';
 import { GUILD_NOTICE_MAX } from '@offside/contracts/chat';
 import { guildCan, type GuildEmblem, type GuildRole } from '@offside/contracts/guild';
+import { trackFunnel } from '../../analytics';
 import { ChatShareCard } from '../../components/ChatShareCard';
 import { OwnerAvatar } from '../../components/OwnerAvatar';
 import { TeamLogo } from '../../components/TeamLogo';
@@ -104,6 +105,7 @@ export function GuildChat({
 
   function send(body: string) {
     if (!session.current?.send(body)) return false;
+    trackFunnel({ kind: 'guild', action: 'chat_send' });
     atBottom.current = true;
     return true;
   }

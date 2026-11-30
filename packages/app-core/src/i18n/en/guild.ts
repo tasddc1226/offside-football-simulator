@@ -179,6 +179,11 @@ export const guild: Translation<GuildMsgs> = {
   rewardTitle: "Last week's mission reward",
   rewardLead: (p) => `Your guild cleared stage ${p.stage} of last week's mission`,
   rewardUntil: (p) => `Claim by ${p.at}`,
+  promoTitle: 'Join a guild',
+  promoBody:
+    'Up to 20 owners fill weekly missions together and talk in guild chat. Only signed-in owners get rewards.',
+  promoOpen: 'Browse guilds',
+  promoClose: 'Close',
   rewardClaim: 'Claim reward',
   rewardDone: (p) => `Reward claimed. ${p.items}`,
 };

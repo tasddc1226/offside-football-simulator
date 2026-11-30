@@ -48,6 +48,7 @@ import { registerClientErrorRoutes } from './routes/clientErrors.js';
 import { registerFriendRoutes } from './routes/friends.js';
 import { registerGuildChatRoutes } from './routes/guildChat.js';
 import { registerGuildMissionRoutes } from './routes/guildMission.js';
+import { registerAdminGuildRoutes } from './routes/adminGuilds.js';
 import { registerGuildRoutes } from './routes/guilds.js';
 import { registerOwnerTeamRoutes } from './routes/ownerTeam.js';
 import { registerOwnerSummaryRoutes } from './routes/ownerSummary.js';
@@ -114,6 +115,7 @@ export function createApp(options: { testRoutes?: boolean } = {}): Hono<AppEnv> 
   registerFriendRoutes(app);
   registerGuildChatRoutes(app);
   registerGuildMissionRoutes(app);
+  registerAdminGuildRoutes(app);
   registerGuildRoutes(app);
   registerTeamRoutes(app);
   registerTeamCommentRoutes(app);
