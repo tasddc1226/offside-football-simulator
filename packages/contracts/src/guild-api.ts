@@ -112,6 +112,8 @@ export const GuildMeResponseSchema = z.strictObject({
   owner: z.boolean(),
   guild: GuildCardSchema.extend({
     role: GuildRoleSchema,
+    /** 내 길드원 키(길드원 목록에서 나를 찾는다). */
+    key: GuildMemberKeySchema,
     /** 초대 코드(길드원에게만). */
     code: z.string(),
     /** 이름을 다시 바꿀 수 있는 시각(지금 바꿀 수 있으면 null). */

@@ -71,6 +71,8 @@ const SCREENS: Record<Screen, ComponentType> = {
   shop: Shop,
   // T-11-826 원정 투어(구단주 화면의 원정 투어 칸으로 연다).
   tour: SquadTour,
+  // T-11-860 길드 화면은 T-11-860d에서 붙인다. 그 전엔 앱에 입구가 없어 열리지 않고, 열려도 구단주 화면으로 둔다.
+  guild: Owner,
   // T-11-310 감독 커리어(구단주 화면의 감독 커리어 카드로 연다).
   manager: Manager,
   // T-11-128 구단주 시즌 결산(구단주 화면의 결산 카드로 연다).

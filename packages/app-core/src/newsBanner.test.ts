@@ -14,6 +14,7 @@ const EXPECTED: Record<Screen, boolean> = {
   honors: true,
   players: true,
   tour: false,
+  guild: true,
   team: true,
   market: true,
   funds: true,
