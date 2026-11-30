@@ -24,6 +24,8 @@ test('클릭 효과음: 버튼에서만 나고, 설정에서 끌 수 있다', as
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  // 끄는 클릭 자체는 켜진 상태에서 눌렸으니 한 틱 뒤에 소리가 난다. 그 소리까지 기다린 뒤 센다(먼저 읽으면 CI에서 1 → 2로 어긋남).
+  await expect.poll(clicks).toBe(2);
   const after = await clicks();
   await page.locator('[data-act="owner"]').click();
   expect(await clicks()).toBe(after);
