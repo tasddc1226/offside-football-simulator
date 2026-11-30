@@ -31,6 +31,8 @@ const ALLOWED: Record<string, string[]> = {
   notifications: ['source_key'],
   idempotency: ['key', 'request_hash'],
   careers: ['detail_archive_key', 'snapshot_key'],
+  // T-11-860 길드 이름을 비교용으로 맞춘 값(공개 이름에서 나온다).
+  guilds: ['name_key'],
   card_enhance_log: ['request_key'],
   career_seasons: ['upload_hash'],
   club_customs: ['img_key'],
