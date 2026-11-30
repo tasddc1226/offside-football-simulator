@@ -22,7 +22,7 @@ const ko = {
   tabInfo: '정보',
   findIntro: (p: { max: number }) =>
     `최대 ${p.max}명이 모여 이야기하고 매주 미션 보상을 함께 받아요.`,
-  emptyAllLangs: '모든 언어로 보기',
+  emptyAllLangs: '조건 지우고 다시 보기',
   invite: '초대',
   emblemChange: '엠블럼 바꾸기',
   emblemDone: '완료',
