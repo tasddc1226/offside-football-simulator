@@ -1,0 +1,30 @@
+import type { guildText as ko } from '../ko/guild.js';
+
+// T-11-860 ギルドのエラー案内。
+export const guildText: typeof ko = {
+  closed: 'ギルドはまだ開いていません。',
+  login: 'ログインするとギルドに参加できます。',
+  notFound: 'ギルドが見つかりません。',
+  codeNotFound: '招待コードが見つかりません。コードをもう一度確認してください。',
+  joined: 'すでにギルドに参加しています。',
+  notMember: 'このギルドのメンバーではありません。',
+  full: 'ギルドの枠が埋まっています。',
+  cooldown: 'ギルドを抜けてから1日たつと、ほかのギルドに参加できます。',
+  banned: 'このギルドには今は参加できません。',
+  inviteOnly: '招待コードでのみ参加できるギルドです。',
+  applyOnly: '参加申請を受け付けているギルドです。',
+  applyLimit: '参加申請は同時に3か所まで出せます。',
+  pendingFull: 'このギルドは今、これ以上申請を受け付けられません。',
+  applicationNotFound: '参加申請が見つかりません。',
+  memberNotFound: 'メンバーが見つかりません。',
+  forbidden: 'このギルドではできない操作です。',
+  officerLimit: 'サブリーダーは2人までです。',
+  leaderLeave: 'ギルドリーダーはほかのメンバーにリーダーを譲ってから抜けられます。',
+  self: '自分にはできません。',
+  nameTaken: 'すでに使われているギルド名です。',
+  renameWait: '名前とエンブレムは30日に1回変更できます。',
+  team: 'オーナーチームを作ってからギルドを作れます。',
+  careers: 'キャリアを3回終えてからギルドを作れます。',
+  ownReport: '自分のギルドは通報できません。',
+  busy: 'しばらくしてからもう一度お試しください。',
+};

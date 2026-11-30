@@ -138,6 +138,8 @@ export const NAME_KIND_LABEL: Record<NameReportKind, string> = {
   team: '구단',
   // i18n-ignore: 운영 도구는 한국어로 둔다(CLAUDE.md 다국어 규칙)
   owner: '닉네임',
+  // i18n-ignore: 운영 도구는 한국어로 둔다(CLAUDE.md 다국어 규칙)
+  guild: '길드',
 };
 
 export const REPORT_REASON_LABEL: Record<CommentReportReason, string> = {

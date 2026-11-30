@@ -461,6 +461,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '원정 투어 열기',
     desc: '1이면 원정 투어 도전과 주간 순위를 받는다. 0이면 닫는다(쌓인 진행 · 순위는 그대로 남는다)',
   },
+  guildOpen: {
+    group: 'team',
+    label: '길드 열기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 길드 목록 · 만들기 · 가입 · 길드 채팅을 받는다. 0이면 닫는다(만든 길드 · 길드원은 그대로 남는다)', // i18n-ignore 운영 도구 설명
+  },
   enhanceCostScale: {
     group: 'team',
     label: '카드 강화 비용 배율',

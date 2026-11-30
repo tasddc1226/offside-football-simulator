@@ -45,6 +45,10 @@ export const enhanceOpenFrom = (row: Row | undefined) =>
 export const tourOpenFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).tourOpen >= 1;
 
+/** T-11-860 길드를 받는가(밸런스 guildOpen). */
+export const guildOpenFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).guildOpen >= 1;
+
 /** 랭크 경기 충전 간격(분, 0이면 끔). */
 export const matchRechargeFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).teamMatchRechargeMin;

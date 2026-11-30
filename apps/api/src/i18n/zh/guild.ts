@@ -1,0 +1,30 @@
+import type { guildText as ko } from '../ko/guild.js';
+
+// T-11-860 公會錯誤提示。
+export const guildText: typeof ko = {
+  closed: '公會尚未開放。',
+  login: '登入後即可加入公會。',
+  notFound: '找不到這個公會。',
+  codeNotFound: '找不到邀請碼，請再確認一次。',
+  joined: '你已經加入公會了。',
+  notMember: '你不是這個公會的成員。',
+  full: '公會名額已滿。',
+  cooldown: '離開公會滿一天後才能加入其他公會。',
+  banned: '目前無法加入這個公會。',
+  inviteOnly: '這個公會只能用邀請碼加入。',
+  applyOnly: '這個公會採用申請制。',
+  applyLimit: '最多可以同時向三個公會提出申請。',
+  pendingFull: '這個公會目前無法再接受申請。',
+  applicationNotFound: '找不到這筆申請。',
+  memberNotFound: '找不到這位成員。',
+  forbidden: '你在這個公會無法這麼做。',
+  officerLimit: '副會長最多兩位。',
+  leaderLeave: '會長需先把會長職位交給其他成員才能離開。',
+  self: '無法對自己這麼做。',
+  nameTaken: '這個公會名稱已有人使用。',
+  renameWait: '名稱和徽章每 30 天可以變更一次。',
+  team: '建立球隊後才能建立公會。',
+  careers: '完成三次生涯後才能建立公會。',
+  ownReport: '無法檢舉自己的公會。',
+  busy: '請稍後再試一次。',
+};

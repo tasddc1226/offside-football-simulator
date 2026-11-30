@@ -23,8 +23,8 @@ export const ADMIN_NICKNAME = '운영자';
 export const COMMENT_REPORT_REASONS = ['spam', 'abuse', 'sexual', 'other'] as const;
 export type CommentReportReason = (typeof COMMENT_REPORT_REASONS)[number];
 /** 공개 이름 신고 대상 — 명예의 전당 선수 이름(career), 구단 이름·감독 이름(team), 업적 랭킹의 구단주 닉네임
- *  (owner, T-11-167 — id는 그 시즌 구단 id). */
-export const NAME_REPORT_KINDS = ['career', 'team', 'owner'] as const;
+ *  (owner, T-11-167 — id는 그 시즌 구단 id), 길드 이름 · 소개(guild, T-11-860 — id는 길드 id). */
+export const NAME_REPORT_KINDS = ['career', 'team', 'owner', 'guild'] as const;
 export type NameReportKind = (typeof NAME_REPORT_KINDS)[number];
 /** 운영자가 가린 구단의 이름·감독 이름. */
 export const HIDDEN_TEAM_NAME = '이름 가린 구단';

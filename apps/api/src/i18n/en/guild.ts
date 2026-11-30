@@ -1,0 +1,30 @@
+import type { guildText as ko } from '../ko/guild.js';
+
+// T-11-860 Guild error messages.
+export const guildText: typeof ko = {
+  closed: "Guilds aren't open yet.",
+  login: 'Sign in to join a guild.',
+  notFound: "We couldn't find that guild.",
+  codeNotFound: "We couldn't find that invite code. Please check it and try again.",
+  joined: "You're already in a guild.",
+  notMember: "You're not a member of this guild.",
+  full: 'This guild is full.',
+  cooldown: 'You can join another guild one day after leaving.',
+  banned: "You can't join this guild right now.",
+  inviteOnly: 'This guild only accepts invite codes.',
+  applyOnly: 'This guild takes applications.',
+  applyLimit: 'You can apply to up to three guilds at a time.',
+  pendingFull: "This guild can't take more applications right now.",
+  applicationNotFound: "We couldn't find that application.",
+  memberNotFound: "We couldn't find that member.",
+  forbidden: "You can't do that in this guild.",
+  officerLimit: 'A guild can have up to two officers.',
+  leaderLeave: 'Hand leadership to another member before you leave.',
+  self: "You can't do that to yourself.",
+  nameTaken: 'That guild name is taken.',
+  renameWait: 'You can change the name and emblem once every 30 days.',
+  team: 'Create your owner team before starting a guild.',
+  careers: 'Finish three careers before starting a guild.',
+  ownReport: "You can't report your own guild.",
+  busy: 'Please try again in a moment.',
+};
