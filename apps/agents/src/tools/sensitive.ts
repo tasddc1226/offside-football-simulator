@@ -22,6 +22,7 @@ export const SENSITIVE_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   iap_purchases: ['transaction_id'],
   iap_ad_free_purchases: ['transaction_id'],
   iap_refund_markers: ['transaction_id'],
+  iap_refund_events: ['transaction_id'],
   ad_free_entitlements: ['transaction_id'],
   season_passes: ['transaction_id'],
   starter_packs: ['transaction_id'],

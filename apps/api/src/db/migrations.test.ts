@@ -191,6 +191,7 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'storefront',
     'refunded_at',
     'revoked_json',
+    'refund_op',
   ],
   memberships: [
     'store',
@@ -266,6 +267,7 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'store_clicked_at',
   ],
   iap_refund_markers: ['store', 'transaction_id', 'refunded_at'],
+  iap_refund_events: ['store', 'transaction_id', 'event_ms', 'kind', 'updated_at'],
   ad_free_entitlements: [
     'store',
     'transaction_id',

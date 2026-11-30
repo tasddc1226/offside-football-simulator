@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "db8db557-ee62-465f-b14c-74e4f54dbe2e",
-  "prevId": "ba16aeb6-9c3a-4fa1-a7ff-3f2829b5673d",
+  "id": "3ca4b422-ed30-4c77-aeb2-56428185fad4",
+  "prevId": "c5258841-6c23-42ad-9ea1-2c8cabaada6c",
   "tables": {
     "acquisition_consents": {
       "name": "acquisition_consents",
@@ -5325,6 +5325,59 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "iap_refund_events": {
+      "name": "iap_refund_events",
+      "columns": {
+        "store": {
+          "name": "store",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "transaction_id": {
+          "name": "transaction_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "event_ms": {
+          "name": "event_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "iap_refund_events_store_transaction_id_pk": {
+          "columns": [
+            "store",
+            "transaction_id"
+          ],
+          "name": "iap_refund_events_store_transaction_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "iap_refund_markers": {
       "name": "iap_refund_markers",
       "columns": {
@@ -10416,6 +10469,13 @@
         },
         "revoked_json": {
           "name": "revoked_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refund_op": {
+          "name": "refund_op",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

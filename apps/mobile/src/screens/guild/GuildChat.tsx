@@ -7,15 +7,18 @@ import { ScrollView, View } from 'react-native';
 import {
   CHAT_REJECT_TEXT,
   EMPTY_CHAT,
-  blockGuildChatAuthor,
   chatMutedText,
   chatTime,
   openChat,
-  reportGuildChat,
   type ChatMessage,
   type ChatSession,
   type ChatView,
 } from '@offside/app-core/api/chat';
+import {
+  blockGuildChatAuthor,
+  joinGuildChat,
+  reportGuildChat,
+} from '@offside/app-core/api/guildChat';
 import { hideGuildChat, setGuildNotice } from '@offside/app-core/api/guild';
 import { REPORT_REASON_LABEL } from '@offside/app-core/boardText';
 import { guildSystemText } from '@offside/app-core/guildView';
@@ -72,7 +75,7 @@ export function GuildChat({ role, onclosed }: { role: GuildRole; onclosed: () =>
         toast(CHAT_REJECT_TEXT[code]);
         if (restore) setText((t) => t || restore);
       },
-      'guild',
+      joinGuildChat,
     );
     return () => session.current?.close();
   }, []);

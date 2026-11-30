@@ -63,7 +63,7 @@
     <span class="fs-sm" data-guild-mission-progress>{L.missionBar({ n: m.progress, target: m.targets[2] })} · {L.missionMine({ n: m.mine, cap: m.cap })}</span>
     {#if !m.counts}<span class="muted fs-xs" data-guild-mission-not-yet>{L.missionNotYet}</span>{/if}
     <span class="muted fs-xs">{L.missionCapNote}</span>
-    <button class="linkish fs-xs" aria-expanded={showRewards} onclick={() => (showRewards = !showRewards)}>{L.missionRewardsToggle}</button>
+    <button class="link-btn fs-xs guild-mission-toggle" aria-expanded={showRewards} onclick={() => (showRewards = !showRewards)}>{L.missionRewardsToggle}</button>
     {#if showRewards}
       <ul class="guild-mission-rewards fs-xs">
         {#each guildStageRewardLines() as line (line)}<li>{line}</li>{/each}
@@ -81,6 +81,6 @@
   .guild-mission-stages {display:flex;justify-content:space-between;color:var(--muted);}
   .guild-mission-stages .done {color:var(--good);font-weight:600;}
   .guild-mission-rewards {margin:0;padding-left:18px;}
-  .linkish {background:none;border:0;padding:0;color:var(--accent);text-align:left;cursor:pointer;}
+  .guild-mission-toggle {align-self:flex-start;text-align:left;}
   @media (prefers-reduced-motion: reduce) {.guild-mission-bar i {transition:none;}}
 </style>
