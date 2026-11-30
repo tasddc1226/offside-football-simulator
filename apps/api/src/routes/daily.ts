@@ -120,6 +120,7 @@ export function registerDailyRoutes(app: Hono<AppEnv>) {
         status: run.status as DailyStatus,
         rev: run.rev,
         startedAt: run.startedAt,
+        fresh: !existing,
         challenge: challengeView(challenge),
       },
       200,

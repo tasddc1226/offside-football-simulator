@@ -165,6 +165,9 @@ describe('오늘의 커리어 API (T-11-865)', () => {
     expect(b.runId).toBe(a.runId);
     expect(b.rev).toBe(ENGINE_REV);
     expect(a.status).toBe('started');
+    // 처음 받은 도전권만 fresh다(기기에 저널이 없는데 fresh가 아니면 새로 시작하지 않는다).
+    expect(a.fresh).toBe(true);
+    expect(b.fresh).toBe(false);
     // 그날 판보다 새 엔진의 기기는 그 판으로 시작한다(확정 때 서버 판과 다르면 재현하지 않는다).
     const newer = await issueCookie(ctx);
     const n = Start.parse(await (await start(newer.cookie, ENGINE_REV + 1)).json()).data;

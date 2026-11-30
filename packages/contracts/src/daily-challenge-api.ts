@@ -45,6 +45,8 @@ export const DailyStartResponseSchema = z.strictObject({
   /** 이 도전이 기록되는 엔진 판(시작한 기기의 판). 기기 판이 다르면 이어서 할 수 없다(업데이트 안내). */
   rev: z.number().int().min(1),
   startedAt: z.string(),
+  /** 이번 요청이 도전권을 새로 만들었다. false면 이미 시작한 도전권이다(기기에 저널이 없으면 새로 시작하지 않는다 — 하루 한 번). */
+  fresh: z.boolean(),
   challenge: DailyChallengeSchema,
 });
 export type DailyStartResponse = z.infer<typeof DailyStartResponseSchema>;
