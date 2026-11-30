@@ -13,6 +13,7 @@ import type { VerifiedPurchaseMetadata } from '../../iap/metadata.js';
 import { ACQUISITION_WINDOW_MS } from '@offside/contracts/acquisition';
 import type { Db } from '../client.js';
 import { grantItemStatement, itemUseStatement } from './itemShop.js';
+import { refundGate, type RefundGate } from './refundEvents.js';
 
 // T-11-145 구단주 아이템(리롤권 · T-11-174 잠재력 강화권) 읽기 · 쓰기 · 인앱 구매 지급.
 
@@ -174,11 +175,12 @@ export async function grantIapPurchase(
   },
 ): Promise<Items | null> {
   const d1 = db.$client;
+  // T-11-862 환불 표시가 먼저 와 주지 않은 장수는 revoked_qty에 회수한 것으로 적는다(환불 취소 때 다 준다).
   const [, , owner, items] = await d1.batch<{ profileId?: string; item: string; qty: number }>([
     d1
       .prepare(
         `INSERT INTO iap_purchases (store, transaction_id, profile_id, product_id, item, qty, test, created_at,
-          purchased_at, price_milliunits, currency, storefront, first_touch_id, last_touch_id, refunded_at)
+          purchased_at, price_milliunits, currency, storefront, first_touch_id, last_touch_id, refunded_at, revoked_qty)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12,
           (SELECT s.id FROM acquisition_sessions s JOIN acquisition_consents c ON c.profile_id=s.profile_id
            WHERE ?13=1 AND s.profile_id=?3 AND s.linked_at IS NOT NULL AND s.linked_at<=?9
@@ -186,7 +188,8 @@ export async function grantIapPurchase(
           (SELECT s.id FROM acquisition_sessions s JOIN acquisition_consents c ON c.profile_id=s.profile_id
            WHERE ?13=1 AND s.profile_id=?3 AND s.linked_at IS NOT NULL AND s.linked_at<=?9
              AND s.received_at>=?14 AND s.received_at<=?9 ORDER BY s.received_at DESC, s.id DESC LIMIT 1),
-          (SELECT refunded_at FROM iap_refund_markers WHERE store=?1 AND transaction_id=?2))
+          (SELECT refunded_at FROM iap_refund_markers WHERE store=?1 AND transaction_id=?2),
+          COALESCE((SELECT ?6 FROM iap_refund_markers WHERE store=?1 AND transaction_id=?2), 0))
          ON CONFLICT DO NOTHING`,
       )
       .bind(
@@ -244,15 +247,18 @@ export type IapRevoke =
 /**
  * T-11-215 스토어가 환불한 거래의 아이템을 회수한다. 거래마다 한 번만 처리하고(refunded_at), 지금 가진 장수 안에서만
  * 뺀다 — 이미 쓴 만큼은 revoked_qty가 qty보다 작게 남는다. 모르는 거래면 found: false, 이미 처리했으면 already.
+ * T-11-862 gate(Apple 알림 순서 표시)를 주면 그사이 더 새 알림(환불 취소)을 받았을 때 아무것도 바꾸지 않는다.
  */
 export async function revokeIapPurchase(
   db: Db,
   store: LedgerStore,
   transactionId: string,
   now: string,
+  gate?: RefundGate,
 ): Promise<IapRevoke> {
   const d1 = db.$client;
   const key = `store = ? AND transaction_id = ?`;
+  const g = refundGate(gate);
   const [marked, , , row] = await d1.batch<{
     profileId: string;
     item: string;
@@ -260,8 +266,10 @@ export async function revokeIapPurchase(
     revoked: number;
   }>([
     d1
-      .prepare(`UPDATE iap_purchases SET refunded_at = ? WHERE ${key} AND refunded_at IS NULL`)
-      .bind(now, store, transactionId),
+      .prepare(
+        `UPDATE iap_purchases SET refunded_at = ? WHERE ${key} AND refunded_at IS NULL AND ${g.sql}`,
+      )
+      .bind(now, store, transactionId, ...g.params),
     // 회수할 장수 = min(받은 장수, 지금 가진 장수). 앞 문장이 표시한 경우에만.
     d1
       .prepare(
@@ -289,6 +297,51 @@ export async function revokeIapPurchase(
   const r = row?.results[0];
   if (!r) return { found: false };
   return { found: true, already: !marked?.meta.changes, ...r };
+}
+
+export type IapReinstate = 'reinstated' | 'open' | 'stale' | 'none';
+
+/**
+ * T-11-862 Apple 환불 취소(REFUND_REVERSED). 환불로 닫힌 소모성 거래를 다시 열고, 환불 때 실제로 회수한 장수(revoked_qty)만
+ * 돌려준다(환불 전에 써서 회수하지 못한 몫은 이미 구단주 손에 있다). 다시 여는 UPDATE(읽은 refunded_at · revoked_qty 그대로이고
+ * 순서 표시가 이 알림일 때만)와 반환이 한 batch이고 반환은 바로 앞 UPDATE가 한 줄을 바꿨을 때만 돈다. 그래서 같은 알림을 다시
+ * 받거나 동시에 받아도 한 번만 돌려준다. 열려 있으면 open(환불보다 취소가 먼저 왔다), 모르는 거래면 none.
+ */
+export async function reinstateIapPurchase(
+  db: Db,
+  store: LedgerStore,
+  transactionId: string,
+  now: string,
+  gate: RefundGate,
+): Promise<IapReinstate> {
+  const d1 = db.$client;
+  const row = await d1
+    .prepare(
+      `SELECT profile_id AS profileId, item, refunded_at AS refundedAt, revoked_qty AS revoked
+       FROM iap_purchases WHERE store = ? AND transaction_id = ?`,
+    )
+    .bind(store, transactionId)
+    .first<{ profileId: string; item: string; refundedAt: string | null; revoked: number }>();
+  if (!row) return 'none';
+  if (!row.refundedAt) return 'open';
+  const g = refundGate(gate);
+  const back = Math.max(0, Math.trunc(row.revoked));
+  const [moved] = await d1.batch([
+    d1
+      .prepare(
+        `UPDATE iap_purchases SET refunded_at = NULL, revoked_qty = 0
+         WHERE store = ? AND transaction_id = ? AND refunded_at = ? AND revoked_qty = ? AND ${g.sql}`,
+      )
+      .bind(store, transactionId, row.refundedAt, row.revoked, ...g.params),
+    ...(back > 0
+      ? [
+          grantItemStatement(d1, row.profileId, row.item as OwnerItem | 'physique', back, now, {
+            sql: 'changes() = 1',
+          }),
+        ]
+      : []),
+  ]);
+  return moved?.meta.changes ? 'reinstated' : 'stale';
 }
 
 /**
