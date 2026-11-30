@@ -51,7 +51,10 @@ export function guildMissionRule(
 export const guildName = (g: Pick<GuildCard, 'name'>): string => g.name ?? L.hiddenName;
 
 /** 길드를 만들 수 없는 이유 문장(만들 수 있으면 null). */
-export function guildCreateBlockText(block: GuildMeResponse['createBlock']): string | null {
+export function guildCreateBlockText(
+  block: GuildMeResponse['createBlock'],
+  cooldownUntil?: string | null,
+): string | null {
   switch (block) {
     case null:
       return null;
@@ -64,7 +67,10 @@ export function guildCreateBlockText(block: GuildMeResponse['createBlock']): str
     case 'joined':
       return L.blockJoined;
     case 'cooldown':
-      return L.blockCooldown;
+      // T-11-861 찾기 탭처럼 언제 풀리는지 같이 알린다.
+      return cooldownUntil
+        ? L.blockCooldownUntil({ at: guildDateTime(cooldownUntil) })
+        : L.blockCooldown;
   }
 }
 

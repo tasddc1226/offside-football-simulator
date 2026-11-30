@@ -106,7 +106,8 @@ export function GuildMission({
                 height: 10,
                 borderRadius: 5,
                 overflow: 'hidden',
-                backgroundColor: c.surface2,
+                // T-11-861 바탕이 카드(surface)와 거의 같아 다크 모드에서 안 보이던 것을 선 색으로, 눈금은 카드 색으로 끊는다.
+                backgroundColor: c.line,
               }}
             >
               <View
@@ -125,7 +126,7 @@ export function GuildMission({
                     bottom: 0,
                     width: 2,
                     left: `${guildMissionRatio(t, m.targets) * 100}%`,
-                    backgroundColor: c.line,
+                    backgroundColor: c.surface,
                   }}
                 />
               ))}

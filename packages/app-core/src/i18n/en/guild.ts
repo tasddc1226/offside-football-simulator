@@ -35,6 +35,7 @@ export const guild: Translation<GuildMsgs> = {
   search: 'Search',
   langAll: 'All languages',
   langLabel: 'Language',
+  langSheetTitle: 'Guild language',
   welcomeOnly: 'New owners welcome',
   empty: 'No guilds match.',
   more: 'Show more',
@@ -83,6 +84,7 @@ export const guild: Translation<GuildMsgs> = {
   blockCareers: (p) => `Finish ${p.n} careers to create a guild.`,
   blockJoined: "You're already in a guild.",
   blockCooldown: "You left a guild recently, so you can't create one yet.",
+  blockCooldownUntil: (p) => `You left a guild recently. You can create one from ${p.at}.`,
 
   roleLeader: 'Leader',
   roleOfficer: 'Officer',

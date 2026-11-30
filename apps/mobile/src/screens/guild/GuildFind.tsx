@@ -312,8 +312,9 @@ export function GuildFind({
             onChangeText={setCode}
             returnKeyType="go"
             onSubmitEditing={() => {
-              if (code.trim() && !me.cooldownUntil)
-                void act(joinGuildByCode(code.trim()), L.joined);
+              // T-11-861 엔터도 가입 버튼과 같은 길로(guild_join 계측 · 진행 중 다시 누르기 막기).
+              if (!busy && code.trim() && !me.cooldownUntil)
+                void act(joinGuildByCode(code.trim()), joined);
             }}
             testID="guild-code-input"
           />
@@ -348,8 +349,13 @@ export function GuildFind({
         </PopSheet>
       ) : null}
       {langOpen ? (
-        <PopSheet label={L.langLabel} onClose={() => setLangOpen(false)} testID="guild-lang-sheet">
+        <PopSheet
+          label={L.langSheetTitle}
+          onClose={() => setLangOpen(false)}
+          testID="guild-lang-sheet"
+        >
           <View style={{ gap: 6 }}>
+            <Txt bold>{L.langSheetTitle}</Txt>
             {(['', ...GUILD_LANGS] as const).map((l) => (
               <Opt
                 key={l || 'all'}
@@ -368,7 +374,7 @@ export function GuildFind({
 }
 
 export function GuildCreate({ me, onchange }: { me: GuildMeResponse; onchange: () => void }) {
-  const block = guildCreateBlockText(me.createBlock);
+  const block = guildCreateBlockText(me.createBlock, me.cooldownUntil);
   const start: GuildFormValue = {
     name: '',
     intro: '',
