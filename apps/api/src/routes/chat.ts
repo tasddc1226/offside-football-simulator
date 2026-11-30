@@ -18,7 +18,8 @@ import type { Context, Hono } from 'hono';
 import { getViewer, requireAdmin } from '../auth/admin.js';
 import { chatAuthor } from '../chat/rules.js';
 import { buildChatShare } from '../chat/share.js';
-import { chatRoom, chatRoomKey, chatRooms } from '../chat/socket.js';
+import { chatRoom, chatRoomKey, chatRooms, guildRoom } from '../chat/socket.js';
+import { membershipOf } from '../db/repos/guilds.js';
 import { blockAuthor, listBlocks } from '../db/repos/boards.js';
 import {
   blockedProfileIds,
@@ -69,7 +70,7 @@ async function findMessage(c: Context<AppEnv>) {
   return { chat, m };
 }
 
-/** 작성자를 days일 정지하고 그 메시지를 가린다. 모든 방의 열린 소켓이 바로 읽기 전용이 된다. */
+/** 작성자를 days일 정지하고 그 메시지를 가린다. 모든 방(T-11-860 그 사람의 길드 방 포함)의 열린 소켓이 바로 읽기 전용이 된다. */
 async function muteAuthor(
   c: Context<AppEnv>,
   chat: ReturnType<typeof room>,
@@ -82,8 +83,10 @@ async function muteAuthor(
     new Date(now + input.days * DAY_MS).toISOString(),
     new Date(now).toISOString(),
   );
+  const guild = await membershipOf(getDb(c), input.profileId);
   await Promise.all([
     ...chatRooms(chatNs(c)).map((r) => r.revoke(input.profileId)),
+    ...(guild ? [guildRoom(chatNs(c), guild.guild.id).revoke(input.profileId)] : []),
     chat.hide(input.messageId),
   ]);
 }
@@ -300,7 +303,14 @@ export function registerChatRoutes(app: Hono<AppEnv>) {
     chatNs(c);
     const found = await resolveChatReports(getDb(c), input.messageId, nowIso());
     if (!found) throw notFoundError('열린 신고가 없어요.', 'CHAT_REPORT_NOT_FOUND');
-    const chat = room(c, found.room);
+    // T-11-860 길드 방 신고는 room_ref(길드 id)의 방에서 가린다.
+    const chat =
+      found.room === 'guild'
+        ? found.roomRef
+          ? guildRoom(chatNs(c), found.roomRef)
+          : null
+        : room(c, found.room);
+    if (!chat) return c.body(null, 204);
     if (input.action === 'hide') await chat.hide(input.messageId);
     if (input.action === 'mute')
       await muteAuthor(c, chat, {

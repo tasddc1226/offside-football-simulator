@@ -27,4 +27,8 @@ export const guildText: typeof ko = {
   careers: 'キャリアを3回終えてからギルドを作れます。',
   ownReport: '自分のギルドは通報できません。',
   busy: 'しばらくしてからもう一度お試しください。',
+  chatOff: 'チャットは一時的に使えません。',
+  messageNotFound: 'メッセージが見つかりません。',
+  ownMessage: '自分のメッセージは通報やブロックができません。',
+  noticeFilter: 'お知らせに使えない言葉が含まれています。',
 };

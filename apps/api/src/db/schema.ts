@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { COMMENT_REPORT_REASONS, NAME_REPORT_KINDS } from '@offside/contracts/board-limits';
 import { CARD_SPECIAL_KINDS } from '@offside/contracts/card-special';
-import { CHAT_ROOMS } from '@offside/contracts/chat';
+import { CHAT_REPORT_ROOMS } from '@offside/contracts/chat';
 import { GUILD_JOIN_MODES, GUILD_LANGS, GUILD_ROLES } from '@offside/contracts/guild';
 import { LOCALES } from '@offside/contracts/i18n';
 import { VOICE_KINDS, VOICE_PLATFORMS } from '@offside/contracts/voice';
@@ -1477,8 +1477,10 @@ export const chatReports = sqliteTable(
     createdAt: text('created_at').notNull(),
     /** 운영자가 처리(가리기·기각·정지)한 시각. 처리 전엔 null. */
     resolvedAt: text('resolved_at'),
-    /** T-11-583 메시지가 있는 언어 방. 운영자가 신고를 처리할 때 그 방에서 가린다. */
-    room: text('room', { enum: CHAT_ROOMS }).notNull().default('ko'),
+    /** T-11-583 메시지가 있는 언어 방. 운영자가 신고를 처리할 때 그 방에서 가린다. T-11-860 길드 방이면 'guild'. */
+    room: text('room', { enum: CHAT_REPORT_ROOMS }).notNull().default('ko'),
+    /** T-11-860 길드 방이면 길드 id(그 방에서 가린다). 라운지는 null. */
+    roomRef: text('room_ref'),
   },
   (table) => [
     primaryKey({ columns: [table.messageId, table.profileId] }),

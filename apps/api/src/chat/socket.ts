@@ -1,4 +1,10 @@
-import { CHAT_ROOMS, chatRoomName, isChatRoom, type ChatRoomKey } from '@offside/contracts/chat';
+import {
+  CHAT_ROOMS,
+  chatRoomName,
+  guildRoomName,
+  isChatRoom,
+  type ChatRoomKey,
+} from '@offside/contracts/chat';
 import type { Bindings } from '../env.js';
 import { refuseUpgrade } from '../live/socket.js';
 
@@ -11,8 +17,20 @@ export function chatSocket(req: Request, env: Bindings): Response | Promise<Resp
   const refused = refuseUpgrade(req, env);
   if (refused) return refused;
   if (!env.CHAT) return new Response(null, { status: 503 });
-  return chatRoom(env.CHAT, chatRoomKey(new URL(req.url).searchParams.get('room'))).fetch(req);
+  const params = new URL(req.url).searchParams;
+  // T-11-860 `?guild=<길드 id>` — 길드 방(입장권이 있어야 들어온다, 방이 본다).
+  const guild = params.get('guild');
+  if (guild !== null) {
+    if (!GUILD_ID.test(guild)) return new Response(null, { status: 404 });
+    return guildRoom(env.CHAT, guild).fetch(req);
+  }
+  return chatRoom(env.CHAT, chatRoomKey(params.get('room'))).fetch(req);
 }
+
+const GUILD_ID = /^gld_[0-9a-f-]{36}$/;
+/** T-11-860 길드 방(길드마다 하나). */
+export const guildRoom = (ns: NonNullable<Bindings['CHAT']>, guildId: string) =>
+  ns.get(ns.idFromName(guildRoomName(guildId)));
 
 export const chatRoom = (ns: NonNullable<Bindings['CHAT']>, room: ChatRoomKey = 'ko') =>
   ns.get(ns.idFromName(chatRoomName(room)));

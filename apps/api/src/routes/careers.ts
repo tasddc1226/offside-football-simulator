@@ -72,7 +72,10 @@ import { putSnapshot, readSnapshotJson, titleIdsOf } from '../careerSnapshots.js
 import { retireAtOf } from '@offside/contracts/service-seasons';
 import { legendScoreOfRecord } from '@offside/contracts/hof-rules';
 import { resolveBalance } from '@offside/contracts';
-import { activeBalanceQuery, balanceVersionOf } from '../db/repos/balance.js';
+import { activeBalanceQuery, balanceVersionOf, guildOpenFrom } from '../db/repos/balance.js';
+import { membershipOf } from '../db/repos/guilds.js';
+import { postGuildSystem } from './guildChat.js';
+import { cardTier } from '@offside/contracts/card-tier';
 import { completeInvite } from '../db/repos/referrals.js';
 import { renameCareer } from '../db/repos/careerRename.js';
 import { idempotency } from '../middleware/idempotency.js';
@@ -371,6 +374,8 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
 
     const seasons = groupStoredSeasons(seasonRows).get(careerId) ?? [];
     let written;
+    // T-11-860 레전드 · 아이콘 등급 첫 은퇴는 길드 방에 알림 줄로 올린다.
+    let legendTier: 'legend' | 'icon' | null = null;
     if (!first) {
       written = await updateRetired(db, {
         careerId,
@@ -402,6 +407,8 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
           details: { reason: 'NO_SEASONS' },
         });
       }
+      const tier = cardTier(summary.legendScore, summary.peak);
+      if (tier === 'legend' || tier === 'icon') legendTier = tier;
       const balance = resolveBalance(balanceRow && balanceVersionOf(balanceRow).values);
       written = await putRetirement(db, {
         careerId,
@@ -431,6 +438,23 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
     ]);
     purgeEdge(c, STALE.retirementPut(careerId));
     publishLive(c, 'retire', careerId, now);
+    if (legendTier && guildOpenFrom(balanceRow)) {
+      const tier = legendTier;
+      waitUntil(
+        c,
+        Promise.all([membershipOf(db, session.profileId), getProfile(db, session.profileId)])
+          .then(([mine, owner]) => {
+            if (mine)
+              postGuildSystem(c, mine.guild.id, {
+                kind: 'retire',
+                name: owner?.nickname ?? null,
+                player: publicName ?? null,
+                tier,
+              });
+          })
+          .catch(() => undefined),
+      );
+    }
     // T-11-028 그 시즌 구단주 업적 점수(업적 랭킹)를 응답 뒤에 다시 센다.
     waitUntil(
       c,
