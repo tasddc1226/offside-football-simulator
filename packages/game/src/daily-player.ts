@@ -38,7 +38,7 @@ export function dailyPlayerOf(
   const trait = TRAITS[at(TRAITS.length)]!.id;
   // 대한민국(병역 · 상무 이야기)이 자주 나오게 40%, 나머지는 고른 나라.
   const nation = r() < 0.4 ? DEFAULT_NATION : NATIONS[at(NATIONS.length)]!.code;
-  const foot = r() < 0.25 ? '왼발' : '오른발';
+  const foot = r() < 0.25 ? '왼발' : '오른발'; // i18n-ignore GameState.foot save value
   const restore = captureWorld();
   let cand;
   try {
