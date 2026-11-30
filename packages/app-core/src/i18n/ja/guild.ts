@@ -21,7 +21,7 @@ export const guild: Translation<GuildMsgs> = {
   tabManage: '管理',
   tabInfo: '情報',
   findIntro: (p) => `最大${p.max}人で話し、毎週のミッション報酬を一緒に受け取ります。`,
-  emptyAllLangs: 'すべての言語で見る',
+  emptyAllLangs: '条件をクリアして見る',
   invite: '招待',
   emblemChange: 'エンブレムを変更',
   emblemDone: '完了',

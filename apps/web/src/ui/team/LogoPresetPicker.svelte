@@ -5,10 +5,12 @@
   import TeamLogo from './TeamLogo.svelte';
   import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
 
-  let { logo, name, prefix = 'logo', onchange }: {
+  let { logo, name, prefix = 'logo', colorLabel = L.colorLabel, onchange }: {
     logo: Logo;
     name: string;
     prefix?: 'logo' | 'guild';
+    /** 색 칸 이름(구단은 '팀 색상', 길드 엠블럼은 '색'). */
+    colorLabel?: string;
     onchange: (next: Logo) => void;
   } = $props();
   const shapeLabel = (shape: Logo['shape']) => ({ s: L.shapeS, p: L.shapeP, r: L.shapeR, b: L.shapeB })[shape];
@@ -19,7 +21,7 @@
 <div class="control"><span class="lbl">{L.shapeLabel}</span><div class="shapes" role="group" aria-label={L.shapesAria}>
   {#each TEAM_LOGO_SHAPES as shape (shape)}<button type="button" class:chosen={logo.shape === shape} aria-label={shapeLabel(shape)} aria-pressed={logo.shape === shape} {...{ [`data-${prefix}-shape`]: shape }} onclick={() => onchange({ ...logo, shape })}><TeamLogo logo={{ ...preset, shape }} {name} size={42} decorative /></button>{/each}
 </div></div>
-<div class="control"><span class="lbl">{L.colorLabel}</span><div class="colors" role="group" aria-label={L.colorLabel}>
+<div class="control"><span class="lbl">{colorLabel}</span><div class="colors" role="group" aria-label={colorLabel}>
   {#each TEAM_LOGO_COLORS as color, i (color.bg)}<button type="button" class:chosen={logo.bg === color.bg && logo.fg === color.fg} aria-label={L.logoColorName({ i })} aria-pressed={logo.bg === color.bg && logo.fg === color.fg} {...{ [`data-${prefix}-color`]: color.bg }} onclick={() => onchange({ ...logo, bg: color.bg, fg: color.fg })}><span style:background={color.bg} style:color={color.fg}>{logo.text.trim().slice(0, 2) || 'FC'}</span></button>{/each}
 </div></div>
 <div class="control"><span class="lbl">{L.patternLabel}</span><div class="patterns" role="group" aria-label={L.patternsAria}>
