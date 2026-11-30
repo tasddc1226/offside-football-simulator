@@ -4,8 +4,9 @@
 
 <script lang="ts">
   import { trackFunnel } from '../../analytics/index.js';
-  // T-11-860 내 길드: 탭(채팅 · 길드원 · 미션 · 정보)이 맨 위. 지난주 미션 보상은 받을 게 있을 때만 탭 바로 아래 작은 띠로 보인다. 채팅은 라운지처럼 화면 전체를 쓰고(머리 줄에 길드 이름 · 접속 수 · 탭),
-  // 다른 탭은 한 줄 머리(엠블럼 · 이름 · 초대) 바로 아래에 탭을 둔다. 길드원 카드(공개 길드 페이지, 메모 1분)는
+  // T-11-860 내 길드: 탭(채팅 · 길드원 · 미션 · 정보)이 맨 위. 모든 탭이 라운지 채팅처럼 화면 전체를 쓰는 같은 틀이다(위 머리 줄
+  // ‹ · 엠블럼 · 이름 · 버튼, 그 아래 탭, 아래 바 없음). 그래서 탭을 바꿔도 탭 줄 자리가 그대로다(T-11-860h). 채팅 아닌 탭은 본문만 스크롤한다.
+  // 지난주 미션 보상은 미션 탭 맨 위에만 띠로 두고, 다른 탭에서는 미션 탭 배지로 알린다(미션 탭이 없으면 채팅 아닌 탭 위에 띠). 길드원 카드(공개 길드 페이지, 메모 1분)는
   // 길드원 탭을 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다. 탭 상태는 Guild.svelte가 갖는다(채팅 전체 화면 전환).
   import TeamLogo from '../team/TeamLogo.svelte';
   import LoadState from '../LoadState.svelte';
@@ -14,6 +15,8 @@
   import { toast } from '../helpers.js';
   import { clearApiCache } from '@offside/app-core/api/client';
   import { go } from '../nav.js';
+  import { goBack } from '../history.svelte.js';
+  import { trackViewport } from '../viewport.js';
   import { appState, hofStart } from '../state.svelte.js';
   import GuildChat from './GuildChat.svelte';
   import GuildForm, { type GuildFormValue } from './GuildForm.svelte';
@@ -47,7 +50,7 @@
     { key: 'chat' as const, label: L.tabChat },
     { key: 'members' as const, label: L.tabMembers },
     // 미션이 꺼져 있으면(/v1/guilds/me에 mission이 없으면) 탭도 없다.
-    ...(me.mission ? [{ key: 'mission' as const, label: L.tabMission }] : []),
+    ...(me.mission ? [{ key: 'mission' as const, label: L.tabMission, badge: me.reward ? 1 : 0, badgeLabel: L.rewardTitle }] : []),
     {
       key: 'manage' as const,
       // 길드원에게는 관리할 게 없어 '정보'(초대 코드 · 나가기). 신청을 보거나 정보를 바꿀 수 있으면 '관리'.
@@ -116,6 +119,8 @@
   const editValue = $derived<GuildFormValue>({ name: g.name ?? '', intro: g.intro, lang: g.lang, joinMode: g.joinMode, welcomeNew: g.welcomeNew, emblem: g.emblem });
   // 다른 동작으로 me가 다시 와도 길드 정보가 그대로면 입력 중인 폼을 다시 만들지 않는다.
   const formKey = $derived(JSON.stringify([editValue, g.renameAt]));
+  // 채팅 아닌 탭도 채팅과 같은 고정 틀이라, 키보드가 떠도(정보 수정 입력) 보이는 영역에 맞춘다.
+  const viewport = (el: HTMLElement) => ({ destroy: trackViewport(el) });
   async function save(v: GuildFormValue) {
     const body: Partial<GuildFormValue> = { ...v };
     if (g.renameAt || v.name === g.name) delete body.name;
@@ -125,7 +130,6 @@
 
 {#snippet tabBar()}
   <GuildTabs {tabs} value={tab} label={L.title} onpick={ontab} />
-  {#if me.reward}<div class:guild-chat-reward={tab === 'chat'}><GuildMission {me} part="reward" {onchange} /></div>{/if}
 {/snippet}
 
 {#if tab === 'chat'}
@@ -141,17 +145,24 @@
     }}
   />
 {:else}
-<section class="card guild-head" data-guild-home={g.id}>
-  <TeamLogo logo={g.emblem} name={guildName(g)} size={40} decorative />
-  <div class="stack guild-head-body">
-    <b class="guild-head-name">{guildName(g)}</b>
+<div class="wrap chat-wrap" data-guild use:viewport>
+<section class="guild-frame" data-guild-home={g.id}>
+<header class="chat-head guild-frame-head">
+  <button class="icon-btn chat-back" data-act="guild-back" aria-label={L.back} onclick={() => goBack(() => go('owner'))}>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m14 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+  </button>
+  <TeamLogo logo={g.emblem} name={guildName(g)} size={32} decorative />
+  <div class="chat-heading">
+    <h1 class="guild-head-name">{guildName(g)}</h1>
     <span class="muted fs-xs">{guildRoleLabel(role)} · {L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })}</span>
   </div>
   <button class="btn btn-sm" aria-haspopup="dialog" data-act="guild-invite" onclick={() => (inviteOpen = true)}>{L.invite}</button>
-</section>
+</header>
 
 {@render tabBar()}
 
+<div class="guild-frame-body">
+{#if me.reward && (tab === 'mission' || !me.mission)}<GuildMission {me} part="reward" {onchange} />{/if}
 {#if tab === 'mission'}
   <GuildMission {me} part="mission" {onchange} />
 {:else if tab === 'members'}
@@ -201,7 +212,7 @@
   {/if}
   <section class="card stack" data-guild-invite>
     <h2 class="guild-h">{L.inviteCode}</h2>
-    {@render invite()}
+    {@render invite(false)}
   </section>
   {#if guildCan.edit(role)}
     <section class="card stack" data-guild-edit>
@@ -215,21 +226,25 @@
     <button class="link-btn bad" data-act="guild-leave" disabled={busy} onclick={leave}>{L.leave}</button>
   </div>
 {/if}
+</div>
+</section>
+</div>
 {/if}
 
-{#snippet invite()}
+{#snippet invite(mode: boolean)}
   <div class="row guild-row">
     <b class="num guild-code guild-grow" data-guild-code-value>{g.code}</b>
     <button class="btn btn-sm" data-act="guild-copy-code" onclick={() => void copyCode()}>{L.copy}</button>
   </div>
-  <span class="muted fs-xs">{guildModeLabel(g.joinMode)}</span>
+  <!-- 정보 탭에는 가입 방식이 길드 정보 카드에 이미 있어 시트에서만 보인다. -->
+  {#if mode}<span class="muted fs-xs">{guildModeLabel(g.joinMode)}</span>{/if}
 {/snippet}
 
 {#if inviteOpen}
   <PopSheet label={L.inviteCode} onclose={() => (inviteOpen = false)}>
     <div class="stack" style="gap:10px" data-guild-invite-sheet>
       <b>{L.inviteCode}</b>
-      {@render invite()}
+      {@render invite(true)}
       <button class="btn" onclick={() => (inviteOpen = false)}>{L.cancel}</button>
     </div>
   </PopSheet>
@@ -253,10 +268,13 @@
 {/if}
 
 <style>
-  .guild-chat-reward {margin:8px 12px 0;}
-  .guild-head {display:flex;gap:10px;align-items:center;padding-block:10px;}
-  .guild-head-body {gap:2px;min-width:0;flex:1;}
+  .guild-frame {flex:1;min-height:0;display:flex;flex-direction:column;}
+  .guild-frame-head {background:var(--surface);}
+  .guild-frame-body {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:14px var(--pad-r) 24px var(--pad-l);}
   .guild-head-name {overflow-wrap:anywhere;}
+  @media (min-width: 720px) {
+    .guild-frame {border-inline:1px solid var(--line);}
+  }
   .guild-members {list-style:none;margin:0;padding:0;}
   .guild-member {display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);}
   .guild-member:first-child {border-top:0;}

@@ -1,9 +1,11 @@
-// T-11-860 내 길드(웹 GuildHome.svelte): 탭(채팅 · 길드원 · 정보)이 맨 위. 채팅은 라운지처럼 화면 전체를 쓰고(머리 줄에 길드 이름 ·
-// 접속 수 · 탭), 다른 탭은 한 줄 머리(엠블럼 · 이름 · 초대) 바로 아래에 탭을 둔다. 길드원 카드(공개 길드 페이지, 메모 1분)는
+// T-11-860 내 길드(웹 GuildHome.svelte): 탭(채팅 · 길드원 · 미션 · 정보)이 맨 위. 모든 탭이 채팅과 같은 화면 전체 틀(위 머리 줄
+// GuildTop, 그 아래 탭, 아래 바 없음)이라 탭을 바꿔도 탭 줄 자리가 그대로다(T-11-860h). 채팅 아닌 탭은 본문만 스크롤한다.
+// 지난주 미션 보상은 미션 탭 맨 위에만 띠로 두고 다른 탭에서는 미션 탭 배지로 알린다(미션 탭이 없으면 채팅 아닌 탭 위에 띠). 길드원 카드(공개 길드 페이지, 메모 1분)는
 // 길드원 탭을 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다. 탭 상태는 Guild.tsx가 갖는다(채팅 전체 화면 전환).
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clearApiCache } from '@offside/app-core/api/client';
 import {
   fetchGuildPage,
@@ -47,6 +49,7 @@ import { GuildChat } from './GuildChat';
 import { GuildMission } from './GuildMission';
 import { GuildForm, type GuildFormValue } from './GuildForm';
 import { GuildTabs, MoreButton } from './GuildTabs';
+import { GuildTop } from './GuildTop';
 
 export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage';
 
@@ -65,6 +68,7 @@ export function GuildHome({
   onchange: () => void;
 }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   const g = me.guild!;
   const role = g.role;
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -158,7 +162,16 @@ export function GuildHome({
           { key: 'chat', label: L.tabChat },
           { key: 'members', label: L.tabMembers },
           // 미션이 꺼져 있으면(/v1/guilds/me에 mission이 없으면) 탭도 없다.
-          ...(me.mission ? [{ key: 'mission' as const, label: L.tabMission }] : []),
+          ...(me.mission
+            ? [
+                {
+                  key: 'mission' as const,
+                  label: L.tabMission,
+                  badge: me.reward ? 1 : 0,
+                  badgeLabel: L.rewardTitle,
+                },
+              ]
+            : []),
           {
             key: 'manage',
             // 길드원에게는 관리할 게 없어 '정보'(초대 코드 · 나가기). 신청을 보거나 정보를 바꿀 수 있으면 '관리'.
@@ -171,15 +184,9 @@ export function GuildHome({
         label={L.title}
         onPick={onTab}
       />
-      {/* 지난주 미션 보상은 받을 게 있을 때만 탭 바로 아래 작은 띠로. */}
-      {me.reward ? (
-        <View style={tab === 'chat' ? { marginHorizontal: 12, marginTop: 8 } : undefined}>
-          <GuildMission me={me} part="reward" onchange={onchange} />
-        </View>
-      ) : null}
     </>
   );
-  const invite = (
+  const invite = (sheet: boolean) => (
     <>
       <Row gap={8} wrap={false}>
         <Txt v="h3" num style={{ flex: 1, letterSpacing: 2 }} testID="guild-code-value">
@@ -189,9 +196,12 @@ export function GuildHome({
           {L.copy}
         </Btn>
       </Row>
-      <Txt v="xs" tone="muted">
-        {guildModeLabel(g.joinMode)}
-      </Txt>
+      {/* 정보 탭에는 가입 방식이 길드 정보 카드에 이미 있어 시트에서만 보인다. */}
+      {sheet ? (
+        <Txt v="xs" tone="muted">
+          {guildModeLabel(g.joinMode)}
+        </Txt>
+      ) : null}
     </>
   );
 
@@ -211,186 +221,206 @@ export function GuildHome({
     );
 
   return (
-    <>
-      <Card testID={`guild-home-${g.id}`}>
-        <Row gap={10} wrap={false}>
-          <TeamLogo logo={g.emblem} name={guildName(g)} size={40} decorative />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt v="h3">{guildName(g)}</Txt>
-            <Txt v="xs" tone="muted">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ flex: 1, backgroundColor: c.bg }}
+    >
+      <View testID={`guild-home-${g.id}`} style={{ flex: 1, minHeight: 0, paddingTop: insets.top }}>
+        <GuildTop
+          name={guildName(g)}
+          emblem={g.emblem}
+          sub={
+            <Txt v="xs" tone="muted" numberOfLines={1}>
               {`${guildRoleLabel(role)} · ${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })}`}
             </Txt>
-          </View>
-          <Btn sm testID="guild-invite" onPress={() => setInviteOpen(true)}>
-            {L.invite}
-          </Btn>
-        </Row>
-      </Card>
+          }
+          action={
+            <Btn sm testID="guild-invite" onPress={() => setInviteOpen(true)}>
+              {L.invite}
+            </Btn>
+          }
+        />
 
-      {tabBar}
+        {tabBar}
 
-      {tab === 'mission' ? (
-        <GuildMission me={me} part="mission" onchange={onchange} />
-      ) : tab === 'members' ? (
-        <Card testID="guild-members">
-          <Row gap={6}>
-            {GUILD_SORTS.map((s) => (
-              <TabOpt
-                key={s}
-                title={guildSortLabel(s)}
-                selected={sort === s}
-                onPress={() => setSort(s)}
-                testID={`guild-sort-${s}`}
-                tight
-              />
-            ))}
-          </Row>
-          <LoadState
-            status={pageStatus}
-            failText={L.loadFail}
-            retry={() => void loadPage()}
-            rows={5}
-          >
-            <View style={{ gap: 4 }}>
-              {ranked.map(({ member: m, rank }) => {
-                const isMe = m.key === g.key;
-                const menu =
-                  !isMe &&
-                  (!!m.profileTeamId || guildCan.kick(role, m.role) || guildCan.appoint(role));
-                return (
-                  <Row
-                    key={m.key}
-                    gap={10}
-                    wrap={false}
-                    style={{
-                      paddingVertical: 8,
-                      paddingHorizontal: 4,
-                      borderRadius: 8,
-                      backgroundColor: isMe ? alpha(c.pitch, 0.08) : 'transparent',
-                    }}
-                  >
-                    <Txt
-                      num
-                      bold
-                      center
-                      style={{ width: 22 }}
-                      accessibilityLabel={rank ? L.rankNo({ n: rank }) : undefined}
-                    >
-                      {rank ?? '–'}
-                    </Txt>
-                    <TeamLogo
-                      logo={m.team?.logo}
-                      name={m.team?.name ?? nameOf(m)}
-                      size={36}
-                      decorative
-                    />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Row gap={4}>
-                        <Txt bold>{nameOf(m)}</Txt>
-                        {m.tier ? <TierBadge tag={{ tier: m.tier, season: tierSeason }} /> : null}
-                        {m.role !== 'member' ? (
-                          <Pill tone="good">{guildRoleLabel(m.role)}</Pill>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 + insets.bottom }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {me.reward && (tab === 'mission' || !me.mission) ? (
+            <GuildMission me={me} part="reward" onchange={onchange} />
+          ) : null}
+          {tab === 'mission' ? (
+            <GuildMission me={me} part="mission" onchange={onchange} />
+          ) : tab === 'members' ? (
+            <Card testID="guild-members">
+              <Row gap={6}>
+                {GUILD_SORTS.map((s) => (
+                  <TabOpt
+                    key={s}
+                    title={guildSortLabel(s)}
+                    selected={sort === s}
+                    onPress={() => setSort(s)}
+                    testID={`guild-sort-${s}`}
+                    tight
+                  />
+                ))}
+              </Row>
+              <LoadState
+                status={pageStatus}
+                failText={L.loadFail}
+                retry={() => void loadPage()}
+                rows={5}
+              >
+                <View style={{ gap: 4 }}>
+                  {ranked.map(({ member: m, rank }) => {
+                    const isMe = m.key === g.key;
+                    const menu =
+                      !isMe &&
+                      (!!m.profileTeamId || guildCan.kick(role, m.role) || guildCan.appoint(role));
+                    return (
+                      <Row
+                        key={m.key}
+                        gap={10}
+                        wrap={false}
+                        style={{
+                          paddingVertical: 8,
+                          paddingHorizontal: 4,
+                          borderRadius: 8,
+                          backgroundColor: isMe ? alpha(c.pitch, 0.08) : 'transparent',
+                        }}
+                      >
+                        <Txt
+                          num
+                          bold
+                          center
+                          style={{ width: 22 }}
+                          accessibilityLabel={rank ? L.rankNo({ n: rank }) : undefined}
+                        >
+                          {rank ?? '–'}
+                        </Txt>
+                        <TeamLogo
+                          logo={m.team?.logo}
+                          name={m.team?.name ?? nameOf(m)}
+                          size={36}
+                          decorative
+                        />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Row gap={4}>
+                            <Txt bold>{nameOf(m)}</Txt>
+                            {m.tier ? (
+                              <TierBadge tag={{ tier: m.tier, season: tierSeason }} />
+                            ) : null}
+                            {m.role !== 'member' ? (
+                              <Pill tone="good">{guildRoleLabel(m.role)}</Pill>
+                            ) : null}
+                          </Row>
+                          <Txt v="xs" tone="muted">
+                            {(m.team
+                              ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}`
+                              : L.noTeam) + (m.active ? '' : ` · ${L.inactive}`)}
+                          </Txt>
+                        </View>
+                        {menu ? (
+                          <MoreButton
+                            label={L.memberMenu({ name: nameOf(m) })}
+                            testID="guild-member-menu"
+                            onPress={() => setPicked(m)}
+                          />
                         ) : null}
                       </Row>
-                      <Txt v="xs" tone="muted">
-                        {(m.team
-                          ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}`
-                          : L.noTeam) + (m.active ? '' : ` · ${L.inactive}`)}
-                      </Txt>
-                    </View>
-                    {menu ? (
-                      <MoreButton
-                        label={L.memberMenu({ name: nameOf(m) })}
-                        testID="guild-member-menu"
-                        onPress={() => setPicked(m)}
-                      />
-                    ) : null}
-                  </Row>
-                );
-              })}
-            </View>
-          </LoadState>
-        </Card>
-      ) : (
-        <>
-          {!guildCan.edit(role) ? (
-            <Card testID="guild-about">
-              <Txt v="h3">{L.editTitle}</Txt>
-              {g.intro ? <Txt v="sm">{g.intro}</Txt> : null}
-              <Txt v="xs" tone="muted">
-                {`${guildModeLabel(g.joinMode)} · ${LOCALE_NAMES[g.lang]}`}
-              </Txt>
+                    );
+                  })}
+                </View>
+              </LoadState>
             </Card>
-          ) : null}
-          {guildCan.review(role) ? (
-            <Card testID="guild-pending">
-              <Txt v="h3">{L.pendingTitle({ n: me.pending.length })}</Txt>
-              {me.pending.length ? (
-                me.pending.map((p) => (
-                  <Row key={p.key} gap={8} wrap={false}>
-                    <View style={{ flex: 1 }}>
-                      <Txt bold>{nameOf(p)}</Txt>
-                      <Txt v="xs" tone="muted">
-                        {guildDateTime(p.at)}
-                      </Txt>
-                    </View>
-                    <Btn
-                      sm
-                      kind="primary"
-                      testID="guild-accept"
-                      disabled={busy}
-                      onPress={() => void run(reviewGuildApplication(g.id, p.key, true), L.done)}
-                    >
-                      {L.accept}
-                    </Btn>
-                    <Btn
-                      sm
-                      testID="guild-reject"
-                      disabled={busy}
-                      onPress={() => void run(reviewGuildApplication(g.id, p.key, false), L.done)}
-                    >
-                      {L.reject}
-                    </Btn>
-                  </Row>
-                ))
-              ) : (
-                <Txt v="sm" tone="muted">
-                  {L.noPending}
-                </Txt>
-              )}
-            </Card>
-          ) : null}
-          <Card testID="guild-invite">
-            <Txt v="h3">{L.inviteCode}</Txt>
-            {invite}
-          </Card>
-          {guildCan.edit(role) ? (
-            <Card testID="guild-edit">
-              <Txt v="h3">{L.editTitle}</Txt>
-              <GuildForm
-                key={formKey}
-                value={editValue}
-                submit={L.save}
-                nameLocked={g.renameAt ? L.renameAt({ at: guildDateTime(g.renameAt) }) : null}
-                onsubmit={save}
-              />
-            </Card>
-          ) : null}
-          <View
-            style={{
-              alignItems: 'center',
-              marginTop: 8,
-              paddingTop: 8,
-              borderTopWidth: 1,
-              borderTopColor: c.line,
-            }}
-          >
-            <Btn kind="ghost" testID="guild-leave" disabled={busy} onPress={() => void leave()}>
-              <Txt style={{ color: c.bad }}>{L.leave}</Txt>
-            </Btn>
-          </View>
-        </>
-      )}
+          ) : (
+            <>
+              {!guildCan.edit(role) ? (
+                <Card testID="guild-about">
+                  <Txt v="h3">{L.editTitle}</Txt>
+                  {g.intro ? <Txt v="sm">{g.intro}</Txt> : null}
+                  <Txt v="xs" tone="muted">
+                    {`${guildModeLabel(g.joinMode)} · ${LOCALE_NAMES[g.lang]}`}
+                  </Txt>
+                </Card>
+              ) : null}
+              {guildCan.review(role) ? (
+                <Card testID="guild-pending">
+                  <Txt v="h3">{L.pendingTitle({ n: me.pending.length })}</Txt>
+                  {me.pending.length ? (
+                    me.pending.map((p) => (
+                      <Row key={p.key} gap={8} wrap={false}>
+                        <View style={{ flex: 1 }}>
+                          <Txt bold>{nameOf(p)}</Txt>
+                          <Txt v="xs" tone="muted">
+                            {guildDateTime(p.at)}
+                          </Txt>
+                        </View>
+                        <Btn
+                          sm
+                          kind="primary"
+                          testID="guild-accept"
+                          disabled={busy}
+                          onPress={() =>
+                            void run(reviewGuildApplication(g.id, p.key, true), L.done)
+                          }
+                        >
+                          {L.accept}
+                        </Btn>
+                        <Btn
+                          sm
+                          testID="guild-reject"
+                          disabled={busy}
+                          onPress={() =>
+                            void run(reviewGuildApplication(g.id, p.key, false), L.done)
+                          }
+                        >
+                          {L.reject}
+                        </Btn>
+                      </Row>
+                    ))
+                  ) : (
+                    <Txt v="sm" tone="muted">
+                      {L.noPending}
+                    </Txt>
+                  )}
+                </Card>
+              ) : null}
+              <Card testID="guild-invite">
+                <Txt v="h3">{L.inviteCode}</Txt>
+                {invite(false)}
+              </Card>
+              {guildCan.edit(role) ? (
+                <Card testID="guild-edit">
+                  <Txt v="h3">{L.editTitle}</Txt>
+                  <GuildForm
+                    key={formKey}
+                    value={editValue}
+                    submit={L.save}
+                    nameLocked={g.renameAt ? L.renameAt({ at: guildDateTime(g.renameAt) }) : null}
+                    onsubmit={save}
+                  />
+                </Card>
+              ) : null}
+              <View
+                style={{
+                  alignItems: 'center',
+                  marginTop: 8,
+                  paddingTop: 8,
+                  borderTopWidth: 1,
+                  borderTopColor: c.line,
+                }}
+              >
+                <Btn kind="ghost" testID="guild-leave" disabled={busy} onPress={() => void leave()}>
+                  <Txt style={{ color: c.bad }}>{L.leave}</Txt>
+                </Btn>
+              </View>
+            </>
+          )}
+        </ScrollView>
+      </View>
 
       {inviteOpen ? (
         <PopSheet
@@ -400,7 +430,7 @@ export function GuildHome({
         >
           <View style={{ gap: 10 }}>
             <Txt bold>{L.inviteCode}</Txt>
-            {invite}
+            {invite(true)}
             <Btn onPress={() => setInviteOpen(false)}>{L.cancel}</Btn>
           </View>
         </PopSheet>
@@ -462,6 +492,6 @@ export function GuildHome({
           </View>
         </PopSheet>
       ) : null}
-    </>
+    </KeyboardAvoidingView>
   );
 }
