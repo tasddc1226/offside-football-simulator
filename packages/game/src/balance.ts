@@ -55,7 +55,8 @@ export function useCareerBalance(s: GameState | null): void {
 
 /** 새 시즌 시작 · 새 커리어: 최신 버전이 다르면 그 커리어에 적용한다. 바뀌었으면 true. */
 export function adoptLatestBalance(s: GameState): boolean {
-  const next = latest && latest.v !== (s.bal?.v ?? 0) ? latest : null;
+  // 데일리 판은 그날 고정한 버전(s.bal)을 끝까지 쓴다 — 서버가 같은 값으로 다시 돌려 검증한다.
+  const next = !s.daily && latest && latest.v !== (s.bal?.v ?? 0) ? latest : null;
   if (next) s.bal = { ...next };
   applyBalance(s.bal?.values);
   return !!next;

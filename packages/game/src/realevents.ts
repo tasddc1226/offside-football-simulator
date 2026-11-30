@@ -1,5 +1,5 @@
 // ───────── 실제 축구계에서 일어나는 사건들 ─────────
-import { clamp, ri, pick } from './rng.js';
+import { clamp, ri, textPick } from './rng.js';
 import { leagueOf, addStat, addAttr, isPro, byPos, adFee } from './engine.js';
 import { ovr } from './attributes.js';
 import { callupScore, RELEASE } from './national.js';
@@ -9,12 +9,17 @@ import type { EventDef, GameState } from './types.js';
 
 const CAMP = (s: GameState) =>
   s.leagueId === 'mls'
-    ? pick(['미국 플로리다', '미국 애리조나', '멕시코 칸쿤'])
+    ? textPick(s, 'camp', ['미국 플로리다', '미국 애리조나', '멕시코 칸쿤'])
     : s.leagueId === 'bra'
-      ? pick(['미국 플로리다', '브라질 아치바이아'])
+      ? textPick(s, 'camp', ['미국 플로리다', '브라질 아치바이아'])
       : leagueOf(s.leagueId).tier <= 3
-        ? pick(['튀르키예 안탈리아', '태국 치앙마이', '일본 가고시마', '제주 서귀포'])
-        : pick(['스페인 마르베야', 'UAE 두바이', '미국 플로리다']);
+        ? textPick(s, 'camp', [
+            '튀르키예 안탈리아',
+            '태국 치앙마이',
+            '일본 가고시마',
+            '제주 서귀포',
+          ])
+        : textPick(s, 'camp', ['스페인 마르베야', 'UAE 두바이', '미국 플로리다']);
 
 // 아시안게임·올림픽 남자축구는 의무 차출 대회가 아니다 — 해외 구단 소속이면 차출을 협상해야 한다.
 // 결과는 national.ts RELEASE[key].flag + 연도 플래그로 남아 대표팀 명단 선발에 쓰인다.
