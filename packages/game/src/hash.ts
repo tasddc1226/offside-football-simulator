@@ -8,3 +8,10 @@ export function hashStr(str: string): number {
   }
   return h >>> 0;
 }
+
+/**
+ * 커리어마다 다른 해시 선택(더비 상대 · 경매품 · 결정적 장면)의 열쇠. 일반 커리어는 커리어 ID, 데일리 판은 모두 같은 결과가 나오도록
+ * 그날 시드다.
+ */
+export const careerKey = (s: { cid: string; daily?: { seed: number } | undefined }): string =>
+  s.daily ? `daily:${s.daily.seed}` : s.cid;

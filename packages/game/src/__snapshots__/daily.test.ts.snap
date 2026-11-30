@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`데일리 판 기록 → 재현 > 고정 조건 24판을 저널만으로 다시 돌리면 같은 상태가 나온다 1`] = `
+[
+  "0 FW age35 seasons17 ops182 score415 3410cd85e1d51512",
+  "1 MF age35 seasons17 ops181 score364 cdf28b592cf084b3",
+  "2 DF age35 seasons17 ops174 score472 d5b6056c196ceda2",
+  "3 GK age35 seasons17 ops184 score298 59e9c3d65149f2ce",
+  "4 FW age35 seasons17 ops186 score475 3d220c6a5423b31a",
+  "5 MF age35 seasons17 ops178 score403 871ff8563971100b",
+  "6 DF age35 seasons17 ops190 score422 7c265f316eedbb0a",
+  "7 GK age35 seasons17 ops175 score327 dbb9e39647be9868",
+  "8 FW age35 seasons17 ops189 score378 53363e2f4e3cfe31",
+  "9 MF age35 seasons17 ops175 score467 37c97cde6186574a",
+  "10 DF age35 seasons17 ops171 score382 53b42a5db326e7eb",
+  "11 GK age35 seasons17 ops191 score589 0985d375508a0cd2",
+  "12 FW age35 seasons17 ops181 score801 1ad67cf522b0a112",
+  "13 MF age35 seasons17 ops167 score437 33ecfffe3092fbe6",
+  "14 DF age35 seasons17 ops182 score497 bbfeca05fc667205",
+  "15 GK age35 seasons17 ops176 score1070 cd87f6582974a786",
+  "16 FW age35 seasons17 ops177 score388 bfb9245ae366e47a",
+  "17 MF age35 seasons17 ops181 score347 16e1491d82c73343",
+  "18 DF age35 seasons17 ops185 score385 f89a77bca7876879",
+  "19 GK age35 seasons17 ops174 score343 b3f03d6675019c8f",
+  "20 FW age35 seasons17 ops189 score338 5a3dc1fc8f21e1e3",
+  "21 MF age35 seasons17 ops193 score640 50ddbd2a32454eaa",
+  "22 DF age35 seasons17 ops170 score363 49ddb6c3866920af",
+  "23 GK age35 seasons17 ops189 score288 dac5ba0941b1a676",
+]
+`;
