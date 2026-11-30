@@ -32,7 +32,12 @@ import { teamSeasonAt } from '@offside/contracts/service-seasons';
 import type { Context, Hono } from 'hono';
 import { chatAuthor } from '../chat/rules.js';
 import { newId } from '../db/ids.js';
-import { activeBalanceQuery, guildOpenFrom, guildRewardCapsFrom } from '../db/repos/balance.js';
+import {
+  activeBalanceQuery,
+  guildLaunchFrom,
+  guildOpenFrom,
+  guildRewardCapsFrom,
+} from '../db/repos/balance.js';
 import { latestManagersOf, teamIdsOfOwners, teamsOfOwners } from '../db/repos/friends.js';
 import {
   activeCounts,
@@ -310,7 +315,12 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       ? await pendingOf(db, guild.id, now, GUILD_MAX_PENDING)
       : [];
     const [mission, myKey, ...pendingKeys] = await Promise.all([
-      missionView(c, { member, guild: { id: guild.id, member_count: members.length } }, now),
+      missionView(
+        c,
+        { member, guild: { id: guild.id, member_count: members.length } },
+        now,
+        guildLaunchFrom(balance),
+      ),
       chatAuthor(profileId),
       ...pending.map((p) => chatAuthor(p.profile_id)),
     ]);

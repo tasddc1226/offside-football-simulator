@@ -5,6 +5,8 @@ import { setLatestClubStrength } from './clubStrength.js';
 import { applyBalance, BAL } from './balance.js';
 import { applyClubNames } from './clubs.js';
 import { CLUBS } from './data.js';
+import { CLUB_STRENGTH } from './club-strength-data.js';
+import { dailyPlayerOf, dailySpecFor } from './daily-player.js';
 import { eventById } from './events-data.js';
 import {
   armDailyFence,
@@ -213,6 +215,29 @@ describe('화면이 낼 수 없는 입력 거절', () => {
     expect(getActiveRng().getState().seed).toBe(createRng(1234).getState().seed);
     applyClubNames({});
     applyBalance();
+  });
+});
+
+describe('그날의 선수 (dailyPlayerOf)', () => {
+  it('날짜 · 시드만으로 같은 선수가 나오고, 전역 밸런스 · RNG를 건드리지 않으며, 그 선수로 기록 → 재현이 된다', () => {
+    const bal = { v: 11, values: { potMean: 77, premiumSMult: 3 } };
+    const cs = { v: CLUB_STRENGTH.v, values: { ...CLUB_STRENGTH.values } };
+    const rows: string[] = [];
+    for (let d = 1; d <= 7; d++) {
+      const day = `2026-12-0${d}`;
+      const seed = (0x5eed + d * 7919) >>> 0;
+      const before = { pot: BAL.potMean, rng: getActiveRng().getState().seed };
+      const a = dailyPlayerOf(day, seed, bal.values);
+      expect(dailyPlayerOf(day, seed, bal.values)).toEqual(a);
+      expect({ pot: BAL.potMean, rng: getActiveRng().getState().seed }).toEqual(before);
+      rows.push(`${day} ${digest(JSON.stringify(a))} ${a.pos} ${a.dpos} ${a.type} ${a.nation}`);
+      const spec = dailySpecFor({ day, seed, bal, cs });
+      const rec = playDaily(spec, d);
+      const rep = replayDaily(spec, rec.run.j);
+      expect(rep.ok && dailyCanonical(rep.s, rep.rng)).toBe(dailyCanonical(rec.run.s, rec.rng));
+    }
+    expect(new Set(rows.map((r) => r.split(' ')[2])).size).toBe(4);
+    expect(rows).toMatchSnapshot();
   });
 });
 

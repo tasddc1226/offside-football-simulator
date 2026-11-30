@@ -171,6 +171,8 @@ export const guild: Translation<GuildMsgs> = {
   missionMine: (p) => `我的貢獻 ${p.n} / ${p.cap}`,
   missionCapNote: '每人能填的份額有上限，要多人一起才能到第3階段。',
   missionNotYet: '只計算在該週開始前加入且已滿3天的成員紀錄。',
+  missionLaunch: (p: { at: string }) =>
+    `開放首週會計算在 ${p.at} 前加入的成員紀錄。該週從其他公會轉來的成員不計入。`,
   missionRewardsToggle: '查看階段獎勵與規則',
   missionEnds: (p) => `${p.at}截止`,
   missionRewardOf: (p) => `第${p.stage}階段獎勵：${p.items}`,

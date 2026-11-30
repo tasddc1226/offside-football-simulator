@@ -1,6 +1,8 @@
 // T-11-860e 길드 주간 공동 미션: 활동 세기(시즌 업로드 · 첫 은퇴 응답 뒤) · 내 진행 · 지난주 보상 받기.
 // 세기는 응답 뒤(waitUntil)에 길드원인지 기본 키로 한 번 읽고, 길드원이면 길드 방 DO에만 쓴다(D1 쓰기 0). 기여는 그 주 시작
 // 전부터 길드원이고 가입한 지 3일 넘은 사람만 인정한다(주 중간 합류자는 다음 주부터). 보상은 로그인 구단주만 받는다.
+// T-11-860i 오픈 첫 주(밸런스 guildLaunchWeek · guildLaunchJoinBy)만 마감 전에 가입한 길드원을 이 규칙 없이 인정한다. 그 주에 다른
+// 길드에서 나왔거나 내보내진 사람은 예외에서 뺀다(옮겨 다니며 여러 길드를 채우지 못하게, 원래 규칙의 뜻 유지).
 import {
   GuildClaimResponseSchema,
   type GuildMissionView,
@@ -9,19 +11,26 @@ import {
 import {
   GUILD_MISSION_MIN_TENURE_MS,
   GUILD_REWARD_CLAIM_MS,
+  guildLaunchExempt,
   guildStageReward,
   guildWeekEnd,
   guildWeekOf,
   guildWeekShift,
   guildWeekStart,
+  type GuildLaunchRule,
   type GuildMission,
 } from '@offside/contracts/guild';
 import type { Context, Hono } from 'hono';
 import type { GuildActivity } from '../chat/guildMission.js';
 import { guildRoom } from '../chat/socket.js';
 import type { Db } from '../db/client.js';
-import { activeBalanceQuery, guildOpenFrom, guildRewardCapsFrom } from '../db/repos/balance.js';
-import type { GuildMemberBrief, MemberRow } from '../db/repos/guilds.js';
+import {
+  activeBalanceQuery,
+  guildLaunchFrom,
+  guildOpenFrom,
+  guildRewardCapsFrom,
+} from '../db/repos/balance.js';
+import { leftGuildSince, type GuildMemberBrief, type MemberRow } from '../db/repos/guilds.js';
 import { grantItemStatement } from '../db/repos/itemShop.js';
 import { waitUntil } from '../edgeCache.js';
 import { getDb, type AppEnv } from '../env.js';
@@ -38,13 +47,29 @@ import { conflictError, notFoundError, nowIso, ok } from './shared.js';
 const TEXT = { ko, en, ja, zh };
 const T = (c: Context<AppEnv>) => TEXT[reqLang(c)];
 
-/** 이 길드원의 기여가 이번 주에 인정되는가. */
+/** 이 길드원의 기여가 이번 주에 기본 규칙(그 주 시작 전 가입 · 3일)으로 인정되는가. */
 export function missionCounts(member: Pick<MemberRow, 'joined_at'>, now: string): boolean {
   const joined = Date.parse(member.joined_at);
   return (
     joined < Date.parse(guildWeekStart(guildWeekOf(now))) &&
     Date.parse(now) - joined >= GUILD_MISSION_MIN_TENURE_MS
   );
+}
+
+/**
+ * 기본 규칙 또는 오픈 첫 주 예외로 인정되는가. 예외에 걸릴 때만 그 주에 다른 길드에서 빠진 적이 있는지 D1을 한 번 읽는다
+ * (기본 규칙으로 인정되거나 예외 주가 아니면 읽지 않는다).
+ */
+export async function missionCountsNow(
+  db: Db,
+  profileId: string,
+  joinedAt: string,
+  now: string,
+  launch: GuildLaunchRule | null,
+): Promise<boolean> {
+  if (missionCounts({ joined_at: joinedAt }, now)) return true;
+  if (!guildLaunchExempt(launch, joinedAt, now)) return false;
+  return !(await leftGuildSince(db, profileId, guildWeekStart(launch!.week)));
 }
 
 /**
@@ -57,19 +82,26 @@ export function noteGuildActivity(
   activity: GuildActivity,
   member: GuildMemberBrief | undefined,
   guildOpen?: boolean,
+  launch?: GuildLaunchRule | null,
 ): void {
   const ns = c.env.CHAT;
   if (!ns || !member || guildOpen === false) return;
   const now = nowIso();
-  if (!missionCounts({ joined_at: member.joinedAt }, now)) return;
+  const counts = missionCounts({ joined_at: member.joinedAt }, now);
+  // 기본 규칙으로 안 되고 예외 주도 아님을 이미 알면 아무것도 읽지 않는다.
+  if (!counts && launch !== undefined && !guildLaunchExempt(launch, member.joinedAt, now)) return;
   const db = getDb(c);
   waitUntil(
     c,
     (async () => {
-      if (guildOpen === undefined) {
+      let rule = launch;
+      if (guildOpen === undefined || (!counts && rule === undefined)) {
         const [balance] = await activeBalanceQuery(db);
         if (!guildOpenFrom(balance)) return;
+        rule = guildLaunchFrom(balance);
       }
+      if (!counts && !(await missionCountsNow(db, profileId, member.joinedAt, now, rule ?? null)))
+        return;
       await guildRoom(ns, member.guildId).missionAdd({
         week: guildWeekOf(now),
         profileId,
@@ -85,16 +117,20 @@ export async function missionView(
   c: Context<AppEnv>,
   mine: { member: MemberRow; guild: { id: string; member_count: number } },
   now: string,
+  launch: GuildLaunchRule | null = null,
 ): Promise<GuildMissionView | null> {
   const ns = c.env.CHAT;
   if (!ns) return null;
   const week = guildWeekOf(now);
   try {
-    const s = await guildRoom(ns, mine.guild.id).missionState(
-      week,
-      mine.guild.member_count,
-      mine.member.profile_id,
-    );
+    const [s, counts] = await Promise.all([
+      guildRoom(ns, mine.guild.id).missionState(
+        week,
+        mine.guild.member_count,
+        mine.member.profile_id,
+      ),
+      missionCountsNow(getDb(c), mine.member.profile_id, mine.member.joined_at, now, launch),
+    ]);
     return {
       week: s.week,
       mission: s.mission,
@@ -103,7 +139,7 @@ export async function missionView(
       stage: s.stage,
       mine: s.mine,
       cap: s.cap,
-      counts: missionCounts(mine.member, now),
+      counts,
       endsAt: guildWeekEnd(week),
     };
   } catch {

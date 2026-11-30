@@ -1,4 +1,5 @@
 // T-11-735 선수 탭 '명품 경매' 카드 · 결과 연출 · 은퇴 리포트 장면(웹·앱 공용). 규칙은 game auction.ts, 여기는 화면 문구만 만든다.
+import { dailyOr } from './dailyHook.js';
 import {
   AUCTION_GRADES,
   AUCTION_KINDS,
@@ -132,7 +133,7 @@ export interface AuctionOutcome {
 
 /** i번째 경매품을 산다. 살 수 없으면 null. 저장은 부르는 쪽이 연출 전에 바로 한다. */
 export function doAuction(s: GameState, i: number): AuctionOutcome | null {
-  const r = buyLot(s, i);
+  const r = dailyOr(s, { t: 'lot', i }, () => buyLot(s, i));
   if (!r) return null;
   const item = G[r.k];
   const lines = [

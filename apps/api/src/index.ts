@@ -6,6 +6,8 @@ import { updateClubStrength } from './clubStrength/update.js';
 import { runBackupStep } from './cron/backup.js';
 import { repairNextFirsts } from './cron/firstsRepair.js';
 import { runDailyTick } from './cron/dailyRunner.js';
+import { prepareDailyChallenge } from './daily/cron.js';
+import { runDailyFinal } from './daily/final.js';
 import { runSeasonEventsArchive } from './cron/seasonEventsArchive.js';
 import { runSeasonTelemetryArchive } from './cron/seasonTelemetryArchive.js';
 import { runSeasonGauge } from './cron/seasonGauge.js';
@@ -104,6 +106,16 @@ export default {
         })
         .catch(logged('balance-schedule'));
       mark('runScheduledBalance');
+      // T-11-865 오늘의 커리어: 열려 있으면 0시 뒤 첫 실행에서 그날 챌린지를 굳힌다(그때 활성 밸런스 · 전력표).
+      // 0시 직후 today가 '준비 중'인 시간을 줄이려고 앞쪽에서 돈다.
+      await prepareDailyChallenge(env, controller.scheduledTime)
+        .then(
+          (r) =>
+            r === 'created' &&
+            console.log(JSON.stringify({ level: 'info', job: 'daily-challenge', r })),
+        )
+        .catch(logged('daily-challenge'));
+      mark('prepareDailyChallenge');
       // 푸시 단계가 실패해도 뒤의 시즌 결산·컵 진행은 돈다(다음 5분에 다시 보낸다).
       await recoverBillingAlerts(env, controller.scheduledTime).catch(logged('billing-recovery'));
       mark('recoverBillingAlerts');
@@ -291,6 +303,10 @@ export default {
       mark('sweepAutomation');
       await updateClubStrength(env, controller.scheduledTime).catch(logged('club-strength'));
       mark('updateClubStrength');
+      // T-11-865 받는 시간이 끝난 날을 한 번 확정한다(상위 판 재현 · 연속 참여). 재현이 무거워 시즌 결산 · 컵 같은 앞 단계를
+      // 밀지 않게 뒤쪽에 둔다. 끝난 날은 메모만 보고 지나간다.
+      await runDailyFinal(env, controller.scheduledTime).catch(logged('daily-final'));
+      mark('runDailyFinal');
       // Health samples describe the database now, after the preceding cron work has finished.
       await runInfraHealth(env, Date.now(), daily?.status === 'complete').catch(
         logged('infra-health'),

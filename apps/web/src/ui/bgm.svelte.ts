@@ -14,6 +14,8 @@ const DEFAULT_VOLUME = 70;
 /** 화면 → 곡. 게임(모든 탭)과 홈·소식·구단주·설정은 main, 기록실과 선수 상세는 records. 없는 화면에선 멈춘다. */
 const TRACK_OF: Partial<Record<Screen, BgmTrack>> = {
   game: 'main',
+  daily: 'main',
+  dailyResult: 'main',
   home: 'main',
   board: 'main',
   owner: 'main',

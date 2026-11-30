@@ -27,7 +27,9 @@ import { fileURLToPath } from 'node:url';
 // 엔진의 집계·저장 호환·아시안게임 보정을 더한 로컬 첫 화면은 146.40KB다. 예산은 147KB로 제한한다.
 // T-11-844: LW · RW 공격수 윙어 유형(엔진 유형 표 한 줄 · 세부 포지션으로 유형을 거르는 함수)이 엔진과 함께 첫 화면에 실려
 // 운영 빌드 147.03KB로 넘었다(로컬 146.84KB). 유형 표는 선수 생성 엔진이 동기로 쓴다. 운영자 결정으로 148KB로.
-const LIMIT_BYTES = 148 * 1024;
+// T-11-865b: 오늘의 커리어 진입 연결 코드(화면 라우트 · 판에서 나오는 훅 · 홈 칸 지연 import · 세이브 분기)가 첫 화면에 실려
+// 로컬 147.42KB → 148.24KB(+0.82KB). 엔진(데일리 저널 · 그날 선수)과 화면 본체는 모두 지연 청크다. 운영자 결정으로 149KB로.
+const LIMIT_BYTES = 149 * 1024;
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(scriptDir, '../dist');
