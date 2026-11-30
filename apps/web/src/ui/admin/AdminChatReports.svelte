@@ -6,13 +6,16 @@
   import { LOCALE_NAMES } from '@offside/contracts/i18n';
   import * as api from '@offside/app-core/api/chat';
   import type { AdminChatReport } from '@offside/app-core/api/chat';
-  import { REPORT_REASON_LABEL, kstDateTime as kst } from '@offside/app-core/boardText';
+  import { NAME_KIND_LABEL, REPORT_REASON_LABEL, kstDateTime as kst } from '@offside/app-core/boardText';
   import { toast } from '../helpers.js';
   import LoadState, { type LoadStatus } from '../LoadState.svelte';
 
   let items = $state<AdminChatReport[]>([]);
   let status = $state<LoadStatus>('loading');
   let busy = $state(false);
+  // T-11-860f 방 거르기(라운지 · 길드). 목록은 한 번에 받으므로 화면에서만 거른다.
+  let room = $state<'all' | 'lounge' | 'guild'>('all');
+  const shown = $derived(room === 'all' ? items : items.filter((it) => (room === 'guild') === (it.room === 'guild')));
 
   onMount(() => void load());
 
@@ -39,14 +42,19 @@
     <h2 style="margin:0">채팅 신고</h2>
     <button class="icon-btn" onclick={() => load()}>새로고침</button>
   </div>
+  <div class="seg" role="group" aria-label="방">
+    {#each [['all', '전체'], ['lounge', '라운지'], ['guild', '길드']] as const as [id, label] (id)}
+      <button class="opt" aria-pressed={room === id} data-chat-report-filter={id} onclick={() => (room = id)}>{label}</button>
+    {/each}
+  </div>
   <LoadState {status} failText="채팅 신고를 불러오지 못했어요." retry={load}>
     <ul class="admin-chat">
-      {#each items as it (it.messageId)}
+      {#each shown as it (it.messageId)}
         <li data-chat-report={it.messageId}>
           <div class="row" style="gap:6px;flex-wrap:wrap">
             <b>{it.nickname}</b>
             <span class="pill warn">신고 {it.reports}</span>
-            <span class="pill" data-chat-report-room={it.room}>{LOCALE_NAMES[it.room]}</span>
+            <span class="pill" data-chat-report-room={it.room}>{it.room === 'guild' ? NAME_KIND_LABEL.guild : LOCALE_NAMES[it.room]}</span>
             {#each it.reasons as r (r)}<span class="pill">{REPORT_REASON_LABEL[r]}</span>{/each}
           </div>
           <p>{it.body}</p>

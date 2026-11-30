@@ -6,7 +6,11 @@ import {
   CHAT_REPLY_SNIPPET,
   CHAT_SHARE_GAP_MS,
   CHAT_TICKET_MS,
+  GUILD_CHAT_KEEP_MS,
+  isGuildRoomName,
   type ChatMessage,
+  type ChatNotice,
+  type ChatSystem,
   type ChatRejectCode,
   type ChatReply,
   type ChatServerEvent,
@@ -17,6 +21,7 @@ import { LIVE_PING, LIVE_PONG } from '@offside/contracts/polling';
 import type { Bindings } from '../env.js';
 import { MAX_SOCKETS } from '../live/hub.js';
 import { checkSend } from './rules.js';
+import { addActivity, closeWeek, initMissionTables, missionState } from './guildMission.js';
 import {
   communityOwnerEmail,
   communityRecipients,
@@ -42,7 +47,10 @@ export type ChatWriter = {
   title?: string | null;
   avatarId?: string | null;
 };
-type Attachment = { w: ChatWriter | null; sent: number[] };
+/** pid(T-11-860): 길드 방에서 읽기만 하는 길드원의 프로필(추방 · 탈퇴 때 소켓을 닫는다). */
+type Attachment = { w: ChatWriter | null; sent: number[]; pid?: string };
+/** T-11-860 길드 방의 읽기 전용 입장권(정지 · 닉네임 없음 등으로 쓰지는 못하는 길드원). */
+type Reader = { reader: true; profileId: string };
 /** 신고·차단할 때 API가 읽는 메시지 한 줄(작성자 프로필 포함). */
 type StoredMessage = ChatMessage & { profileId: string };
 
@@ -78,6 +86,7 @@ const toMessage = (r: Row): StoredMessage => ({
   }),
   ...(r.share_json != null &&
     shareField(JSON.parse(String(r.share_json)) as ChatShare | ChatNewsShare)),
+  ...(r.system_json != null && { system: JSON.parse(String(r.system_json)) as ChatSystem }),
   profileId: String(r.profile_id),
 });
 /** T-11-652 리그 기사는 news 칸으로(옛 앱이 share의 모르는 종류에서 멈추지 않게). 저장은 같은 share_json이다. */
@@ -131,6 +140,11 @@ export class ChatRoom extends DurableObject<Bindings> {
     // 라운지에 올린 팀 · 선수(ChatShare JSON).
     if (!cols.some((c) => c.name === 'share_json'))
       this.sql.exec('ALTER TABLE messages ADD COLUMN share_json TEXT');
+    // T-11-860 길드 방 알림 줄(ChatSystem JSON).
+    if (!cols.some((c) => c.name === 'system_json'))
+      this.sql.exec('ALTER TABLE messages ADD COLUMN system_json TEXT');
+    // T-11-860 방 설정(kind = guild · 길드 공지).
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS messages_profile ON messages (profile_id)');
     this.sql.exec(
       `CREATE TABLE IF NOT EXISTS community_push_outbox (id TEXT PRIMARY KEY REFERENCES messages(id), at INTEGER NOT NULL)`,
@@ -143,9 +157,56 @@ export class ChatRoom extends DurableObject<Bindings> {
     );
     // T-11-636 라운지 영구결번 배너를 없애며 저장해 둔 배너도 지운다.
     this.sql.exec('DROP TABLE IF EXISTS notices');
+    // T-11-860e 길드 주간 미션 집계(길드 방에서만 쓴다).
+    if (isGuildRoomName(ctx.id?.name)) initMissionTables(this.sql);
   }
 
-  /** 입장권을 만든다. 한 번 쓰면 사라지고, CHAT_TICKET_MS 안에 써야 한다. */
+  /** T-11-860e 길드원 활동을 이번 주 미션에 센다. 단계가 오르면 방에 알림 줄을 올린다. */
+  missionAdd(input: Parameters<typeof addActivity>[1]): number | null {
+    initMissionTables(this.sql);
+    const stage = addActivity(this.sql, input);
+    if (stage) this.postSystem({ kind: 'mission', stage });
+    return stage;
+  }
+  /** T-11-860e 이번 주 진행 · 내 기여. */
+  missionState(week: string, members: number, profileId: string) {
+    initMissionTables(this.sql);
+    return missionState(this.sql, week, members, profileId);
+  }
+  /** T-11-860e 지난주 마감값. */
+  missionClose(week: string, members: number) {
+    initMissionTables(this.sql);
+    return closeWeek(this.sql, week, members);
+  }
+
+  private metaGet(k: string): string | null {
+    const [row] = this.sql.exec<Row>('SELECT v FROM meta WHERE k = ?', k).toArray();
+    return row ? String(row.v) : null;
+  }
+  private metaSet(k: string, v: string | null) {
+    if (v === null) this.sql.exec('DELETE FROM meta WHERE k = ?', k);
+    else
+      this.sql.exec(
+        'INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v',
+        k,
+        v,
+      );
+  }
+  /**
+   * T-11-860 길드 방인가. 방 이름(guild:<id>)이나, 길드 입장권을 처음 받을 때 적어 둔 표시로 안다. 길드 방은 입장권이 있어야
+   * 들어오고(읽기도 길드원만), GUILD_CHAT_KEEP_MS 동안 들고, 운영자 새 글 알림을 보내지 않는다.
+   */
+  private isGuild(): boolean {
+    return isGuildRoomName(this.ctx.id?.name) || this.metaGet('kind') === 'guild';
+  }
+  private keepMs(): number {
+    return this.isGuild() ? GUILD_CHAT_KEEP_MS : CHAT_KEEP_MS;
+  }
+  private notice(): ChatNotice | null {
+    const v = this.metaGet('notice');
+    return v ? (JSON.parse(v) as ChatNotice) : null;
+  }
+
   async updateAvatar(profileId: string, avatarId: string | null): Promise<void> {
     const rows = this.sql
       .exec<Row>('SELECT author FROM messages WHERE profile_id = ? LIMIT 1', profileId)
@@ -171,7 +232,21 @@ export class ChatRoom extends DurableObject<Bindings> {
     if (author) this.broadcast({ t: 'avatar', author, avatarId });
   }
 
+  /** 입장권을 만든다. 한 번 쓰면 사라지고, CHAT_TICKET_MS 안에 써야 한다. */
   issueTicket(writer: ChatWriter): string {
+    return this.storeTicket(writer);
+  }
+
+  /**
+   * T-11-860 길드 방 입장권. writer가 있으면 쓰고, null이면 profileId로 읽기만 한다(정지 · 닉네임 없음). 처음 부르면 이 방을
+   * 길드 방으로 적어 둔다.
+   */
+  issueGuildTicket(writer: ChatWriter | null, profileId: string): string {
+    if (this.metaGet('kind') !== 'guild') this.metaSet('kind', 'guild');
+    return this.storeTicket(writer ?? ({ reader: true, profileId } satisfies Reader));
+  }
+
+  private storeTicket(writer: ChatWriter | Reader): string {
     const now = Date.now();
     const id = crypto.randomUUID();
     this.sql.exec('DELETE FROM tickets WHERE expires < ?', now);
@@ -188,16 +263,26 @@ export class ChatRoom extends DurableObject<Bindings> {
     const others = this.ctx.getWebSockets();
     const online = others.length;
     if (online >= MAX_SOCKETS) return new Response(null, { status: 503 });
-    const ticket = new URL(req.url).searchParams.get('t');
-    const w = ticket ? this.useTicket(ticket) : null;
+    const url = new URL(req.url);
+    const ticket = url.searchParams.get('t');
+    const used = ticket ? this.useTicket(ticket) : null;
+    // T-11-860 길드 방은 입장권(쓰기 · 읽기)이 있어야 들어온다.
+    const guild = this.isGuild() || url.searchParams.has('guild');
+    if (guild && !used) return new Response(null, { status: 403 });
+    const w = used && !('reader' in used) ? used : null;
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ w, sent: [] } satisfies Attachment);
+    server.serializeAttachment({
+      w,
+      sent: [],
+      ...(used ? { pid: used.profileId } : {}),
+    } satisfies Attachment);
     const hello: ChatServerEvent = {
       t: 'hello',
       ...this.page(),
       online: online + 1,
       write: !!w,
+      ...(guild ? { notice: this.notice() } : {}),
     };
     send(server, JSON.stringify(hello));
     // 새 소켓은 hello로 이미 받았다.
@@ -237,7 +322,7 @@ export class ChatRoom extends DurableObject<Bindings> {
       typeof replyTo === 'string' && replyTo
         ? this.sql
             .exec<Row>(
-              'SELECT id, author, nickname, admin, body FROM messages WHERE id = ? AND hidden = 0',
+              'SELECT id, author, nickname, admin, body FROM messages WHERE id = ? AND hidden = 0 AND system_json IS NULL',
               replyTo,
             )
             .toArray()
@@ -268,6 +353,46 @@ export class ChatRoom extends DurableObject<Bindings> {
     return this.post(writer, body, now, null, share);
   }
 
+  /** T-11-860 길드 방 알림 줄(가입 · 탈퇴 · 레전드 은퇴 · 미션 단계). 길드 방이 아니면 무시한다. */
+  postSystem(system: ChatSystem): string | null {
+    // 길드 방 주소(guildRoom)로만 불린다. 입장권을 받기 전에 온 알림 줄도 길드 방으로 표시해 둔다.
+    if (this.metaGet('kind') !== 'guild') this.metaSet('kind', 'guild');
+    return this.post(
+      { profileId: 'system', author: 'system', nickname: '', admin: false },
+      '',
+      Date.now(),
+      null,
+      undefined,
+      system,
+    );
+  }
+
+  /** T-11-860 길드 공지를 걸거나(null이면 내린다) 모두에게 알린다. */
+  setNotice(notice: ChatNotice | null): void {
+    this.metaSet('notice', notice ? JSON.stringify(notice) : null);
+    this.broadcast({ t: 'notice', notice });
+  }
+
+  /** T-11-860 추방 · 탈퇴한 길드원의 소켓(쓰기 · 읽기 모두)을 닫는다. 닫은 수를 돌려준다. */
+  evict(profileId: string): number {
+    let n = 0;
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = ws.deserializeAttachment() as Attachment | null;
+      if (att?.pid !== profileId && att?.w?.profileId !== profileId) continue;
+      ws.serializeAttachment({ w: null, sent: [] } satisfies Attachment);
+      this.reject(ws, 'readonly');
+      try {
+        ws.close(4003, 'left');
+      } catch {
+        // 이미 닫히는 중.
+      }
+      n++;
+    }
+    const like = profileId.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+    this.sql.exec("DELETE FROM tickets WHERE writer LIKE ? ESCAPE '\\'", `%"profileId":"${like}"%`);
+    return n;
+  }
+
   /** 한 줄을 적고 모두에게 보낸다. */
   private post(
     writer: ChatWriter,
@@ -275,6 +400,7 @@ export class ChatRoom extends DurableObject<Bindings> {
     now: number,
     reply: ChatReply | null,
     share?: ChatShare | ChatNewsShare,
+    system?: ChatSystem,
   ): string {
     const {
       profileId,
@@ -297,11 +423,14 @@ export class ChatRoom extends DurableObject<Bindings> {
       avatarId,
       ...(reply ? { replyTo: reply.id, reply } : {}),
       ...(share ? shareField(share) : {}),
+      ...(system ? { system } : {}),
     };
-    const notify = !admin && !!communityOwnerEmail(this.env);
+    // T-11-860 길드 방 글은 운영자 새 글 알림에 넣지 않는다(운영자는 신고된 줄만 본다).
+    const notify = !admin && !system && !this.isGuild() && !!communityOwnerEmail(this.env);
+    const keep = this.keepMs();
     this.ctx.storage.transactionSync(() => {
       this.sql.exec(
-        'INSERT INTO messages (id, at, profile_id, author, nickname, body, admin, tier, title, avatar_id, reply_to, share_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO messages (id, at, profile_id, author, nickname, body, admin, tier, title, avatar_id, reply_to, share_json, system_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         m.id,
         m.at,
         profileId,
@@ -314,11 +443,12 @@ export class ChatRoom extends DurableObject<Bindings> {
         avatarId,
         reply?.id ?? null,
         share ? JSON.stringify(share) : null,
+        system ? JSON.stringify(system) : null,
       );
       if (notify)
         this.sql.exec('INSERT INTO community_push_outbox (id, at) VALUES (?, ?)', m.id, now);
       this.sql.exec('DELETE FROM community_push_outbox WHERE at < ?', now - 86400_000);
-      this.sql.exec('DELETE FROM messages WHERE at < ?', now - CHAT_KEEP_MS);
+      this.sql.exec('DELETE FROM messages WHERE at < ?', now - keep);
     });
     // No await between SQL and setAlarm: storage write coalescing persists both atomically.
     if (notify) this.ctx.waitUntil(this.ctx.storage.setAlarm(now));
@@ -451,14 +581,16 @@ export class ChatRoom extends DurableObject<Bindings> {
     return n;
   }
 
-  private useTicket(id: string): ChatWriter | null {
+  private useTicket(id: string): ChatWriter | Reader | null {
     const [row] = this.sql
       .exec<{ writer: string; expires: number }>(
         'DELETE FROM tickets WHERE id = ? RETURNING writer, expires',
         id,
       )
       .toArray();
-    return row && row.expires >= Date.now() ? (JSON.parse(row.writer) as ChatWriter) : null;
+    return row && row.expires >= Date.now()
+      ? (JSON.parse(row.writer) as ChatWriter | Reader)
+      : null;
   }
 
   /**

@@ -62,6 +62,7 @@ import { gameSeason } from './gameSeason';
 import { gameTrophy } from './gameTrophy';
 import { gift } from './gift';
 import { glossary } from './glossary';
+import { guild } from './guild';
 import { hof } from './hof';
 import { hofOwn } from './hofOwn';
 import { hofRn } from './hofRn';
@@ -202,6 +203,7 @@ export const en = {
   gameTrophy,
   gift,
   glossary,
+  guild,
   hof,
   hofOwn,
   hofRn,
