@@ -88,7 +88,7 @@
   .guild-mission-bar i {display:block;height:100%;background:var(--good);border-radius:5px;transition:width .4s ease;}
   .guild-mission-bar .tick {position:absolute;top:0;bottom:0;width:2px;background:var(--line);}
   .guild-mission-stages {position:relative;height:1.4em;color:var(--muted);}
-  .guild-mission-stages span {position:absolute;transform:translateX(-50%);}
+  .guild-mission-stages span {position:absolute;transform:translateX(-50%);white-space:nowrap;}
   .guild-mission-stages span:last-child {transform:translateX(-100%);}
   .guild-mission-stages .done {color:var(--good);font-weight:600;}
   .guild-mission-count {line-height:10px;white-space:nowrap;}

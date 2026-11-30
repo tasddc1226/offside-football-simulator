@@ -124,7 +124,7 @@
 
 {#snippet tabBar()}
   <GuildTabs {tabs} value={tab} label={L.title} onpick={ontab} />
-  <GuildMission {me} part="reward" {onchange} />
+  {#if me.reward}<div class:guild-chat-reward={tab === 'chat'}><GuildMission {me} part="reward" {onchange} /></div>{/if}
 {/snippet}
 
 {#if tab === 'chat'}
@@ -252,6 +252,7 @@
 {/if}
 
 <style>
+  .guild-chat-reward {margin:8px 12px 0;}
   .guild-head {display:flex;gap:10px;align-items:center;padding-block:10px;}
   .guild-head-body {gap:2px;min-width:0;flex:1;}
   .guild-head-name {overflow-wrap:anywhere;}
