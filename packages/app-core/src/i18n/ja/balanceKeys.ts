@@ -91,6 +91,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildOpen: 'ギルドを開く',
   guildRewardScout: 'ギルド週間ミッションのスカウト券上限',
   guildRewardReroll: 'ギルド週間ミッションのリロール券上限',
+  guildPromo: 'ギルドおすすめカードの実験',
   enhanceCostScale: 'カード強化の費用倍率',
   enhanceRateScale: 'カード強化の成功確率倍率',
   teamDivReward3: 'プロIIシーズン報酬のリロール券',

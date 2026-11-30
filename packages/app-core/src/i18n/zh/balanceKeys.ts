@@ -91,6 +91,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildOpen: '開放公會',
   guildRewardScout: '公會每週任務球探券上限',
   guildRewardReroll: '公會每週任務重抽券上限',
+  guildPromo: '公會推薦卡實驗',
   enhanceCostScale: '卡牌強化費用倍率',
   enhanceRateScale: '卡牌強化成功率倍率',
   teamDivReward3: '職業 II 賽季獎勵重抽券',

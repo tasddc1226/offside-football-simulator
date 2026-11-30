@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackFunnel } from '../../analytics/index.js';
   // T-11-860 길드 찾기: 목록(첫 페이지는 서버 엣지 캐시) · 이름 앞부분 검색 · 언어 · 신규 환영 필터 · 초대 코드 가입 · 내 가입 신청.
   // 목록은 이 탭을 열 때와 필터를 바꿀 때만 부른다(같은 조건은 메모 1분).
   import { onMount } from 'svelte';
@@ -70,8 +71,12 @@
     return true;
   }
   const join = (g: GuildCard) =>
-    act(joinGuild(g.id), (d) => (d.state === 'joined' ? L.joined : L.appliedToast));
-  const byCode = () => code.trim() && act(joinGuildByCode(code.trim()), L.joined);
+    act(joinGuild(g.id), (d) => (d.state === 'joined' ? joined() : L.appliedToast));
+  function joined() {
+    trackFunnel({ kind: 'guild', action: 'join' });
+    return L.joined;
+  }
+  const byCode = () => code.trim() && act(joinGuildByCode(code.trim()), joined);
   const cancel = (id: string) => act(cancelGuildApplication(id), L.canceled);
   async function report(g: GuildCard) {
     if (!confirm(L.reportConfirm)) return;
