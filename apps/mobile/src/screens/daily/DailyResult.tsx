@@ -6,11 +6,11 @@ import type { DailyMeResponse } from '@offside/contracts';
 import { dailyDayOf } from '@offside/contracts/daily-challenge';
 import { fetchDailyMe } from '@offside/app-core/api/daily';
 import { uploadDailyResult } from '@offside/app-core/dailyRun';
-import { dailyBoardAt, loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
+import { loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
 import { dailyDateLabel, dailyMeView, dailyResultView } from '@offside/app-core/dailyView';
 import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
+import { openDailyBoard } from '../../game/daily';
 import { goHome } from '../../game/nav';
-import { appState } from '../../store';
 import { rem } from '../../theme/type';
 import { ActionBar, Btn, Card, Screen, Topbar, Txt } from '../../ui';
 import { Skeleton } from '../../ui/Skeleton';
@@ -137,14 +137,7 @@ export default function DailyResult() {
             </Txt>
           ) : null}
           {day && me ? (
-            <Btn
-              block
-              testID="daily-board"
-              onPress={() => {
-                dailyBoardAt.day = day;
-                appState.screen = 'dailyBoard';
-              }}
-            >
+            <Btn block testID="daily-board" onPress={openDailyBoard}>
               {L.boardOpen}
             </Btn>
           ) : null}

@@ -1,12 +1,7 @@
 // ───────── 오늘의 커리어 화면 모델 (웹 · 앱 공용, T-11-865b) ─────────
 // 소개 · 결과 화면이 같은 문구 · 숫자를 그리도록 여기서 만든다(홈 칸 · 게임 띠는 엔진 없는 dailyClock). 그날의 선수는 엔진(daily-player)이 시드에서
 // 만드는 것을 그대로 보여 준다(서버는 선수를 내려 주지 않는다).
-import type {
-  DailyBoardResponse,
-  DailyChallenge,
-  DailyMeResponse,
-  DailySummary,
-} from '@offside/contracts';
+import type { DailyChallenge, DailyMeResponse, DailySummary } from '@offside/contracts';
 import { DEFAULT_NATION } from '@offside/contracts/nations';
 import type { BalanceOverrides } from '@offside/contracts/balance';
 import { dailyPlayerOf } from '@offside/game/daily-player';
@@ -15,7 +10,13 @@ import { gradeOf } from '@offside/game/stats';
 import { dailyChallengeText as L } from './i18n/ko/dailyChallenge.js';
 import { nationName } from './market.js';
 
-export { dailyBand, dailyDateLabel, dailyLeftText } from './dailyClock.js';
+export {
+  dailyBand,
+  dailyBoardView,
+  dailyDateLabel,
+  dailyLeftText,
+  type DailyBoardRowView,
+} from './dailyClock.js';
 
 export interface DailyPlayerView {
   pos: string;
@@ -92,40 +93,5 @@ export function dailyMeView(
     rankNote: me.status === 'rejected' ? L.rejected : p ? (final ? null : L.rankNote) : L.notRanked,
     mark: old.mark ? L.mark({ n: old.mark }) : null,
     streak: streak.current > 0 ? L.streak({ n: streak.current, best: streak.best }) : null,
-  };
-}
-
-export interface DailyBoardRowView {
-  rank: number;
-  owner: string;
-  score: string;
-  /** 엔진 판이 바뀌어 다시 돌려 보지 못한 판. */
-  held: boolean;
-  /** 그날이 끝난 뒤의 간 길(은퇴 나이 · 시즌 · 골). */
-  line: string | null;
-}
-
-/** 순위표 화면. */
-export function dailyBoardView(b: DailyBoardResponse): {
-  note: string;
-  total: string;
-  rows: DailyBoardRowView[];
-} {
-  return {
-    note: b.final ? L.boardFinal : L.rankNote,
-    total: L.boardTotal({ n: num(b.total) }),
-    rows: b.rows.map((r) => ({
-      rank: r.rank,
-      owner: r.owner ?? L.noName,
-      score: num(r.score),
-      held: r.status === 'unverifiable',
-      line: r.summary
-        ? L.boardLine({
-            age: r.summary.retireAge,
-            seasons: num(r.summary.seasons),
-            goals: num(r.summary.goals),
-          })
-        : null,
-    })),
   };
 }

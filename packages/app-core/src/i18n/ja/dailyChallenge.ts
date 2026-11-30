@@ -60,4 +60,12 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   boardLine: (p) => `${p.age}歳で引退 · ${p.seasons}シーズン · ${p.goals}ゴール`,
   held: '確認保留',
   noName: '名前のないオーナー',
+  segLabel: 'デイリーランキングの種類',
+  segSame: '同じ選手',
+  segFree: '自由キャリア',
+  segSameLead: '全員が同じ選手で1日1回プレーしたランキングです。',
+  segFreeLead: 'それぞれ育てたキャリアで今日引退した選手のランキングです。',
+  seePlayer: '今日の選手を見る',
+  todayBoard: '今日のランキング',
+  yesterdayTop: '昨日の確定トップ3',
 };

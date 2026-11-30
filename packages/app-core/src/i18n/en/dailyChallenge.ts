@@ -61,4 +61,12 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   boardLine: (p) => `Retired at ${p.age} · ${p.seasons} seasons · ${p.goals} goals`,
   held: 'Check pending',
   noName: 'Unnamed owner',
+  segLabel: 'Daily ranking type',
+  segSame: 'Same player',
+  segFree: 'Own careers',
+  segSameLead: 'Everyone plays the same player, one run a day.',
+  segFreeLead: "Players who retired today from each owner's own career.",
+  seePlayer: "See today's player",
+  todayBoard: "Today's leaderboard",
+  yesterdayTop: "Yesterday's final top 3",
 };

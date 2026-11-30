@@ -60,4 +60,12 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   boardLine: (p) => `${p.age} 歲退役 · ${p.seasons} 個賽季 · ${p.goals} 球`,
   held: '確認保留',
   noName: '未命名的球隊老闆',
+  segLabel: '每日排行種類',
+  segSame: '同一球員',
+  segFree: '自由生涯',
+  segSameLead: '所有人用同一名球員，每天挑戰一次的排行。',
+  segFreeLead: '各自培養的生涯中，今天退役的球員排行。',
+  seePlayer: '查看今日球員',
+  todayBoard: '今日排行榜',
+  yesterdayTop: '昨日確定前三名',
 };

@@ -3,6 +3,7 @@ import type { DailyTodayResponse } from '@offside/contracts';
 import { restoreGame } from '@offside/app-core/career';
 import { openDailyRun } from '@offside/app-core/dailyRun';
 import { leaveDailyNow } from '@offside/app-core/dailyHook';
+import { hofDaily } from '@offside/app-core/state';
 import { appState } from '../store';
 import {
   loadClubCustom,
@@ -36,8 +37,15 @@ export async function playDaily(t: DailyTodayResponse): Promise<string | null> {
 
 /** 데일리 판은 게임 · 결과 화면에서만 열려 있다. 다른 화면으로 가면 판에서 나와 일반 커리어를 다시 읽는다(부팅과 같은 길). */
 export function leaveDailyOnScreen(screen: string): void {
-  if (screen === 'game' || screen === 'dailyResult' || screen === 'dailyBoard') return;
+  if (screen === 'game' || screen === 'dailyResult') return;
   if (!leaveDailyNow()) return;
   loadClubCustom();
   appState.G = restoreGame({ uploadRetirement, uploadLegacyRetirement });
+}
+
+/** T-11-865c 오늘의 커리어 순위(기록실 데일리 탭의 '같은 선수' 칸)로 간다. 홈 칸 · 소개 · 결과 화면의 입구. */
+export function openDailyBoard(): void {
+  appState.hof = hofDaily();
+  appState.screen = 'hof';
+  scrollTo(0);
 }

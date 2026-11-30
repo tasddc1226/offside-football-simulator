@@ -61,6 +61,14 @@ const ko = {
     `${p.age}세 은퇴 · ${p.seasons}시즌 · ${p.goals}골`,
   held: '확인 보류',
   noName: '이름 없는 구단주',
+  segLabel: '데일리 순위 종류',
+  segSame: '같은 선수',
+  segFree: '자유 커리어',
+  segSameLead: '모두 같은 선수로 하루 한 판 뛴 순위예요.',
+  segFreeLead: '각자 키운 커리어로 오늘 은퇴한 선수 순위예요.',
+  seePlayer: '오늘 선수 보기',
+  todayBoard: '오늘 순위',
+  yesterdayTop: '어제 확정 순위',
 };
 
 export type DailyChallengeMsgs = typeof ko;
