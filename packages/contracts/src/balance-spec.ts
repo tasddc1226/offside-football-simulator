@@ -599,6 +599,19 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-860e 길드 주간 미션 개인 보상 상한(주당 장수). 단계 보상표(1단계 스카우트 1, 2 · 3단계 리롤 1씩)를 이 안에서 준다.
+  guildRewardScout: {
+    def: 1,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  guildRewardReroll: {
+    def: 2,
+    min: 0,
+    max: 2,
+    step: 1,
+  },
   enhanceCostScale: {
     def: 1,
     min: 0.1,

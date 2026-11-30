@@ -1,6 +1,7 @@
 // T-11-860 길드 API. 길드 화면(웹 지연 청크 · 앱 화면)만 import한다. 한도 · 권한은 contracts(@offside/contracts/guild)에
 // 있어 따로 부르지 않는다. 읽기는 화면을 열 때만 메모를 거치고, 쓰기는 apiFetch가 성공하면 메모를 비운다.
 import type {
+  GuildClaimResponse,
   GuildCreateBody,
   GuildIdResponse,
   GuildJoinResponse,
@@ -94,4 +95,10 @@ export const hideGuildChat = (messageId: string) =>
       ...json('POST'),
       keepCache: true,
     }),
+  );
+
+/** T-11-860e 지난주 미션 보상 받기(로그인 구단주만, 같은 주는 한 번). */
+export const claimGuildReward = (week: string) =>
+  withProfile(() =>
+    apiFetch<GuildClaimResponse>(`/v1/guilds/missions/${enc(week)}/claim`, json('POST')),
   );

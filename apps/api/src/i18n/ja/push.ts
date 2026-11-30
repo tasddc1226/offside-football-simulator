@@ -1,3 +1,4 @@
+import { guildPushKo } from '../ko/guildPush.js';
 import { RETIRED_NUMBER_SCOUTS } from '@offside/contracts/cup';
 import { INVITE_REROLLS, INVITE_SCOUTS } from '@offside/contracts/owner-team';
 
@@ -7,6 +8,14 @@ export const OLD_INVITER = '친구 초대 보상으로 선수 후보 리롤권 2
 
 // T-11-140 서버가 만든 알림 문구의 일본어. 키는 push/text.ts의 한국어 문구와 같다.
 export const PUSH_JA: Record<string, string> = {
+  // T-11-860e guild weekly mission result (keys: i18n/ko/guildPush.ts).
+  [guildPushKo.weekTitle]: 'ギルドの週間ミッションの結果が出ました',
+  [guildPushKo.weekBody[0]]:
+    '先週のギルドミッションでステージ1を達成しました。ギルド画面で報酬を受け取りましょう。',
+  [guildPushKo.weekBody[1]]:
+    '先週のギルドミッションでステージ2を達成しました。ギルド画面で報酬を受け取りましょう。',
+  [guildPushKo.weekBody[2]]:
+    '先週のギルドミッションで3ステージすべてを達成しました。ギルド画面で報酬を受け取りましょう。',
   '오프사이드 공지': 'OFFSIDEのお知らせ',
   '오프사이드 릴리즈 노트': 'OFFSIDEアップデート情報',
   '오프사이드 알림 테스트': 'OFFSIDE通知テスト',

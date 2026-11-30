@@ -1,8 +1,14 @@
+import { guildPushKo } from '../ko/guildPush.js';
 import { RETIRED_NUMBER_SCOUTS } from '@offside/contracts/cup';
 import { INVITE_REROLLS, INVITE_SCOUTS } from '@offside/contracts/owner-team';
 
 // T-11-553 서버가 만든 알림 문구의 번체 중국어. 키는 push/text.ts의 한국어 문구와 같다.
 export const PUSH_ZH: Record<string, string> = {
+  // T-11-860e guild weekly mission result (keys: i18n/ko/guildPush.ts).
+  [guildPushKo.weekTitle]: '公會每週任務結果出爐了',
+  [guildPushKo.weekBody[0]]: '上週公會任務達成第 1 階段。到公會畫面領取獎勵吧。',
+  [guildPushKo.weekBody[1]]: '上週公會任務達成第 2 階段。到公會畫面領取獎勵吧。',
+  [guildPushKo.weekBody[2]]: '上週公會任務三個階段全部達成。到公會畫面領取獎勵吧。',
   '오프사이드 공지': 'OFFSIDE 公告',
   '오프사이드 릴리즈 노트': 'OFFSIDE 更新資訊',
   '오프사이드 알림 테스트': 'OFFSIDE 通知測試',

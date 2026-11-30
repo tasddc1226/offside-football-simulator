@@ -34,4 +34,6 @@ export const guildText: typeof ko = {
   writeLogin: 'チャットはログインすると使えます。',
   writeNickname: 'ニックネームを決めるとチャットを使えます。',
   writeMuted: 'チャット停止中は書き込めません。',
+  rewardGone: '先週の報酬は受け取れません。',
+  rewardClaimed: 'この報酬はもう受け取りました。',
 };

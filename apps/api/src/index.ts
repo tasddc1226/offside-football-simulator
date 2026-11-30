@@ -37,6 +37,7 @@ import { purgeEdgeOrigin } from './edgeCache.js';
 import { EDGE, STALE } from './edgeKeys.js';
 import { runSeasonClose } from './team/seasonClose.js';
 import { runDailyRank } from './team/dailyRank.js';
+import { runGuildWeeks } from './cron/guildWeeks.js';
 import { logErrorText } from './logError.js';
 import { liveMapDue, refreshLiveMap } from './db/repos/liveMap.js';
 
@@ -154,6 +155,11 @@ export default {
         .then((r) => r && console.log(JSON.stringify({ level: 'info', job: 'daily-rank', ...r })))
         .catch(logged('daily-rank'));
       mark('runDailyRank');
+      // T-11-860e 길드 주간 미션: 월 04:00 KST 뒤 지난주를 길드마다 굳히고, 12:00 KST 뒤 받을 보상 알림을 남긴다.
+      await runGuildWeeks(env, controller.scheduledTime)
+        .then((r) => r && console.log(JSON.stringify({ level: 'info', job: 'guild-weeks', ...r })))
+        .catch(logged('guild-weeks'));
+      mark('runGuildWeeks');
       // T-11-387 고르지 않고 떠난 장면 경기를 자동 선택으로 마감한다.
       await finishStaleLive(createDb(env.DB), new Date(controller.scheduledTime).toISOString())
         .then(

@@ -32,7 +32,7 @@ import { teamSeasonAt } from '@offside/contracts/service-seasons';
 import type { Context, Hono } from 'hono';
 import { chatAuthor } from '../chat/rules.js';
 import { newId } from '../db/ids.js';
-import { activeBalanceQuery, guildOpenFrom } from '../db/repos/balance.js';
+import { activeBalanceQuery, guildOpenFrom, guildRewardCapsFrom } from '../db/repos/balance.js';
 import { latestManagersOf, teamIdsOfOwners, teamsOfOwners } from '../db/repos/friends.js';
 import {
   activeCounts,
@@ -66,6 +66,7 @@ import {
 } from '../db/repos/guilds.js';
 import { reportName } from '../db/repos/nameReports.js';
 import { postGuildSystem } from './guildChat.js';
+import { missionView, rewardView } from './guildMission.js';
 import { logoOf } from '../db/repos/ownerTeams.js';
 import { ownerTiersOf } from '../db/repos/ownerTiers.js';
 import { getProfile, hasAccount } from '../db/repos/profiles.js';
@@ -241,7 +242,11 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     const db = getDb(c);
     const { profileId } = getSessionOrThrow(c);
     const now = nowIso();
-    const [open, profile] = await Promise.all([isOpen(db), getProfile(db, profileId)]);
+    const [[balance], profile] = await Promise.all([
+      activeBalanceQuery(db),
+      getProfile(db, profileId),
+    ]);
+    const open = guildOpenFrom(balance);
     const owner = !!profile && hasAccount(profile) && !profile.deletedAt;
     const empty = {
       open,
@@ -253,7 +258,11 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       createBlock: owner ? null : ('login' as const),
     };
     if (!open || !owner) return ok(c, GuildMeResponseSchema, empty, 200, NO_STORE);
-    const mine = await membershipOf(db, profileId);
+    // T-11-860e 지난주 보상은 지금 길드와 상관없이(옮겼어도) 받는다.
+    const [mine, reward] = await Promise.all([
+      membershipOf(db, profileId),
+      rewardView(db, profileId, now, guildRewardCapsFrom(balance)),
+    ]);
     if (!mine) {
       const [apps, ban, team, careers] = await Promise.all([
         myApplications(db, profileId, now),
@@ -274,6 +283,8 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
           })),
           cooldownUntil: ban?.until ?? null,
           createBlock: ban ? 'cooldown' : !team ? 'team' : !careers ? 'careers' : null,
+          mission: null,
+          reward,
         },
         200,
         NO_STORE,
@@ -297,7 +308,8 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     const pending = guildCan.review(member.role)
       ? await pendingOf(db, guild.id, now, GUILD_MAX_PENDING)
       : [];
-    const [myKey, ...pendingKeys] = await Promise.all([
+    const [mission, myKey, ...pendingKeys] = await Promise.all([
+      missionView(c, { member, guild: { id: guild.id, member_count: members.length } }, now),
       chatAuthor(profileId),
       ...pending.map((p) => chatAuthor(p.profile_id)),
     ]);
@@ -323,6 +335,8 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
           at: p.created_at,
         })),
         createBlock: 'joined',
+        mission,
+        reward,
       },
       200,
       NO_STORE,

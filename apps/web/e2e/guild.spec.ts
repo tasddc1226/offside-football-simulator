@@ -34,9 +34,18 @@ const member = (key: string, name: string, role: string, ovr: number | null) => 
   profileTeamId: ovr === null ? null : `t_${key}`,
 });
 
-async function stub(page: Page, opts: { open?: boolean } = {}) {
-  const s = { me: 0, list: 0, page: 0, joins: 0, tickets: 0, reports: [] as unknown[] };
-  let joined = false;
+async function stub(page: Page, opts: { open?: boolean; joined?: boolean } = {}) {
+  const s = {
+    me: 0,
+    list: 0,
+    page: 0,
+    joins: 0,
+    tickets: 0,
+    claims: 0,
+    reports: [] as unknown[],
+  };
+  let joined = opts.joined ?? false;
+  let claimed = false;
   await page.clock.setFixedTime(new Date(NOW));
   await page.route(`${API}/v1/profile`, (r) =>
     r.fulfill(
@@ -85,8 +94,38 @@ async function stub(page: Page, opts: { open?: boolean } = {}) {
         pending: [],
         cooldownUntil: null,
         createBlock: joined ? 'joined' : 'careers',
+        mission: joined
+          ? {
+              week: '2026-12-07',
+              mission: 'retire',
+              progress: 4,
+              targets: [4, 9, 15],
+              stage: 1,
+              mine: 2,
+              cap: 3,
+              counts: false,
+              endsAt: '2026-12-13T19:00:00.000Z',
+            }
+          : null,
+        reward:
+          joined && !claimed
+            ? {
+                week: '2026-11-30',
+                mission: 'seasons',
+                stage: 2,
+                contribution: 12,
+                scout: 1,
+                reroll: 1,
+                until: '2026-12-13T19:00:00.000Z',
+              }
+            : null,
       }),
     );
+  });
+  await page.route(`${API}/v1/guilds/missions/2026-11-30/claim`, (r) => {
+    s.claims++;
+    claimed = true;
+    return r.fulfill(ok({ scout: 1, reroll: 1 }));
   });
   await page.route(
     (u) => u.href.startsWith(API) && u.pathname === '/v1/guilds',
@@ -263,4 +302,33 @@ test('길드: guildOpen이 꺼져 있으면 입구가 없다', async ({ page }) 
   await expect(page.locator('[data-owner-tiles]')).toBeVisible();
   await expect(page.locator('[data-owner-guild]')).toHaveCount(0);
   expect(s.me).toBe(0);
+});
+
+test('길드: 주간 미션 진행과 지난주 보상 받기(T-11-860e)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { s } = await stub(page, { joined: true });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  const root = page.locator('[data-guild]');
+  const mission = root.locator('[data-guild-mission="retire"]');
+  await expect(mission).toContainText('은퇴 모으기');
+  await expect(mission).toContainText('1단계 달성');
+  await expect(mission.locator('[data-guild-mission-progress]')).toHaveText(
+    '4 / 15 · 내 기여 2 / 3',
+  );
+  await expect(mission.locator('[data-guild-mission-not-yet]')).toBeVisible();
+  const reward = root.locator('[data-guild-reward="2026-11-30"]');
+  await expect(reward).toContainText('지난주 길드 미션 2단계를 채웠어요');
+  await expect(reward).toContainText('프리미엄 스카우트권 1장 · 리롤권 1장');
+  const axe = await new AxeBuilder({ page }).include('[data-guild]').analyze();
+  expect(axe.violations).toEqual([]);
+  expect(s.me).toBe(1);
+
+  await reward.locator('[data-act="guild-claim"]').click();
+  await expect(reward).toHaveCount(0);
+  expect(s.claims).toBe(1);
+  expect(s.me).toBe(2);
+  await expect(mission).toBeVisible();
 });

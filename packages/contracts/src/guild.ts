@@ -86,3 +86,83 @@ export const guildCan = {
   /** 채팅 공지 · 줄 가리기(채팅, T-11-860b). */
   moderate: (role: GuildRole) => role !== 'member',
 } as const;
+
+// ───────── T-11-860e 주간 공동 미션 ─────────
+
+/** 주간 미션 풀(주마다 하나를 돌린다). 집계는 이미 서버에 올라오는 시즌 업로드 · 은퇴로만 한다. */
+export const GUILD_MISSIONS = ['seasons', 'retire', 'legend', 'positions'] as const;
+export type GuildMission = (typeof GUILD_MISSIONS)[number];
+/** 20명 길드 기준 단계 목표(1 · 2 · 3단계). 인원이 적으면 비례해서 줄인다. */
+export const GUILD_MISSION_TARGETS: Record<GuildMission, readonly [number, number, number]> = {
+  seasons: [300, 700, 1200],
+  retire: [15, 35, 60],
+  legend: [3, 8, 15],
+  positions: [6, 10, 14],
+};
+/** 한 사람이 채울 수 있는 몫(3단계 목표의 20%) — 다섯 명 이상이 움직여야 3단계가 된다. */
+export const GUILD_MISSION_PERSONAL_SHARE = 0.2;
+/** 기여가 인정되려면 그 주 시작 전부터 길드원이고, 가입한 지 이만큼 지나야 한다. */
+export const GUILD_MISSION_MIN_TENURE_MS = 3 * DAY_MS;
+/** 지난주 보상은 이만큼(다음 주 끝까지) 받을 수 있다. */
+export const GUILD_REWARD_CLAIM_MS = 7 * DAY_MS;
+/** 단계별 개인 보상(누적). 실제 지급은 밸런스 상한(guildRewardScout · guildRewardReroll) 안에서. */
+export const GUILD_STAGE_REWARDS: readonly { scout: number; reroll: number }[] = [
+  { scout: 0, reroll: 0 },
+  { scout: 1, reroll: 0 },
+  { scout: 1, reroll: 1 },
+  { scout: 1, reroll: 2 },
+];
+
+const WEEK_MS = 7 * DAY_MS;
+/** 주 경계: 월요일 04:00 KST(= 일요일 19:00 UTC). 이만큼 더하면 경계가 UTC 자정이 된다. */
+const WEEK_SHIFT_MS = 5 * HOUR_MS;
+/** 미션 순서를 정하는 기준 월요일(이 주가 풀의 첫 미션). */
+const MISSION_EPOCH = Date.UTC(2026, 10, 30);
+
+/** 그 시각이 속한 주의 키(그 주 월요일 KST 날짜, YYYY-MM-DD). */
+export function guildWeekOf(at: string | number): string {
+  const d = new Date((typeof at === 'number' ? at : Date.parse(at)) + WEEK_SHIFT_MS);
+  const back = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back))
+    .toISOString()
+    .slice(0, 10);
+}
+/** 주 시작 시각(ISO UTC). */
+export const guildWeekStart = (week: string) =>
+  new Date(Date.parse(`${week}T00:00:00.000Z`) - WEEK_SHIFT_MS).toISOString();
+/** 주 끝(다음 주 시작) 시각(ISO UTC). */
+export const guildWeekEnd = (week: string) =>
+  new Date(Date.parse(guildWeekStart(week)) + WEEK_MS).toISOString();
+/** n주 옮긴 주 키. */
+export const guildWeekShift = (week: string, n: number) =>
+  new Date(Date.parse(`${week}T00:00:00.000Z`) + n * WEEK_MS).toISOString().slice(0, 10);
+/** 그 주의 미션. */
+export function guildMissionOf(week: string): GuildMission {
+  const i = Math.round((Date.parse(`${week}T00:00:00.000Z`) - MISSION_EPOCH) / WEEK_MS);
+  const n = GUILD_MISSIONS.length;
+  return GUILD_MISSIONS[((i % n) + n) % n]!;
+}
+/** 인원에 맞춘 단계 목표(다섯 명 아래는 다섯 명으로 본다). */
+export function guildMissionTargets(
+  mission: GuildMission,
+  members: number,
+): [number, number, number] {
+  const scale = Math.min(GUILD_MAX_MEMBERS, Math.max(5, members)) / GUILD_MAX_MEMBERS;
+  const [a, b, c] = GUILD_MISSION_TARGETS[mission];
+  return [
+    Math.max(1, Math.ceil(a * scale)),
+    Math.max(2, Math.ceil(b * scale)),
+    Math.max(3, Math.ceil(c * scale)),
+  ];
+}
+/** 한 사람의 기여 상한. */
+export const guildMissionCap = (targets: readonly number[]) =>
+  Math.max(1, Math.ceil((targets[2] ?? 0) * GUILD_MISSION_PERSONAL_SHARE));
+/** 진행값으로 닿은 단계(0~3). */
+export const guildMissionStage = (progress: number, targets: readonly number[]) =>
+  targets.filter((t) => progress >= t).length;
+/** 단계 보상(밸런스 상한 적용). */
+export function guildStageReward(stage: number, caps: { scout: number; reroll: number }) {
+  const r = GUILD_STAGE_REWARDS[Math.max(0, Math.min(3, stage))]!;
+  return { scout: Math.min(r.scout, caps.scout), reroll: Math.min(r.reroll, caps.reroll) };
+}

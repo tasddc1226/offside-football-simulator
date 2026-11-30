@@ -41,6 +41,7 @@ import { useColors } from '../../theme/useColors';
 import { Btn, Card, Pill, Row, Txt } from '../../ui';
 import { PopSheet } from '../../ui/PopSheet';
 import { TabOpt, confirmAsync } from '../board/parts';
+import { GuildMission } from './GuildMission';
 import { GuildChat } from './GuildChat';
 import { GuildForm, type GuildFormValue } from './GuildForm';
 
@@ -146,6 +147,8 @@ export function GuildHome({ me, onchange }: { me: GuildMeResponse; onchange: () 
           </View>
         </Row>
       </Card>
+
+      <GuildMission me={me} onchange={onchange} />
 
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(

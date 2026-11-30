@@ -11,6 +11,7 @@
   import { appState, hofStart } from '../state.svelte.js';
   import GuildChat from './GuildChat.svelte';
   import GuildForm, { type GuildFormValue } from './GuildForm.svelte';
+  import GuildMission from './GuildMission.svelte';
   import {
     fetchGuildPage,
     kickGuildMember,
@@ -110,6 +111,8 @@
     <span class="muted fs-xs">{guildRoleLabel(role)} · {L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })} · {LOCALE_NAMES[g.lang]}</span>
   </div>
 </section>
+
+<GuildMission {me} {onchange} />
 
 <div class="hof-sorts guild-tabs" role="group" aria-label={L.title}>
   <button class="hof-sort" aria-pressed={tab === 'chat'} data-guild-tab="chat" onclick={() => (tab = 'chat')}>{L.tabChat}</button>

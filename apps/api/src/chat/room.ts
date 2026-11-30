@@ -21,6 +21,7 @@ import { LIVE_PING, LIVE_PONG } from '@offside/contracts/polling';
 import type { Bindings } from '../env.js';
 import { MAX_SOCKETS } from '../live/hub.js';
 import { checkSend } from './rules.js';
+import { addActivity, closeWeek, initMissionTables, missionState } from './guildMission.js';
 import {
   communityOwnerEmail,
   communityRecipients,
@@ -156,6 +157,26 @@ export class ChatRoom extends DurableObject<Bindings> {
     );
     // T-11-636 라운지 영구결번 배너를 없애며 저장해 둔 배너도 지운다.
     this.sql.exec('DROP TABLE IF EXISTS notices');
+    // T-11-860e 길드 주간 미션 집계(길드 방에서만 쓴다).
+    if (isGuildRoomName(ctx.id?.name)) initMissionTables(this.sql);
+  }
+
+  /** T-11-860e 길드원 활동을 이번 주 미션에 센다. 단계가 오르면 방에 알림 줄을 올린다. */
+  missionAdd(input: Parameters<typeof addActivity>[1]): number | null {
+    initMissionTables(this.sql);
+    const stage = addActivity(this.sql, input);
+    if (stage) this.postSystem({ kind: 'mission', stage });
+    return stage;
+  }
+  /** T-11-860e 이번 주 진행 · 내 기여. */
+  missionState(week: string, members: number, profileId: string) {
+    initMissionTables(this.sql);
+    return missionState(this.sql, week, members, profileId);
+  }
+  /** T-11-860e 지난주 마감값. */
+  missionClose(week: string, members: number) {
+    initMissionTables(this.sql);
+    return closeWeek(this.sql, week, members);
   }
 
   private metaGet(k: string): string | null {

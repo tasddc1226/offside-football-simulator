@@ -34,4 +34,6 @@ export const guildText: typeof ko = {
   writeLogin: 'Sign in to chat.',
   writeNickname: 'Set a nickname to chat.',
   writeMuted: "You can't chat while you're muted.",
+  rewardGone: "Last week's reward isn't available.",
+  rewardClaimed: 'You already claimed this reward.',
 };

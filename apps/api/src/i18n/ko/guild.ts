@@ -32,4 +32,6 @@ export const guildText = {
   writeLogin: '채팅은 로그인한 뒤에 쓸 수 있어요.',
   writeNickname: '닉네임을 정한 뒤에 채팅을 쓸 수 있어요.',
   writeMuted: '채팅이 정지된 동안은 쓸 수 없어요.',
+  rewardGone: '지난주 보상을 받을 수 없어요.',
+  rewardClaimed: '이미 받은 보상이에요.',
 };
