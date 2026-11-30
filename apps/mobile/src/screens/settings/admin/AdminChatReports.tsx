@@ -19,13 +19,17 @@ import { useColors } from '../../../theme/useColors';
 import { Btn } from '../../../ui/Btn';
 import { Pill } from '../../../ui/bits';
 import { Txt } from '../../../ui/Txt';
-import { confirmAsync } from '../../board/parts';
+import { Seg, TabOpt, confirmAsync } from '../../board/parts';
 
 export default function AdminChatReports() {
   const c = useColors();
   const [items, setItems] = useState<AdminChatReport[]>([]);
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [busy, setBusy] = useState(false);
+  // T-11-860f 방 거르기(라운지 · 길드). 목록은 한 번에 받으므로 화면에서만 거른다.
+  const [room, setRoom] = useState<'all' | 'lounge' | 'guild'>('all');
+  const shown =
+    room === 'all' ? items : items.filter((it) => (room === 'guild') === (it.room === 'guild'));
 
   async function load() {
     setStatus('loading');
@@ -64,14 +68,32 @@ export default function AdminChatReports() {
           새로고침
         </Btn>
       </View>
+      <Seg cols={3} label="방">
+        {(
+          [
+            ['all', '전체'],
+            ['lounge', '라운지'],
+            ['guild', '길드'],
+          ] as const
+        ).map(([id, label]) => (
+          <TabOpt
+            key={id}
+            tight
+            title={label}
+            selected={room === id}
+            testID={`chat-report-filter-${id}`}
+            onPress={() => setRoom(id)}
+          />
+        ))}
+      </Seg>
       <LoadState
         status={status}
         failText="채팅 신고를 불러오지 못했어요."
         retry={() => void load()}
       >
         <View>
-          {items.length ? (
-            items.map((it) => (
+          {shown.length ? (
+            shown.map((it) => (
               <View
                 key={it.messageId}
                 testID={`chat-report-${it.messageId}`}

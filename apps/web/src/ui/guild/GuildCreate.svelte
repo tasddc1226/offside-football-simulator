@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackFunnel } from '../../analytics/index.js';
   // T-11-860 길드 만들기. 자격(로그인 · 이번 시즌 팀 · 끝낸 커리어 3개 · 길드 없음 · 쿨다운 아님)은 내 상태 응답의 createBlock으로 안다.
   import { toast } from '../helpers.js';
   import GuildForm, { type GuildFormValue } from './GuildForm.svelte';
@@ -22,6 +23,7 @@
   async function create(v: GuildFormValue) {
     const r = await createGuild(v);
     if (!r.ok) return toast(r.error.message);
+    trackFunnel({ kind: 'guild', action: 'create' });
     toast(L.created);
     onchange();
   }

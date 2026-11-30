@@ -91,6 +91,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildOpen: 'Guilds: open',
   guildRewardScout: 'Guild weekly mission: scout ticket cap',
   guildRewardReroll: 'Guild weekly mission: reroll ticket cap',
+  guildPromo: 'Guild recommendation card experiment',
   enhanceCostScale: 'Card enhance: cost multiplier',
   enhanceRateScale: 'Card enhance: success rate multiplier',
   teamDivReward3: 'Pro II season reward rerolls',

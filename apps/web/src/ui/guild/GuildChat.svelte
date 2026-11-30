@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackFunnel } from '../../analytics/index.js';
   // T-11-860 길드 채팅. 라운지와 같은 채팅방(길드마다 하나)에 이 탭이 열려 있는 동안만 붙는다. 화면은 라운지 채팅(Chat.svelte)처럼
   // 보이는 뷰포트 전체를 쓰고(.chat-wrap, 키보드가 떠도 입력칸이 남는다) 머리 줄 아래에 길드 탭(top)을 둔다. 읽기도 길드원만 — 입장권을 못 받거나
   // 방이 나를 내보내면(탈퇴 · 추방) 닫힌다. 남의 줄은 신고 · 차단(앱스토어 UGC), 길드장 · 부길드장은 줄 가리기 · 공지 고정.
@@ -94,6 +95,7 @@
   function send() {
     const body = text.trim();
     if (!body || !session?.send(body)) return;
+    trackFunnel({ kind: 'guild', action: 'chat_send' });
     text = '';
   }
   function onScroll() {

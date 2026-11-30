@@ -11,6 +11,7 @@ import {
   GUILD_NAME_HOLD_MS,
   GUILD_PAGE,
   GUILD_SEEN_EVERY_MS,
+  guildNameKey,
   type GuildEmblem,
   type GuildJoinMode,
   type GuildLang,
@@ -73,6 +74,11 @@ export async function guildById(db: Db, id: string): Promise<GuildRow | null> {
     .prepare('SELECT * FROM guilds WHERE id = ? AND disbanded_at IS NULL')
     .bind(id)
     .first<GuildRow>();
+}
+
+/** 운영 도구용 — 해산한 길드도 돌려준다. */
+export async function guildByIdAny(db: Db, id: string): Promise<GuildRow | null> {
+  return d1(db).prepare('SELECT * FROM guilds WHERE id = ?').bind(id).first<GuildRow>();
 }
 
 export async function guildByCode(db: Db, code: string): Promise<GuildRow | null> {
@@ -336,6 +342,8 @@ export async function transferLeader(
   from: string,
   to: string,
   myRole: 'officer' | 'member',
+  /** 운영자 교체처럼 새 길드장이 한동안 오지 않았을 수 있으면 접속 시각을 지금으로(handoverIfIdle가 바로 되돌리지 않게). */
+  seenAt?: string,
 ): Promise<boolean> {
   const [demote] = await d1(db).batch([
     d1(db)
@@ -346,10 +354,10 @@ export async function transferLeader(
       .bind(from, guildId, myRole, to),
     d1(db)
       .prepare(
-        `UPDATE guild_members SET role = 'leader' WHERE profile_id = ?1 AND guild_id = ?2
+        `UPDATE guild_members SET role = 'leader', seen_at = coalesce(?3, seen_at) WHERE profile_id = ?1 AND guild_id = ?2
          AND NOT EXISTS (SELECT 1 FROM guild_members WHERE guild_id = ?2 AND role = 'leader')`,
       )
-      .bind(to, guildId),
+      .bind(to, guildId, seenAt ?? null),
   ]);
   return (demote?.meta.changes ?? 0) === 1;
 }
@@ -639,4 +647,76 @@ export function deleteGuildStatements(db: Db, profileId: string, now: string) {
     // T-11-860e 받지 않은 주간 보상 기록도(프로필은 지우지 않고 표시만 하므로 cascade가 돌지 않는다).
     db.delete(guildWeekMembers).where(eq(guildWeekMembers.profileId, profileId)),
   ];
+}
+
+// ───────── T-11-860f 운영 도구 ─────────
+
+/** 운영 목록 한 쪽(최근 활동 순, guilds_active_idx). q가 있으면 이름 앞부분(name_key 유일 인덱스)으로 찾고 이름 순이다. 해산한 길드도 보인다. */
+export async function adminListGuilds(
+  db: Db,
+  f: { q?: string | undefined; page: number; size: number },
+): Promise<GuildRow[]> {
+  const q = f.q?.trim() ? guildNameKey(f.q) : null;
+  const { results } = await d1(db)
+    .prepare(
+      q
+        ? `SELECT * FROM guilds WHERE name_key >= ?1 AND name_key < ?2 ORDER BY name_key LIMIT ?3 OFFSET ?4`
+        : 'SELECT * FROM guilds ORDER BY last_active_at DESC LIMIT ?3 OFFSET ?4',
+    )
+    .bind(q, q ? `${q}\uffff` : null, f.size + 1, f.page * f.size)
+    .all<GuildRow>();
+  return results;
+}
+
+/** 길드마다 열린 신고 수(채팅 줄 · 이름). 열린 신고만 보니 열린 신고 인덱스로 끝난다. */
+export async function openReportCounts(
+  db: Db,
+  ids: string[],
+): Promise<Map<string, { chat: number; name: number }>> {
+  const out = new Map<string, { chat: number; name: number }>(
+    ids.map((id) => [id, { chat: 0, name: 0 }]),
+  );
+  if (!ids.length) return out;
+  const marks = ids.map(() => '?').join(',');
+  const [chat, name] = await d1(db).batch([
+    d1(db)
+      .prepare(
+        `SELECT room_ref AS id, count(DISTINCT message_id) AS n FROM chat_reports
+         WHERE resolved_at IS NULL AND room = 'guild' AND room_ref IN (${marks}) GROUP BY room_ref`,
+      )
+      .bind(...ids),
+    d1(db)
+      .prepare(
+        `SELECT target_id AS id, count(*) AS n FROM name_reports
+         WHERE kind = 'guild' AND resolved_at IS NULL AND target_id IN (${marks}) GROUP BY target_id`,
+      )
+      .bind(...ids),
+  ]);
+  for (const r of (chat?.results ?? []) as { id: string; n: number }[]) out.get(r.id)!.chat = r.n;
+  for (const r of (name?.results ?? []) as { id: string; n: number }[]) out.get(r.id)!.name = r.n;
+  return out;
+}
+
+/**
+ * 운영자 해산 — 인원과 상관없이. 길드원 · 신청을 지우고 이름은 GUILD_NAME_HOLD_MS 동안 묶인다(해산 길드와 같다).
+ * 지운 길드원 id(소켓 닫기용, 같은 batch라 사이에 들어온 사람도 포함)를 돌려준다. 이미 해산했으면 null.
+ */
+export async function adminDisbandGuild(
+  db: Db,
+  guildId: string,
+  now: string,
+): Promise<string[] | null> {
+  const [upd, del] = await d1(db).batch([
+    d1(db)
+      .prepare(
+        'UPDATE guilds SET disbanded_at = ?2, member_count = 0 WHERE id = ?1 AND disbanded_at IS NULL',
+      )
+      .bind(guildId, now),
+    d1(db)
+      .prepare('DELETE FROM guild_members WHERE guild_id = ? RETURNING profile_id')
+      .bind(guildId),
+    d1(db).prepare('DELETE FROM guild_applications WHERE guild_id = ?').bind(guildId),
+  ]);
+  if ((upd?.meta.changes ?? 0) !== 1) return null;
+  return ((del?.results ?? []) as { profile_id: string }[]).map((r) => r.profile_id);
 }
