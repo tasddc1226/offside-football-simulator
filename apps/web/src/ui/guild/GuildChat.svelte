@@ -147,7 +147,7 @@
       <div class="chat-heading">
         <h1>{name}</h1>
         <span class="muted fs-xs" data-chat-status>
-          {#if view.status === 'open'}<span class="chat-dot" aria-hidden="true"></span>{L.online({ n: view.online })}{:else if view.status === 'retrying'}{L.retrying}{:else if view.status === 'closed'}{L.chatClosed}{:else}{L.connecting}{/if}
+          {#if view.status === 'open'}<span class="chat-dot" aria-hidden="true"></span>{L.online({ n: view.online })}{:else if view.status === 'retrying'}{L.retrying}{:else if view.status !== 'closed'}{L.connecting}{/if}
         </span>
       </div>
       {#if mod && view.status === 'open'}
