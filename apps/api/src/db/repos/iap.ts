@@ -175,6 +175,7 @@ export async function grantIapPurchase(
   },
 ): Promise<Items | null> {
   const d1 = db.$client;
+  // T-11-862 환불 표시가 먼저 와 주지 않은 장수는 revoked_qty에 회수한 것으로 적는다(환불 취소 때 다 준다).
   const [, , owner, items] = await d1.batch<{ profileId?: string; item: string; qty: number }>([
     d1
       .prepare(
@@ -188,7 +189,6 @@ export async function grantIapPurchase(
            WHERE ?13=1 AND s.profile_id=?3 AND s.linked_at IS NOT NULL AND s.linked_at<=?9
              AND s.received_at>=?14 AND s.received_at<=?9 ORDER BY s.received_at DESC, s.id DESC LIMIT 1),
           (SELECT refunded_at FROM iap_refund_markers WHERE store=?1 AND transaction_id=?2),
-          -- T-11-862 환불 표시가 먼저 와 주지 않은 장수는 회수한 것으로 적는다(환불 취소 때 다 준다).
           COALESCE((SELECT ?6 FROM iap_refund_markers WHERE store=?1 AND transaction_id=?2), 0))
          ON CONFLICT DO NOTHING`,
       )

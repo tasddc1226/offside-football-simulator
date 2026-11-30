@@ -66,6 +66,7 @@ export async function grantStarterPack(
             WHERE store = ? AND transaction_id = ? AND grant_id = ? AND refunded_at IS NULL)`,
     params: [p.store, p.transactionId, p.grantId],
   };
+  // T-11-862 환불 표시가 먼저 와 주지 않은 묶음은 revoked_json에 통째로 회수한 것으로 적는다(환불 취소 때 다 준다).
   const results = await d1.batch<{ profileId?: string; item: string; qty: number }>([
     d1
       .prepare(
@@ -73,7 +74,6 @@ export async function grantStarterPack(
            purchased_at, price_milliunits, currency, storefront, refunded_at, revoked_json)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11,
            (SELECT refunded_at FROM iap_refund_markers WHERE store = ?1 AND transaction_id = ?2),
-           -- T-11-862 환불 표시가 먼저 와 주지 않은 묶음은 통째로 회수한 것으로 적는다(환불 취소 때 다 준다).
            (SELECT ?12 FROM iap_refund_markers WHERE store = ?1 AND transaction_id = ?2))
          ON CONFLICT DO NOTHING`,
       )
