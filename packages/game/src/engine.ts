@@ -19,8 +19,14 @@ import {
 import { ovr, initSubs, legacyOvr, peakProfileOf } from './attributes.js';
 import { clamp, ri, pick, gauss } from './rng.js';
 import { rivalClubs, seasonRivals } from './table.js';
-import { adoptLatestBalance, applyLatestBalance, BAL } from './balance.js';
-import { adoptClubStrength } from './clubStrength.js';
+import {
+  adoptLatestBalance,
+  applyBalance,
+  applyLatestBalance,
+  BAL,
+  type CareerBalance,
+} from './balance.js';
+import { adoptClubStrength, applyClubStrength, type CareerClubStrength } from './clubStrength.js';
 import { latestClubStrength } from './clubStrength.js';
 import type { GameState, Season, LogEntry } from './types.js';
 import { leagueOf, clubsIn } from './player.js';
@@ -70,6 +76,10 @@ export function newGame(
     cid?: string | undefined;
     /** T-11-545 만들기에서 무료로 고른 외형. 없으면 커리어 ID로 정하는 기본 모습. */
     look?: CreateLook | undefined;
+    /**
+     * 데일리 시드 챌린지(daily.ts): 그날 고정한 밸런스 · 구단 전력표로 만든다. 없으면 지금처럼 최신 설정을 쓴다 — RNG 소비 순서도 같다.
+     */
+    daily?: { day: string; seed: number; bal: CareerBalance; cs: CareerClubStrength } | undefined;
   } & ({ type: string; focus?: undefined } | { type?: undefined; focus: AttrKey[] }),
   seed: number,
   presetAttrs?: Record<AttrKey, number>,
@@ -86,9 +96,14 @@ export function newGame(
     for (const k of ATTR_KEYS)
       attrs[k] = clamp(POS[o.pos].base[k] + (mod[k] ?? 0) + (dmod[k] ?? 0) + ri(-4, 4), 20, 70);
   }
+  // 데일리 판은 고정 값을 먼저 끼운다(난수는 쓰지 않는다). 일반 커리어는 이 줄이 없던 때와 같다.
+  if (o.daily) {
+    applyBalance(o.daily.bal.values);
+    applyClubStrength(o.daily.cs.values);
+  }
   const club = pick(clubsIn('hs'));
   // 잠재력 추첨은 첫 시즌(newSeason) 전이라 최신 서버 밸런스를 먼저 맞춘다 — RNG는 쓰지 않는다.
-  applyLatestBalance();
+  if (!o.daily) applyLatestBalance();
   // T-11-093 시즌에 만든 선수만 서버 설정(기본 75·6)으로 뽑는다. 프리시즌 선수는 예전 값 그대로.
   const retireAt = o.retireAt !== PRESEASON_RETIRE_AT ? o.retireAt : undefined;
   const potDraw = retireAt ? { mean: BAL.potMean, sd: BAL.potSd } : PRESEASON_POT;
@@ -106,6 +121,11 @@ export function newGame(
     v: SAVE_VERSION,
     cid: o.cid && UUID.test(o.cid) ? o.cid : crypto.randomUUID(),
     ...(look && { look }),
+    ...(o.daily && {
+      daily: { day: o.daily.day, seed: o.daily.seed },
+      bal: { v: o.daily.bal.v, values: { ...o.daily.bal.values } },
+      cs: { v: o.daily.cs.v, values: { ...o.daily.cs.values } },
+    }),
     halves: 1,
     name: o.name,
     number: o.number,

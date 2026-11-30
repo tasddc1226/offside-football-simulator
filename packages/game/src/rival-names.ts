@@ -1,6 +1,6 @@
 import { getLocale } from '@offside/contracts/i18n';
 import { SURNAMES, GIVEN } from './data.js';
-import { pick } from './rng.js';
+import { createRng, hashStr, pick } from './rng.js';
 import { rivalNames, gRivalText } from './i18n/ko/gRival.js';
 import type { GameState } from './types.js';
 
@@ -65,12 +65,16 @@ export function rivalDisplayName(name: string): string {
 export function rivalName(s: GameState): string {
   if (!s.flags.rivalName) {
     const country = RIVAL_COUNTRY[s.leagueId];
+    // 이 이름은 이벤트 본문을 그릴 때(화면) 처음 뽑힌다. 데일리 판은 화면이 게임 RNG를 쓰면 서버 재현과 어긋나므로
+    // 그날 시드로 만든 따로 된 수열에서 뽑는다. 일반 커리어는 예전처럼 게임 RNG에서 뽑는다(골든 그대로).
+    const side = s.daily ? createRng(hashStr(`daily:${s.daily.seed}:rival`)).next : null;
+    const draw = <T>(a: readonly T[]): T => (side ? a[Math.floor(side() * a.length)]! : pick(a));
     let name: string;
     do {
-      if (!country) name = pick(SURNAMES) + pick(GIVEN);
+      if (!country) name = draw(SURNAMES) + draw(GIVEN);
       else {
         const pool = parts(rivalNames, country);
-        name = join(country, pick(pool.family), pick(pool.given), 'ko');
+        name = join(country, draw(pool.family), draw(pool.given), 'ko');
       }
     } while (name === s.name);
     s.flags.rivalName = name;
