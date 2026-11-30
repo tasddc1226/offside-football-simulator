@@ -7,6 +7,7 @@ import {
   type GuildJoinMode,
   type GuildRole,
 } from '@offside/contracts/guild';
+import { intlLocale } from '@offside/contracts/i18n';
 import { defaultTeamLogo } from '@offside/contracts/team-logo';
 import { guildText as L } from './i18n/ko/guild.js';
 
@@ -15,6 +16,20 @@ export const guildRoleLabel = (role: GuildRole): string =>
 
 export const guildModeLabel = (mode: GuildJoinMode): string =>
   mode === 'open' ? L.modeOpen : mode === 'apply' ? L.modeApply : L.modeInvite;
+
+/**
+ * 사용자 화면 날짜 · 시각 — 화면 언어 형식, 기기 시간대(예: '12월 14일 (월) 04:00', 'Mon, Dec 14, 04:00').
+ * 운영 도구용 kstDateTime(ko-KR 고정)을 쓰지 않는다.
+ */
+export const guildDateTime = (iso: string): string =>
+  new Date(iso).toLocaleString(intlLocale(), {
+    month: 'short',
+    day: 'numeric',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
 
 /** 가려진 이름은 '이름 검토 중인 길드'. */
 export const guildName = (g: Pick<GuildCard, 'name'>): string => g.name ?? L.hiddenName;

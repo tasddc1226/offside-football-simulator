@@ -193,7 +193,9 @@ test('길드: 내 구단 칸 → 찾기 · 가입 → 채팅 · 길드원 순위
   const root = page.locator('[data-guild]');
   await expect(root.locator(`[data-guild-card="${GID}"]`)).toContainText('새벽축구회');
   await expect(root.locator(`[data-guild-card="${GID}"]`)).toContainText('2/20명');
-  await expect(root.locator('[data-guild-league-soon]')).toBeVisible();
+  await expect(root.locator('[data-guild-intro-line]')).toContainText(
+    '길드 리그를 준비하고 있어요',
+  );
   expect(s.me).toBe(1);
   expect(s.list).toBe(1);
   // 만들기 탭: 자격이 없으면 이유만 보인다.
@@ -207,7 +209,8 @@ test('길드: 내 구단 칸 → 찾기 · 가입 → 채팅 · 길드원 순위
   expect(axe.violations).toEqual([]);
 
   await root.locator('[data-act="guild-join"]').click();
-  await expect(root.locator(`[data-guild-home="${GID}"]`)).toBeVisible();
+  // 들어가면 채팅 탭이 라운지처럼 화면 전체로 열린다.
+  await expect(root.locator('[data-guild-chat]')).toBeVisible();
   expect(s.joins).toBe(1);
 
   // 채팅: 공지 · 알림 줄 · 메시지가 보이고 보내면 소켓으로 간다.
@@ -223,7 +226,10 @@ test('길드: 내 구단 칸 → 찾기 · 가입 → 채팅 · 길드원 순위
   expect(sent).toEqual(['안녕하세요']);
   // 남의 줄 신고(UGC).
   await chat.locator('[data-chat-msg="m2"] [data-act="guild-chat-more"]').click();
+  // 사유를 골라도 바로 신고되지 않고 '신고하기'를 눌러야 간다.
   await page.locator('[data-guild-chat-sheet] [data-report-reason="spam"]').click();
+  expect(s.reports).toEqual([]);
+  await page.locator('[data-guild-chat-sheet] [data-act="guild-chat-report"]').click();
   await expect(chat.locator('[data-chat-msg="m2"]')).toHaveCount(0);
   expect(s.reports).toEqual([{ reason: 'spam' }]);
   expect(s.page).toBe(0);
