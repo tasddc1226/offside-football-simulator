@@ -49,11 +49,15 @@ export async function bindMembership(db: Db, profileId: string, m: MembershipCha
   return mine;
 }
 
-/** 서버 알림: 이미 묶인 구독만 고친다(구단주는 바꾸지 않는다). 고친 줄의 구단주, 모르는 구독이면 null. */
-export async function updateMembership(db: Db, m: MembershipChain) {
+/**
+ * 서버 알림: 이미 묶인 구독만 고친다(구단주는 바꾸지 않는다). 고친 줄의 구단주, 모르는 구독이면 null.
+ * T-11-862 extendOnly(Apple 환불 취소)는 혜택 끝을 당기지 않는다. 환불 뒤 다시 구독해 더 늦게 끝나는 줄을, 취소된 옛 거래의
+ * 만료일로 되돌리지 않기 위해서다.
+ */
+export async function updateMembership(db: Db, m: MembershipChain, extendOnly = false) {
   const row = await db.$client
     .prepare(
-      `UPDATE memberships SET until = ?, auto_renew = ?, test = ?, verified_at = ?
+      `UPDATE memberships SET until = ${extendOnly ? 'max(until, ?)' : '?'}, auto_renew = ?, test = ?, verified_at = ?
        WHERE store = ? AND chain_id = ? AND verified_at <= ?
        RETURNING profile_id`,
     )
