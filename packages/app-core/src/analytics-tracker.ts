@@ -71,7 +71,8 @@ export function createTracker(io: IO, restoredCareerId: string | null = null) {
         save(l);
       });
     },
-    start(s: Career, previous: Career | null) {
+    /** via: T-11-856 새 커리어를 시작하러 들어온 곳(retireNext StartVia). */
+    start(s: Career, previous: Career | null, via: string = 'other') {
       restoredCareerId = null;
       run(s, (l) =>
         once(l, s, 'start', () => {
@@ -93,6 +94,7 @@ export function createTracker(io: IO, restoredCareerId: string | null = null) {
             start_context: context,
             position_changed: changed('pos'),
             trait_changed: changed('trait'),
+            start_via: via,
           };
           l.next = null;
           l.seenStart = true;

@@ -20,6 +20,13 @@ const ko = {
   cohortTrophies: '트로피',
   cohortCaps: 'A매치',
   cohortBallon: '발롱도르',
+  // T-11-856 은퇴 화면 아래 고정 '다음 선수'(실험군).
+  nextPlayer: '다음 선수 →',
+  nextTitle: '다음 선수',
+  nextSameText: (p: { pos: string; focus: string }) =>
+    `방금 은퇴한 선수와 같은 조건(${p.pos} · 주력 ${p.focus})으로 후보를 바로 볼 수 있어요.`,
+  nextSame: '이 조건으로 후보 보기',
+  nextOther: '다른 포지션으로',
 };
 
 export type RetiredMsgs = typeof ko;

@@ -18,6 +18,7 @@ import {
   type CommerceObservation,
 } from '@offside/app-core/commerceStage';
 import { createOfferHint } from '@offside/app-core/offerHint';
+import { createRetireNextMetrics } from '@offside/app-core/retireNext';
 import { funnelParams, type FunnelEvent } from '@offside/app-core/funnelEvents';
 import type { AppStorePlace } from './index.js';
 import {
@@ -60,6 +61,11 @@ export const retireExp = createRetireExpMetrics({
   now: Date.now,
   account: () => accountKey(),
   needAccount: () => needAccount(),
+});
+// T-11-856 은퇴 화면 '다음 판' 실험. 노출은 태그가 준비될 때까지 들고 있다가 보낸다.
+export const retireNext = createRetireNextMetrics({
+  allowed: () => allowed() && loaded && screen !== 'admin',
+  send: (name, params) => send(name, params),
 });
 let accountKey: () => AccountKey = () => undefined;
 let needAccount: () => void = () => {};
@@ -182,6 +188,7 @@ async function loadTag() {
     pageView();
     // T-11-669 태그를 이미 한 번 불러온 뒤 철회 → 재동의한 경우에도 보류한 은퇴 화면 노출을 보낸다.
     retireExp.ready();
+    retireNext.ready();
     return;
   }
   loaded = true;
@@ -231,6 +238,7 @@ async function loadTag() {
   document.head.append(script);
   pageView();
   retireExp.ready();
+  retireNext.ready();
   for (const result of initialOperations.splice(0)) trackOperation(result);
   for (const e of funnelEarly.splice(0)) trackFunnel(e);
 }
@@ -346,7 +354,7 @@ function readLedger(): Ledger {
 export const analytics = {
   reset: () => tracker?.reset(),
   replace: () => tracker?.replace(),
-  start: (s: Career, previous: Career | null) => {
+  start: (s: Career, previous: Career | null, via?: string) => {
     let eligible = false;
     try {
       const prior = readLedger();
@@ -354,7 +362,7 @@ export const analytics = {
     } catch {
       /* cohort origin stays unknown */
     }
-    tracker?.start(s, previous);
+    tracker?.start(s, previous, via);
     recordAcquisition('start', trackMetaStart());
     trackMeta('CareerStart');
     const { cid } = s;
