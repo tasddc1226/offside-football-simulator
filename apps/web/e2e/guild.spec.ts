@@ -47,6 +47,8 @@ async function stub(page: Page, opts: { open?: boolean; joined?: boolean } = {})
   let joined = opts.joined ?? false;
   let claimed = false;
   await page.clock.setFixedTime(new Date(NOW));
+  // 제휴 팝업(게재 기간이 NOW를 덮는다)이 내 구단 버튼을 가리지 않게 오늘 하루 숨긴다.
+  await page.addInitScript(() => localStorage.setItem('ft_partner_amachuggu_hide', '2026-12-07'));
   await page.route(`${API}/v1/profile`, (r) =>
     r.fulfill(
       ok({
@@ -232,7 +234,9 @@ test('길드: 내 구단 칸 → 찾기 · 가입 → 채팅 · 길드원 순위
   const root = page.locator('[data-guild]');
   await expect(root.locator(`[data-guild-card="${GID}"]`)).toContainText('새벽축구회');
   await expect(root.locator(`[data-guild-card="${GID}"]`)).toContainText('2/20명');
-  await expect(root.locator('[data-guild-league-soon]')).toBeVisible();
+  await expect(root.locator('[data-guild-intro-line]')).toContainText(
+    '길드 리그를 준비하고 있어요',
+  );
   expect(s.me).toBe(1);
   expect(s.list).toBe(1);
   // 만들기 탭: 자격이 없으면 이유만 보인다.
@@ -246,7 +250,8 @@ test('길드: 내 구단 칸 → 찾기 · 가입 → 채팅 · 길드원 순위
   expect(axe.violations).toEqual([]);
 
   await root.locator('[data-act="guild-join"]').click();
-  await expect(root.locator(`[data-guild-home="${GID}"]`)).toBeVisible();
+  // 들어가면 채팅 탭이 라운지처럼 화면 전체로 열린다.
+  await expect(root.locator('[data-guild-chat]')).toBeVisible();
   expect(s.joins).toBe(1);
 
   // 채팅: 공지 · 알림 줄 · 메시지가 보이고 보내면 소켓으로 간다.
@@ -262,7 +267,10 @@ test('길드: 내 구단 칸 → 찾기 · 가입 → 채팅 · 길드원 순위
   expect(sent).toEqual(['안녕하세요']);
   // 남의 줄 신고(UGC).
   await chat.locator('[data-chat-msg="m2"] [data-act="guild-chat-more"]').click();
+  // 사유를 골라도 바로 신고되지 않고 '신고하기'를 눌러야 간다.
   await page.locator('[data-guild-chat-sheet] [data-report-reason="spam"]').click();
+  expect(s.reports).toEqual([]);
+  await page.locator('[data-guild-chat-sheet] [data-act="guild-chat-report"]').click();
   await expect(chat.locator('[data-chat-msg="m2"]')).toHaveCount(0);
   expect(s.reports).toEqual([{ reason: 'spam' }]);
   expect(s.page).toBe(0);
@@ -312,22 +320,26 @@ test('길드: 주간 미션 진행과 지난주 보상 받기(T-11-860e)', async
   await page.locator('[data-act="owner"]').click();
   await page.locator('[data-act="guild"]').click();
   const root = page.locator('[data-guild]');
-  const mission = root.locator('[data-guild-mission="retire"]');
-  await expect(mission).toContainText('은퇴 모으기');
-  await expect(mission).toContainText('1단계 달성');
-  await expect(mission.locator('[data-guild-mission-progress]')).toHaveText(
-    '4 / 15 · 내 기여 2 / 3',
-  );
-  await expect(mission.locator('[data-guild-mission-not-yet]')).toBeVisible();
+  // 지난주 보상은 받을 게 있을 때만 탭 아래 띠로 보인다(채팅 탭에서도).
   const reward = root.locator('[data-guild-reward="2026-11-30"]');
   await expect(reward).toContainText('지난주 길드 미션 2단계를 채웠어요');
   await expect(reward).toContainText('프리미엄 스카우트권 1장 · 리롤권 1장');
+  await expect(root.locator('[data-guild-mission]')).toHaveCount(0);
+
+  await root.locator('[data-guild-tab="mission"]').click();
+  const mission = page.locator('[data-guild] [data-guild-mission="retire"]');
+  await expect(mission).toContainText('은퇴 모으기');
+  await expect(mission).toContainText('1단계 달성');
+  await expect(mission.locator('[data-guild-mission-progress]')).toHaveText('4 / 15');
+  await expect(mission).toContainText('내 기여 2 / 3');
+  await expect(mission.locator('[data-guild-mission-not-yet]')).toBeVisible();
   const axe = await new AxeBuilder({ page }).include('[data-guild]').analyze();
   expect(axe.violations).toEqual([]);
   expect(s.me).toBe(1);
 
-  await reward.locator('[data-act="guild-claim"]').click();
-  await expect(reward).toHaveCount(0);
+  const reward2 = page.locator('[data-guild] [data-guild-reward="2026-11-30"]');
+  await reward2.locator('[data-act="guild-claim"]').click();
+  await expect(reward2).toHaveCount(0);
   expect(s.claims).toBe(1);
   expect(s.me).toBe(2);
   await expect(mission).toBeVisible();

@@ -1,5 +1,5 @@
 // T-11-860 길드 정보 입력(만들기 · 관리 공용, 웹 GuildForm.svelte). 엠블럼은 업로드 없이 구단 로고 프리셋(모양 · 색 · 무늬 ·
-// 글자)을 조합한다. 새로 만들 때만 엠블럼 글자가 이름 앞 두 글자를 따라간다.
+// 글자)을 '엠블럼 바꾸기' 시트에서 조합한다(구단 로고 편집과 같은 LogoPresetPicker). 새로 만들 때만 엠블럼 글자가 이름 앞 두 글자를 따라간다.
 import { useState } from 'react';
 import { View } from 'react-native';
 import {
@@ -12,19 +12,14 @@ import {
   type GuildLang,
 } from '@offside/contracts/guild';
 import { LOCALE_NAMES } from '@offside/contracts/i18n';
-import {
-  TEAM_LOGO_COLORS,
-  TEAM_LOGO_PATTERNS,
-  TEAM_LOGO_SHAPES,
-} from '@offside/contracts/team-logo';
 import { guildDefaultEmblem, guildModeLabel } from '@offside/app-core/guildView';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
-import { teamHomeText as T } from '@offside/app-core/i18n/ko/teamHome';
 import { TeamLogo } from '../../components/TeamLogo';
-import { Btn, Press, Row, Txt } from '../../ui';
+import { Btn, Row, Txt } from '../../ui';
 import { Opt } from '../../ui/bits';
-import { useColors } from '../../theme/useColors';
+import { PopSheet } from '../../ui/PopSheet';
 import { Field, TextBox } from '../board/parts';
+import { LogoPresetPicker } from '../owner/LogoPresetPicker';
 
 export type GuildFormValue = {
   name: string;
@@ -34,9 +29,6 @@ export type GuildFormValue = {
   welcomeNew: boolean;
   emblem: GuildEmblem;
 };
-
-const SHAPE = { s: T.shapeS, p: T.shapeP, r: T.shapeR, b: T.shapeB } as const;
-const PATTERN = { plain: T.patPlain, v: T.patV, sash: T.patSash, half: T.patHalf } as const;
 
 export function GuildForm({
   value,
@@ -52,7 +44,7 @@ export function GuildForm({
   create?: boolean;
   onsubmit: (v: GuildFormValue) => Promise<unknown>;
 }) {
-  const c = useColors();
+  const [emblemOpen, setEmblemOpen] = useState(false);
   const [draft, setDraft] = useState<GuildFormValue>(() => ({
     ...value,
     emblem: { ...value.emblem },
@@ -78,10 +70,13 @@ export function GuildForm({
   return (
     <View style={{ gap: 12 }} testID="guild-form">
       <Row gap={12} wrap={false}>
-        <TeamLogo logo={draft.emblem} name={title} size={64} />
-        <Txt bold style={{ flex: 1 }}>
-          {title}
-        </Txt>
+        <TeamLogo logo={draft.emblem} name={title} size={56} />
+        <View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}>
+          <Txt bold>{title}</Txt>
+          <Btn sm testID="guild-emblem-open" onPress={() => setEmblemOpen(true)}>
+            {L.emblemChange}
+          </Btn>
+        </View>
       </Row>
       <Field label={L.nameLabel}>
         <TextBox
@@ -119,12 +114,7 @@ export function GuildForm({
       <Field label={L.langMain}>
         <Row gap={6}>
           {GUILD_LANGS.map((l) => (
-            <Opt
-              key={l}
-              selected={draft.lang === l}
-              onPress={() => set({ lang: l })}
-              style={{ minHeight: 36, paddingVertical: 6 }}
-            >
+            <Opt key={l} selected={draft.lang === l} onPress={() => set({ lang: l })}>
               <Txt v="sm">{LOCALE_NAMES[l]}</Txt>
             </Opt>
           ))}
@@ -138,7 +128,6 @@ export function GuildForm({
               selected={draft.joinMode === m}
               onPress={() => set({ joinMode: m })}
               testID={`guild-mode-${m}`}
-              style={{ minHeight: 36, paddingVertical: 6 }}
             >
               <Txt v="sm">{guildModeLabel(m)}</Txt>
             </Opt>
@@ -153,81 +142,6 @@ export function GuildForm({
         <Txt v="sm">{L.welcomeLabel}</Txt>
       </Opt>
 
-      <Field label={L.emblemLabel}>
-        <Row gap={6}>
-          {TEAM_LOGO_SHAPES.map((shape) => (
-            <Opt
-              key={shape}
-              selected={draft.emblem.shape === shape}
-              onPress={() => setEmblem({ shape })}
-              accessibilityLabel={SHAPE[shape]}
-              style={{ minHeight: 0, padding: 4 }}
-            >
-              <TeamLogo logo={{ ...draft.emblem, shape }} name={title} size={36} decorative />
-            </Opt>
-          ))}
-        </Row>
-        <Row gap={6}>
-          {TEAM_LOGO_COLORS.map((col) => {
-            const on = draft.emblem.bg === col.bg && draft.emblem.fg === col.fg;
-            return (
-              <Press
-                key={col.bg}
-                accessibilityLabel={col.name}
-                accessibilityState={{ selected: on }}
-                onPress={() => setEmblem({ bg: col.bg, fg: col.fg })}
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  borderWidth: 2,
-                  borderColor: on ? c.pitch : 'transparent',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <View
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 16,
-                    backgroundColor: col.bg,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Txt v="xs" bold style={{ color: col.fg }}>
-                    GD
-                  </Txt>
-                </View>
-              </Press>
-            );
-          })}
-        </Row>
-        <Row gap={6}>
-          {TEAM_LOGO_PATTERNS.map((p) => (
-            <Opt
-              key={p}
-              selected={draft.emblem.pattern === p}
-              onPress={() => setEmblem({ pattern: p })}
-              style={{ minHeight: 36, paddingVertical: 6 }}
-            >
-              <Txt v="sm">{PATTERN[p]}</Txt>
-            </Opt>
-          ))}
-        </Row>
-      </Field>
-      <Field label={L.emblemText}>
-        <TextBox
-          maxLength={3}
-          value={draft.emblem.text}
-          onChangeText={(text) => {
-            setEmblemTouched(true);
-            setEmblem({ text });
-          }}
-          testID="guild-emblem-text"
-        />
-      </Field>
       <Btn
         kind="primary"
         block
@@ -237,6 +151,37 @@ export function GuildForm({
       >
         {submit}
       </Btn>
+      {emblemOpen ? (
+        <PopSheet
+          label={L.emblemLabel}
+          onClose={() => setEmblemOpen(false)}
+          testID="guild-emblem-sheet"
+        >
+          <View style={{ gap: 12 }}>
+            <Row gap={12} wrap={false}>
+              <TeamLogo logo={draft.emblem} name={title} size={64} />
+              <Txt bold style={{ flex: 1 }}>
+                {title}
+              </Txt>
+            </Row>
+            <LogoPresetPicker value={draft.emblem} onPick={setEmblem} prefix="guild" />
+            <Field label={L.emblemText}>
+              <TextBox
+                maxLength={3}
+                value={draft.emblem.text}
+                onChangeText={(text) => {
+                  setEmblemTouched(true);
+                  setEmblem({ text });
+                }}
+                testID="guild-emblem-text"
+              />
+            </Field>
+            <Btn kind="primary" testID="guild-emblem-done" onPress={() => setEmblemOpen(false)}>
+              {L.emblemDone}
+            </Btn>
+          </View>
+        </PopSheet>
+      ) : null}
     </View>
   );
 }

@@ -45,7 +45,7 @@
   <section class="card stack guild-promo" data-guild-promo>
     <div class="guild-promo-head">
       <b>{L.promoTitle}</b>
-      <button class="guild-promo-x" aria-label={L.promoClose} data-act="guild-promo-close" onclick={close}>×</button>
+      <button class="guild-promo-x" aria-label={L.promoClose} data-act="guild-promo-close" onclick={close}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
     </div>
     <span class="muted fs-sm">{L.promoBody}</span>
     <button class="btn btn-primary btn-block" data-act="guild-promo-open" onclick={open}>{L.promoOpen}</button>
@@ -54,5 +54,6 @@
 
 <style>
   .guild-promo-head {display:flex;align-items:center;justify-content:space-between;gap:8px;}
-  .guild-promo-x {background:none;border:0;padding:4px 8px;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;}
+  .guild-promo-x {flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-10px -10px -10px 0;background:none;border:0;border-radius:var(--radius-sm);padding:0;color:var(--muted);cursor:pointer;}
+  .guild-promo-x:hover {color:var(--ink);background:var(--surface-2);}
 </style>

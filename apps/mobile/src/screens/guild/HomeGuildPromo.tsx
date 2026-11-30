@@ -2,6 +2,7 @@
 // 로그인 구단주로 보이는 기기에서만 프로필을 확인해 가입 3일 안이면 군을 정한다. 두 군 모두 노출 계측을 남기고 A군에만 카드를 보인다.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useSnapshot } from 'valtio';
 import { hasSessionHint } from '@offside/app-core/api/client';
 import { ownerHintState } from '@offside/app-core/api/friendPending';
@@ -16,12 +17,15 @@ import { trackFunnel } from '../../analytics';
 import { ensureAccount } from '../../game/account';
 import { go } from '../../game/nav';
 import { accountCache } from '../../store';
-import { Btn, Card, Txt } from '../../ui';
+import { useColors } from '../../theme/useColors';
+import { Btn, Card, Row, Txt } from '../../ui';
+import { Press } from '../../ui/Press';
 
 const balanceVersion = () => latestBalance().v;
 
 export function HomeGuildPromo() {
   const { value } = useSnapshot(accountCache);
+  const c = useColors();
   const [dismissed, setDismissed] = useState(guildPromoDismissed);
   // 설정은 홈이 뜬 뒤에 올 수 있다(첫 실행 · 메모 없음) — 받으면 다시 그린다.
   useSyncExternalStore(subscribeLatestBalance, balanceVersion);
@@ -45,7 +49,37 @@ export function HomeGuildPromo() {
   return (
     <Card testID="guild-promo">
       <View style={{ gap: 8 }}>
-        <Txt v="h3">{L.promoTitle}</Txt>
+        <Row gap={8} wrap={false} style={{ justifyContent: 'space-between' }}>
+          <Txt v="h3" style={{ flex: 1 }}>
+            {L.promoTitle}
+          </Txt>
+          <Press
+            testID="guild-promo-close"
+            accessibilityLabel={L.promoClose}
+            onPress={() => {
+              trackFunnel({ kind: 'guild_promo', action: 'dismiss' });
+              dismissGuildPromo();
+              setDismissed(true);
+            }}
+            style={{
+              width: 44,
+              height: 44,
+              marginVertical: -10,
+              marginRight: -10,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Svg width={18} height={18} viewBox="0 0 24 24" accessible={false}>
+              <Path
+                d="M6 6l12 12M18 6 6 18"
+                stroke={c.muted}
+                strokeWidth={2.2}
+                strokeLinecap="round"
+              />
+            </Svg>
+          </Press>
+        </Row>
         <Txt v="sm" tone="muted">
           {L.promoBody}
         </Txt>
@@ -59,18 +93,6 @@ export function HomeGuildPromo() {
           }}
         >
           {L.promoOpen}
-        </Btn>
-        <Btn
-          kind="ghost"
-          block
-          testID="guild-promo-close"
-          onPress={() => {
-            trackFunnel({ kind: 'guild_promo', action: 'dismiss' });
-            dismissGuildPromo();
-            setDismissed(true);
-          }}
-        >
-          {L.promoClose}
         </Btn>
       </View>
     </Card>
