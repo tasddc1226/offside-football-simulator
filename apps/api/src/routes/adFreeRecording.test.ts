@@ -207,7 +207,8 @@ describe('ad removal verified recording', () => {
         .all()
     ).results;
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ refunded_at: now, revoked_qty: 0 });
+    // T-11-862 주지 않은 장수는 회수한 것으로 적는다(환불 취소 때 다 준다).
+    expect(rows[0]).toMatchObject({ refunded_at: now, revoked_qty: 5 });
     expect((await ctx.env.DB.prepare('SELECT * FROM owner_items').all()).results).toHaveLength(0);
     expect((await ctx.env.DB.prepare('SELECT * FROM billing_alerts').all()).results).toHaveLength(
       0,
