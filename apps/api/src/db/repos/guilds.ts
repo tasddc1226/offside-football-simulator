@@ -7,6 +7,7 @@ import {
   GUILD_LEADER_IDLE_MS,
   GUILD_LEAVE_COOLDOWN_MS,
   GUILD_MAX_MEMBERS,
+  GUILD_MAX_OFFICERS,
   GUILD_NAME_HOLD_MS,
   GUILD_PAGE,
   GUILD_SEEN_EVERY_MS,
@@ -15,7 +16,9 @@ import {
   type GuildLang,
   type GuildRole,
 } from '@offside/contracts/guild';
+import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../client.js';
+import { guildApplications, guildBans, guildMembers, guilds } from '../schema.js';
 
 // T-11-860 길드 저장소. 인원 상한 · 한 사람 한 길드 · 권한 조건을 SQL 조건(가드)으로 걸어 한 batch(트랜잭션) 안에서 지킨다 —
 // 동시에 들어와도 21번째 길드원이 생기지 않는다. 모든 표가 작아(길드 수천 · 길드원 수만) 큰 표 인덱스가 없다. 읽기는 기본 키 ·
@@ -125,13 +128,15 @@ export async function banUntil(
     .first<{ until: string; guildId: string }>();
 }
 
-const banStatement = (db: Db, profileId: string, guildId: string, until: string) =>
+/** 쿨다운 · 재가입 금지. 같은 batch의 앞 쓰기로 left 길드에서 실제로 빠졌을 때만 건다(실패한 탈퇴 · 추방엔 걸지 않는다). */
+const banStatement = (db: Db, profileId: string, guildId: string, until: string, left: string) =>
   d1(db)
     .prepare(
-      `INSERT INTO guild_bans (profile_id, guild_id, until) VALUES (?, ?, ?)
+      `INSERT INTO guild_bans (profile_id, guild_id, until)
+       SELECT ?1, ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM guild_members WHERE profile_id = ?1 AND guild_id = ?4)
        ON CONFLICT (profile_id, guild_id) DO UPDATE SET until = max(until, excluded.until)`,
     )
-    .bind(profileId, guildId, until);
+    .bind(profileId, guildId, until, left);
 
 const recountStatement = (db: Db, guildId: string) =>
   d1(db)
@@ -243,7 +248,7 @@ export async function leaveGuild(db: Db, m: MemberRow, now: string): Promise<boo
       )
       .bind(m.profile_id, m.guild_id),
     recountStatement(db, m.guild_id),
-    banStatement(db, m.profile_id, '*', iso(Date.parse(now) + GUILD_LEAVE_COOLDOWN_MS)),
+    banStatement(db, m.profile_id, '*', iso(Date.parse(now) + GUILD_LEAVE_COOLDOWN_MS), m.guild_id),
   ]);
   return (del?.meta.changes ?? 0) === 1;
 }
@@ -269,7 +274,7 @@ export async function disbandGuild(db: Db, m: MemberRow, now: string): Promise<b
          AND EXISTS (SELECT 1 FROM guilds WHERE id = ?1 AND disbanded_at IS NOT NULL)`,
       )
       .bind(m.guild_id),
-    banStatement(db, m.profile_id, '*', iso(Date.parse(now) + GUILD_LEAVE_COOLDOWN_MS)),
+    banStatement(db, m.profile_id, '*', iso(Date.parse(now) + GUILD_LEAVE_COOLDOWN_MS), m.guild_id),
   ]);
   return (upd?.meta.changes ?? 0) === 1;
 }
@@ -286,7 +291,7 @@ export async function kickMember(
       .prepare('DELETE FROM guild_members WHERE profile_id = ? AND guild_id = ? AND role = ?')
       .bind(target.profile_id, guildId, target.role),
     recountStatement(db, guildId),
-    banStatement(db, target.profile_id, guildId, iso(Date.parse(now) + GUILD_KICK_BAN_MS)),
+    banStatement(db, target.profile_id, guildId, iso(Date.parse(now) + GUILD_KICK_BAN_MS), guildId),
   ]);
   return (del?.meta.changes ?? 0) === 1;
 }
@@ -349,11 +354,13 @@ export async function handoverIfIdle(
   const idleBefore = Date.parse(now) - GUILD_LEADER_IDLE_MS;
   if (leader && Date.parse(leader.seen_at) >= idleBefore) return null;
   const others = members.filter((m) => m.role !== 'leader');
-  const officer = others
+  // 넘겨받을 사람도 최근에 온 사람 중에서: 가장 오래된 부길드장 → 가장 최근에 온 길드원.
+  const active = others.filter((m) => Date.parse(m.seen_at) >= idleBefore);
+  const officer = active
     .filter((m) => m.role === 'officer')
     .sort((a, b) => a.joined_at.localeCompare(b.joined_at))[0];
-  const next = officer ?? [...others].sort((a, b) => b.seen_at.localeCompare(a.seen_at))[0];
-  if (!next || Date.parse(next.seen_at) < idleBefore) return null;
+  const next = officer ?? [...active].sort((a, b) => b.seen_at.localeCompare(a.seen_at))[0];
+  if (!next) return null;
   const officers = others.filter((m) => m.role === 'officer' && m !== next).length;
   await d1(db).batch([
     ...(leader
@@ -362,7 +369,7 @@ export async function handoverIfIdle(
             .prepare(
               `UPDATE guild_members SET role = ? WHERE profile_id = ? AND guild_id = ? AND role = 'leader'`,
             )
-            .bind(officers < 2 ? 'officer' : 'member', leader.profile_id, guildId),
+            .bind(officers < GUILD_MAX_OFFICERS ? 'officer' : 'member', leader.profile_id, guildId),
         ]
       : []),
     d1(db)
@@ -395,7 +402,8 @@ export async function patchGuild(
   db: Db,
   guildId: string,
   set: {
-    name?: { name: string; nameKey: string };
+    /** unhide: 이름(비교 키)이 바뀌었다 — 가림을 풀고 열린 이름 신고를 닫는다. */
+    name?: { name: string; nameKey: string; unhide: boolean };
     emblem?: GuildEmblem;
     intro?: string;
     lang?: GuildLang;
@@ -413,7 +421,7 @@ export async function patchGuild(
   if (set.name) {
     put('name', set.name.name);
     put('name_key', set.name.nameKey);
-    put('hidden', 0);
+    if (set.name.unhide) put('hidden', 0);
   }
   if (set.emblem) put('emblem_json', JSON.stringify(set.emblem));
   if (set.name || set.emblem) put('renamed_at', now);
@@ -436,6 +444,15 @@ export async function patchGuild(
     d1(db)
       .prepare(`UPDATE guilds SET ${cols.join(', ')} WHERE id = ?`)
       .bind(...vals, guildId),
+    ...(set.name?.unhide
+      ? [
+          d1(db)
+            .prepare(
+              `UPDATE name_reports SET resolved_at = ? WHERE kind = 'guild' AND target_id = ? AND resolved_at IS NULL`,
+            )
+            .bind(now, guildId),
+        ]
+      : []),
   ]);
 }
 
@@ -572,4 +589,38 @@ export async function hasOwnerTeam(db: Db, profileId: string): Promise<boolean> 
     .bind(profileId)
     .first();
   return !!row;
+}
+
+/**
+ * 계정 삭제(T-11-860). 프로필은 소프트 삭제라 FK CASCADE가 돌지 않으니 길드 줄을 직접 지운다. 길드장이면 가장 오래된
+ * 부길드장 → 가장 먼저 들어온 길드원에게 넘기고, 혼자였으면 해산한다(이름은 해산 규칙대로 묶인다).
+ */
+export function deleteGuildStatements(db: Db, profileId: string, now: string) {
+  const myGuild = sql`(SELECT guild_id FROM guild_members WHERE profile_id = ${profileId})`;
+  return [
+    db
+      .update(guildMembers)
+      .set({ role: 'leader' })
+      .where(
+        sql`${guildMembers.profileId} = (
+          SELECT o.profile_id FROM guild_members o
+          WHERE o.guild_id = (SELECT guild_id FROM guild_members WHERE profile_id = ${profileId} AND role = 'leader')
+            AND o.profile_id != ${profileId}
+          ORDER BY o.role = 'officer' DESC, o.joined_at LIMIT 1)`,
+      ),
+    db
+      .update(guilds)
+      .set({ disbandedAt: now, memberCount: 0 })
+      .where(
+        sql`${guilds.id} = ${myGuild} AND ${guilds.disbandedAt} IS NULL
+          AND (SELECT count(*) FROM guild_members WHERE guild_id = ${guilds.id}) = 1`,
+      ),
+    db
+      .update(guilds)
+      .set({ memberCount: sql`${guilds.memberCount} - 1` })
+      .where(sql`${guilds.id} = ${myGuild} AND ${guilds.disbandedAt} IS NULL`),
+    db.delete(guildMembers).where(eq(guildMembers.profileId, profileId)),
+    db.delete(guildApplications).where(eq(guildApplications.profileId, profileId)),
+    db.delete(guildBans).where(eq(guildBans.profileId, profileId)),
+  ];
 }
