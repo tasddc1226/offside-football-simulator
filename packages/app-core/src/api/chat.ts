@@ -13,7 +13,6 @@ import type {
   ChatShareResponse,
   ChatTicketResponse,
   CommentReportInput,
-  GuildChatTicketResponse,
 } from '@offside/contracts';
 import {
   CHAT_BODY_MAX,
@@ -44,42 +43,15 @@ export type {
   ChatTicketResponse,
 };
 
-/** T-11-860 들어갈 방: 언어 방(라운지) 또는 내 길드 방. */
-export type ChatTarget = ChatRoomKey | 'guild';
-const GUILD_CHAT = '/v1/guilds/chat';
-/** 길드 채팅 입장권(길드원에게만). 내 길드 id가 함께 온다. */
-export const guildChatTicket = () =>
-  withProfile(() =>
-    apiFetch<GuildChatTicketResponse>(`${GUILD_CHAT}/ticket`, { method: 'POST', keepCache: true }),
-  );
-/** 내 팀 · 선수를 길드 방에 올린다. */
-export const shareToGuildChat = (input: ChatShareInput) =>
-  withProfile(() =>
-    apiFetch<ChatShareResponse>(`${GUILD_CHAT}/share`, {
-      method: 'POST',
-      body: JSON.stringify(input),
-      keepCache: true,
-    }),
-  );
-/** 길드 방 줄 신고(운영 신고 목록에 함께 올라간다). */
-export const reportGuildChat = (id: string, input: CommentReportInput) =>
-  withProfile(() =>
-    apiFetch<undefined>(`${GUILD_CHAT}/messages/${encodeURIComponent(id)}/report`, {
-      method: 'POST',
-      body: JSON.stringify(input),
-      keepCache: true,
-    }),
-  );
-/** 길드 방 작성자 차단(라운지 · 댓글과 같은 차단 목록). */
-export const blockGuildChatAuthor = (id: string) =>
-  withProfile(() =>
-    apiFetch<ChatBlockResponse>(`${GUILD_CHAT}/messages/${encodeURIComponent(id)}/block`, {
-      method: 'POST',
-    }),
-  );
-/** 길드 방 소켓 주소. */
-export const guildChatSocketUrl = (guildId: string, ticket: string, base = apiBaseUrl()) =>
-  `${base.replace(/^http/, 'ws')}${CHAT_SOCKET_PATH}?guild=${encodeURIComponent(guildId)}&t=${encodeURIComponent(ticket)}`;
+/**
+ * T-11-860 방에 들어가는 방법: 입장권을 받아 소켓 주소를 준다. url이 null이면 잠시 뒤 다시 시도하고, stop이면 멈춘다(status closed).
+ * 라운지는 언어 방 키로 부르고, 길드 방은 api/guildChat.ts의 joinGuildChat을 넘긴다(길드 코드가 첫 화면 번들에 실리지 않게).
+ */
+export type ChatJoin = () => Promise<{
+  me: ChatTicketResponse | null;
+  url: string | null;
+  stop?: boolean;
+}>;
 
 const ROOM_KEY = 'ft_chat_room';
 /** T-11-583 들어갈 언어 방. 고른 방이 없으면 화면 언어 방이다(이 기기에만 기억한다). */
@@ -360,16 +332,14 @@ export type ChatSession = {
 /**
  * 채팅방에 붙는다. 상태가 바뀔 때마다 onChange, 내 줄이 거절되면 onReject를 부른다. restore는 거절된 줄 —
  * 고쳐 다시 보낼 수 있을 때만(정지·읽기 전용이 아니면) 준다. room(T-11-583)은 세션 동안 바꾸지 않는다 —
- * 다른 방으로 가려면 닫고 새로 연다. room이 'guild'(T-11-860)면 내 길드 방에 붙는다 — 입장권을 받지 못하거나(길드원 아님)
+ * 다른 방으로 가려면 닫고 새로 연다. room에 ChatJoin(T-11-860 길드 방)을 넘기면 그걸로 들어간다 — 들어갈 수 없거나(stop)
  * 방이 나를 내보내면(탈퇴 · 추방, 4003) status 'closed'로 멈춘다.
  */
-/** 길드 입장권 실패 중 다시 시도하지 않는 사유. */
-const GUILD_STOP = new Set(['GUILD_NOT_MEMBER', 'GUILD_CLOSED', 'PROFILE_REQUIRED']);
 
 export function openChat(
   onChange: (v: ChatView) => void,
   onReject: (code: ChatRejectCode, restore: string | null) => void = () => {},
-  room: ChatTarget = currentChatRoom(),
+  room: ChatRoomKey | ChatJoin = currentChatRoom(),
 ): ChatSession {
   let view = EMPTY_CHAT;
   /** 보냈지만 아직 방에서 돌아오지 않은 줄. */
@@ -389,36 +359,36 @@ export function openChat(
     onChange(view);
   };
 
+  const later = () => {
+    set({ ...view, status: 'retrying' });
+    retry = setTimeout(() => void open(), wait);
+    wait = Math.min(wait * 2, RETRY_MAX_MS);
+  };
+  const join: ChatJoin =
+    typeof room === 'function'
+      ? room
+      : async () => {
+          const r = await chatTicket(room);
+          const me = r.ok ? r.data : null;
+          return { me, url: chatSocketUrl(me?.ticket ?? null, room) };
+        };
   const open = async () => {
     const WS = g.WebSocket;
     if (stopped || !WS) return;
-    const guild = room === 'guild';
-    const r = guild ? await guildChatTicket() : await chatTicket(room);
+    const { me, url, stop } = await join();
     if (stopped) return;
-    const me = r.ok ? r.data : null;
     if (me) {
       blocked = new Set([...blocked, ...me.blocked]);
       for (const id of me.reported) dropped.add(id);
     }
-    if (guild && !r.ok) {
-      // 길드원이 아니거나 길드가 닫혔으면 멈추고, 그 밖의 실패(엣지 502 HTML · 끊김 등)는 잠시 뒤 다시.
-      if (GUILD_STOP.has(r.error.reason ?? r.error.code)) {
-        stopped = true;
-        set({ ...view, me, status: 'closed' });
-        return;
-      }
-      set({ ...view, status: 'retrying' });
-      retry = setTimeout(() => void open(), wait);
-      wait = Math.min(wait * 2, RETRY_MAX_MS);
+    if (stop) {
+      stopped = true;
+      set({ ...view, me, status: 'closed' });
       return;
     }
+    if (!url) return later();
     set({ ...view, me, status: view.status === 'open' ? 'retrying' : view.status });
-    const gt = guild ? (me as GuildChatTicketResponse) : null;
-    const sock = new WS(
-      gt
-        ? guildChatSocketUrl(gt.guildId, gt.ticket)
-        : chatSocketUrl(me?.ticket ?? null, room as ChatRoomKey),
-    );
+    const sock = new WS(url);
     ws = sock;
     sock.onopen = () => {
       wait = RETRY_MIN_MS;
@@ -448,9 +418,7 @@ export function openChat(
         set({ ...view, status: 'closed', write: false });
         return;
       }
-      set({ ...view, status: 'retrying' });
-      retry = setTimeout(() => void open(), wait);
-      wait = Math.min(wait * 2, RETRY_MAX_MS);
+      later();
     };
   };
 

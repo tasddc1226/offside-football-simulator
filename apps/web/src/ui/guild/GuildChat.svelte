@@ -13,15 +13,14 @@
   import {
     CHAT_REJECT_TEXT,
     EMPTY_CHAT,
-    blockGuildChatAuthor,
     chatMutedText,
     chatTime,
     openChat,
-    reportGuildChat,
     type ChatMessage,
     type ChatSession,
     type ChatView,
   } from '@offside/app-core/api/chat';
+  import { blockGuildChatAuthor, joinGuildChat, reportGuildChat } from '@offside/app-core/api/guildChat';
   import { hideGuildChat, setGuildNotice } from '@offside/app-core/api/guild';
   import { guildSystemText } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
@@ -58,7 +57,7 @@
         toast(CHAT_REJECT_TEXT[code]);
         if (restore) text ||= restore;
       },
-      'guild',
+      joinGuildChat,
     );
   });
   onDestroy(() => session?.close());
