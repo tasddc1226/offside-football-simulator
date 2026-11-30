@@ -97,6 +97,7 @@ import {
   matchRechargeFrom,
   enhanceOpenFrom,
   tourOpenFrom,
+  guildOpenFrom,
   leagueFatigueFrom,
   rankGroupsOpenFrom,
 } from '../db/repos/balance.js';
@@ -302,6 +303,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
         enhanceOpen: enhanceOpenFrom(balance),
         // T-11-825 원정 투어 입구를 보일지(같은 밸런스 한 줄).
         tourOpen: tourOpenFrom(balance),
+        guildOpen: guildOpenFrom(balance),
         founder: founder.length > 0,
         member: member.length > 0,
         // T-11-818 연속 구독 단계(연속 기록이 아직 없으면 1단계).

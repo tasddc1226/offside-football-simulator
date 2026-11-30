@@ -16,6 +16,9 @@
  *   group_rank_click: 홈 · 팀 화면의 '구간 n위' 줄을 눌러 랭킹을 엶(group = 연 탭, place = home · team).
  * - tutorial_step · tutorial_skip · tutorial_done: 따라가기 안내의 단계가 실제로 보임(실행마다 단계별 한 번) · 건너뛰기 ·
  *   마지막 단계의 완료. 설정의 다시 보기로 연 안내는 보내지 않는다(부르는 쪽이 tutorial.coachReplaying으로 거른다).
+ * - T-11-860f guild_view · guild_join · guild_create · guild_leave · guild_chat_send · guild_mission_claim: 길드 화면 열기(실행마다
+ *   한 번) · 가입(state joined) · 만들기 · 나가기 · 채팅 보내기 · 지난주 보상 받기. guild_exposure: 길드 추천 카드 실험에 든
+ *   구단주(실행마다 한 번, group a · b, exp_id). guild_promo_click · guild_promo_dismiss: A군 카드 누름 · 닫음.
  */
 import { TEAM_RANK_GROUPS, type TeamRankGroup } from '@offside/contracts/owner-team';
 import { COACH_STEPS, type CoachId } from './tutorial.js';
@@ -38,6 +41,7 @@ export const LOGIN_PLACES = [
   'manager',
   'team',
   'rename',
+  'guild',
   'other',
 ] as const;
 export type LoginPlace = (typeof LOGIN_PLACES)[number];
@@ -100,7 +104,22 @@ export type FunnelEvent =
   | { kind: 'team_done'; starters: number }
   | { kind: 'team_fail'; reason: unknown; created: boolean }
   | { kind: 'tutorial'; action: 'step' | 'skip' | 'done'; step: CoachId }
-  | { kind: 'rank_group'; group: TeamRankGroup; from: 'tab' | 'home' | 'team' };
+  | { kind: 'rank_group'; group: TeamRankGroup; from: 'tab' | 'home' | 'team' }
+  | { kind: 'guild'; action: GuildAction }
+  | { kind: 'guild_exposure'; group: 'a' | 'b' }
+  | { kind: 'guild_promo'; action: 'click' | 'dismiss' };
+
+/** T-11-860f 길드 추천 카드 실험 이름(guildPromo.ts가 다시 내보낸다). 첫 화면 번들에 배정 코드가 실리지 않게 여기 둔다. */
+export const GUILD_PROMO_ID = 'guild_promo_v1';
+export const GUILD_ACTIONS = [
+  'view',
+  'join',
+  'create',
+  'leave',
+  'chat_send',
+  'mission_claim',
+] as const;
+export type GuildAction = (typeof GUILD_ACTIONS)[number];
 
 const OUTCOMES: readonly unknown[] = ['start', 'cancel', 'fail', 'linked', 'switched'];
 const fold = <T extends string>(list: readonly T[], raw: unknown): T =>
@@ -175,6 +194,23 @@ export function funnelParams(
         ...(e.action === 'step' ? { once: 'tutorial:' + e.step } : {}),
       };
     }
+    case 'guild':
+      if (!(GUILD_ACTIONS as readonly unknown[]).includes(e.action)) return null;
+      return {
+        name: 'guild_' + e.action,
+        params: {},
+        ...(e.action === 'view' ? { once: 'guild:view' } : {}),
+      };
+    case 'guild_exposure':
+      if (e.group !== 'a' && e.group !== 'b') return null;
+      return {
+        name: 'guild_exposure',
+        params: { exp_id: GUILD_PROMO_ID, group: e.group },
+        once: 'guild:exposure',
+      };
+    case 'guild_promo':
+      if (e.action !== 'click' && e.action !== 'dismiss') return null;
+      return { name: 'guild_promo_' + e.action, params: { exp_id: GUILD_PROMO_ID } };
     default:
       return null;
   }

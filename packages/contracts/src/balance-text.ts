@@ -466,6 +466,26 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '원정 투어 열기',
     desc: '1이면 원정 투어 도전과 주간 순위를 받는다. 0이면 닫는다(쌓인 진행 · 순위는 그대로 남는다)',
   },
+  guildOpen: {
+    group: 'team',
+    label: '길드 열기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 길드 목록 · 만들기 · 가입 · 길드 채팅을 받는다. 0이면 닫는다(만든 길드 · 길드원은 그대로 남는다)', // i18n-ignore 운영 도구 설명
+  },
+  guildRewardScout: {
+    group: 'team',
+    label: '길드 주간 보상 스카우트 상한', // i18n-ignore 운영 도구 설명
+    desc: '길드 주간 미션 1단계 이상 달성 때 길드원 한 명이 받는 프리미엄 스카우트권 최대 장수(주당)', // i18n-ignore 운영 도구 설명
+  },
+  guildRewardReroll: {
+    group: 'team',
+    label: '길드 주간 보상 리롤 상한', // i18n-ignore 운영 도구 설명
+    desc: '길드 주간 미션 2 · 3단계 달성 때 길드원 한 명이 받는 선수 후보 리롤권 최대 장수(주당)', // i18n-ignore 운영 도구 설명
+  },
+  guildPromo: {
+    group: 'team',
+    label: '길드 추천 카드 실험', // i18n-ignore 운영 도구 설명
+    desc: '1이면 가입 3일 안 로그인 구단주를 프로필 해시로 반씩 나눠 A군 홈에만 길드 추천 카드를 보인다(B군은 계측만). 2주 뒤 0으로 끈다', // i18n-ignore 운영 도구 설명
+  },
   enhanceCostScale: {
     group: 'team',
     label: '카드 강화 비용 배율',
