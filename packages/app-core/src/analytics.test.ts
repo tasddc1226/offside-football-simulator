@@ -169,8 +169,9 @@ describe('career boundaries', () => {
     s.retired = true;
     h.tracker.retire(s);
     const next = { ...career('second'), pos: 'GK' };
-    h.tracker.start(next, s);
+    h.tracker.start(next, s, 'retire_quick');
     expect(h.events.at(-1)?.params).toMatchObject({
+      start_via: 'retire_quick',
       start_context: 'after_retirement',
       position_changed: 'true',
       trait_changed: 'false',
@@ -178,6 +179,7 @@ describe('career boundaries', () => {
     h.tracker.replace();
     h.tracker.start(career('third'), null);
     expect(h.events.at(-1)?.params).toMatchObject({
+      start_via: 'other',
       start_context: 'replace_active',
       position_changed: 'unknown',
       trait_changed: 'unknown',
