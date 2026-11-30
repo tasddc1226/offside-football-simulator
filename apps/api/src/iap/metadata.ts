@@ -25,8 +25,9 @@ export function verifiedPurchaseMetadata(input: {
     purchasedAt,
     priceMilliunits: validMoney ? (input.price as number) : null,
     currency: validMoney ? (input.currency as string) : null,
+    // 결제 국가: Apple storefront는 alpha-3(KOR), T-11-866 Google regionCode는 alpha-2(KR).
     storefront:
-      typeof input.storefront === 'string' && /^[A-Z]{3}$/.test(input.storefront)
+      typeof input.storefront === 'string' && /^[A-Z]{2,3}$/.test(input.storefront)
         ? input.storefront
         : null,
   };
