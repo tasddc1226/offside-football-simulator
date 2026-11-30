@@ -4,6 +4,7 @@
 
 import { RATE_LIMIT_WINDOW_MS } from '../db/repos/authAttempts.js';
 import { DAY_MS } from '../time.js';
+import { DAILY_KEEP_DAYS } from '@offside/contracts/daily-challenge';
 
 const CHUNK = 5000;
 /** 한 번의 cron에서 표마다 지울 최대 묶음 수 — 남은 건 다음 날 이어서 지운다. */
@@ -40,6 +41,8 @@ const TARGETS: readonly { table: string; column: string; keepMs: number; ops?: t
   { table: 'api_status_buckets', column: 'bucket', keepMs: 35 * DAY_MS, ops: true },
   // T-11-331 앱·웹 오류(마지막으로 본 지 35일 지난 것).
   { table: 'client_errors', column: 'last_at', keepMs: 35 * DAY_MS, ops: true },
+  // T-11-865 오늘의 커리어 판은 30일(순위표 · 내 결과를 보여 주는 기간). day는 날짜 문자열이라 ISO 시각과 앞자리로 견준다.
+  { table: 'daily_runs', column: 'day', keepMs: DAILY_KEEP_DAYS * DAY_MS },
 ];
 
 export type CleanupResult = Record<string, number>;

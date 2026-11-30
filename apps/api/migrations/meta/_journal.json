@@ -1275,6 +1275,13 @@
       "when": 1796011139015,
       "tag": "0185_daily_challenge",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "6",
+      "when": 1796015682861,
+      "tag": "0189_daily_streaks",
+      "breakpoints": true
     }
   ]
 }

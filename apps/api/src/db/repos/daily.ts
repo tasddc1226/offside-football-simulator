@@ -1,11 +1,23 @@
-import type { DailyChallenge, DailyMeResponse, DailySummary } from '@offside/contracts';
-import { DAILY_RANKED, type DailyStatus } from '@offside/contracts/daily-challenge';
+import type {
+  DailyBoardResponse,
+  DailyChallenge,
+  DailyMeResponse,
+  DailySummary,
+} from '@offside/contracts';
+import {
+  DAILY,
+  DAILY_MARKS,
+  DAILY_RANKED,
+  dailyDayOf,
+  dailyStreakNow,
+  type DailyStatus,
+} from '@offside/contracts/daily-challenge';
 import { ENGINE_REV } from '@offside/game/engine-rev';
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { readStrengthState } from '../../clubStrength/store.js';
 import type { Db } from '../client.js';
 import { newId } from '../ids.js';
-import { dailyChallenges, dailyRuns } from '../schema.js';
+import { appMeta, dailyChallenges, dailyRuns, dailyStreaks } from '../schema.js';
 import { getActiveBalance } from './balance.js';
 
 // T-11-865 데일리 시드 챌린지 저장. 그날 챌린지는 처음 필요할 때 한 번 만들고(INSERT OR IGNORE) 바꾸지 않는다. 도전은 프로필 ·
@@ -161,13 +173,15 @@ export async function meView(
   db: Db,
   day: string,
   run: DailyRunRow | undefined,
+  profileId: string,
+  now: string,
 ): Promise<DailyMeResponse> {
   const rankedMe =
     run?.linked === 1 &&
     run.score !== null &&
     run.finishedAt !== null &&
     DAILY_RANKED.includes(run.status as DailyStatus);
-  const [[total], ahead] = await Promise.all([
+  const [[total], ahead, [streak], final] = await Promise.all([
     db.select({ n: count() }).from(dailyRuns).where(ranked(day)),
     rankedMe
       ? db
@@ -180,14 +194,72 @@ export async function meView(
             ),
           )
       : Promise.resolve(null),
+    db.select().from(dailyStreaks).where(eq(dailyStreaks.profileId, profileId)),
+    rankedMe ? isFinal(db, day) : Promise.resolve(false),
   ]);
+  const rank = ahead ? (ahead[0]?.n ?? 0) + 1 : null;
   return {
     day,
     status: (run?.status as DailyStatus | undefined) ?? null,
     runId: run?.runId ?? null,
     score: run?.score ?? null,
-    rank: ahead ? (ahead[0]?.n ?? 0) + 1 : null,
+    rank,
     ranked: total?.n ?? 0,
     linked: run?.linked === 1,
+    streak: { current: dailyStreakNow(streak, dailyDayOf(now)), best: streak?.best ?? 0 },
+    mark: final && rank !== null && rank <= DAILY_MARKS ? rank : null,
+  };
+}
+
+export const dailyFinalKey = (day: string) => `daily-final:${day}`;
+
+/** 그날 0시 확정이 끝났나. */
+export async function isFinal(db: Db, day: string): Promise<boolean> {
+  const [row] = await db
+    .select({ key: appMeta.key })
+    .from(appMeta)
+    .where(eq(appMeta.key, dailyFinalKey(day)));
+  return !!row;
+}
+
+type BoardRow = {
+  score: number;
+  status: string;
+  summary: string | null;
+  nickname: string | null;
+};
+
+/**
+ * 순위표 첫 페이지(로그인 구단주, 점수 → 먼저 끝낸 순). 닉네임은 이 쿼리 안에서만 profiles를 left join한다(요청자 프로필은 찾지
+ * 않는다). 간 길(요약)은 그날이 끝난 뒤에만 싣는다.
+ */
+export async function boardView(db: Db, day: string, now: string): Promise<DailyBoardResponse> {
+  const statuses = DAILY_RANKED.map((st) => `'${st}'`).join(',');
+  const [list, [total], final] = await Promise.all([
+    db.$client
+      .prepare(
+        `SELECT r.score AS score, r.status AS status, r.summary_json AS summary, p.nickname AS nickname
+         FROM daily_runs r
+         LEFT JOIN profiles p ON p.id = r.profile_id
+         WHERE r.day = ?1 AND r.linked = 1 AND r.status IN (${statuses}) AND r.score IS NOT NULL
+         ORDER BY r.score DESC, r.finished_at, r.run_id LIMIT ?2`,
+      )
+      .bind(day, DAILY.boardLimit)
+      .all<BoardRow>(),
+    db.select({ n: count() }).from(dailyRuns).where(ranked(day)),
+    isFinal(db, day),
+  ]);
+  const over = day < dailyDayOf(now);
+  return {
+    day,
+    final,
+    total: total?.n ?? 0,
+    rows: list.results.map((r, i) => ({
+      rank: i + 1,
+      owner: r.nickname,
+      score: r.score,
+      status: r.status as DailyStatus,
+      summary: over && r.summary ? (JSON.parse(r.summary) as DailySummary) : null,
+    })),
   };
 }

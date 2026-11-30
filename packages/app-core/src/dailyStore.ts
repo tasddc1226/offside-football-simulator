@@ -44,3 +44,6 @@ export function pruneDaily(now = new Date().toISOString()): void {
   if (pendingUpload && dailyAcceptsFinish(saved.challenge.day, now)) return;
   saveKey(DAILY_SAVE_KEY, null);
 }
+
+/** 순위표 화면이 그릴 날짜(결과 화면은 그날, 소개 화면은 어제). 화면을 열기 직전에 정한다. */
+export const dailyBoardAt: { day: string } = { day: '' };

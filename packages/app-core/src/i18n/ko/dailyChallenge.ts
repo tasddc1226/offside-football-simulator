@@ -47,6 +47,20 @@ const ko = {
   assists: '도움',
   trophies: '트로피',
   age: (p: { n: number }) => `${p.n}세`,
+  finalRank: (p: { rank: string; total: string }) => `최종 ${p.rank}위 / ${p.total}명`,
+  rejected: '서버에서 다시 돌려 본 결과가 달라 순위에서 빠졌어요.',
+  mark: (p: { n: number }) => `오늘의 ${p.n}위`,
+  streak: (p: { n: number; best: number }) => `${p.n}일 연속 참여 · 최고 ${p.best}일`,
+  boardTitle: '오늘의 커리어 순위표',
+  boardOpen: '순위표 보기',
+  boardYesterday: '어제 순위표',
+  boardFinal: '확정된 순위예요. 상위 판은 서버에서 다시 돌려 확인했어요.',
+  boardTotal: (p: { n: string }) => `${p.n}명`,
+  boardEmpty: '아직 순위에 오른 구단주가 없어요.',
+  boardLine: (p: { age: number; seasons: string; goals: string }) =>
+    `${p.age}세 은퇴 · ${p.seasons}시즌 · ${p.goals}골`,
+  held: '확인 보류',
+  noName: '이름 없는 구단주',
 };
 
 export type DailyChallengeMsgs = typeof ko;

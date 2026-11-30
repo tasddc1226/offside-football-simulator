@@ -1,6 +1,7 @@
 // T-11-865 오늘의 커리어(데일리 시드 챌린지) API. today는 모두에게 같은 공개 조회라 1분 메모하고, 날짜가 바뀌었으면 다시 받는다.
 // 시작 · 결과는 익명 프로필로도 할 수 있어 세션이 없으면 새 익명 세션을 받은 뒤 한 번 더 보낸다(withProfile).
 import type {
+  DailyBoardResponse,
   DailyFinishRequest,
   DailyMeResponse,
   DailyStartResponse,
@@ -49,4 +50,9 @@ export function finishDailyRun(
 /** 내 결과와 임시 순위. */
 export function fetchDailyMe(day: string): Promise<ApiResult<DailyMeResponse>> {
   return cachedGet<DailyMeResponse>(`/v1/daily/${day}/me`, 60_000);
+}
+
+/** 그날 순위표(공개 · 엣지 캐시). 확정 전에는 1분마다 바뀌므로 1분 메모한다. */
+export function fetchDailyBoard(day: string): Promise<ApiResult<DailyBoardResponse>> {
+  return cachedGet<DailyBoardResponse>(`/v1/daily/${day}/board`, 60_000);
 }

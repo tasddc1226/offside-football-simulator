@@ -5,12 +5,13 @@
   import { dailyDayOf } from '@offside/contracts/daily-challenge';
   import { fetchDailyMe } from '@offside/app-core/api/daily';
   import { uploadDailyResult } from '@offside/app-core/dailyRun';
-  import { loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
-  import { dailyDateLabel, dailyResultView } from '@offside/app-core/dailyView';
+  import { dailyBoardAt, loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
+  import { dailyDateLabel, dailyMeView, dailyResultView } from '@offside/app-core/dailyView';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import Topbar from '../Topbar.svelte';
   import Skeleton from '../Skeleton.svelte';
   import { goHome } from '../nav.js';
+  import { appState } from '../state.svelte.js';
 
   const first = loadDaily();
   let saved = $state<DailySaved | null>(first);
@@ -26,6 +27,11 @@
       if (r.ok) {
         me = r.me;
         status = 'ready';
+        // 이미 올린 결과면 지금 순위 · 확정 표식 · 연속 참여를 한 번 새로 받는다(1분 메모).
+        if (first?.me) {
+          const f = await fetchDailyMe(r.saved?.challenge.day ?? first.challenge.day);
+          if (f.ok) me = f.data;
+        }
       } else status = r.error.reason === 'DAILY_LATE' ? 'late' : 'failed';
       return;
     }
@@ -39,9 +45,15 @@
   $effect(() => void upload());
 
   const view = $derived(
-    saved?.result ? dailyResultView(saved.result, me) : me?.score != null ? { score: me.score.toLocaleString(), rank: me.rank ? L.rank({ rank: me.rank.toLocaleString(), total: me.ranked.toLocaleString() }) : null, rankNote: me.rank ? L.rankNote : L.notRanked, stats: [] } : null,
+    saved?.result ? dailyResultView(saved.result, me) : me?.score != null ? { score: me.score.toLocaleString(), ...dailyMeView(me), stats: [] } : null,
   );
   const day = $derived(saved?.challenge.day ?? me?.day ?? null);
+  function board() {
+    if (!day) return;
+    dailyBoardAt.day = day;
+    appState.screen = 'dailyBoard';
+    window.scrollTo(0, 0);
+  }
 </script>
 
 <div class="wrap" data-daily-result>
@@ -54,8 +66,10 @@
         <span class="muted fs-sm">{L.score}</span>
         <b class="num" data-daily-score>{view.score}</b>
       </div>
+      {#if view.mark}<p class="daily-mark" data-daily-mark>{view.mark}</p>{/if}
       {#if view.rank}<p class="num" data-daily-rank>{view.rank}</p>{/if}
       {#if view.rankNote}<p class="muted fs-sm">{view.rankNote}</p>{/if}
+      {#if view.streak}<p class="muted fs-sm num" data-daily-streak>{view.streak}</p>{/if}
       {#if view.stats.length}
         <dl class="daily-stats">
           {#each view.stats as s (s.label)}<div><dt class="muted fs-sm">{s.label}</dt><dd class="num">{s.value}</dd></div>{/each}
@@ -75,6 +89,7 @@
     {:else if status === 'late'}
       <p class="muted fs-sm">{L.late}</p>
     {/if}
+    {#if day && me}<button class="btn btn-block" data-act="daily-board" onclick={board}>{L.boardOpen}</button>{/if}
     <p class="muted fs-sm">{L.tomorrow}</p>
     <button class="btn btn-accent btn-block" data-act="daily-back-career" onclick={goHome}>{L.back}</button>
   </section>
@@ -90,6 +105,11 @@
   }
   .daily-score b {
     font-size: 2rem;
+  }
+  .daily-mark {
+    margin: 0;
+    font-weight: 700;
+    color: var(--accent);
   }
   .daily-stats {
     display: grid;

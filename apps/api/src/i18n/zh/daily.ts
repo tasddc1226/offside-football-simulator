@@ -8,4 +8,5 @@ export const dailyText: typeof Ko = {
   run: '挑戰資訊不一致。',
   late: '今日生涯已結束，無法接受結果。',
   journal: '紀錄與今日生涯不一致。',
+  noBoard: '沒有那天的排行榜。',
 };

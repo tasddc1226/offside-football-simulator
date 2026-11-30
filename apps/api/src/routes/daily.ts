@@ -5,20 +5,25 @@ import {
   DailyStartRequestSchema,
   DailyStartResponseSchema,
   DailyTodayResponseSchema,
+  DailyBoardResponseSchema,
+  type DailyBoardResponse,
   type DailyTodayResponse,
 } from '@offside/contracts';
 import {
   DAILY,
+  DAILY_KEEP_DAYS,
   type DailyStatus,
   dailyAcceptsFinish,
   dailyDayOf,
   dailyEndsAt,
+  dailyShift,
 } from '@offside/contracts/daily-challenge';
 import { resolveBalance } from '@offside/contracts';
 import type { Context, Hono } from 'hono';
 import { journalKeyFor, putJournal } from '../daily/journal.js';
 import { getActiveBalance } from '../db/repos/balance.js';
 import {
+  boardView,
   challengeView,
   countPlayers,
   ensureChallenge,
@@ -55,6 +60,9 @@ const TODAY_TTL = 3600;
 const CLOSED_TTL = 300;
 /** 열렸지만 그날 챌린지가 아직 없을 때(0시 직후 cron 전). */
 const PREPARING_TTL = 30;
+/** 순위표: 진행 중인 날은 1분(쓰기마다 지우지 않는다), 확정된 날은 1시간. */
+const BOARD_TTL = 60;
+const BOARD_FINAL_TTL = 3600;
 
 const dailyOpen = (values: Parameters<typeof resolveBalance>[0] | undefined) =>
   resolveBalance(values).dailyOpen >= 1;
@@ -165,13 +173,43 @@ export function registerDailyRoutes(app: Hono<AppEnv>) {
       if (won && key && !(await putJournal(c.env, key, json))) await keepJournalInD1(db, run, json);
     }
     const after = await getRun(db, day, profileId);
-    return ok(c, DailyMeResponseSchema, await meView(db, day, after), 200, NO_STORE);
+    return ok(
+      c,
+      DailyMeResponseSchema,
+      await meView(db, day, after, profileId, now),
+      200,
+      NO_STORE,
+    );
   });
 
   app.get('/v1/daily/:day/me', requireProfile, async (c) => {
     const db = getDb(c);
     const day = parseWithAppError(DailyDaySchema, c.req.param('day'));
-    const run = await getRun(db, day, getSessionOrThrow(c).profileId);
-    return ok(c, DailyMeResponseSchema, await meView(db, day, run), 200, NO_STORE);
+    const profileId = getSessionOrThrow(c).profileId;
+    const run = await getRun(db, day, profileId);
+    return ok(
+      c,
+      DailyMeResponseSchema,
+      await meView(db, day, run, profileId, nowIso()),
+      200,
+      NO_STORE,
+    );
+  });
+
+  // 순위표(세션 · 프로필 조회 없음). 첫 페이지만 엣지에 담는다: 진행 중인 날은 1분, 확정된 날은 1시간(다시 바뀌지 않는다).
+  app.get('/v1/daily/:day/board', async (c) => {
+    const db = getDb(c);
+    const day = parseWithAppError(DailyDaySchema, c.req.param('day'));
+    const now = nowIso();
+    // 앞날 · 보관 기간 밖은 비어 있다(캐시 키가 늘지 않게 거절).
+    if (day > dailyDayOf(now) || day < dailyShift(dailyDayOf(now), -DAILY_KEEP_DAYS))
+      throw notFoundError(T(c).noBoard, 'DAILY_DAY');
+    const data = await edgeCached<DailyBoardResponse>(
+      c,
+      EDGE.dailyBoard(day),
+      (d) => (d.final ? BOARD_FINAL_TTL : BOARD_TTL),
+      () => boardView(db, day, now),
+    );
+    return ok(c, DailyBoardResponseSchema, data, 200, 'public, max-age=60');
   });
 }

@@ -36,7 +36,7 @@ export async function playDaily(t: DailyTodayResponse): Promise<string | null> {
 
 /** 데일리 판은 게임 · 결과 화면에서만 열려 있다. 다른 화면으로 가면 판에서 나와 일반 커리어를 다시 읽는다(부팅과 같은 길). */
 export function leaveDailyOnScreen(screen: string): void {
-  if (screen === 'game' || screen === 'dailyResult') return;
+  if (screen === 'game' || screen === 'dailyResult' || screen === 'dailyBoard') return;
   if (!leaveDailyNow()) return;
   loadClubCustom();
   appState.G = restoreGame({ uploadRetirement, uploadLegacyRetirement });

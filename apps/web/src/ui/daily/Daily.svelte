@@ -3,7 +3,8 @@
   // 진행 중인 일반 커리어는 덮지 않는다(데일리 판은 따로 저장). 화면을 열 때 today를 한 번 부른다(1분 메모 · 엣지 캐시).
   import type { DailyTodayResponse } from '@offside/contracts';
   import { fetchDailyToday } from '@offside/app-core/api/daily';
-  import { dailyStateFor } from '@offside/app-core/dailyStore';
+  import { dailyBoardAt, dailyStateFor } from '@offside/app-core/dailyStore';
+  import { dailyShift } from '@offside/contracts/daily-challenge';
   import { dailyDateLabel, dailyLeftText, dailyPlayerView } from '@offside/app-core/dailyView';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import Topbar from '../Topbar.svelte';
@@ -29,6 +30,13 @@
 
   const local = $derived(t ? dailyStateFor(t.day) : 'none');
   const player = $derived(t?.challenge ? dailyPlayerView(t.challenge) : null);
+
+  function yesterday() {
+    if (!t) return;
+    dailyBoardAt.day = dailyShift(t.day, -1);
+    appState.screen = 'dailyBoard';
+    window.scrollTo(0, 0);
+  }
 
   async function start() {
     if (!t || busy) return;
@@ -75,6 +83,7 @@
           {/if}
           {#if note}<p class="muted fs-sm" role="status" data-daily-note>{note}</p>{/if}
         {/if}
+        {#if t.open}<button class="btn btn-block" data-act="daily-yesterday" onclick={yesterday}>{L.boardYesterday}</button>{/if}
       {/if}
     </LoadState>
   </section>

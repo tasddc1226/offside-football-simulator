@@ -25,7 +25,7 @@ async function stubDaily(page: Page) {
   await page.clock.install({ time: NOW });
   await page.clock.resume();
   await page.addInitScript(() => localStorage.setItem('ft_session', '1'));
-  const calls = { today: 0, start: 0, finish: 0 };
+  const calls = { today: 0, start: 0, finish: 0, me: 0, board: 0 };
   await page.route(`${API}/v1/daily/today**`, (r) => {
     calls.today++;
     return r.fulfill(ok(today));
@@ -54,6 +54,40 @@ async function stubDaily(page: Page) {
         rank: 3,
         ranked: 10,
         linked: true,
+        streak: { current: 0, best: 0 },
+        mark: null,
+      }),
+    );
+  });
+  // 이미 올린 결과를 다시 열면 지금 순위 · 표식 · 연속 참여를 새로 받는다.
+  await page.route(`${API}/v1/daily/${DAY}/me`, (r) => {
+    calls.me++;
+    return r.fulfill(
+      ok({
+        day: DAY,
+        status: 'finished',
+        runId: 'dly_e2e',
+        score: 1234,
+        rank: 2,
+        ranked: 11,
+        linked: true,
+        streak: { current: 3, best: 5 },
+        mark: null,
+      }),
+    );
+  });
+  await page.route(`${API}/v1/daily/*/board`, (r) => {
+    calls.board++;
+    const day = new URL(r.request().url()).pathname.split('/')[3];
+    return r.fulfill(
+      ok({
+        day,
+        final: false,
+        total: 2,
+        rows: [
+          { rank: 1, owner: '가나', score: 2000, status: 'finished', summary: null },
+          { rank: 2, owner: null, score: 1234, status: 'finished', summary: null },
+        ],
       }),
     );
   });
@@ -187,6 +221,18 @@ test('오늘의 커리어 결과: 끝낸 판은 결과 화면에서 한 번만 �
   await page.locator('[data-act="daily-back-career"]').click();
   await tile.click();
   await page.locator('[data-act="daily-result"]').click();
-  await expect(page.locator('[data-daily-rank]')).toHaveText('지금 3위 / 10명');
+  await expect(page.locator('[data-daily-rank]')).toHaveText('지금 2위 / 11명');
+  await expect(page.locator('[data-daily-streak]')).toHaveText('3일 연속 참여 · 최고 5일');
   expect(calls.finish).toBe(1);
+  expect(calls.me).toBe(1);
+
+  // 순위표: 결과 화면에서 열고, 뒤로 갔다 다시 열어도 1분 메모로 한 번만 받는다.
+  await page.locator('[data-act="daily-board"]').click();
+  await expect(page.locator('[data-daily-row]')).toHaveCount(2);
+  await expect(page.locator('[data-daily-board]')).toContainText('이름 없는 구단주');
+  await page.goBack();
+  await expect(page.locator('[data-daily-result]')).toBeVisible();
+  await page.locator('[data-act="daily-board"]').click();
+  await expect(page.locator('[data-daily-row]')).toHaveCount(2);
+  expect(calls.board).toBe(1);
 });

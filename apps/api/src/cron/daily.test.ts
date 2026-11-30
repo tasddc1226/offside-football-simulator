@@ -124,6 +124,7 @@ describe('T-10-070 매일 정리', () => {
       translations: 1,
       api_status_buckets: 0,
       client_errors: 0,
+      daily_runs: 0,
     });
     expect(
       (await ctx.env.DB.prepare('SELECT id FROM user_voices').all<{ id: string }>()).results,

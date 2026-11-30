@@ -2836,3 +2836,16 @@ export const dailyRuns = sqliteTable(
     index('daily_runs_board_idx').on(t.day, t.linked, t.status, t.score, t.finishedAt),
   ],
 );
+
+/**
+ * T-11-865 오늘의 커리어 연속 참여(프로필마다 한 줄, 프로필 표를 넓히지 않는다). 0시 확정 때 그날 결과를 낸 프로필만 갱신한다:
+ * last_day가 전날이면 current + 1, 아니면 1. 보이는 값은 last_day가 어제 · 오늘일 때만 current(끊겼으면 0).
+ */
+export const dailyStreaks = sqliteTable('daily_streaks', {
+  profileId: text('profile_id')
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  current: integer('current').notNull(),
+  best: integer('best').notNull(),
+  lastDay: text('last_day').notNull(),
+});

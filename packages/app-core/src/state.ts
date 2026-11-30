@@ -100,6 +100,8 @@ export type Screen =
   | 'daily'
   /** T-11-865 오늘의 커리어 결과(데일리 판 은퇴 직후 · 이미 끝낸 날 소개 화면에서). */
   | 'dailyResult'
+  /** T-11-865c 오늘의 커리어 순위표(결과 · 소개 화면에서 연다, 날짜는 dailyStore.dailyBoardAt). */
+  | 'dailyBoard'
   | 'shared';
 export type Tab = 'season' | 'player' | 'career' | 'trophy';
 

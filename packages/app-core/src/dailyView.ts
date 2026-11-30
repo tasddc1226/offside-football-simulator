@@ -1,7 +1,12 @@
 // ───────── 오늘의 커리어 화면 모델 (웹 · 앱 공용, T-11-865b) ─────────
 // 소개 · 결과 화면이 같은 문구 · 숫자를 그리도록 여기서 만든다(홈 칸 · 게임 띠는 엔진 없는 dailyClock). 그날의 선수는 엔진(daily-player)이 시드에서
 // 만드는 것을 그대로 보여 준다(서버는 선수를 내려 주지 않는다).
-import type { DailyChallenge, DailyMeResponse, DailySummary } from '@offside/contracts';
+import type {
+  DailyBoardResponse,
+  DailyChallenge,
+  DailyMeResponse,
+  DailySummary,
+} from '@offside/contracts';
 import { DEFAULT_NATION } from '@offside/contracts/nations';
 import type { BalanceOverrides } from '@offside/contracts/balance';
 import { dailyPlayerOf } from '@offside/game/daily-player';
@@ -42,6 +47,10 @@ export interface DailyResultView {
   score: string;
   rank: string | null;
   rankNote: string | null;
+  /** 확정된 1~3위 표식(예: 오늘의 1위). */
+  mark: string | null;
+  /** 연속 참여(확정된 날 기준). 없으면 null. */
+  streak: string | null;
   stats: { label: string; value: string }[];
 }
 
@@ -53,11 +62,9 @@ export function dailyResultView(
   me: DailyMeResponse | null,
 ): DailyResultView {
   const s = r.summary;
-  const ranked = me?.rank != null;
   return {
     score: num(r.score),
-    rank: ranked ? L.rank({ rank: num(me.rank!), total: num(me.ranked) }) : null,
-    rankNote: me ? (ranked ? L.rankNote : L.notRanked) : null,
+    ...dailyMeView(me),
     stats: [
       { label: L.retireAge, value: L.age({ n: s.retireAge }) },
       { label: L.seasons, value: num(s.seasons) },
@@ -67,5 +74,55 @@ export function dailyResultView(
       { label: L.assists, value: num(s.assists) },
       { label: L.trophies, value: num(s.trophies) },
     ],
+  };
+}
+
+/** 서버 결과(me)에서 순위 · 표식 · 연속 참여 문구. 확정된 날(verified · unverifiable)은 최종 순위로 적는다. */
+export function dailyMeView(
+  me: DailyMeResponse | null,
+): Pick<DailyResultView, 'rank' | 'rankNote' | 'mark' | 'streak'> {
+  if (!me) return { rank: null, rankNote: null, mark: null, streak: null };
+  const final = me.status === 'verified' || me.status === 'unverifiable';
+  const p = me.rank != null ? { rank: num(me.rank), total: num(me.ranked) } : null;
+  return {
+    rank: p ? (final ? L.finalRank(p) : L.rank(p)) : null,
+    rankNote: me.status === 'rejected' ? L.rejected : p ? (final ? null : L.rankNote) : L.notRanked,
+    mark: me.mark ? L.mark({ n: me.mark }) : null,
+    streak: me.streak.current > 0 ? L.streak({ n: me.streak.current, best: me.streak.best }) : null,
+  };
+}
+
+export interface DailyBoardRowView {
+  rank: number;
+  owner: string;
+  score: string;
+  /** 엔진 판이 바뀌어 다시 돌려 보지 못한 판. */
+  held: boolean;
+  /** 그날이 끝난 뒤의 간 길(은퇴 나이 · 시즌 · 골). */
+  line: string | null;
+}
+
+/** 순위표 화면. */
+export function dailyBoardView(b: DailyBoardResponse): {
+  note: string;
+  total: string;
+  rows: DailyBoardRowView[];
+} {
+  return {
+    note: b.final ? L.boardFinal : L.rankNote,
+    total: L.boardTotal({ n: num(b.total) }),
+    rows: b.rows.map((r) => ({
+      rank: r.rank,
+      owner: r.owner ?? L.noName,
+      score: num(r.score),
+      held: r.status === 'unverifiable',
+      line: r.summary
+        ? L.boardLine({
+            age: r.summary.retireAge,
+            seasons: num(r.summary.seasons),
+            goals: num(r.summary.goals),
+          })
+        : null,
+    })),
   };
 }
