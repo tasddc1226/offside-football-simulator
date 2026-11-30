@@ -23,7 +23,7 @@ export const HOME_BLOCKS: readonly HomeBlock[] = [
   'ownerConflict',
   'managerResume',
   'seasonGauge',
-  // T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 맨 위에 두어 화면을 밀지 않는다 — T-11-669).
+  // T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 시즌 게이지 바로 아래 — 히어로 바로 아래 큰 카드로 화면을 밀지 않는다, T-11-669).
   'onboarding',
   'cup',
   'league',

@@ -53,7 +53,8 @@
     <ol class="ho-steps">
       {#each view.steps as s, i (s.id)}
         <li class="ho-step" class:done={s.done} class:now={s.id === view.next} data-onboard-step={s.id} data-done={s.done ? '1' : '0'}>
-          <span class="ho-mark num" aria-label={s.done ? L.doneAria : L.todoAria}>{#if s.done}✓{:else}{i + 1}{/if}</span>
+          <span class="ho-mark num" aria-hidden="true">{#if s.done}✓{:else}{i + 1}{/if}</span>
+          <span class="sr-only">{s.done ? L.doneAria : L.todoAria}</span>
           <span class="ho-text fs-sm">{STEP_TEXT[s.id]}</span>
           {#if s.id === view.next}
             <button class="btn btn-accent btn-sm ho-go" data-act="onboard-go" onclick={() => start(s.id)}>{GO_TEXT[s.id]}</button>

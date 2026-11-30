@@ -102,6 +102,7 @@ export function HomeOnboarding() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}
             >
               <View
+                accessible
                 accessibilityLabel={s.done ? L.doneAria : L.todoAria}
                 style={{
                   width: 22,

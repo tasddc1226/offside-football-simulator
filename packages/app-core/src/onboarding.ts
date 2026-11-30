@@ -4,7 +4,7 @@
  *
  * - 로그인한 구단주: 출석 조회(GET /v1/attendance, 홈이 이미 부르는 5분 메모)의 onboarding으로 기간 · 단계를 정한다. 3일이 지났거나
  *   밸런스 onboardingOpen이 꺼졌으면 서버가 onboarding을 빼서 카드가 없다. 새 요청을 만들지 않는다.
- * - 로그인하지 않은 기기: 이 기기에서 처음 홈을 본 시각부터 3일이다. 처음 볼 때 은퇴 기록 · 진행 중인 세이브가 이미 있으면 새
+ * - 로그인하지 않은 기기: 이 기기에서 (비로그인으로) 처음 홈을 본 시각부터 3일이다. 가입 3일이 지난 구단주로 확인된 기기는 옛 기기로 적는다. 처음 볼 때 은퇴 기록 · 진행 중인 세이브가 이미 있으면 새
  *   사용자가 아니라고 적어 두고 보이지 않는다. 팀 · 랭크 경기는 로그인해야 하므로 은퇴 단계만 기기 기록으로 채운다.
  * - 닫으면 이 기기에서 다시 보이지 않는다. 화면을 밀지 않게 시즌 게이지 아래 작은 카드로 둔다(T-11-669).
  */
@@ -42,6 +42,17 @@ export function readOnboardLocal(
   const fresh: OnboardLocal = { v: 1, seen: hasHistory ? 'old' : now };
   saveKey(ONBOARD_KEY, fresh);
   return fresh;
+}
+
+/** 이 기기를 옛 기기로 적는다(닫기 여부는 그대로). 가입 3일이 지난 구단주가 이 기기에서 확인됐을 때. */
+export function markOnboardOld(): void {
+  const cur = loadKey<OnboardLocal>(ONBOARD_KEY);
+  if (cur?.v === 1 && cur.seen === 'old') return;
+  saveKey(ONBOARD_KEY, {
+    v: 1,
+    seen: 'old',
+    ...(cur?.closed ? { closed: true } : {}),
+  } satisfies OnboardLocal);
 }
 
 /** 카드 닫기(이 기기에서 다시 보이지 않는다). */

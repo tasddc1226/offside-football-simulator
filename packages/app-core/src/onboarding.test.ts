@@ -2,7 +2,13 @@ import { setStorage } from '@offside/game/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Attendance } from '@offside/contracts';
 import { funnelParams, ovrGroupBucket, signupDaysBucket, teamDoneContext } from './funnelEvents';
-import { closeOnboard, onboardView, readOnboardLocal, ONBOARD_KEY } from './onboarding';
+import {
+  closeOnboard,
+  markOnboardOld,
+  onboardView,
+  readOnboardLocal,
+  ONBOARD_KEY,
+} from './onboarding';
 
 const T0 = Date.parse('2026-12-01T00:00:00.000Z');
 const H = 3_600_000;
@@ -18,6 +24,15 @@ describe('T-11-864b 첫 3일 안내 카드', () => {
   beforeEach(() => {
     m = new Map();
     setStorage({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) });
+  });
+
+  it('가입 3일이 지난 구단주로 확인된 기기는 옛 기기로 적혀, 비로그인이 되어도 카드가 없다(닫기는 그대로)', () => {
+    readOnboardLocal(false, new Date(T0).toISOString());
+    closeOnboard();
+    markOnboardOld();
+    const local = readOnboardLocal(false, new Date(T0 + H).toISOString());
+    expect(local).toEqual({ v: 1, seen: 'old', closed: true });
+    expect(onboardView({ kind: 'guest' }, { v: 1, seen: 'old' }, false, true, T0 + H)).toBeNull();
   });
 
   it('구단주는 서버 단계를 따르고 다음 단계 · 남은 날을 정한다', () => {
