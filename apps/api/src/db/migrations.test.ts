@@ -172,6 +172,8 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'purchased_at',
     'created_at',
     'refunded_at',
+    'base_claimed',
+    'revoked_json',
   ],
   starter_packs: [
     'store',
