@@ -14,8 +14,10 @@
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
   import { teamHomeText as T } from '@offside/app-core/i18n/ko/teamHome';
 
-  let { value, submit, nameLocked = null, onsubmit }: {
+  let { value, submit, nameLocked = null, create = false, onsubmit }: {
     value: GuildFormValue;
+    /** 새로 만들 때만 엠블럼 글자가 이름을 따라간다(관리 화면에선 가려진 이름이어도 그대로 둔다). */
+    create?: boolean;
     submit: string;
     /** 이름을 아직 못 바꾸면 그 안내 문장. */
     nameLocked?: string | null;
@@ -30,7 +32,7 @@
   // 엠블럼 글자를 손대기 전에는 이름 앞 두 글자를 따라간다.
   $effect(() => {
     const name = draft.name;
-    if (!emblemTouched && !value.name) untrack(() => (draft.emblem.text = guildDefaultEmblem(name).text));
+    if (!emblemTouched && create) untrack(() => (draft.emblem.text = guildDefaultEmblem(name).text));
   });
   async function send(e: SubmitEvent) {
     e.preventDefault();

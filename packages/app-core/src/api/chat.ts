@@ -363,6 +363,9 @@ export type ChatSession = {
  * 다른 방으로 가려면 닫고 새로 연다. room이 'guild'(T-11-860)면 내 길드 방에 붙는다 — 입장권을 받지 못하거나(길드원 아님)
  * 방이 나를 내보내면(탈퇴 · 추방, 4003) status 'closed'로 멈춘다.
  */
+/** 길드 입장권 실패 중 다시 시도하지 않는 사유. */
+const GUILD_STOP = new Set(['GUILD_NOT_MEMBER', 'GUILD_CLOSED', 'PROFILE_REQUIRED']);
+
 export function openChat(
   onChange: (v: ChatView) => void,
   onReject: (code: ChatRejectCode, restore: string | null) => void = () => {},
@@ -398,8 +401,8 @@ export function openChat(
       for (const id of me.reported) dropped.add(id);
     }
     if (guild && !r.ok) {
-      // 서버 오류 · 끊김이면 잠시 뒤 다시, 길드원이 아니면(403 · 404) 멈춘다.
-      if (!r.error.retryable) {
+      // 길드원이 아니거나 길드가 닫혔으면 멈추고, 그 밖의 실패(엣지 502 HTML · 끊김 등)는 잠시 뒤 다시.
+      if (GUILD_STOP.has(r.error.reason ?? r.error.code)) {
         stopped = true;
         set({ ...view, me, status: 'closed' });
         return;

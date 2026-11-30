@@ -32,7 +32,7 @@
   {#if block}
     <p class="muted fs-sm" data-guild-create-block={me.createBlock}>{block}</p>
   {:else}
-    <GuildForm value={start} submit={L.create} onsubmit={create} />
+    <GuildForm value={start} submit={L.create} create onsubmit={create} />
   {/if}
 </section>
 

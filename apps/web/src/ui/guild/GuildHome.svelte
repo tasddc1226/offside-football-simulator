@@ -6,6 +6,7 @@
   import PopSheet from '../PopSheet.svelte';
   import TierBadge from '../TierBadge.svelte';
   import { toast } from '../helpers.js';
+  import { clearApiCache } from '@offside/app-core/api/client';
   import { go } from '../nav.js';
   import { appState, hofStart } from '../state.svelte.js';
   import GuildChat from './GuildChat.svelte';
@@ -92,6 +93,8 @@
     void run(leaveGuild(), L.left);
   }
   const editValue = $derived<GuildFormValue>({ name: g.name ?? '', intro: g.intro, lang: g.lang, joinMode: g.joinMode, welcomeNew: g.welcomeNew, emblem: g.emblem });
+  // 다른 동작으로 me가 다시 와도 길드 정보가 그대로면 입력 중인 폼을 다시 만들지 않는다.
+  const formKey = $derived(JSON.stringify([editValue, g.renameAt]));
   async function save(v: GuildFormValue) {
     const body: Partial<GuildFormValue> = { ...v };
     if (g.renameAt || v.name === g.name) delete body.name;
@@ -115,7 +118,14 @@
 </div>
 
 {#if tab === 'chat'}
-  <GuildChat {role} onclosed={onchange} />
+  <GuildChat
+    {role}
+    onclosed={() => {
+      // 추방은 남의 화면에서 일어나 내 메모가 남아 있다. 비우고 다시 불러 찾기 화면으로 간다.
+      clearApiCache();
+      onchange();
+    }}
+  />
 {:else if tab === 'members'}
   <section class="card stack" data-guild-members>
     <div class="hof-sorts" role="group" aria-label={L.sortLabel}>
@@ -165,7 +175,7 @@
   {#if guildCan.edit(role)}
     <section class="card stack" data-guild-edit>
       <h2 class="fs-body">{L.editTitle}</h2>
-      {#key g}
+      {#key formKey}
         <GuildForm value={editValue} submit={L.save} nameLocked={g.renameAt ? L.renameAt({ at: kstDateTime(g.renameAt) }) : null} onsubmit={save} />
       {/key}
     </section>

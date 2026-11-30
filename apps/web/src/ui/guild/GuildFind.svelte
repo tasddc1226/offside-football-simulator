@@ -33,15 +33,24 @@
   let busy = $state(false);
   let code = $state('');
 
+  let seq = 0;
+  let loadingMore = $state(false);
   async function load(next = 0) {
+    // 필터를 빨리 바꾸면 늦게 온 옛 조건 응답은 버린다. 더 보기는 한 번에 하나만.
+    if (next > 0 && loadingMore) return;
+    const mySeq = next === 0 ? ++seq : seq;
     if (next === 0) status = 'loading';
+    else loadingMore = true;
     const r = await fetchGuilds({ lang: lang || undefined, q, welcome, page: next });
+    if (next > 0) loadingMore = false;
+    if (mySeq !== seq) return;
     if (!r.ok) {
       if (next === 0) status = 'error';
       else toast(r.error.message);
       return;
     }
-    items = next === 0 ? r.data.items : [...items, ...r.data.items];
+    const seen = new Set(next === 0 ? [] : items.map((g) => g.id));
+    items = [...(next === 0 ? [] : items), ...r.data.items.filter((g) => !seen.has(g.id))];
     more = r.data.more;
     page = next;
     status = 'ready';
@@ -129,7 +138,7 @@
           </li>
         {/each}
       </ul>
-      {#if more}<button class="btn btn-block" data-act="guild-more" onclick={() => void load(page + 1)}>{L.more}</button>{/if}
+      {#if more}<button class="btn btn-block" data-act="guild-more" disabled={loadingMore} onclick={() => void load(page + 1)}>{L.more}</button>{/if}
     {/if}
   </LoadState>
 </section>
