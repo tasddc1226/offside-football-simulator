@@ -89,6 +89,8 @@ export const EXPECTED_TABLES = Object.freeze([
   'member_tenure',
   'tour_matches',
   'tour_progress',
+  'daily_challenges',
+  'daily_runs',
   'guilds',
   'guild_members',
   'guild_applications',

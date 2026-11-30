@@ -87,6 +87,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   starterHomeCard: '首頁新手組合包卡片',
   enhanceOpen: '開放卡牌強化',
   tourOpen: '開放遠征巡迴賽',
+  dailyOpen: '開放今日生涯',
   guildOpen: '開放公會',
   guildRewardScout: '公會每週任務球探券上限',
   guildRewardReroll: '公會每週任務重抽券上限',

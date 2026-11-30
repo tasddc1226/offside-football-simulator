@@ -2814,6 +2814,52 @@ export const cardPhysiqueEdits = sqliteTable(
 );
 
 /**
+ * T-11-865 데일리 시드 챌린지(오늘의 커리어). 하루(한국 날짜) 한 줄. 그날 처음 필요할 때(5분 cron 또는 첫 조회) 그때의 활성 밸런스 ·
+ * 구단 전력표를 굳혀 만들고 바꾸지 않는다(spec_json = { bal, cs }). 선수는 엔진이 seed에서 만든다(@offside/game/daily-player).
+ * engine_rev는 발행 때의 엔진 판 — 그날 서버 판이 바뀌면 확정 때 재현하지 않는다.
+ */
+export const dailyChallenges = sqliteTable('daily_challenges', {
+  day: text('day').primaryKey(),
+  seed: integer('seed').notNull(),
+  engineRev: integer('engine_rev').notNull(),
+  balV: integer('bal_v').notNull(),
+  csV: integer('cs_v').notNull(),
+  specJson: text('spec_json').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+/**
+ * T-11-865 데일리 도전 한 번(프로필 · 날짜마다 한 줄). run_id가 도전권이다. status: started → finished(결과 받음) → 확정 때
+ * verified · rejected · unverifiable. score는 기기가 보낸 레전드 점수(검증 뒤 서버 값). 저널은 R2(journal_key)에 두고, R2가 없는
+ * 곳(staging)에서만 journal_json에 둔다. linked는 시작할 때 로그인 구단주였는가(순위표는 linked만).
+ */
+export const dailyRuns = sqliteTable(
+  'daily_runs',
+  {
+    day: text('day').notNull(),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    runId: text('run_id').notNull(),
+    status: text('status').notNull(),
+    rev: integer('rev').notNull(),
+    score: integer('score'),
+    summaryJson: text('summary_json'),
+    journalKey: text('journal_key'),
+    journalJson: text('journal_json'),
+    linked: integer('linked').notNull().default(0),
+    startedAt: text('started_at').notNull(),
+    finishedAt: text('finished_at'),
+    verifiedAt: text('verified_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.day, t.profileId] }),
+    uniqueIndex('daily_runs_run_idx').on(t.runId),
+    index('daily_runs_board_idx').on(t.day, t.linked, t.status, t.score, t.finishedAt),
+  ],
+);
+
+/**
  * T-11-860 길드(구단주 모임). 로그인 구단주만 만들고 든다(한 사람 한 길드). name_key는 이름 중복 검사용(공백 지우고 소문자),
  * code는 초대 코드. member_count는 목록 정렬 · 표시용 사본이다 — 가입 상한 검사는 guild_members 수로 한다. hidden은 이름 신고가
  * 쌓여 가려진 길드(목록에서 빼고 이름을 '검토 중'으로 그린다, 길드장이 이름을 바꾸면 풀린다). 해산한 길드는 disbanded_at을 채우고

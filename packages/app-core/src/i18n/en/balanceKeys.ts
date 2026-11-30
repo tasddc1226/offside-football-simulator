@@ -87,6 +87,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   starterHomeCard: 'Starter pack card on home',
   enhanceOpen: 'Card enhance: open',
   tourOpen: 'Away tour: open',
+  dailyOpen: "Today's Career: open",
   guildOpen: 'Guilds: open',
   guildRewardScout: 'Guild weekly mission: scout ticket cap',
   guildRewardReroll: 'Guild weekly mission: reroll ticket cap',
