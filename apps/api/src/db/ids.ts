@@ -23,7 +23,8 @@ export type IdPrefix =
   | 'xch'
   | 'enh'
   | 'vox'
-  | 'tur';
+  | 'tur'
+  | 'dly';
 
 export function newId(prefix: IdPrefix): string {
   return `${prefix}_${crypto.randomUUID()}`;

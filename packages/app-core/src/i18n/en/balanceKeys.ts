@@ -87,6 +87,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   starterHomeCard: 'Starter pack card on home',
   enhanceOpen: 'Card enhance: open',
   tourOpen: 'Away tour: open',
+  dailyOpen: "Today's Career: open",
   enhanceCostScale: 'Card enhance: cost multiplier',
   enhanceRateScale: 'Card enhance: success rate multiplier',
   teamDivReward3: 'Pro II season reward rerolls',

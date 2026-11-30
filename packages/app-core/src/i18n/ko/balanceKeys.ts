@@ -87,6 +87,7 @@ const ko = {
   starterHomeCard: '홈 스타터팩 카드',
   enhanceOpen: '카드 강화 열기',
   tourOpen: '원정 투어 열기',
+  dailyOpen: '오늘의 커리어 열기',
   enhanceCostScale: '카드 강화 비용 배율',
   enhanceRateScale: '카드 강화 확률 배율',
   teamDivReward3: '프로 II 시즌 보상 리롤권',

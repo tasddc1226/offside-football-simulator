@@ -87,6 +87,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   starterHomeCard: 'ホームのスターターパックカード',
   enhanceOpen: 'カード強化を開く',
   tourOpen: '遠征ツアーを開く',
+  dailyOpen: '今日のキャリアを開く',
   enhanceCostScale: 'カード強化の費用倍率',
   enhanceRateScale: 'カード強化の成功確率倍率',
   teamDivReward3: 'プロIIシーズン報酬のリロール券',

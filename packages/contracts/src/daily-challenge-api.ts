@@ -1,0 +1,96 @@
+import { z } from 'zod';
+import { BalanceOverridesSchema } from './balance.js';
+import { DAILY, DAILY_DAY, DAILY_STATUSES } from './daily-challenge.js';
+
+// T-11-865 데일리 시드 챌린지 API. 규칙 · 수치는 zod 없는 `./daily-challenge.js`에 있고, 여기는 요청 · 응답 모양만 둔다.
+
+export const DailyDaySchema = z.string().regex(DAILY_DAY);
+
+/** 그날의 실행 조건(선수는 엔진이 seed에서 만든다). */
+export const DailyChallengeSchema = z.strictObject({
+  day: DailyDaySchema,
+  seed: z.number().int().min(0).max(0xffffffff),
+  /** 발행 때의 엔진 판. 기기 판이 다르면 시작하지 않는다(업데이트 안내). */
+  rev: z.number().int().min(1),
+  bal: z.strictObject({ v: z.number().int().min(0), values: BalanceOverridesSchema }),
+  cs: z.strictObject({
+    v: z.number().int().min(0),
+    values: z.record(z.string(), z.number().int().min(1).max(99)),
+  }),
+});
+export type DailyChallenge = z.infer<typeof DailyChallengeSchema>;
+
+/** GET /v1/daily/today — 세션 없음, 엣지 캐시. open이 false면 challenge는 null(시드를 공개하지 않는다). */
+export const DailyTodayResponseSchema = z.strictObject({
+  day: DailyDaySchema,
+  open: z.boolean(),
+  /** 다음 날 한국 0시(UTC ISO). */
+  endsAt: z.string(),
+  challenge: DailyChallengeSchema.nullable(),
+  /** 시작한 사람 수(캐시 때문에 근사). */
+  players: z.number().int().min(0),
+});
+export type DailyTodayResponse = z.infer<typeof DailyTodayResponseSchema>;
+
+export const DailyStatusSchema = z.enum(DAILY_STATUSES);
+
+/** POST /v1/daily/:day/start — 기기 엔진 판을 보낸다. 이미 시작했으면 같은 도전권을 돌려준다. */
+export const DailyStartRequestSchema = z.strictObject({ rev: z.number().int().min(1) });
+export const DailyStartResponseSchema = z.strictObject({
+  runId: z.string(),
+  status: DailyStatusSchema,
+  startedAt: z.string(),
+  challenge: DailyChallengeSchema,
+});
+export type DailyStartResponse = z.infer<typeof DailyStartResponseSchema>;
+
+/** 결과 요약(작게). 순위표 · '간 길' 집계에 쓴다. */
+export const DailySummarySchema = z.strictObject({
+  retireAge: z.number().int().min(15).max(60),
+  seasons: z.number().int().min(0).max(60),
+  peak: z.number().int().min(0).max(130),
+  apps: z.number().int().min(0).max(5_000),
+  goals: z.number().int().min(0).max(5_000),
+  assists: z.number().int().min(0).max(5_000),
+  trophies: z.number().int().min(0).max(500),
+  /** 뛴 구단 id(차례대로, 같은 구단 연속은 한 번). */
+  clubs: z.array(z.string().max(40)).max(30),
+});
+export type DailySummary = z.infer<typeof DailySummarySchema>;
+
+/** 입력 저널. 모양만 얕게 본다(입력 하나하나는 서버 재현이 검증한다). */
+export const DailyJournalSchema = z
+  .object({
+    v: z.literal(1),
+    rev: z.number().int().min(1),
+    day: DailyDaySchema,
+    seed: z.number().int().min(0).max(0xffffffff),
+    cid: z.uuid(),
+    name: z.string().min(1).max(40),
+    number: z.number().int().min(0).max(99),
+    ops: z.array(z.object({ t: z.string().max(16) }).loose()).max(DAILY.opsMax),
+  })
+  .loose();
+
+/** POST /v1/daily/:day/finish — 은퇴했을 때 한 번. */
+export const DailyFinishRequestSchema = z.strictObject({
+  runId: z.string().max(64),
+  rev: z.number().int().min(1),
+  score: z.number().int().min(0).max(DAILY.scoreMax),
+  summary: DailySummarySchema,
+  journal: DailyJournalSchema,
+});
+export type DailyFinishRequest = z.infer<typeof DailyFinishRequestSchema>;
+
+/** 내 결과. rank는 로그인 구단주이고 순위에 드는 상태일 때만(확정 전엔 임시 순위). */
+export const DailyMeResponseSchema = z.strictObject({
+  day: DailyDaySchema,
+  status: DailyStatusSchema.nullable(),
+  runId: z.string().nullable(),
+  score: z.number().int().nullable(),
+  rank: z.number().int().min(1).nullable(),
+  /** 순위에 드는 로그인 구단주 수. */
+  ranked: z.number().int().min(0),
+  linked: z.boolean(),
+});
+export type DailyMeResponse = z.infer<typeof DailyMeResponseSchema>;

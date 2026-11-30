@@ -6,6 +6,7 @@ import { updateClubStrength } from './clubStrength/update.js';
 import { runBackupStep } from './cron/backup.js';
 import { repairNextFirsts } from './cron/firstsRepair.js';
 import { runDailyTick } from './cron/dailyRunner.js';
+import { prepareDailyChallenge } from './daily/cron.js';
 import { runSeasonEventsArchive } from './cron/seasonEventsArchive.js';
 import { runSeasonTelemetryArchive } from './cron/seasonTelemetryArchive.js';
 import { runSeasonGauge } from './cron/seasonGauge.js';
@@ -149,6 +150,15 @@ export default {
           ),
         );
       mark('runSeasonClose');
+      // T-11-865 오늘의 커리어: 열려 있으면 0시 뒤 첫 실행에서 그날 챌린지를 굳힌다(그때 활성 밸런스 · 전력표).
+      await prepareDailyChallenge(env, controller.scheduledTime)
+        .then(
+          (r) =>
+            r === 'created' &&
+            console.log(JSON.stringify({ level: 'info', job: 'daily-challenge', r })),
+        )
+        .catch(logged('daily-challenge'));
+      mark('prepareDailyChallenge');
       // T-11-723 오늘의 랭킹: 자정(한국 시각)이 지나면 전날 1 · 2 · 3위를 한 번 굳힌다(카드 표식 · 아이템 · 알림).
       await runDailyRank(createDb(env.DB), new Date(controller.scheduledTime).toISOString())
         .then((r) => r && console.log(JSON.stringify({ level: 'info', job: 'daily-rank', ...r })))

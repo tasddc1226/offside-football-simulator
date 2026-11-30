@@ -592,6 +592,13 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-865 데일리 시드 챌린지(오늘의 커리어). 화면 · 0시 확정이 나가기 전에는 닫아 둔다. 1이면 그날 챌린지를 발행하고 도전을 받는다.
+  dailyOpen: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
   enhanceCostScale: {
     def: 1,
     min: 0.1,

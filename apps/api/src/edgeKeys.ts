@@ -1,3 +1,4 @@
+import { dailyDayOf } from '@offside/contracts/daily-challenge';
 import { SERVICE_SEASONS } from '@offside/contracts/service-seasons';
 import { BOARD_KEYS, BOARD_PAGE_LIMIT } from '@offside/contracts/board-limits';
 
@@ -23,6 +24,8 @@ export const EDGE = {
   /** T-11-410 구간 대회 한 개(회차마다 3개). */
   cupById: (id: string) => `/v1/cups/${id}`,
   balance: '/v1/balance',
+  /** T-11-865 오늘의 커리어(그날 챌린지 · 참여 인원). 날짜마다 키가 바뀐다. 밸런스를 활성화하면 지운다. */
+  dailyToday: (day: string) => `/v1/daily/today?day=${day}`,
   /** T-11-758 강화 실제 결과(표시 확률별 성공 수). 하루에 몇 번만 새로 집계하고 TTL로만 새로 읽는다. */
   enhanceStats: '/v1/card-enhance/stats',
   /** T-11-141 공개 밸런스 이력. */
@@ -111,7 +114,12 @@ const allBoardLists = () => BOARD_KEYS.map(EDGE.boardFirstPage);
 /** 쓰기 → 지울 엣지 키. */
 export const STALE = {
   cupChanged: () => [EDGE.cupHome, EDGE.cupCurrent],
-  balanceActivated: () => [EDGE.balance, EDGE.balanceHistory],
+  /** T-11-865 오늘의 커리어 열기(dailyOpen)도 밸런스라 오늘 키를 함께 지운다. */
+  balanceActivated: (now = new Date().toISOString()) => [
+    EDGE.balance,
+    EDGE.balanceHistory,
+    EDGE.dailyToday(dailyDayOf(now)),
+  ],
   /** T-11-333 코드 배포 밸런스 패치가 이력에 쌓였다 — 지금 값은 그대로라 이력만 지운다. */
   balancePatched: () => [EDGE.balanceHistory],
   firstsChanged: allFirsts,

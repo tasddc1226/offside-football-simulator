@@ -461,6 +461,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '원정 투어 열기',
     desc: '1이면 원정 투어 도전과 주간 순위를 받는다. 0이면 닫는다(쌓인 진행 · 순위는 그대로 남는다)',
   },
+  dailyOpen: {
+    group: 'team',
+    label: '오늘의 커리어 열기',
+    desc: '1이면 매일 0시(한국 시각) 데일리 시드 챌린지를 발행하고 도전 · 결과를 받는다. 0이면 닫는다(쌓인 기록은 그대로 남는다)',
+  },
   enhanceCostScale: {
     group: 'team',
     label: '카드 강화 비용 배율',

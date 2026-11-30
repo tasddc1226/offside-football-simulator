@@ -1,0 +1,42 @@
+/**
+ * T-11-865 데일리 판 입력 저널(판당 수 KB)은 D1이 아니라 R2(BACKUP 버킷)에 둔다. R2가 없는 곳(staging · 로컬 테스트)이나 쓰기에
+ * 실패하면 daily_runs.journal_json에 둔다(careerSnapshots와 같은 방식). 0시 확정 단계가 상위 판만 읽어 재현한다.
+ */
+import type { Bindings } from '../env.js';
+import { logErrorText } from '../logError.js';
+
+type JournalEnv = Pick<Bindings, 'BACKUP' | 'ENVIRONMENT'>;
+
+export const journalKeyOf = (environment: string, day: string, runId: string) =>
+  `daily-journals/${environment}/${day}/${encodeURIComponent(runId)}.json`;
+
+/** R2에 쓰고 키를 돌려준다. 없거나 실패하면 null(호출한 쪽이 D1에 둔다). */
+export async function putJournal(
+  env: JournalEnv,
+  day: string,
+  runId: string,
+  json: string,
+): Promise<string | null> {
+  if (!env.BACKUP) return null;
+  const key = journalKeyOf(env.ENVIRONMENT, day, runId);
+  try {
+    await env.BACKUP.put(key, json, { httpMetadata: { contentType: 'application/json' } });
+    return key;
+  } catch (e) {
+    console.error(
+      JSON.stringify({ level: 'error', job: 'daily-journal-put', error: logErrorText(e, 300) }),
+    );
+    return null;
+  }
+}
+
+/** 저장한 저널 JSON(R2 또는 D1). 없으면 null. */
+export async function readJournal(
+  env: JournalEnv,
+  row: { journalKey: string | null; journalJson: string | null },
+): Promise<string | null> {
+  if (row.journalJson) return row.journalJson;
+  if (!row.journalKey || !env.BACKUP) return null;
+  const obj = await env.BACKUP.get(row.journalKey);
+  return obj ? obj.text() : null;
+}
