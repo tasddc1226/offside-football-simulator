@@ -8,7 +8,10 @@ for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await openMarket(page, 24);
     const sheet = page.locator('#sheet');
+    // 제안 칸이 다 그려진 뒤에 읽는다(시트가 먼저 뜨고 칸이 늦게 차면 빈 목록을 읽던 플레이크).
+    await expect(sheet.locator('[data-opt]').first()).toBeVisible();
     const offers = await sheet.locator('[data-opt]').allTextContents();
+    expect(offers.length).toBeGreaterThan(0);
     const saved = await page.evaluate(() => localStorage.getItem('ft_save'));
     const close = page.locator('[data-market-close]');
     const box = await close.boundingBox();
