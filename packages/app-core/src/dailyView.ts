@@ -1,12 +1,7 @@
 // ───────── 오늘의 커리어 화면 모델 (웹 · 앱 공용, T-11-865b) ─────────
 // 소개 · 결과 화면이 같은 문구 · 숫자를 그리도록 여기서 만든다(홈 칸 · 게임 띠는 엔진 없는 dailyClock). 그날의 선수는 엔진(daily-player)이 시드에서
 // 만드는 것을 그대로 보여 준다(서버는 선수를 내려 주지 않는다).
-import type {
-  DailyBoardResponse,
-  DailyChallenge,
-  DailyMeResponse,
-  DailySummary,
-} from '@offside/contracts';
+import type { DailyChallenge, DailyMeResponse, DailySummary } from '@offside/contracts';
 import { DEFAULT_NATION } from '@offside/contracts/nations';
 import type { BalanceOverrides } from '@offside/contracts/balance';
 import { dailyPlayerOf } from '@offside/game/daily-player';
@@ -14,8 +9,17 @@ import { ATTR_KEYS, attrLabels, posLabel, TRAITS, typeName } from '@offside/game
 import { gradeOf } from '@offside/game/stats';
 import { dailyChallengeText as L } from './i18n/ko/dailyChallenge.js';
 import { nationName } from './market.js';
+import type { ShareCardData } from './shareCard.js';
 
-export { dailyBand, dailyDateLabel, dailyLeftText } from './dailyClock.js';
+import { dailyDateLabel } from './dailyClock.js';
+
+export {
+  dailyBand,
+  dailyBoardView,
+  dailyDateLabel,
+  dailyLeftText,
+  type DailyBoardRowView,
+} from './dailyClock.js';
 
 export interface DailyPlayerView {
   pos: string;
@@ -95,37 +99,38 @@ export function dailyMeView(
   };
 }
 
-export interface DailyBoardRowView {
-  rank: number;
-  owner: string;
-  score: string;
-  /** 엔진 판이 바뀌어 다시 돌려 보지 못한 판. */
-  held: boolean;
-  /** 그날이 끝난 뒤의 간 길(은퇴 나이 · 시즌 · 골). */
-  line: string | null;
-}
-
-/** 순위표 화면. */
-export function dailyBoardView(b: DailyBoardResponse): {
-  note: string;
-  total: string;
-  rows: DailyBoardRowView[];
-} {
+/**
+ * T-11-865d 오늘의 커리어 공유 이미지(은퇴 카드와 같은 1080×1350 도안). 이미지에 웹 주소를 싣지 않고(noUrl), 간 길(구단 ·
+ * 우승 · 성향)은 그날 스포일러가 되지 않게 뺀다. 날짜 · 포지션 · 레전드 점수 · 순위(있으면) · 핵심 기록 3개.
+ */
+export function dailyShareCard(
+  c: DailyChallenge,
+  r: { score: number; summary: DailySummary },
+  me: DailyMeResponse | null,
+): ShareCardData {
+  const p = dailyPlayerView(c);
+  const m = dailyMeView(me);
+  const pills: ShareCardData['pills'] = [];
+  if (m.mark) pills.push({ text: m.mark, gold: true });
+  if (m.rank) pills.push({ text: m.rank, gold: !m.mark });
+  if (m.streak) pills.push({ text: m.streak });
+  if (!pills.length) pills.push({ text: L.cardRetire({ age: r.summary.retireAge }), gold: true });
   return {
-    note: b.final ? L.boardFinal : L.rankNote,
-    total: L.boardTotal({ n: num(b.total) }),
-    rows: b.rows.map((r) => ({
-      rank: r.rank,
-      owner: r.owner ?? L.noName,
-      score: num(r.score),
-      held: r.status === 'unverifiable',
-      line: r.summary
-        ? L.boardLine({
-            age: r.summary.retireAge,
-            seasons: num(r.summary.seasons),
-            goals: num(r.summary.goals),
-          })
-        : null,
-    })),
+    kicker: L.eyebrow({ date: dailyDateLabel(c.day) }),
+    name: L.title,
+    flag: null,
+    sub: [p.pos, p.type].filter(Boolean).join(' · '),
+    score: r.score,
+    pills,
+    stats: [
+      { value: num(r.summary.peak), label: L.peak },
+      { value: num(r.summary.goals), label: L.goals },
+      { value: num(r.summary.trophies), label: L.trophies },
+    ],
+    clubs: [],
+    style: null,
+    honours: [],
+    jersey: null,
+    noUrl: true,
   };
 }

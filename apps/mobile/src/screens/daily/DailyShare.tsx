@@ -1,0 +1,127 @@
+// T-11-865d 오늘의 커리어 결과 공유 이미지(웹 daily/DailyShare.svelte). 은퇴 카드와 같은 도안(ShareCardView)을 화면 밖에 0.5배로
+// 그려 react-native-view-shot으로 1080×1350 PNG를 찍고 공유 시트(expo-sharing)로 보낸다. 이미지에는 웹 주소를 넣지 않고(noUrl),
+// 간 길은 싣지 않는다.
+import { RADIUS } from '@offside/app-core/design-tokens';
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
+import { Image } from 'expo-image';
+import * as Sharing from 'expo-sharing';
+import { captureRef } from 'react-native-view-shot';
+import type { DailyChallenge, DailyMeResponse, DailySummary } from '@offside/contracts';
+import { dailyShareCard } from '@offside/app-core/dailyView';
+import { CARD_H, CARD_W, type ShareCardData } from '@offside/app-core/shareCard';
+import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
+import { toast } from '../../game/host';
+import { Btn, Txt } from '../../ui';
+import { ShareCardView } from '../retired/ShareCardView';
+
+const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+export function DailyShare({
+  challenge,
+  result,
+  me,
+}: {
+  challenge: DailyChallenge;
+  result: { score: number; summary: DailySummary };
+  me: DailyMeResponse | null;
+}) {
+  const [shot, setShot] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [card, setCard] = useState<ShareCardData | null>(null);
+  const cardRef = useRef<View>(null);
+  const laidOut = useRef<(() => void) | null>(null);
+
+  async function make() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const ready = new Promise<void>((r) => (laidOut.current = r));
+      setCard(dailyShareCard(challenge, result, me));
+      await Promise.race([ready, new Promise<void>((r) => setTimeout(r, 3000))]);
+      await frame();
+      await frame();
+      setShot(
+        await captureRef(cardRef, {
+          format: 'png',
+          result: 'tmpfile',
+          width: CARD_W,
+          height: CARD_H,
+        }),
+      );
+    } catch {
+      toast(L.shareFailed);
+    } finally {
+      laidOut.current = null;
+      setCard(null);
+      setBusy(false);
+    }
+  }
+
+  async function send() {
+    if (!shot) return;
+    try {
+      if (!(await Sharing.isAvailableAsync())) return toast(L.shareFailed);
+      await Sharing.shareAsync(shot, { mimeType: 'image/png', UTI: 'public.png' });
+    } catch {
+      toast(L.shareFailed);
+    }
+  }
+
+  return (
+    <View style={{ gap: 8 }} testID="daily-share">
+      <Txt bold>{L.shareTitle}</Txt>
+      {shot ? (
+        <>
+          <Image
+            source={{ uri: shot }}
+            testID="daily-share-preview"
+            accessibilityLabel={L.shareAlt}
+            style={{ width: '100%', aspectRatio: CARD_W / CARD_H, borderRadius: RADIUS.md }}
+          />
+          <Btn kind="primary" block testID="daily-share-send" onPress={() => void send()}>
+            {L.shareSend}
+          </Btn>
+        </>
+      ) : (
+        <>
+          <Txt v="sm" tone="muted">
+            {L.shareNote}
+          </Txt>
+          <Btn block testID="daily-share-make" disabled={busy} onPress={() => void make()}>
+            {busy ? L.shareMaking : L.shareMake}
+          </Btn>
+        </>
+      )}
+      {card ? (
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ position: 'absolute', left: -10000, top: 0 }}
+        >
+          <View
+            ref={cardRef}
+            collapsable={false}
+            onLayout={() => laidOut.current?.()}
+            style={{ width: CARD_W / 2, height: CARD_H / 2, overflow: 'hidden' }}
+          >
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: CARD_W,
+                height: CARD_H,
+                transformOrigin: 'top left',
+                transform: [{ scale: 0.5 }],
+              }}
+            >
+              <ShareCardView c={card} />
+            </View>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}

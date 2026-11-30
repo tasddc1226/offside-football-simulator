@@ -251,7 +251,8 @@ export function drawShareCard(
   rule(CARD_H - 100);
   const bw = text(cardBrand(), PAD, CARD_H - 44, F.brand, C.ink, { align: 'left' });
   text(tagline(), PAD + bw + 24, CARD_H - 46, F.tagline, C.muted, { align: 'left' });
-  text('offside-lab.com', CARD_W - PAD, CARD_H - 44, F.url, C.gold, { align: 'right' });
+  if (!c.noUrl)
+    text('offside-lab.com', CARD_W - PAD, CARD_H - 44, F.url, C.gold, { align: 'right' });
 }
 
 /** 캔버스 → PNG 파일(공유 시트·저장에 넘긴다). */

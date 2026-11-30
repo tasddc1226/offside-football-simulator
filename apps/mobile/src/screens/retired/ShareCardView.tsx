@@ -352,11 +352,18 @@ export function ShareCardView({ c }: { c: ShareCardData }) {
             {tagline()}
           </Text>
         </View>
-        <Text
-          style={fitLine({ fontFamily: DISPLAY[600], fontSize: 36, lineHeight: 36, color: C.gold })}
-        >
-          offside-lab.com
-        </Text>
+        {c.noUrl ? null : (
+          <Text
+            style={fitLine({
+              fontFamily: DISPLAY[600],
+              fontSize: 36,
+              lineHeight: 36,
+              color: C.gold,
+            })}
+          >
+            offside-lab.com
+          </Text>
+        )}
       </View>
     </View>
   );

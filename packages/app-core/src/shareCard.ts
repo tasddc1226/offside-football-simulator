@@ -58,6 +58,8 @@ export interface ShareCardData {
   honours: { count: string; name: string }[];
   /** 영구결번을 받았으면 점수 옆에 세우는 결번 유니폼. */
   jersey: JerseyArt | null;
+  /** T-11-865d 바닥 줄에 웹 주소를 싣지 않는다(SNS 이미지에 주소 금지 — 오늘의 커리어 카드). */
+  noUrl?: true;
 }
 
 /** 공유 이미지는 남에게 보이므로 유저가 바꾼 대회·수상 이름(T-11-647) 대신 원래 이름으로 싣는다. */

@@ -14,6 +14,7 @@ import { appState } from '../../store';
 import { rem } from '../../theme/type';
 import { ActionBar, Btn, Card, Screen, Topbar, Txt } from '../../ui';
 import { Skeleton } from '../../ui/Skeleton';
+import { DailyShare } from './DailyShare';
 
 export default function DailyResult() {
   const [saved, setSaved] = useState<DailySaved | null>(() => loadDaily());
@@ -147,6 +148,9 @@ export default function DailyResult() {
             >
               {L.boardOpen}
             </Btn>
+          ) : null}
+          {saved?.result ? (
+            <DailyShare challenge={saved.challenge} result={saved.result} me={me} />
           ) : null}
           <Txt v="sm" tone="muted">
             {L.tomorrow}
