@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ccad682e-4b4e-4207-8ed8-f8fd4682f739",
-  "prevId": "b665781f-96bd-4a3c-b029-ad8f8f0ee9e5",
+  "id": "ec2695f1-6592-4a6c-8e2e-bc5457b259ad",
+  "prevId": "ab2f2c1d-e89c-43b7-a9ae-59ef172accee",
   "tables": {
     "acquisition_consents": {
       "name": "acquisition_consents",
@@ -49,12 +49,8 @@
           "name": "acquisition_consents_profile_id_profiles_id_fk",
           "tableFrom": "acquisition_consents",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -119,17 +115,12 @@
       "indexes": {
         "acquisition_sessions_profile_time_idx": {
           "name": "acquisition_sessions_profile_time_idx",
-          "columns": [
-            "profile_id",
-            "received_at"
-          ],
+          "columns": ["profile_id", "received_at"],
           "isUnique": false
         },
         "acquisition_sessions_time_idx": {
           "name": "acquisition_sessions_time_idx",
-          "columns": [
-            "received_at"
-          ],
+          "columns": ["received_at"],
           "isUnique": false
         }
       },
@@ -138,12 +129,8 @@
           "name": "acquisition_sessions_profile_id_profiles_id_fk",
           "tableFrom": "acquisition_sessions",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -202,9 +189,7 @@
       "indexes": {
         "ad_free_entitlements_profile_idx": {
           "name": "ad_free_entitlements_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         }
       },
@@ -213,22 +198,15 @@
           "name": "ad_free_entitlements_profile_id_profiles_id_fk",
           "tableFrom": "ad_free_entitlements",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "ad_free_entitlements_store_transaction_id_pk": {
-          "columns": [
-            "store",
-            "transaction_id"
-          ],
+          "columns": ["store", "transaction_id"],
           "name": "ad_free_entitlements_store_transaction_id_pk"
         }
       },
@@ -298,16 +276,12 @@
       "indexes": {
         "app_auth_tickets_expires_at_idx": {
           "name": "app_auth_tickets_expires_at_idx",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         },
         "app_auth_tickets_session_id_idx": {
           "name": "app_auth_tickets_session_id_idx",
-          "columns": [
-            "session_id"
-          ],
+          "columns": ["session_id"],
           "isUnique": false
         }
       },
@@ -316,12 +290,8 @@
           "name": "app_auth_tickets_session_id_sessions_id_fk",
           "tableFrom": "app_auth_tickets",
           "tableTo": "sessions",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["session_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -396,9 +366,7 @@
       "indexes": {
         "audit_log_profile_id_idx": {
           "name": "audit_log_profile_id_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         }
       },
@@ -463,9 +431,7 @@
       "indexes": {
         "balance_patches_applied_idx": {
           "name": "balance_patches_applied_idx",
-          "columns": [
-            "applied_at"
-          ],
+          "columns": ["applied_at"],
           "isUnique": false
         }
       },
@@ -538,16 +504,12 @@
       "indexes": {
         "balance_versions_status_idx": {
           "name": "balance_versions_status_idx",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "balance_versions_activated_idx": {
           "name": "balance_versions_activated_idx",
-          "columns": [
-            "activated_at"
-          ],
+          "columns": ["activated_at"],
           "isUnique": false
         }
       },
@@ -612,9 +574,7 @@
       "indexes": {
         "best11_candidates_season_idx": {
           "name": "best11_candidates_season_idx",
-          "columns": [
-            "season"
-          ],
+          "columns": ["season"],
           "isUnique": false
         }
       },
@@ -623,12 +583,8 @@
           "name": "best11_candidates_career_id_careers_id_fk",
           "tableFrom": "best11_candidates",
           "tableTo": "careers",
-          "columnsFrom": [
-            "career_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["career_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -686,24 +642,17 @@
       "indexes": {
         "best11_changes_season_idx": {
           "name": "best11_changes_season_idx",
-          "columns": [
-            "season",
-            "at"
-          ],
+          "columns": ["season", "at"],
           "isUnique": false
         },
         "best11_changes_in_career_idx": {
           "name": "best11_changes_in_career_idx",
-          "columns": [
-            "in_career_id"
-          ],
+          "columns": ["in_career_id"],
           "isUnique": false
         },
         "best11_changes_out_career_idx": {
           "name": "best11_changes_out_career_idx",
-          "columns": [
-            "out_career_id"
-          ],
+          "columns": ["out_career_id"],
           "isUnique": false
         }
       },
@@ -712,12 +661,8 @@
           "name": "best11_changes_in_career_id_careers_id_fk",
           "tableFrom": "best11_changes",
           "tableTo": "careers",
-          "columnsFrom": [
-            "in_career_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["in_career_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -725,12 +670,8 @@
           "name": "best11_changes_out_career_id_careers_id_fk",
           "tableFrom": "best11_changes",
           "tableTo": "careers",
-          "columnsFrom": [
-            "out_career_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["out_career_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -826,9 +767,7 @@
       "indexes": {
         "best11_slots_career_idx": {
           "name": "best11_slots_career_idx",
-          "columns": [
-            "career_id"
-          ],
+          "columns": ["career_id"],
           "isUnique": false
         }
       },
@@ -837,22 +776,15 @@
           "name": "best11_slots_career_id_careers_id_fk",
           "tableFrom": "best11_slots",
           "tableTo": "careers",
-          "columnsFrom": [
-            "career_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["career_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "best11_slots_season_slot_pk": {
-          "columns": [
-            "season",
-            "slot"
-          ],
+          "columns": ["season", "slot"],
           "name": "best11_slots_season_slot_pk"
         }
       },
@@ -930,19 +862,12 @@
       "indexes": {
         "billing_alerts_pending_idx": {
           "name": "billing_alerts_pending_idx",
-          "columns": [
-            "sent_at",
-            "lease_until",
-            "created_at"
-          ],
+          "columns": ["sent_at", "lease_until", "created_at"],
           "isUnique": false
         },
         "billing_alerts_daily_idx": {
           "name": "billing_alerts_daily_idx",
-          "columns": [
-            "test",
-            "created_at"
-          ],
+          "columns": ["test", "created_at"],
           "isUnique": false
         }
       },
@@ -993,17 +918,12 @@
       "indexes": {
         "board_blocks_pair_unique": {
           "name": "board_blocks_pair_unique",
-          "columns": [
-            "profile_id",
-            "blocked_profile_id"
-          ],
+          "columns": ["profile_id", "blocked_profile_id"],
           "isUnique": true
         },
         "board_blocks_blocked_idx": {
           "name": "board_blocks_blocked_idx",
-          "columns": [
-            "blocked_profile_id"
-          ],
+          "columns": ["blocked_profile_id"],
           "isUnique": false
         }
       },
@@ -1047,16 +967,12 @@
       "indexes": {
         "board_comment_reports_profile_idx": {
           "name": "board_comment_reports_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         },
         "board_comment_reports_created_idx": {
           "name": "board_comment_reports_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         }
       },
@@ -1065,22 +981,15 @@
           "name": "board_comment_reports_comment_id_board_comments_id_fk",
           "tableFrom": "board_comment_reports",
           "tableTo": "board_comments",
-          "columnsFrom": [
-            "comment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["comment_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "board_comment_reports_comment_id_profile_id_pk": {
-          "columns": [
-            "comment_id",
-            "profile_id"
-          ],
+          "columns": ["comment_id", "profile_id"],
           "name": "board_comment_reports_comment_id_profile_id_pk"
         }
       },
@@ -1151,24 +1060,17 @@
       "indexes": {
         "board_comments_post_created_idx": {
           "name": "board_comments_post_created_idx",
-          "columns": [
-            "post_id",
-            "created_at"
-          ],
+          "columns": ["post_id", "created_at"],
           "isUnique": false
         },
         "board_comments_profile_idx": {
           "name": "board_comments_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         },
         "board_comments_created_idx": {
           "name": "board_comments_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         }
       },
@@ -1177,12 +1079,8 @@
           "name": "board_comments_post_id_board_posts_id_fk",
           "tableFrom": "board_comments",
           "tableTo": "board_posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1219,9 +1117,7 @@
       "indexes": {
         "board_post_likes_profile_idx": {
           "name": "board_post_likes_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         }
       },
@@ -1230,22 +1126,15 @@
           "name": "board_post_likes_post_id_board_posts_id_fk",
           "tableFrom": "board_post_likes",
           "tableTo": "board_posts",
-          "columnsFrom": [
-            "post_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["post_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "board_post_likes_post_id_profile_id_pk": {
-          "columns": [
-            "post_id",
-            "profile_id"
-          ],
+          "columns": ["post_id", "profile_id"],
           "name": "board_post_likes_post_id_profile_id_pk"
         }
       },
@@ -1353,10 +1242,7 @@
       "indexes": {
         "board_posts_board_created_idx": {
           "name": "board_posts_board_created_idx",
-          "columns": [
-            "board",
-            "created_at"
-          ],
+          "columns": ["board", "created_at"],
           "isUnique": false
         }
       },
@@ -1463,26 +1349,17 @@
       "indexes": {
         "card_enhance_log_request_unique": {
           "name": "card_enhance_log_request_unique",
-          "columns": [
-            "profile_id",
-            "request_key"
-          ],
+          "columns": ["profile_id", "request_key"],
           "isUnique": true
         },
         "card_enhance_log_profile_idx": {
           "name": "card_enhance_log_profile_idx",
-          "columns": [
-            "profile_id",
-            "created_at"
-          ],
+          "columns": ["profile_id", "created_at"],
           "isUnique": false
         },
         "card_enhance_log_career_idx": {
           "name": "card_enhance_log_career_idx",
-          "columns": [
-            "career_id",
-            "created_at"
-          ],
+          "columns": ["career_id", "created_at"],
           "isUnique": false
         }
       },
@@ -1547,10 +1424,7 @@
       "indexes": {
         "card_exchange_claims_profile_idx": {
           "name": "card_exchange_claims_profile_idx",
-          "columns": [
-            "profile_id",
-            "exchange_id"
-          ],
+          "columns": ["profile_id", "exchange_id"],
           "isUnique": false
         }
       },
@@ -1559,12 +1433,8 @@
           "name": "card_exchange_claims_profile_id_profiles_id_fk",
           "tableFrom": "card_exchange_claims",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1628,10 +1498,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "card_physique_edits_career_id_revision_pk": {
-          "columns": [
-            "career_id",
-            "revision"
-          ],
+          "columns": ["career_id", "revision"],
           "name": "card_physique_edits_career_id_revision_pk"
         }
       },
@@ -1687,22 +1554,14 @@
       "indexes": {
         "card_specials_season_idx": {
           "name": "card_specials_season_idx",
-          "columns": [
-            "season",
-            "kind",
-            "rank"
-          ],
+          "columns": ["season", "kind", "rank"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "card_specials_career_id_season_kind_pk": {
-          "columns": [
-            "career_id",
-            "season",
-            "kind"
-          ],
+          "columns": ["career_id", "season", "kind"],
           "name": "card_specials_career_id_season_kind_pk"
         }
       },
@@ -1889,21 +1748,12 @@
       "indexes": {
         "cards_owner_season_idx": {
           "name": "cards_owner_season_idx",
-          "columns": [
-            "owner_id",
-            "service_season",
-            "peak"
-          ],
+          "columns": ["owner_id", "service_season", "peak"],
           "isUnique": false
         },
         "cards_payout_idx": {
           "name": "cards_payout_idx",
-          "columns": [
-            "career_id",
-            "released_at",
-            "released_value",
-            "bonus_value"
-          ],
+          "columns": ["career_id", "released_at", "released_value", "bonus_value"],
           "isUnique": false,
           "where": "\"cards\".\"released_at\" is not null or \"cards\".\"bonus_value\" is not null"
         }
@@ -1985,18 +1835,12 @@
       "indexes": {
         "career_activity_candidate_idx": {
           "name": "career_activity_candidate_idx",
-          "columns": [
-            "state",
-            "retired_at",
-            "last_active_at"
-          ],
+          "columns": ["state", "retired_at", "last_active_at"],
           "isUnique": false
         },
         "career_activity_batch_idx": {
           "name": "career_activity_batch_idx",
-          "columns": [
-            "reminder_batch"
-          ],
+          "columns": ["reminder_batch"],
           "isUnique": false
         }
       },
@@ -2005,12 +1849,8 @@
           "name": "career_activity_profile_id_profiles_id_fk",
           "tableFrom": "career_activity",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2057,12 +1897,8 @@
           "name": "career_reminder_outcomes_notification_id_notifications_id_fk",
           "tableFrom": "career_reminder_outcomes",
           "tableTo": "notifications",
-          "columnsFrom": [
-            "notification_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["notification_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2120,18 +1956,12 @@
       "indexes": {
         "career_renames_career_idx": {
           "name": "career_renames_career_idx",
-          "columns": [
-            "career_id",
-            "created_at"
-          ],
+          "columns": ["career_id", "created_at"],
           "isUnique": false
         },
         "career_renames_profile_idx": {
           "name": "career_renames_profile_idx",
-          "columns": [
-            "profile_id",
-            "created_at"
-          ],
+          "columns": ["profile_id", "created_at"],
           "isUnique": false
         }
       },
@@ -2140,12 +1970,8 @@
           "name": "career_renames_profile_id_profiles_id_fk",
           "tableFrom": "career_renames",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2344,33 +2170,24 @@
       "indexes": {
         "career_seasons_created_idx": {
           "name": "career_seasons_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "career_seasons_signals_career_idx": {
           "name": "career_seasons_signals_career_idx",
-          "columns": [
-            "career_id",
-            "created_at"
-          ],
+          "columns": ["career_id", "created_at"],
           "isUnique": false,
           "where": "\"career_seasons\".\"signals_json\" is not null"
         },
         "career_seasons_growth_created_idx": {
           "name": "career_seasons_growth_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false,
           "where": "\"career_seasons\".\"growth_json\" is not null"
         },
         "career_seasons_events_created_idx": {
           "name": "career_seasons_events_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false,
           "where": "\"career_seasons\".\"events_json\" <> '[]'"
         }
@@ -2380,22 +2197,15 @@
           "name": "career_seasons_career_id_careers_id_fk",
           "tableFrom": "career_seasons",
           "tableTo": "careers",
-          "columnsFrom": [
-            "career_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["career_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "career_seasons_career_id_year_pk": {
-          "columns": [
-            "career_id",
-            "year"
-          ],
+          "columns": ["career_id", "year"],
           "name": "career_seasons_career_id_year_pk"
         }
       },
@@ -2762,61 +2572,38 @@
       "indexes": {
         "careers_firsts_season_idx": {
           "name": "careers_firsts_season_idx",
-          "columns": [
-            "coalesce(\"service_season\", 0)"
-          ],
+          "columns": ["coalesce(\"service_season\", 0)"],
           "isUnique": false,
           "where": "\"careers\".\"hidden\" = 0"
         },
         "careers_detail_archive_idx": {
           "name": "careers_detail_archive_idx",
-          "columns": [
-            "detail_archive_key"
-          ],
+          "columns": ["detail_archive_key"],
           "isUnique": false
         },
         "careers_owner_title_updated_idx": {
           "name": "careers_owner_title_updated_idx",
-          "columns": [
-            "profile_id",
-            "status",
-            "updated_at"
-          ],
+          "columns": ["profile_id", "status", "updated_at"],
           "isUnique": false
         },
         "careers_automation_updated_idx": {
           "name": "careers_automation_updated_idx",
-          "columns": [
-            "updated_at",
-            "id"
-          ],
+          "columns": ["updated_at", "id"],
           "isUnique": false
         },
         "careers_profile_status_season_idx": {
           "name": "careers_profile_status_season_idx",
-          "columns": [
-            "profile_id",
-            "status",
-            "service_season",
-            "peak"
-          ],
+          "columns": ["profile_id", "status", "service_season", "peak"],
           "isUnique": false
         },
         "careers_profile_status_legend_idx": {
           "name": "careers_profile_status_legend_idx",
-          "columns": [
-            "profile_id",
-            "status",
-            "legend_score"
-          ],
+          "columns": ["profile_id", "status", "legend_score"],
           "isUnique": false
         },
         "careers_status_legend_idx": {
           "name": "careers_status_legend_idx",
-          "columns": [
-            "status",
-            "legend_score"
-          ],
+          "columns": ["status", "legend_score"],
           "isUnique": false
         },
         "careers_hof_score_order_idx": {
@@ -2893,21 +2680,13 @@
         },
         "careers_hof_goals_idx": {
           "name": "careers_hof_goals_idx",
-          "columns": [
-            "status",
-            "goals",
-            "legend_score"
-          ],
+          "columns": ["status", "goals", "legend_score"],
           "isUnique": false,
           "where": "\"careers\".\"status\" = 'retired'"
         },
         "careers_hof_assists_idx": {
           "name": "careers_hof_assists_idx",
-          "columns": [
-            "status",
-            "assists",
-            "legend_score"
-          ],
+          "columns": ["status", "assists", "legend_score"],
           "isUnique": false,
           "where": "\"careers\".\"status\" = 'retired'"
         },
@@ -2923,110 +2702,70 @@
         },
         "careers_hof_apps_idx": {
           "name": "careers_hof_apps_idx",
-          "columns": [
-            "status",
-            "apps",
-            "legend_score"
-          ],
+          "columns": ["status", "apps", "legend_score"],
           "isUnique": false,
           "where": "\"careers\".\"status\" = 'retired'"
         },
         "careers_hof_trophies_idx": {
           "name": "careers_hof_trophies_idx",
-          "columns": [
-            "status",
-            "trophies",
-            "legend_score"
-          ],
+          "columns": ["status", "trophies", "legend_score"],
           "isUnique": false,
           "where": "\"careers\".\"status\" = 'retired'"
         },
         "careers_hof_awards_idx": {
           "name": "careers_hof_awards_idx",
-          "columns": [
-            "status",
-            "awards",
-            "legend_score"
-          ],
+          "columns": ["status", "awards", "legend_score"],
           "isUnique": false,
           "where": "\"careers\".\"status\" = 'retired'"
         },
         "careers_hof_ballon_idx": {
           "name": "careers_hof_ballon_idx",
-          "columns": [
-            "status",
-            "ballon",
-            "legend_score"
-          ],
+          "columns": ["status", "ballon", "legend_score"],
           "isUnique": false,
           "where": "\"careers\".\"status\" = 'retired'"
         },
         "careers_hof_caps_idx": {
           "name": "careers_hof_caps_idx",
-          "columns": [
-            "status",
-            "caps",
-            "legend_score"
-          ],
+          "columns": ["status", "caps", "legend_score"],
           "isUnique": false,
           "where": "\"careers\".\"status\" = 'retired'"
         },
         "careers_hof_peak_idx": {
           "name": "careers_hof_peak_idx",
-          "columns": [
-            "status",
-            "peak",
-            "legend_score"
-          ],
+          "columns": ["status", "peak", "legend_score"],
           "isUnique": false,
           "where": "\"careers\".\"status\" = 'retired'"
         },
         "careers_hof_value_idx": {
           "name": "careers_hof_value_idx",
-          "columns": [
-            "status",
-            "value",
-            "legend_score"
-          ],
+          "columns": ["status", "value", "legend_score"],
           "isUnique": false,
           "where": "\"careers\".\"status\" = 'retired'"
         },
         "careers_status_updated_idx": {
           "name": "careers_status_updated_idx",
-          "columns": [
-            "status",
-            "updated_at"
-          ],
+          "columns": ["status", "updated_at"],
           "isUnique": false
         },
         "careers_created_idx": {
           "name": "careers_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "careers_status_retired_idx": {
           "name": "careers_status_retired_idx",
-          "columns": [
-            "status",
-            "retired_at"
-          ],
+          "columns": ["status", "retired_at"],
           "isUnique": false
         },
         "careers_wall_of_honor_idx": {
           "name": "careers_wall_of_honor_idx",
-          "columns": [
-            "coalesce(\"service_season\", 0)"
-          ],
+          "columns": ["coalesce(\"service_season\", 0)"],
           "isUnique": false,
           "where": "\"careers\".\"wall_of_honor_json\" is not null"
         },
         "careers_hidden_legend_idx": {
           "name": "careers_hidden_legend_idx",
-          "columns": [
-            "legend_score"
-          ],
+          "columns": ["legend_score"],
           "isUnique": false,
           "where": "\"careers\".\"hidden\" = 1"
         }
@@ -3036,12 +2775,8 @@
           "name": "careers_profile_id_profiles_id_fk",
           "tableFrom": "careers",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3078,9 +2813,7 @@
       "indexes": {
         "chat_mutes_until_idx": {
           "name": "chat_mutes_until_idx",
-          "columns": [
-            "until"
-          ],
+          "columns": ["until"],
           "isUnique": false
         }
       },
@@ -3160,41 +2893,29 @@
       "indexes": {
         "chat_reports_created_idx": {
           "name": "chat_reports_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "chat_reports_open_idx": {
           "name": "chat_reports_open_idx",
-          "columns": [
-            "resolved_at",
-            "created_at"
-          ],
+          "columns": ["resolved_at", "created_at"],
           "isUnique": false
         },
         "chat_reports_profile_idx": {
           "name": "chat_reports_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         },
         "chat_reports_author_idx": {
           "name": "chat_reports_author_idx",
-          "columns": [
-            "author_profile_id"
-          ],
+          "columns": ["author_profile_id"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "chat_reports_message_id_profile_id_pk": {
-          "columns": [
-            "message_id",
-            "profile_id"
-          ],
+          "columns": ["message_id", "profile_id"],
           "name": "chat_reports_message_id_profile_id_pk"
         }
       },
@@ -3239,12 +2960,8 @@
           "name": "club_customs_profile_id_profiles_id_fk",
           "tableFrom": "club_customs",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3298,12 +3015,8 @@
           "name": "comp_customs_profile_id_profiles_id_fk",
           "tableFrom": "comp_customs",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3350,12 +3063,8 @@
           "name": "creator_attributions_profile_id_profiles_id_fk",
           "tableFrom": "creator_attributions",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3456,17 +3165,12 @@
       "indexes": {
         "cup_entries_cup_profile_unique": {
           "name": "cup_entries_cup_profile_unique",
-          "columns": [
-            "cup_id",
-            "profile_id"
-          ],
+          "columns": ["cup_id", "profile_id"],
           "isUnique": true
         },
         "cup_entries_profile_idx": {
           "name": "cup_entries_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         }
       },
@@ -3475,22 +3179,15 @@
           "name": "cup_entries_profile_id_profiles_id_fk",
           "tableFrom": "cup_entries",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "cup_entries_cup_id_team_id_pk": {
-          "columns": [
-            "cup_id",
-            "team_id"
-          ],
+          "columns": ["cup_id", "team_id"],
           "name": "cup_entries_cup_id_team_id_pk"
         }
       },
@@ -3625,26 +3322,17 @@
       "indexes": {
         "cup_matches_cup_round_slot_unique": {
           "name": "cup_matches_cup_round_slot_unique",
-          "columns": [
-            "cup_id",
-            "round",
-            "grp",
-            "slot"
-          ],
+          "columns": ["cup_id", "round", "grp", "slot"],
           "isUnique": true
         },
         "cup_matches_home_team_idx": {
           "name": "cup_matches_home_team_idx",
-          "columns": [
-            "home_team_id"
-          ],
+          "columns": ["home_team_id"],
           "isUnique": false
         },
         "cup_matches_away_team_idx": {
           "name": "cup_matches_away_team_idx",
-          "columns": [
-            "away_team_id"
-          ],
+          "columns": ["away_team_id"],
           "isUnique": false
         }
       },
@@ -3723,19 +3411,12 @@
       "indexes": {
         "cup_predictions_cup_match_pick_idx": {
           "name": "cup_predictions_cup_match_pick_idx",
-          "columns": [
-            "cup_id",
-            "match_id",
-            "pick"
-          ],
+          "columns": ["cup_id", "match_id", "pick"],
           "isUnique": false
         },
         "cup_predictions_profile_cup_idx": {
           "name": "cup_predictions_profile_cup_idx",
-          "columns": [
-            "profile_id",
-            "cup_id"
-          ],
+          "columns": ["profile_id", "cup_id"],
           "isUnique": false
         }
       },
@@ -3744,12 +3425,8 @@
           "name": "cup_predictions_match_id_cup_matches_id_fk",
           "tableFrom": "cup_predictions",
           "tableTo": "cup_matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3757,22 +3434,15 @@
           "name": "cup_predictions_profile_id_profiles_id_fk",
           "tableFrom": "cup_predictions",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "cup_predictions_match_id_profile_id_pk": {
-          "columns": [
-            "match_id",
-            "profile_id"
-          ],
+          "columns": ["match_id", "profile_id"],
           "name": "cup_predictions_match_id_profile_id_pk"
         }
       },
@@ -3928,10 +3598,7 @@
       "indexes": {
         "cups_edition_division_unique": {
           "name": "cups_edition_division_unique",
-          "columns": [
-            "edition",
-            "coalesce(\"division\", '')"
-          ],
+          "columns": ["edition", "coalesce(\"division\", '')"],
           "isUnique": true
         }
       },
@@ -4064,27 +3731,19 @@
       "indexes": {
         "daily_rank_winners_profile_idx": {
           "name": "daily_rank_winners_profile_idx",
-          "columns": [
-            "profile_id",
-            "day"
-          ],
+          "columns": ["profile_id", "day"],
           "isUnique": false
         },
         "daily_rank_winners_career_idx": {
           "name": "daily_rank_winners_career_idx",
-          "columns": [
-            "career_id"
-          ],
+          "columns": ["career_id"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "daily_rank_winners_day_rank_pk": {
-          "columns": [
-            "day",
-            "rank"
-          ],
+          "columns": ["day", "rank"],
           "name": "daily_rank_winners_day_rank_pk"
         }
       },
@@ -4190,20 +3849,12 @@
       "indexes": {
         "daily_runs_run_idx": {
           "name": "daily_runs_run_idx",
-          "columns": [
-            "run_id"
-          ],
+          "columns": ["run_id"],
           "isUnique": true
         },
         "daily_runs_board_idx": {
           "name": "daily_runs_board_idx",
-          "columns": [
-            "day",
-            "linked",
-            "status",
-            "score",
-            "finished_at"
-          ],
+          "columns": ["day", "linked", "status", "score", "finished_at"],
           "isUnique": false
         }
       },
@@ -4212,22 +3863,15 @@
           "name": "daily_runs_profile_id_profiles_id_fk",
           "tableFrom": "daily_runs",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "daily_runs_day_profile_id_pk": {
-          "columns": [
-            "day",
-            "profile_id"
-          ],
+          "columns": ["day", "profile_id"],
           "name": "daily_runs_day_profile_id_pk"
         }
       },
@@ -4272,12 +3916,8 @@
           "name": "daily_streaks_profile_id_profiles_id_fk",
           "tableFrom": "daily_streaks",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4337,29 +3977,17 @@
       "indexes": {
         "firsts_repairs_slot_idx": {
           "name": "firsts_repairs_slot_idx",
-          "columns": [
-            "season",
-            "kind",
-            "id"
-          ],
+          "columns": ["season", "kind", "id"],
           "isUnique": true
         },
         "firsts_repairs_order_idx": {
           "name": "firsts_repairs_order_idx",
-          "columns": [
-            "work",
-            "seq"
-          ],
+          "columns": ["work", "seq"],
           "isUnique": false
         },
         "firsts_repairs_page_idx": {
           "name": "firsts_repairs_page_idx",
-          "columns": [
-            "season",
-            "cursor",
-            "work",
-            "seq"
-          ],
+          "columns": ["season", "cursor", "work", "seq"],
           "isUnique": false
         }
       },
@@ -4438,32 +4066,22 @@
       "indexes": {
         "friend_matches_profile_created_idx": {
           "name": "friend_matches_profile_created_idx",
-          "columns": [
-            "profile_id",
-            "created_at"
-          ],
+          "columns": ["profile_id", "created_at"],
           "isUnique": false
         },
         "friend_matches_opponent_created_idx": {
           "name": "friend_matches_opponent_created_idx",
-          "columns": [
-            "opponent_id",
-            "created_at"
-          ],
+          "columns": ["opponent_id", "created_at"],
           "isUnique": false
         },
         "friend_matches_home_team_idx": {
           "name": "friend_matches_home_team_idx",
-          "columns": [
-            "home_team_id"
-          ],
+          "columns": ["home_team_id"],
           "isUnique": false
         },
         "friend_matches_away_team_idx": {
           "name": "friend_matches_away_team_idx",
-          "columns": [
-            "away_team_id"
-          ],
+          "columns": ["away_team_id"],
           "isUnique": false
         }
       },
@@ -4472,12 +4090,8 @@
           "name": "friend_matches_home_team_id_owner_teams_id_fk",
           "tableFrom": "friend_matches",
           "tableTo": "owner_teams",
-          "columnsFrom": [
-            "home_team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["home_team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4485,12 +4099,8 @@
           "name": "friend_matches_away_team_id_owner_teams_id_fk",
           "tableFrom": "friend_matches",
           "tableTo": "owner_teams",
-          "columnsFrom": [
-            "away_team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["away_team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4565,9 +4175,7 @@
       "indexes": {
         "friends_friend_idx": {
           "name": "friends_friend_idx",
-          "columns": [
-            "friend_id"
-          ],
+          "columns": ["friend_id"],
           "isUnique": false
         }
       },
@@ -4576,12 +4184,8 @@
           "name": "friends_profile_id_profiles_id_fk",
           "tableFrom": "friends",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4589,22 +4193,15 @@
           "name": "friends_friend_id_profiles_id_fk",
           "tableFrom": "friends",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "friend_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["friend_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "friends_profile_id_friend_id_pk": {
-          "columns": [
-            "profile_id",
-            "friend_id"
-          ],
+          "columns": ["profile_id", "friend_id"],
           "name": "friends_profile_id_friend_id_pk"
         }
       },
@@ -4649,22 +4246,15 @@
           "name": "gift_claims_profile_id_profiles_id_fk",
           "tableFrom": "gift_claims",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "gift_claims_profile_id_gift_id_pk": {
-          "columns": [
-            "profile_id",
-            "gift_id"
-          ],
+          "columns": ["profile_id", "gift_id"],
           "name": "gift_claims_profile_id_gift_id_pk"
         }
       },
@@ -4770,38 +4360,27 @@
       "indexes": {
         "iap_ad_free_profile_idx": {
           "name": "iap_ad_free_profile_idx",
-          "columns": [
-            "profile_id",
-            "created_at"
-          ],
+          "columns": ["profile_id", "created_at"],
           "isUnique": false
         },
         "iap_ad_free_created_idx": {
           "name": "iap_ad_free_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "iap_ad_free_refunded_idx": {
           "name": "iap_ad_free_refunded_idx",
-          "columns": [
-            "refunded_at"
-          ],
+          "columns": ["refunded_at"],
           "isUnique": false
         },
         "iap_ad_free_first_idx": {
           "name": "iap_ad_free_first_idx",
-          "columns": [
-            "first_touch_id"
-          ],
+          "columns": ["first_touch_id"],
           "isUnique": false
         },
         "iap_ad_free_last_idx": {
           "name": "iap_ad_free_last_idx",
-          "columns": [
-            "last_touch_id"
-          ],
+          "columns": ["last_touch_id"],
           "isUnique": false
         }
       },
@@ -4810,12 +4389,8 @@
           "name": "iap_ad_free_purchases_profile_id_profiles_id_fk",
           "tableFrom": "iap_ad_free_purchases",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4823,12 +4398,8 @@
           "name": "iap_ad_free_purchases_first_touch_id_acquisition_sessions_id_fk",
           "tableFrom": "iap_ad_free_purchases",
           "tableTo": "acquisition_sessions",
-          "columnsFrom": [
-            "first_touch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["first_touch_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4836,22 +4407,15 @@
           "name": "iap_ad_free_purchases_last_touch_id_acquisition_sessions_id_fk",
           "tableFrom": "iap_ad_free_purchases",
           "tableTo": "acquisition_sessions",
-          "columnsFrom": [
-            "last_touch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["last_touch_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "iap_ad_free_purchases_store_transaction_id_pk": {
-          "columns": [
-            "store",
-            "transaction_id"
-          ],
+          "columns": ["store", "transaction_id"],
           "name": "iap_ad_free_purchases_store_transaction_id_pk"
         }
       },
@@ -4979,45 +4543,32 @@
       "indexes": {
         "iap_purchases_profile_idx": {
           "name": "iap_purchases_profile_idx",
-          "columns": [
-            "profile_id",
-            "created_at"
-          ],
+          "columns": ["profile_id", "created_at"],
           "isUnique": false
         },
         "iap_purchases_created_idx": {
           "name": "iap_purchases_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "iap_purchases_effective_time_idx": {
           "name": "iap_purchases_effective_time_idx",
-          "columns": [
-            "coalesce(\"purchased_at\", \"created_at\")"
-          ],
+          "columns": ["coalesce(\"purchased_at\", \"created_at\")"],
           "isUnique": false
         },
         "iap_purchases_refunded_idx": {
           "name": "iap_purchases_refunded_idx",
-          "columns": [
-            "refunded_at"
-          ],
+          "columns": ["refunded_at"],
           "isUnique": false
         },
         "iap_purchases_first_touch_idx": {
           "name": "iap_purchases_first_touch_idx",
-          "columns": [
-            "first_touch_id"
-          ],
+          "columns": ["first_touch_id"],
           "isUnique": false
         },
         "iap_purchases_last_touch_idx": {
           "name": "iap_purchases_last_touch_idx",
-          "columns": [
-            "last_touch_id"
-          ],
+          "columns": ["last_touch_id"],
           "isUnique": false
         }
       },
@@ -5026,12 +4577,8 @@
           "name": "iap_purchases_profile_id_profiles_id_fk",
           "tableFrom": "iap_purchases",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5039,12 +4586,8 @@
           "name": "iap_purchases_first_touch_id_acquisition_sessions_id_fk",
           "tableFrom": "iap_purchases",
           "tableTo": "acquisition_sessions",
-          "columnsFrom": [
-            "first_touch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["first_touch_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5052,23 +4595,66 @@
           "name": "iap_purchases_last_touch_id_acquisition_sessions_id_fk",
           "tableFrom": "iap_purchases",
           "tableTo": "acquisition_sessions",
-          "columnsFrom": [
-            "last_touch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["last_touch_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "iap_purchases_store_transaction_id_pk": {
-          "columns": [
-            "store",
-            "transaction_id"
-          ],
+          "columns": ["store", "transaction_id"],
           "name": "iap_purchases_store_transaction_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "iap_refund_events": {
+      "name": "iap_refund_events",
+      "columns": {
+        "store": {
+          "name": "store",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "transaction_id": {
+          "name": "transaction_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "event_ms": {
+          "name": "event_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "iap_refund_events_store_transaction_id_pk": {
+          "columns": ["store", "transaction_id"],
+          "name": "iap_refund_events_store_transaction_id_pk"
         }
       },
       "uniqueConstraints": {},
@@ -5103,10 +4689,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "iap_refund_markers_store_transaction_id_pk": {
-          "columns": [
-            "store",
-            "transaction_id"
-          ],
+          "columns": ["store", "transaction_id"],
           "name": "iap_refund_markers_store_transaction_id_pk"
         }
       },
@@ -5169,9 +4752,7 @@
       "indexes": {
         "idempotency_expires_at_idx": {
           "name": "idempotency_expires_at_idx",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
@@ -5180,22 +4761,15 @@
           "name": "idempotency_owner_profile_id_profiles_id_fk",
           "tableFrom": "idempotency",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "owner_profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "idempotency_owner_profile_id_key_pk": {
-          "columns": [
-            "owner_profile_id",
-            "key"
-          ],
+          "columns": ["owner_profile_id", "key"],
           "name": "idempotency_owner_profile_id_key_pk"
         }
       },
@@ -5232,10 +4806,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "item_use_daily_day_item_pk": {
-          "columns": [
-            "day",
-            "item"
-          ],
+          "columns": ["day", "item"],
           "name": "item_use_daily_day_item_pk"
         }
       },
@@ -5364,26 +4935,17 @@
       "indexes": {
         "league_entries_profile_idx": {
           "name": "league_entries_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         },
         "league_entries_season_status_idx": {
           "name": "league_entries_season_status_idx",
-          "columns": [
-            "season",
-            "status"
-          ],
+          "columns": ["season", "status"],
           "isUnique": false
         },
         "league_entries_season_league_idx": {
           "name": "league_entries_season_league_idx",
-          "columns": [
-            "season",
-            "tier",
-            "league_no"
-          ],
+          "columns": ["season", "tier", "league_no"],
           "isUnique": false
         }
       },
@@ -5392,22 +4954,15 @@
           "name": "league_entries_profile_id_profiles_id_fk",
           "tableFrom": "league_entries",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "league_entries_season_profile_id_pk": {
-          "columns": [
-            "season",
-            "profile_id"
-          ],
+          "columns": ["season", "profile_id"],
           "name": "league_entries_season_profile_id_pk"
         }
       },
@@ -5520,52 +5075,33 @@
       "indexes": {
         "league_matches_slot_unique": {
           "name": "league_matches_slot_unique",
-          "columns": [
-            "season",
-            "tier",
-            "league_no",
-            "round",
-            "slot"
-          ],
+          "columns": ["season", "tier", "league_no", "round", "slot"],
           "isUnique": true
         },
         "league_matches_season_at_idx": {
           "name": "league_matches_season_at_idx",
-          "columns": [
-            "season",
-            "at"
-          ],
+          "columns": ["season", "at"],
           "isUnique": false
         },
         "league_matches_season_round_idx": {
           "name": "league_matches_season_round_idx",
-          "columns": [
-            "season",
-            "round"
-          ],
+          "columns": ["season", "round"],
           "isUnique": false
         },
         "league_matches_open_round_idx": {
           "name": "league_matches_open_round_idx",
-          "columns": [
-            "season",
-            "round"
-          ],
+          "columns": ["season", "round"],
           "isUnique": false,
           "where": "\"league_matches\".\"played_at\" is null"
         },
         "league_matches_home_team_idx": {
           "name": "league_matches_home_team_idx",
-          "columns": [
-            "home_team_id"
-          ],
+          "columns": ["home_team_id"],
           "isUnique": false
         },
         "league_matches_away_team_idx": {
           "name": "league_matches_away_team_idx",
-          "columns": [
-            "away_team_id"
-          ],
+          "columns": ["away_team_id"],
           "isUnique": false
         }
       },
@@ -5645,10 +5181,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "league_news_ai_season_round_pk": {
-          "columns": [
-            "season",
-            "round"
-          ],
+          "columns": ["season", "round"],
           "name": "league_news_ai_season_round_pk"
         }
       },
@@ -5704,18 +5237,12 @@
       "indexes": {
         "league_predictions_match_pick_idx": {
           "name": "league_predictions_match_pick_idx",
-          "columns": [
-            "match_id",
-            "pick"
-          ],
+          "columns": ["match_id", "pick"],
           "isUnique": false
         },
         "league_predictions_profile_season_idx": {
           "name": "league_predictions_profile_season_idx",
-          "columns": [
-            "profile_id",
-            "season"
-          ],
+          "columns": ["profile_id", "season"],
           "isUnique": false
         }
       },
@@ -5724,12 +5251,8 @@
           "name": "league_predictions_match_id_league_matches_id_fk",
           "tableFrom": "league_predictions",
           "tableTo": "league_matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5737,22 +5260,15 @@
           "name": "league_predictions_profile_id_profiles_id_fk",
           "tableFrom": "league_predictions",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "league_predictions_match_id_profile_id_pk": {
-          "columns": [
-            "match_id",
-            "profile_id"
-          ],
+          "columns": ["match_id", "profile_id"],
           "name": "league_predictions_match_id_profile_id_pk"
         }
       },
@@ -5974,26 +5490,18 @@
       "indexes": {
         "manager_careers_active_unique": {
           "name": "manager_careers_active_unique",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": true,
           "where": "\"manager_careers\".\"status\" = 'active'"
         },
         "manager_careers_card_unique": {
           "name": "manager_careers_card_unique",
-          "columns": [
-            "career_id"
-          ],
+          "columns": ["career_id"],
           "isUnique": true
         },
         "manager_careers_profile_idx": {
           "name": "manager_careers_profile_idx",
-          "columns": [
-            "profile_id",
-            "status",
-            "finished_at"
-          ],
+          "columns": ["profile_id", "status", "finished_at"],
           "isUnique": false
         }
       },
@@ -6002,12 +5510,8 @@
           "name": "manager_careers_profile_id_profiles_id_fk",
           "tableFrom": "manager_careers",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6086,22 +5590,14 @@
       "indexes": {
         "market_daily_day_idx": {
           "name": "market_daily_day_idx",
-          "columns": [
-            "season",
-            "day"
-          ],
+          "columns": ["season", "day"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "market_daily_season_pos_group_ovr_band_day_pk": {
-          "columns": [
-            "season",
-            "pos_group",
-            "ovr_band",
-            "day"
-          ],
+          "columns": ["season", "pos_group", "ovr_band", "day"],
           "name": "market_daily_season_pos_group_ovr_band_day_pk"
         }
       },
@@ -6194,75 +5690,48 @@
       "indexes": {
         "market_listings_open_card_unique": {
           "name": "market_listings_open_card_unique",
-          "columns": [
-            "career_id"
-          ],
+          "columns": ["career_id"],
           "isUnique": true,
           "where": "\"market_listings\".\"status\" = 'open'"
         },
         "market_listings_career_idx": {
           "name": "market_listings_career_idx",
-          "columns": [
-            "career_id"
-          ],
+          "columns": ["career_id"],
           "isUnique": false
         },
         "market_listings_new_idx": {
           "name": "market_listings_new_idx",
-          "columns": [
-            "status",
-            "created_at"
-          ],
+          "columns": ["status", "created_at"],
           "isUnique": false
         },
         "market_listings_price_idx": {
           "name": "market_listings_price_idx",
-          "columns": [
-            "status",
-            "price",
-            "created_at"
-          ],
+          "columns": ["status", "price", "created_at"],
           "isUnique": false
         },
         "market_listings_buyer_status_idx": {
           "name": "market_listings_buyer_status_idx",
-          "columns": [
-            "buyer_id",
-            "status"
-          ],
+          "columns": ["buyer_id", "status"],
           "isUnique": false
         },
         "market_listings_seller_idx": {
           "name": "market_listings_seller_idx",
-          "columns": [
-            "seller_id",
-            "status",
-            "closed_at"
-          ],
+          "columns": ["seller_id", "status", "closed_at"],
           "isUnique": false
         },
         "market_listings_buyer_idx": {
           "name": "market_listings_buyer_idx",
-          "columns": [
-            "buyer_id",
-            "closed_at"
-          ],
+          "columns": ["buyer_id", "closed_at"],
           "isUnique": false
         },
         "market_listings_sold_idx": {
           "name": "market_listings_sold_idx",
-          "columns": [
-            "status",
-            "closed_at"
-          ],
+          "columns": ["status", "closed_at"],
           "isUnique": false
         },
         "market_listings_card_idx": {
           "name": "market_listings_card_idx",
-          "columns": [
-            "career_id",
-            "closed_at"
-          ],
+          "columns": ["career_id", "closed_at"],
           "isUnique": false,
           "where": "\"market_listings\".\"status\" = 'sold'"
         }
@@ -6310,12 +5779,8 @@
           "name": "member_tenure_profile_id_profiles_id_fk",
           "tableFrom": "member_tenure",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6388,10 +5853,7 @@
       "indexes": {
         "memberships_profile_idx": {
           "name": "memberships_profile_idx",
-          "columns": [
-            "profile_id",
-            "until"
-          ],
+          "columns": ["profile_id", "until"],
           "isUnique": false
         }
       },
@@ -6400,22 +5862,15 @@
           "name": "memberships_profile_id_profiles_id_fk",
           "tableFrom": "memberships",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "memberships_store_chain_id_pk": {
-          "columns": [
-            "store",
-            "chain_id"
-          ],
+          "columns": ["store", "chain_id"],
           "name": "memberships_store_chain_id_pk"
         }
       },
@@ -6471,28 +5926,19 @@
       "indexes": {
         "name_reports_resolved_idx": {
           "name": "name_reports_resolved_idx",
-          "columns": [
-            "resolved_at",
-            "created_at"
-          ],
+          "columns": ["resolved_at", "created_at"],
           "isUnique": false
         },
         "name_reports_profile_idx": {
           "name": "name_reports_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "name_reports_kind_target_id_profile_id_pk": {
-          "columns": [
-            "kind",
-            "target_id",
-            "profile_id"
-          ],
+          "columns": ["kind", "target_id", "profile_id"],
           "name": "name_reports_kind_target_id_profile_id_pk"
         }
       },
@@ -6590,58 +6036,37 @@
       "indexes": {
         "notifications_source_unique": {
           "name": "notifications_source_unique",
-          "columns": [
-            "profile_id",
-            "source_key"
-          ],
+          "columns": ["profile_id", "source_key"],
           "isUnique": true
         },
         "notifications_source_key_idx": {
           "name": "notifications_source_key_idx",
-          "columns": [
-            "source_key"
-          ],
+          "columns": ["source_key"],
           "isUnique": false
         },
         "notifications_profile_created_idx": {
           "name": "notifications_profile_created_idx",
-          "columns": [
-            "profile_id",
-            "created_at",
-            "id"
-          ],
+          "columns": ["profile_id", "created_at", "id"],
           "isUnique": false
         },
         "notifications_profile_read_created_idx": {
           "name": "notifications_profile_read_created_idx",
-          "columns": [
-            "profile_id",
-            "read_at",
-            "created_at",
-            "id"
-          ],
+          "columns": ["profile_id", "read_at", "created_at", "id"],
           "isUnique": false
         },
         "notifications_expires_idx": {
           "name": "notifications_expires_idx",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         },
         "notifications_created_idx": {
           "name": "notifications_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "notifications_profile_push_reserved_idx": {
           "name": "notifications_profile_push_reserved_idx",
-          "columns": [
-            "profile_id",
-            "push_reserved_at"
-          ],
+          "columns": ["profile_id", "push_reserved_at"],
           "isUnique": false
         }
       },
@@ -6650,12 +6075,8 @@
           "name": "notifications_profile_id_profiles_id_fk",
           "tableFrom": "notifications",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6741,11 +6162,7 @@
       "indexes": {
         "owner_achievements_season_score_idx": {
           "name": "owner_achievements_season_score_idx",
-          "columns": [
-            "season",
-            "score",
-            "reached_at"
-          ],
+          "columns": ["season", "score", "reached_at"],
           "isUnique": false
         }
       },
@@ -6754,22 +6171,15 @@
           "name": "owner_achievements_profile_id_profiles_id_fk",
           "tableFrom": "owner_achievements",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "owner_achievements_profile_id_season_pk": {
-          "columns": [
-            "profile_id",
-            "season"
-          ],
+          "columns": ["profile_id", "season"],
           "name": "owner_achievements_profile_id_season_pk"
         }
       },
@@ -6845,12 +6255,8 @@
           "name": "owner_attendance_profile_id_profiles_id_fk",
           "tableFrom": "owner_attendance",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6894,9 +6300,7 @@
       "indexes": {
         "owner_attendance_days_day_idx": {
           "name": "owner_attendance_days_day_idx",
-          "columns": [
-            "day"
-          ],
+          "columns": ["day"],
           "isUnique": false
         }
       },
@@ -6905,22 +6309,15 @@
           "name": "owner_attendance_days_profile_id_profiles_id_fk",
           "tableFrom": "owner_attendance_days",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "owner_attendance_days_profile_id_day_pk": {
-          "columns": [
-            "profile_id",
-            "day"
-          ],
+          "columns": ["profile_id", "day"],
           "name": "owner_attendance_days_profile_id_day_pk"
         }
       },
@@ -6983,10 +6380,7 @@
       "indexes": {
         "owner_fund_ledger_profile_idx": {
           "name": "owner_fund_ledger_profile_idx",
-          "columns": [
-            "profile_id",
-            "id"
-          ],
+          "columns": ["profile_id", "id"],
           "isUnique": false
         }
       },
@@ -6995,12 +6389,8 @@
           "name": "owner_fund_ledger_profile_id_profiles_id_fk",
           "tableFrom": "owner_fund_ledger",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7041,12 +6431,8 @@
           "name": "owner_funds_profile_id_profiles_id_fk",
           "tableFrom": "owner_funds",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7119,23 +6505,15 @@
           "name": "owner_honors_profile_id_profiles_id_fk",
           "tableFrom": "owner_honors",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "owner_honors_profile_id_season_kind_pk": {
-          "columns": [
-            "profile_id",
-            "season",
-            "kind"
-          ],
+          "columns": ["profile_id", "season", "kind"],
           "name": "owner_honors_profile_id_season_kind_pk"
         }
       },
@@ -7191,11 +6569,7 @@
       "indexes": {
         "owner_item_purchases_profile_idx": {
           "name": "owner_item_purchases_profile_idx",
-          "columns": [
-            "profile_id",
-            "item",
-            "created_at"
-          ],
+          "columns": ["profile_id", "item", "created_at"],
           "isUnique": false
         }
       },
@@ -7204,12 +6578,8 @@
           "name": "owner_item_purchases_profile_id_profiles_id_fk",
           "tableFrom": "owner_item_purchases",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7257,22 +6627,15 @@
           "name": "owner_items_profile_id_profiles_id_fk",
           "tableFrom": "owner_items",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "owner_items_profile_id_item_pk": {
-          "columns": [
-            "profile_id",
-            "item"
-          ],
+          "columns": ["profile_id", "item"],
           "name": "owner_items_profile_id_item_pk"
         }
       },
@@ -7479,9 +6842,7 @@
       "indexes": {
         "owner_season_records_best_career_idx": {
           "name": "owner_season_records_best_career_idx",
-          "columns": [
-            "best_career_id"
-          ],
+          "columns": ["best_career_id"],
           "isUnique": false
         }
       },
@@ -7490,22 +6851,15 @@
           "name": "owner_season_records_profile_id_profiles_id_fk",
           "tableFrom": "owner_season_records",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "owner_season_records_profile_id_season_pk": {
-          "columns": [
-            "profile_id",
-            "season"
-          ],
+          "columns": ["profile_id", "season"],
           "name": "owner_season_records_profile_id_season_pk"
         }
       },
@@ -7759,54 +7113,33 @@
       "indexes": {
         "owner_teams_profile_season_unique": {
           "name": "owner_teams_profile_season_unique",
-          "columns": [
-            "profile_id",
-            "season"
-          ],
+          "columns": ["profile_id", "season"],
           "isUnique": true
         },
         "owner_teams_name_changed_idx": {
           "name": "owner_teams_name_changed_idx",
-          "columns": [
-            "name_changed_at"
-          ],
+          "columns": ["name_changed_at"],
           "isUnique": false,
           "where": "\"owner_teams\".\"name_changed_at\" is not null"
         },
         "owner_teams_season_ovr_idx": {
           "name": "owner_teams_season_ovr_idx",
-          "columns": [
-            "season",
-            "ovr"
-          ],
+          "columns": ["season", "ovr"],
           "isUnique": false
         },
         "owner_teams_season_rating_idx": {
           "name": "owner_teams_season_rating_idx",
-          "columns": [
-            "season",
-            "rating"
-          ],
+          "columns": ["season", "rating"],
           "isUnique": false
         },
         "owner_teams_season_value_open_idx": {
           "name": "owner_teams_season_value_open_idx",
-          "columns": [
-            "season",
-            "lineup_value_open",
-            "rating",
-            "created_at"
-          ],
+          "columns": ["season", "lineup_value_open", "rating", "created_at"],
           "isUnique": false
         },
         "owner_teams_season_value_closed_idx": {
           "name": "owner_teams_season_value_closed_idx",
-          "columns": [
-            "season",
-            "lineup_value_closed",
-            "rating",
-            "created_at"
-          ],
+          "columns": ["season", "lineup_value_closed", "rating", "created_at"],
           "isUnique": false
         }
       },
@@ -7815,12 +7148,8 @@
           "name": "owner_teams_profile_id_profiles_id_fk",
           "tableFrom": "owner_teams",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7881,22 +7210,15 @@
           "name": "owner_title_awards_profile_id_profiles_id_fk",
           "tableFrom": "owner_title_awards",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "owner_title_awards_profile_id_title_id_pk": {
-          "columns": [
-            "profile_id",
-            "title_id"
-          ],
+          "columns": ["profile_id", "title_id"],
           "name": "owner_title_awards_profile_id_title_id_pk"
         }
       },
@@ -7942,12 +7264,8 @@
           "name": "owner_title_metrics_profile_id_profiles_id_fk",
           "tableFrom": "owner_title_metrics",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7984,9 +7302,7 @@
       "indexes": {
         "profile_avatars_id_unique": {
           "name": "profile_avatars_id_unique",
-          "columns": [
-            "id"
-          ],
+          "columns": ["id"],
           "isUnique": true
         }
       },
@@ -7995,12 +7311,8 @@
           "name": "profile_avatars_profile_id_profiles_id_fk",
           "tableFrom": "profile_avatars",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8157,59 +7469,43 @@
       "indexes": {
         "profiles_created_idx": {
           "name": "profiles_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "profiles_nickname_set_idx": {
           "name": "profiles_nickname_set_idx",
-          "columns": [
-            "nickname_set_at"
-          ],
+          "columns": ["nickname_set_at"],
           "isUnique": false,
           "where": "\"profiles\".\"nickname_set_at\" is not null"
         },
         "profiles_last_seen_idx": {
           "name": "profiles_last_seen_idx",
-          "columns": [
-            "last_seen_at"
-          ],
+          "columns": ["last_seen_at"],
           "isUnique": false
         },
         "profiles_google_sub_unique": {
           "name": "profiles_google_sub_unique",
-          "columns": [
-            "google_sub"
-          ],
+          "columns": ["google_sub"],
           "isUnique": true
         },
         "profiles_friend_code_unique": {
           "name": "profiles_friend_code_unique",
-          "columns": [
-            "friend_code"
-          ],
+          "columns": ["friend_code"],
           "isUnique": true
         },
         "profiles_apple_sub_unique": {
           "name": "profiles_apple_sub_unique",
-          "columns": [
-            "apple_sub"
-          ],
+          "columns": ["apple_sub"],
           "isUnique": true
         },
         "profiles_nickname_unique": {
           "name": "profiles_nickname_unique",
-          "columns": [
-            "lower(\"nickname\")"
-          ],
+          "columns": ["lower(\"nickname\")"],
           "isUnique": true
         },
         "profiles_toss_anon_key_hash_unique": {
           "name": "profiles_toss_anon_key_hash_unique",
-          "columns": [
-            "toss_anon_key_hash"
-          ],
+          "columns": ["toss_anon_key_hash"],
           "isUnique": true
         }
       },
@@ -8253,10 +7549,7 @@
       "indexes": {
         "pruned_careers_profile_idx": {
           "name": "pruned_careers_profile_idx",
-          "columns": [
-            "profile_id",
-            "pruned_at"
-          ],
+          "columns": ["profile_id", "pruned_at"],
           "isUnique": false
         }
       },
@@ -8373,46 +7666,32 @@
       "indexes": {
         "push_deliveries_device_unique": {
           "name": "push_deliveries_device_unique",
-          "columns": [
-            "notification_id",
-            "installation_hash"
-          ],
+          "columns": ["notification_id", "installation_hash"],
           "isUnique": true
         },
         "push_deliveries_due_idx": {
           "name": "push_deliveries_due_idx",
-          "columns": [
-            "state",
-            "due_at"
-          ],
+          "columns": ["state", "due_at"],
           "isUnique": false
         },
         "push_deliveries_installation_idx": {
           "name": "push_deliveries_installation_idx",
-          "columns": [
-            "installation_hash"
-          ],
+          "columns": ["installation_hash"],
           "isUnique": false
         },
         "push_deliveries_profile_idx": {
           "name": "push_deliveries_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         },
         "push_deliveries_session_idx": {
           "name": "push_deliveries_session_idx",
-          "columns": [
-            "session_id"
-          ],
+          "columns": ["session_id"],
           "isUnique": false
         },
         "push_deliveries_expires_idx": {
           "name": "push_deliveries_expires_idx",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
@@ -8421,12 +7700,8 @@
           "name": "push_deliveries_notification_id_notifications_id_fk",
           "tableFrom": "push_deliveries",
           "tableTo": "notifications",
-          "columnsFrom": [
-            "notification_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["notification_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8434,12 +7709,8 @@
           "name": "push_deliveries_session_id_sessions_id_fk",
           "tableFrom": "push_deliveries",
           "tableTo": "sessions",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["session_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8447,12 +7718,8 @@
           "name": "push_deliveries_profile_id_profiles_id_fk",
           "tableFrom": "push_deliveries",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8546,40 +7813,27 @@
       "indexes": {
         "push_devices_token_unique": {
           "name": "push_devices_token_unique",
-          "columns": [
-            "token"
-          ],
+          "columns": ["token"],
           "isUnique": true
         },
         "push_devices_session_idx": {
           "name": "push_devices_session_idx",
-          "columns": [
-            "session_id"
-          ],
+          "columns": ["session_id"],
           "isUnique": false
         },
         "push_devices_profile_updated_idx": {
           "name": "push_devices_profile_updated_idx",
-          "columns": [
-            "profile_id",
-            "updated_at",
-            "installation_hash"
-          ],
+          "columns": ["profile_id", "updated_at", "installation_hash"],
           "isUnique": false
         },
         "push_devices_updated_idx": {
           "name": "push_devices_updated_idx",
-          "columns": [
-            "updated_at"
-          ],
+          "columns": ["updated_at"],
           "isUnique": false
         },
         "push_devices_engagement_updated_idx": {
           "name": "push_devices_engagement_updated_idx",
-          "columns": [
-            "engagement_enabled",
-            "updated_at"
-          ],
+          "columns": ["engagement_enabled", "updated_at"],
           "isUnique": false
         }
       },
@@ -8588,12 +7842,8 @@
           "name": "push_devices_session_id_sessions_id_fk",
           "tableFrom": "push_devices",
           "tableTo": "sessions",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["session_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8601,12 +7851,8 @@
           "name": "push_devices_profile_id_profiles_id_fk",
           "tableFrom": "push_devices",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8646,12 +7892,8 @@
           "name": "push_interactions_notification_id_notifications_id_fk",
           "tableFrom": "push_interactions",
           "tableTo": "notifications",
-          "columnsFrom": [
-            "notification_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["notification_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8761,39 +8003,27 @@
       "indexes": {
         "push_news_deliveries_device_unique": {
           "name": "push_news_deliveries_device_unique",
-          "columns": [
-            "event_id",
-            "installation_hash"
-          ],
+          "columns": ["event_id", "installation_hash"],
           "isUnique": true
         },
         "push_news_deliveries_due_idx": {
           "name": "push_news_deliveries_due_idx",
-          "columns": [
-            "state",
-            "due_at"
-          ],
+          "columns": ["state", "due_at"],
           "isUnique": false
         },
         "push_news_deliveries_session_idx": {
           "name": "push_news_deliveries_session_idx",
-          "columns": [
-            "session_id"
-          ],
+          "columns": ["session_id"],
           "isUnique": false
         },
         "push_news_deliveries_profile_idx": {
           "name": "push_news_deliveries_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         },
         "push_news_deliveries_installation_idx": {
           "name": "push_news_deliveries_installation_idx",
-          "columns": [
-            "installation_hash"
-          ],
+          "columns": ["installation_hash"],
           "isUnique": false
         }
       },
@@ -8802,12 +8032,8 @@
           "name": "push_news_deliveries_event_id_push_news_events_id_fk",
           "tableFrom": "push_news_deliveries",
           "tableTo": "push_news_events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8815,12 +8041,8 @@
           "name": "push_news_deliveries_session_id_sessions_id_fk",
           "tableFrom": "push_news_deliveries",
           "tableTo": "sessions",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["session_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8828,12 +8050,8 @@
           "name": "push_news_deliveries_profile_id_profiles_id_fk",
           "tableFrom": "push_news_deliveries",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8898,17 +8116,12 @@
       "indexes": {
         "push_news_events_day_unique": {
           "name": "push_news_events_day_unique",
-          "columns": [
-            "board",
-            "day"
-          ],
+          "columns": ["board", "day"],
           "isUnique": true
         },
         "push_news_events_expires_idx": {
           "name": "push_news_events_expires_idx",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
@@ -9031,12 +8244,8 @@
           "name": "push_preferences_profile_id_profiles_id_fk",
           "tableFrom": "push_preferences",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -9094,9 +8303,7 @@
       "indexes": {
         "push_results_notification_idx": {
           "name": "push_results_notification_idx",
-          "columns": [
-            "notification_id"
-          ],
+          "columns": ["notification_id"],
           "isUnique": false
         }
       },
@@ -9105,12 +8312,8 @@
           "name": "push_results_notification_id_notifications_id_fk",
           "tableFrom": "push_results",
           "tableTo": "notifications",
-          "columnsFrom": [
-            "notification_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["notification_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -9169,11 +8372,7 @@
       "indexes": {
         "referrals_inviter_idx": {
           "name": "referrals_inviter_idx",
-          "columns": [
-            "inviter_id",
-            "inviter_rewarded",
-            "done_at"
-          ],
+          "columns": ["inviter_id", "inviter_rewarded", "done_at"],
           "isUnique": false
         }
       },
@@ -9182,12 +8381,8 @@
           "name": "referrals_invitee_id_profiles_id_fk",
           "tableFrom": "referrals",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "invitee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["invitee_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -9195,12 +8390,8 @@
           "name": "referrals_inviter_id_profiles_id_fk",
           "tableFrom": "referrals",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "inviter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["inviter_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -9257,12 +8448,8 @@
           "name": "reroll_mileage_profile_id_profiles_id_fk",
           "tableFrom": "reroll_mileage",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -9355,26 +8542,17 @@
       "indexes": {
         "retention_pushes_step_unique": {
           "name": "retention_pushes_step_unique",
-          "columns": [
-            "profile_id",
-            "campaign",
-            "stage",
-            "lapse_key"
-          ],
+          "columns": ["profile_id", "campaign", "stage", "lapse_key"],
           "isUnique": true
         },
         "retention_pushes_created_idx": {
           "name": "retention_pushes_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "retention_pushes_notification_idx": {
           "name": "retention_pushes_notification_idx",
-          "columns": [
-            "notification_id"
-          ],
+          "columns": ["notification_id"],
           "isUnique": false
         }
       },
@@ -9383,12 +8561,8 @@
           "name": "retention_pushes_profile_id_profiles_id_fk",
           "tableFrom": "retention_pushes",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -9396,12 +8570,8 @@
           "name": "retention_pushes_notification_id_notifications_id_fk",
           "tableFrom": "retention_pushes",
           "tableTo": "notifications",
-          "columnsFrom": [
-            "notification_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["notification_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -9474,9 +8644,7 @@
       "indexes": {
         "retired_numbers_career_idx": {
           "name": "retired_numbers_career_idx",
-          "columns": [
-            "career_id"
-          ],
+          "columns": ["career_id"],
           "isUnique": true
         }
       },
@@ -9485,23 +8653,15 @@
           "name": "retired_numbers_career_id_careers_id_fk",
           "tableFrom": "retired_numbers",
           "tableTo": "careers",
-          "columnsFrom": [
-            "career_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["career_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "retired_numbers_season_club_id_number_pk": {
-          "columns": [
-            "season",
-            "club_id",
-            "number"
-          ],
+          "columns": ["season", "club_id", "number"],
           "name": "retired_numbers_season_club_id_number_pk"
         }
       },
@@ -9564,12 +8724,8 @@
           "name": "scout_pity_profile_id_profiles_id_fk",
           "tableFrom": "scout_pity",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -9686,17 +8842,12 @@
       "indexes": {
         "season_passes_tx_unique": {
           "name": "season_passes_tx_unique",
-          "columns": [
-            "store",
-            "transaction_id"
-          ],
+          "columns": ["store", "transaction_id"],
           "isUnique": true
         },
         "season_passes_created_idx": {
           "name": "season_passes_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         }
       },
@@ -9705,22 +8856,15 @@
           "name": "season_passes_profile_id_profiles_id_fk",
           "tableFrom": "season_passes",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "season_passes_profile_id_season_pk": {
-          "columns": [
-            "profile_id",
-            "season"
-          ],
+          "columns": ["profile_id", "season"],
           "name": "season_passes_profile_id_season_pk"
         }
       },
@@ -9843,16 +8987,12 @@
       "indexes": {
         "server_firsts_career_idx": {
           "name": "server_firsts_career_idx",
-          "columns": [
-            "career_id"
-          ],
+          "columns": ["career_id"],
           "isUnique": false
         },
         "server_firsts_achieved_idx": {
           "name": "server_firsts_achieved_idx",
-          "columns": [
-            "achieved_at"
-          ],
+          "columns": ["achieved_at"],
           "isUnique": false
         }
       },
@@ -9861,22 +9001,15 @@
           "name": "server_firsts_career_id_careers_id_fk",
           "tableFrom": "server_firsts",
           "tableTo": "careers",
-          "columnsFrom": [
-            "career_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["career_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "server_firsts_season_id_pk": {
-          "columns": [
-            "season",
-            "id"
-          ],
+          "columns": ["season", "id"],
           "name": "server_firsts_season_id_pk"
         }
       },
@@ -9933,9 +9066,7 @@
       "indexes": {
         "server_records_career_idx": {
           "name": "server_records_career_idx",
-          "columns": [
-            "career_id"
-          ],
+          "columns": ["career_id"],
           "isUnique": false
         }
       },
@@ -9944,22 +9075,15 @@
           "name": "server_records_career_id_careers_id_fk",
           "tableFrom": "server_records",
           "tableTo": "careers",
-          "columnsFrom": [
-            "career_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["career_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "server_records_season_id_pk": {
-          "columns": [
-            "season",
-            "id"
-          ],
+          "columns": ["season", "id"],
           "name": "server_records_season_id_pk"
         }
       },
@@ -10029,30 +9153,22 @@
       "indexes": {
         "sessions_token_hash_unique": {
           "name": "sessions_token_hash_unique",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "isUnique": true
         },
         "sessions_profile_id_idx": {
           "name": "sessions_profile_id_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         },
         "sessions_expires_at_idx": {
           "name": "sessions_expires_at_idx",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         },
         "sessions_last_seen_at_idx": {
           "name": "sessions_last_seen_at_idx",
-          "columns": [
-            "last_seen_at"
-          ],
+          "columns": ["last_seen_at"],
           "isUnique": false
         }
       },
@@ -10061,12 +9177,8 @@
           "name": "sessions_profile_id_profiles_id_fk",
           "tableFrom": "sessions",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10169,15 +9281,19 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "refund_op": {
+          "name": "refund_op",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
         "starter_packs_profile_idx": {
           "name": "starter_packs_profile_idx",
-          "columns": [
-            "profile_id",
-            "created_at"
-          ],
+          "columns": ["profile_id", "created_at"],
           "isUnique": false
         }
       },
@@ -10186,22 +9302,15 @@
           "name": "starter_packs_profile_id_profiles_id_fk",
           "tableFrom": "starter_packs",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "starter_packs_store_transaction_id_pk": {
-          "columns": [
-            "store",
-            "transaction_id"
-          ],
+          "columns": ["store", "transaction_id"],
           "name": "starter_packs_store_transaction_id_pk"
         }
       },
@@ -10243,16 +9352,12 @@
       "indexes": {
         "team_comment_reports_profile_idx": {
           "name": "team_comment_reports_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         },
         "team_comment_reports_created_idx": {
           "name": "team_comment_reports_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         }
       },
@@ -10261,22 +9366,15 @@
           "name": "team_comment_reports_comment_id_team_comments_id_fk",
           "tableFrom": "team_comment_reports",
           "tableTo": "team_comments",
-          "columnsFrom": [
-            "comment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["comment_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "team_comment_reports_comment_id_profile_id_pk": {
-          "columns": [
-            "comment_id",
-            "profile_id"
-          ],
+          "columns": ["comment_id", "profile_id"],
           "name": "team_comment_reports_comment_id_profile_id_pk"
         }
       },
@@ -10347,24 +9445,17 @@
       "indexes": {
         "team_comments_team_created_idx": {
           "name": "team_comments_team_created_idx",
-          "columns": [
-            "team_id",
-            "created_at"
-          ],
+          "columns": ["team_id", "created_at"],
           "isUnique": false
         },
         "team_comments_profile_idx": {
           "name": "team_comments_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         },
         "team_comments_created_idx": {
           "name": "team_comments_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         }
       },
@@ -10373,12 +9464,8 @@
           "name": "team_comments_team_id_owner_teams_id_fk",
           "tableFrom": "team_comments",
           "tableTo": "owner_teams",
-          "columnsFrom": [
-            "team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10415,9 +9502,7 @@
       "indexes": {
         "team_likes_profile_idx": {
           "name": "team_likes_profile_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": false
         }
       },
@@ -10426,22 +9511,15 @@
           "name": "team_likes_team_id_owner_teams_id_fk",
           "tableFrom": "team_likes",
           "tableTo": "owner_teams",
-          "columnsFrom": [
-            "team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "team_likes_team_id_profile_id_pk": {
-          "columns": [
-            "team_id",
-            "profile_id"
-          ],
+          "columns": ["team_id", "profile_id"],
           "name": "team_likes_team_id_profile_id_pk"
         }
       },
@@ -10476,10 +9554,7 @@
       "indexes": {
         "team_lineup_cards_career_idx": {
           "name": "team_lineup_cards_career_idx",
-          "columns": [
-            "career_id",
-            "team_id"
-          ],
+          "columns": ["career_id", "team_id"],
           "isUnique": false
         }
       },
@@ -10488,22 +9563,15 @@
           "name": "team_lineup_cards_team_id_owner_teams_id_fk",
           "tableFrom": "team_lineup_cards",
           "tableTo": "owner_teams",
-          "columnsFrom": [
-            "team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "team_lineup_cards_team_id_slot_pk": {
-          "columns": [
-            "team_id",
-            "slot"
-          ],
+          "columns": ["team_id", "slot"],
           "name": "team_lineup_cards_team_id_slot_pk"
         }
       },
@@ -10581,32 +9649,22 @@
       "indexes": {
         "team_live_matches_profile_idx": {
           "name": "team_live_matches_profile_idx",
-          "columns": [
-            "profile_id",
-            "created_at"
-          ],
+          "columns": ["profile_id", "created_at"],
           "isUnique": false
         },
         "team_live_matches_home_team_idx": {
           "name": "team_live_matches_home_team_idx",
-          "columns": [
-            "home_team_id"
-          ],
+          "columns": ["home_team_id"],
           "isUnique": false
         },
         "team_live_matches_away_team_idx": {
           "name": "team_live_matches_away_team_idx",
-          "columns": [
-            "away_team_id"
-          ],
+          "columns": ["away_team_id"],
           "isUnique": false
         },
         "team_live_matches_open_idx": {
           "name": "team_live_matches_open_idx",
-          "columns": [
-            "done_at",
-            "created_at"
-          ],
+          "columns": ["done_at", "created_at"],
           "isUnique": false
         }
       },
@@ -10615,12 +9673,8 @@
           "name": "team_live_matches_home_team_id_owner_teams_id_fk",
           "tableFrom": "team_live_matches",
           "tableTo": "owner_teams",
-          "columnsFrom": [
-            "home_team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["home_team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -10628,12 +9682,8 @@
           "name": "team_live_matches_away_team_id_owner_teams_id_fk",
           "tableFrom": "team_live_matches",
           "tableTo": "owner_teams",
-          "columnsFrom": [
-            "away_team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["away_team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10705,28 +9755,17 @@
       "indexes": {
         "team_matches_profile_created_idx": {
           "name": "team_matches_profile_created_idx",
-          "columns": [
-            "profile_id",
-            "created_at"
-          ],
+          "columns": ["profile_id", "created_at"],
           "isUnique": false
         },
         "team_matches_home_recent_idx": {
           "name": "team_matches_home_recent_idx",
-          "columns": [
-            "home_team_id",
-            "created_at",
-            "id"
-          ],
+          "columns": ["home_team_id", "created_at", "id"],
           "isUnique": false
         },
         "team_matches_away_recent_idx": {
           "name": "team_matches_away_recent_idx",
-          "columns": [
-            "away_team_id",
-            "created_at",
-            "id"
-          ],
+          "columns": ["away_team_id", "created_at", "id"],
           "isUnique": false
         }
       },
@@ -10735,12 +9774,8 @@
           "name": "team_matches_home_team_id_owner_teams_id_fk",
           "tableFrom": "team_matches",
           "tableTo": "owner_teams",
-          "columnsFrom": [
-            "home_team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["home_team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -10748,12 +9783,8 @@
           "name": "team_matches_away_team_id_owner_teams_id_fk",
           "tableFrom": "team_matches",
           "tableTo": "owner_teams",
-          "columnsFrom": [
-            "away_team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["away_team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10847,17 +9878,12 @@
       "indexes": {
         "tour_matches_profile_day_idx": {
           "name": "tour_matches_profile_day_idx",
-          "columns": [
-            "profile_id",
-            "day"
-          ],
+          "columns": ["profile_id", "day"],
           "isUnique": false
         },
         "tour_matches_live_idx": {
           "name": "tour_matches_live_idx",
-          "columns": [
-            "profile_id"
-          ],
+          "columns": ["profile_id"],
           "isUnique": true,
           "where": "\"tour_matches\".\"status\" = 'live'"
         }
@@ -10867,12 +9893,8 @@
           "name": "tour_matches_profile_id_profiles_id_fk",
           "tableFrom": "tour_matches",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10956,12 +9978,7 @@
       "indexes": {
         "tour_progress_rank_idx": {
           "name": "tour_progress_rank_idx",
-          "columns": [
-            "week",
-            "score",
-            "tries_at_score",
-            "reached_at"
-          ],
+          "columns": ["week", "score", "tries_at_score", "reached_at"],
           "isUnique": false
         }
       },
@@ -10970,22 +9987,15 @@
           "name": "tour_progress_profile_id_profiles_id_fk",
           "tableFrom": "tour_progress",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "tour_progress_profile_id_week_pk": {
-          "columns": [
-            "profile_id",
-            "week"
-          ],
+          "columns": ["profile_id", "week"],
           "name": "tour_progress_profile_id_week_pk"
         }
       },
@@ -11020,9 +10030,7 @@
       "indexes": {
         "translations_created_idx": {
           "name": "translations_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         }
       },
@@ -11122,25 +10130,17 @@
       "indexes": {
         "user_voices_profile_body_unique": {
           "name": "user_voices_profile_body_unique",
-          "columns": [
-            "profile_id",
-            "body_key"
-          ],
+          "columns": ["profile_id", "body_key"],
           "isUnique": true
         },
         "user_voices_open_idx": {
           "name": "user_voices_open_idx",
-          "columns": [
-            "resolved_at",
-            "created_at"
-          ],
+          "columns": ["resolved_at", "created_at"],
           "isUnique": false
         },
         "user_voices_created_idx": {
           "name": "user_voices_created_idx",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         }
       },
@@ -11220,17 +10220,12 @@
       "indexes": {
         "web_pay_orders_profile_idx": {
           "name": "web_pay_orders_profile_idx",
-          "columns": [
-            "profile_id",
-            "created_at"
-          ],
+          "columns": ["profile_id", "created_at"],
           "isUnique": false
         },
         "web_pay_orders_xsolla_order_unique": {
           "name": "web_pay_orders_xsolla_order_unique",
-          "columns": [
-            "xsolla_order_id"
-          ],
+          "columns": ["xsolla_order_id"],
           "isUnique": true
         }
       },
@@ -11239,12 +10234,8 @@
           "name": "web_pay_orders_profile_id_profiles_id_fk",
           "tableFrom": "web_pay_orders",
           "tableTo": "profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
