@@ -228,6 +228,10 @@ test('오늘의 커리어 결과: 끝낸 판은 결과 화면에서 한 번만 �
   expect(calls.finish).toBe(1);
   expect(calls.me).toBe(1);
 
+  // T-11-865d 공유 이미지: 이 기기 결과로 1080×1350 이미지를 만든다(주소는 이미지에 없다).
+  await page.locator('[data-act="daily-share-make"]').click();
+  await expect(page.locator('[data-daily-share-preview]')).toBeVisible();
+
   // 순위표: 결과 화면에서 열고, 뒤로 갔다 다시 열어도 1분 메모로 한 번만 받는다.
   await page.locator('[data-act="daily-board"]').click();
   await expect(page.locator('[data-daily-row]')).toHaveCount(2);
