@@ -87,6 +87,7 @@ const ko = {
   starterHomeCard: '홈 스타터팩 카드',
   enhanceOpen: '카드 강화 열기',
   tourOpen: '원정 투어 열기',
+  dailyOpen: '오늘의 커리어 열기',
   guildOpen: '길드 열기',
   guildRewardScout: '길드 주간 보상 스카우트 상한',
   guildRewardReroll: '길드 주간 보상 리롤 상한',

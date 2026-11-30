@@ -21,7 +21,8 @@ for (const width of [320, 390]) {
     await page.locator('[data-tab="player"]').click();
     await expect(page.locator('[data-act="resume"]')).toBeVisible();
     await page.locator('[data-act="resume"]').click();
-    expect(await sheet.locator('[data-opt]').allTextContents()).toEqual(offers);
+    // allTextContents는 기다리지 않는다 — 시트가 다시 그려질 때까지 본다.
+    await expect(sheet.locator('[data-opt]')).toHaveText(offers);
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await expect(page.locator('[data-act="resume"]')).toBeFocused();
@@ -29,7 +30,7 @@ for (const width of [320, 390]) {
     await page.reload();
     await page.locator('[data-act="continue"]').click();
     await expect(sheet).toBeVisible();
-    expect(await sheet.locator('[data-opt]').allTextContents()).toEqual(offers);
+    await expect(sheet.locator('[data-opt]')).toHaveText(offers);
     expect(await page.evaluate(() => localStorage.getItem('ft_save'))).toBe(saved);
     await page.locator('#modal').click({ position: { x: 4, y: 4 } });
     await expect(sheet).toBeHidden();

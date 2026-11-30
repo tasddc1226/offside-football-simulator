@@ -15,6 +15,7 @@ import type { GameState } from '@offside/game/types';
 import { titleText as L } from '@offside/app-core/i18n/ko/title';
 import { TitleTag } from '../../components/TitleTag';
 import { buzz, save } from '../../game/host';
+import { chooseTitle } from '@offside/app-core/playerActions';
 import { appState } from '../../store';
 import { useColors, useIsDark } from '../../theme/useColors';
 import { alpha } from '../../theme/colors';
@@ -42,9 +43,7 @@ export function TitleDex({ s }: { s: GameState }) {
   })).filter((cat) => cat.list.length);
 
   function pick(id: string) {
-    const g = appState.G!;
-    if (g.titleSel === id) delete g.titleSel;
-    else g.titleSel = id;
+    chooseTitle(appState.G!, id);
     save();
   }
 

@@ -40,7 +40,7 @@ import { careView, doCare } from '@offside/app-core/care-view';
 import { doPrime, primeView } from '@offside/app-core/prime-view';
 import { legacyView } from '@offside/app-core/legacy-view';
 import { gameLegacyText as GL } from '@offside/app-core/i18n/ko/gameLegacy';
-import { pickLegacy } from '@offside/game/legacy';
+import { chooseLegacy } from '@offside/app-core/playerActions';
 import { gamePrimeText as PL } from '@offside/app-core/i18n/ko/gamePrime';
 import { gameCareText as CL } from '@offside/app-core/i18n/ko/gameCare';
 import type { CareTier } from '@offside/game/care';
@@ -464,7 +464,7 @@ function LegacyCard({ s }: { s: GameState }) {
             accessibilityState={{ selected: o.on }}
             onPress={() => {
               // s는 읽기 전용 스냅샷이라 스토어의 세이브를 고친다.
-              pickLegacy(appState.G!, o.k);
+              chooseLegacy(appState.G!, o.k);
               save();
             }}
           >

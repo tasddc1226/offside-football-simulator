@@ -87,6 +87,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   starterHomeCard: 'ホームのスターターパックカード',
   enhanceOpen: 'カード強化を開く',
   tourOpen: '遠征ツアーを開く',
+  dailyOpen: '今日のキャリアを開く',
   guildOpen: 'ギルドを開く',
   guildRewardScout: 'ギルド週間ミッションのスカウト券上限',
   guildRewardReroll: 'ギルド週間ミッションのリロール券上限',

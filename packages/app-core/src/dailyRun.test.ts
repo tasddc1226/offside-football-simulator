@@ -1,0 +1,243 @@
+import type { DailyStartResponse } from '@offside/contracts';
+import { BAL } from '@offside/game/balance';
+import { CLUBS } from '@offside/game/data';
+import { dailyCanonical, replayDaily, type DailyJournal } from '@offside/game/daily';
+import { ENGINE_REV } from '@offside/game/engine-rev';
+import { createRng, getActiveRng, setActiveRng } from '@offside/game/rng';
+import { setStorage } from '@offside/game/storage';
+import type { GameState, HofEntry } from '@offside/game/types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { saveGame } from './career.js';
+import { isDailyRun } from './dailyHook.js';
+import {
+  dailySpecOf,
+  dailyStateFor,
+  DAILY_SAVE_KEY,
+  openDailyRun,
+  enterDaily,
+  leaveDaily,
+  loadDaily,
+  pruneDaily,
+  resumeDaily,
+} from './dailyRun.js';
+import { createGameActions, type GameHost } from './game-actions.js';
+import { createSheetController, initialSheetState } from './sheet-controller.js';
+import { initialAppState } from './state.js';
+import './keyMoments.js';
+import { startDailyRun } from './api/daily.js';
+import { dailyChallengeText as DL } from './i18n/ko/dailyChallenge.js';
+
+vi.mock('./api/daily.js', () => ({ startDailyRun: vi.fn(), finishDailyRun: vi.fn() }));
+
+const mem = new Map<string, string>();
+setStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) });
+
+const DAY = '2026-12-01';
+const start = (seed = 4242): DailyStartResponse => ({
+  runId: 'dly_test',
+  status: 'started',
+  fresh: true,
+  rev: ENGINE_REV,
+  startedAt: '2026-12-01T03:00:00.000Z',
+  challenge: {
+    day: DAY,
+    seed,
+    rev: ENGINE_REV,
+    bal: { v: 3, values: { potMean: 77 } },
+    cs: { v: 0, values: {} },
+  },
+});
+
+/**
+ * 화면 액션(game-actions)만으로 데일리 판을 은퇴까지 뛴다. 시트가 열려 있으면 기본 버튼 · 첫 선택지를 누른다(감속 모션이라
+ * 미니게임은 확률 판정). retireAt 나이가 되면 이적 시장에서 은퇴한다. resumeAt 시즌 뒤에 한 번 앱을 껐다 켠 것처럼 판을 다시 연다.
+ */
+async function playThroughActions(opts: { retireAt: number; resumeAt?: number }) {
+  const state = initialAppState();
+  state.G = enterDaily(start(), { name: '오늘선수', number: 10 });
+  const sheet = createSheetController(initialSheetState(), {
+    tick: async () => {},
+    painted: async () => {},
+    motionOK: () => false,
+  });
+  let retired: HofEntry | null = null;
+  const host: GameHost = {
+    state,
+    sheet,
+    save: () => void saveGame(state.G),
+    toast: vi.fn(),
+    scrollTop: vi.fn(),
+    uploadSeason: vi.fn(),
+    uploadRetirement: vi.fn(),
+    trackPage: (p) => {
+      if (p === 'dailyResult')
+        retired = loadDaily()?.result ? ({ score: loadDaily()!.result!.score } as HofEntry) : null;
+    },
+    analytics: {
+      replace: vi.fn(),
+      start: vi.fn(),
+      play: vi.fn(),
+      firstSeason: vi.fn(),
+      retire: vi.fn(),
+    },
+  };
+  const a = createGameActions(host);
+  /** 연출(판정 · 중계)은 타이머로 흐르므로 시간을 밀어 끝까지 보낸다. 구간 중계 시트는 확인을 눌러야 끝난다. */
+  async function pump(p: Promise<unknown>) {
+    let done = false;
+    void p.finally(() => (done = true));
+    for (let k = 0; k < 400 && !done; k++) {
+      await vi.advanceTimersByTimeAsync(4000);
+      if (sheet.state.view?.kind === 'block')
+        sheet.state.buttons.find((b) => b.cls === 'btn-primary')?.fn();
+    }
+    if (!done) throw new Error('stuck');
+  }
+  let resumed: { before: string; after: string } | null = null;
+  for (let t = 0; t < 4000 && !retired; t++) {
+    const G = state.G!;
+    if (
+      opts.resumeAt &&
+      !resumed &&
+      G.career.length === opts.resumeAt &&
+      !G.pending &&
+      !sheet.state.view
+    ) {
+      const before = dailyCanonical(G, getActiveRng().getState().seed);
+      leaveDaily();
+      const back = resumeDaily(DAY)!;
+      resumed = { before, after: dailyCanonical(back, getActiveRng().getState().seed) };
+      state.G = back;
+      continue;
+    }
+    const v = sheet.state.view;
+    if (v) {
+      if (v.kind === 'event') await pump(a.chooseEvent(0));
+      else if (v.kind === 'contract') v.onSign();
+      else if (v.kind === 'market') {
+        const p = G.pending;
+        const n = p?.type === 'market' ? (p.m?.options.length ?? 0) : 0;
+        if (G.age >= opts.retireAt || n === 0) a.doRetire();
+        else a.pickOption(0);
+      } else {
+        const ok =
+          sheet.state.buttons.find((b) => b.cls === 'btn-primary') ?? sheet.state.buttons[0];
+        if (ok) ok.fn();
+        else await vi.advanceTimersByTimeAsync(600);
+      }
+    } else if (G.pending) a.nextPending();
+    else {
+      await pump(a.advance());
+    }
+    await vi.advanceTimersByTimeAsync(1000);
+  }
+  return { state, retired: retired as HofEntry | null, resumed };
+}
+
+describe('오늘의 커리어 판 (T-11-865b)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T03:00:00.000Z'));
+    mem.clear();
+  });
+  afterEach(() => {
+    leaveDaily();
+    vi.useRealTimers();
+  });
+
+  it('화면 액션으로 은퇴까지 뛴 저널을 서버처럼 다시 돌리면 같은 상태다 · 일반 세이브는 건드리지 않는다', async () => {
+    const { state, retired } = await playThroughActions({ retireAt: 30 });
+    expect(retired).not.toBeNull();
+    const G = state.G!;
+    expect(G.retired).toBe(true);
+    expect(isDailyRun(G)).toBe(true);
+    expect(mem.has('ft_save')).toBe(false);
+    const saved = loadDaily()!;
+    expect(saved.status).toBe('done');
+    expect(saved.stray ?? 0).toBe(0);
+    expect(saved.result!.score).toBe(retired!.score);
+    expect(saved.result!.summary).toMatchObject({ retireAge: G.age, seasons: G.career.length });
+    const live = dailyCanonical(G, getActiveRng().getState().seed);
+    leaveDaily();
+    const rep = replayDaily(
+      dailySpecOf(saved.challenge, saved.rev),
+      JSON.parse(JSON.stringify(saved.j)) as DailyJournal,
+    );
+    expect(rep.ok).toBe(true);
+    if (rep.ok) expect(dailyCanonical(rep.s, rep.rng)).toBe(live);
+  }, 60_000);
+
+  it('도중에 앱을 껐다 켜도(저널로 다시 열기) 같은 상태에서 이어진다', async () => {
+    const { resumed, retired, state } = await playThroughActions({ retireAt: 28, resumeAt: 3 });
+    expect(resumed).not.toBeNull();
+    expect(resumed!.after).toBe(resumed!.before);
+    expect(retired).not.toBeNull();
+    const saved = loadDaily()!;
+    const live = dailyCanonical(state.G!, getActiveRng().getState().seed);
+    leaveDaily();
+    const rep = replayDaily(dailySpecOf(saved.challenge, saved.rev), saved.j);
+    expect(rep.ok && dailyCanonical(rep.s, rep.rng)).toBe(live);
+  }, 60_000);
+
+  it('판에서 나오면 구단명 · 밸런스 · 활성 RNG가 들어가기 전으로 돌아간다', () => {
+    CLUBS[0]!.name = '내가 바꾼 이름';
+    const potMean = BAL.potMean;
+    setActiveRng(createRng(99));
+    const before = getActiveRng().getState().seed;
+    const G = enterDaily(start(), { name: 'A', number: 1 });
+    expect(G.daily).toEqual({ day: DAY, seed: 4242 });
+    expect(BAL.potMean).toBe(77);
+    expect(CLUBS[0]!.name).not.toBe('내가 바꾼 이름');
+    leaveDaily();
+    expect(CLUBS[0]!.name).toBe('내가 바꾼 이름');
+    expect(BAL.potMean).toBe(potMean);
+    expect(getActiveRng().getState().seed).toBe(before);
+  });
+
+  it('이어 하기: 다른 날 · 다른 엔진 판 · 끝난 판은 열지 않고, 지난날 판은 지운다', () => {
+    enterDaily(start(), { name: 'A', number: 1 });
+    leaveDaily();
+    expect(dailyStateFor(DAY)).toBe('playing');
+    expect(resumeDaily('2026-12-02')).toBeNull();
+    const saved = loadDaily()!;
+    mem.set(DAILY_SAVE_KEY, JSON.stringify({ ...saved, rev: ENGINE_REV + 1 }));
+    expect(resumeDaily(DAY)).toBeNull();
+    mem.set(DAILY_SAVE_KEY, JSON.stringify({ ...saved, status: 'done' }));
+    expect(resumeDaily(DAY)).toBeNull();
+    pruneDaily('2026-12-01T15:10:00.000Z');
+    // 끝냈지만 결과를 못 올린 판은 받는 시간(다음 날 0시 + 30분) 동안 남긴다.
+    expect(loadDaily()).not.toBeNull();
+    pruneDaily('2026-12-01T16:00:00.000Z');
+    expect(loadDaily()).toBeNull();
+  });
+
+  it('데일리 판 세이브는 ft_daily에만 쓴다', () => {
+    const G: GameState = enterDaily(start(), { name: 'A', number: 1 });
+    expect(saveGame(G)).toBe(true);
+    expect(mem.has('ft_save')).toBe(false);
+    expect(JSON.parse(mem.get(DAILY_SAVE_KEY)!)).toMatchObject({
+      runId: 'dly_test',
+      status: 'playing',
+    });
+  });
+
+  it('이미 시작한 도전권인데 이 기기에 저널이 없으면 새로 시작하지 않는다(하루 한 번)', async () => {
+    const today = {
+      day: DAY,
+      open: true,
+      endsAt: '2026-12-01T15:00:00.000Z',
+      challenge: start().challenge,
+      players: 1,
+    };
+    vi.mocked(startDailyRun).mockResolvedValueOnce({
+      ok: true,
+      data: { ...start(), fresh: false },
+    });
+    expect(await openDailyRun(today)).toEqual({ ok: false, text: DL.otherDevice });
+    expect(loadDaily()).toBeNull();
+    vi.mocked(startDailyRun).mockResolvedValueOnce({ ok: true, data: start() });
+    const r = await openDailyRun(today);
+    expect(r.ok && isDailyRun(r.s)).toBe(true);
+    expect(loadDaily()?.runId).toBe('dly_test');
+  });
+});

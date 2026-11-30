@@ -90,6 +90,9 @@ importers:
       '@offside/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@offside/game':
+        specifier: workspace:*
+        version: link:../../packages/game
       arctic:
         specifier: 3.7.0
         version: 3.7.0

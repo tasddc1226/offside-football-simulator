@@ -1,5 +1,17 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`그날의 선수 (dailyPlayerOf) > 날짜 · 시드만으로 같은 선수가 나오고, 전역 밸런스 · RNG를 건드리지 않으며, 그 선수로 기록 → 재현이 된다 1`] = `
+[
+  "2026-12-01 27d8db11d8bffd93 MF CM maker CV",
+  "2026-12-02 29719ad17186b55f DF CB fullback UY",
+  "2026-12-03 e20c2c3e91968ba6 FW SS target UG",
+  "2026-12-04 8141d9d4f69c1033 MF DM b2b KR",
+  "2026-12-05 9e8cb248065bec56 DF LWB fullback FO",
+  "2026-12-06 58a0b7ca656fd84d GK GK wall KR",
+  "2026-12-07 778231916519ab98 FW ST target TG",
+]
+`;
+
 exports[`데일리 판 기록 → 재현 > 고정 조건 24판을 저널만으로 다시 돌리면 같은 상태가 나온다 1`] = `
 [
   "0 FW age35 seasons17 ops182 score415 3410cd85e1d51512",
