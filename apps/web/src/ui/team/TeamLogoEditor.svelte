@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { TEAM_LOGO_COLORS, TEAM_LOGO_SHAPES, defaultTeamLogo, type TeamLogo as Logo } from '@offside/contracts/team-logo';
+  import { defaultTeamLogo, type TeamLogo as Logo } from '@offside/contracts/team-logo';
   import { lockScroll } from '../scrollLock.js';
   import { doneOnEnter } from '../inputDone.js';
   import TeamLogo from './TeamLogo.svelte';
+  import LogoPresetPicker from './LogoPresetPicker.svelte';
   import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
 
   let { logo, name, onapply, onclose }: { logo: Logo | null; name: string; onapply: (logo: Logo | null) => void; onclose: () => void } = $props();
@@ -16,8 +17,6 @@
   let closeButton: HTMLButtonElement;
   let disposed = false;
   const preview = $derived(mode === 'image' ? draft : { ...draft, img: undefined });
-  const shapeLabel = (shape: 's' | 'p' | 'r' | 'b') => ({ s: L.shapeS, p: L.shapeP, r: L.shapeR, b: L.shapeB })[shape];
-  const patterns = () => [['plain', L.patPlain], ['v', L.patV], ['sash', L.patSash], ['half', L.patHalf]] as const;
 
   onMount(() => {
     dialog.showModal();
@@ -64,13 +63,7 @@
       <button class="hof-sort" aria-pressed={mode === 'image'} disabled={busy} onclick={() => { mode = 'image'; error = ''; }}>{L.modeImage}</button>
     </div>
     {#if mode === 'preset'}
-      <div class="control"><span class="lbl">{L.shapeLabel}</span><div class="shapes" role="group" aria-label={L.shapesAria}>
-        {#each TEAM_LOGO_SHAPES as shape (shape)}<button class:chosen={draft.shape === shape} aria-label={shapeLabel(shape)} aria-pressed={draft.shape === shape} data-logo-shape={shape} onclick={() => (draft.shape = shape)}><TeamLogo logo={{ ...preview, shape }} {name} size={42} /></button>{/each}
-      </div></div>
-      <div class="control"><span class="lbl">{L.colorLabel}</span><div class="colors" role="group" aria-label={L.colorLabel}>
-        {#each TEAM_LOGO_COLORS as color (color.bg)}<button class:chosen={draft.bg === color.bg && draft.fg === color.fg} aria-label={color.name} aria-pressed={draft.bg === color.bg && draft.fg === color.fg} data-logo-color={color.bg} onclick={() => (draft = { ...draft, bg: color.bg, fg: color.fg })}><span style:background={color.bg} style:color={color.fg}>FC</span></button>{/each}
-      </div></div>
-      <div class="control"><span class="lbl">{L.patternLabel}</span><div class="hof-sorts patterns" role="group" aria-label={L.patternsAria}>{#each patterns() as [pattern, label] (pattern)}<button class="hof-sort" aria-pressed={draft.pattern === pattern} onclick={() => (draft.pattern = pattern)}>{label}</button>{/each}</div></div>
+      <LogoPresetPicker logo={draft} {name} onchange={(next) => (draft = next)} />
       <div class="custom"><label class="field"><span class="lbl">{L.textLabel}</span><input type="text" maxlength="3" bind:value={draft.text} enterkeyhint="done" use:doneOnEnter data-logo-text /></label><label class="color-label">{L.bgLabel}<input type="color" bind:value={draft.bg} aria-label={L.bgAria} /></label><label class="color-label">{L.fgLabel}<input type="color" bind:value={draft.fg} aria-label={L.fgAria} /></label></div>
     {:else}
       <input hidden type="file" accept="image/png,image/jpeg,image/webp" bind:this={fileInput} onchange={upload} data-logo-upload />
@@ -97,16 +90,9 @@
   .preview > div {min-width:0;}
   .preview b {font-size:16px;overflow-wrap:anywhere;}
   .preview p,.hint,.error {font-size:12px;line-height:1.6;color:var(--muted);margin:6px 0 0;}
-  .modes,.patterns {margin:0;gap:8px;}
-  .modes .hof-sort,.patterns .hof-sort {min-height:44px;}
-  .control {display:flex;flex-direction:column;gap:8px;}
+  .modes {margin:0;gap:8px;}
+  .modes .hof-sort {min-height:44px;}
   .lbl {font-size:12px;font-weight:600;color:var(--muted);}
-  .shapes {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
-  .shapes button {display:flex;align-items:center;justify-content:center;min-height:56px;border: 1px solid transparent;border-radius:var(--radius-sm);background:var(--surface-2);cursor:pointer;}
-  .shapes button.chosen,.colors button.chosen {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
-  .colors {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
-  .colors button {display:flex;align-items:center;justify-content:center;min-height:44px;border: 1px solid transparent;border-radius:var(--radius-sm);background:var(--surface-2);cursor:pointer;}
-  .colors span {display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-family:var(--display);font-weight:700;font-size:15px;}
   .custom {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:end;}
   .custom input[type='text'] {min-height:44px;width:100%;min-width:0;}
   .color-label {display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted);}

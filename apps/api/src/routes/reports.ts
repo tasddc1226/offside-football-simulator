@@ -11,6 +11,8 @@ import { notFoundError, nowIso, readBody } from './shared.js';
 export function registerReportRoutes(app: Hono<AppEnv>): void {
   app.post('/v1/reports/names', requireProfile, async (c) => {
     const { kind, id } = readBody(c, NameReportInputSchema);
+    // T-11-860 길드 이름은 길드 신고(/v1/guilds/:id/report)로만 — 길드원 · 로그인 확인과 자동 가림이 거기 있다.
+    if (kind === 'guild') throw notFoundError('Use the guild report.', 'NAME_NOT_FOUND');
     const db = getDb(c);
     const target = await getNameTarget(db, kind, id);
     if (!target) throw notFoundError('신고할 이름을 찾지 못했어요.', 'NAME_NOT_FOUND');

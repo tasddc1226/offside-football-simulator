@@ -17,6 +17,30 @@ export const isChatRoom = (v: unknown): v is ChatRoomKey =>
 /** 방(Durable Object) 이름. 한국어 방은 예전 이름 그대로라 그동안의 대화가 이어진다. */
 export const chatRoomName = (r: ChatRoomKey): string =>
   r === 'ko' ? CHAT_ROOM : `${CHAT_ROOM}:${r}`;
+/** T-11-860 신고 기록(chat_reports.room)이 가리키는 방 — 언어 라운지와 길드 방(room_ref에 길드 id). */
+export const CHAT_REPORT_ROOMS = [...CHAT_ROOMS, 'guild'] as const;
+export type ChatReportRoom = (typeof CHAT_REPORT_ROOMS)[number];
+/** T-11-860 길드 채팅방(Durable Object) 이름. 길드마다 하나, 길드원만 읽고 쓴다. */
+export const guildRoomName = (guildId: string): string => `guild:${guildId}`;
+export const isGuildRoomName = (name: string | null | undefined): boolean =>
+  !!name?.startsWith('guild:');
+/** T-11-860 길드 방이 들고 있는 기간(라운지보다 길게). */
+export const GUILD_CHAT_KEEP_MS = 14 * 24 * 60 * 60 * 1000;
+/** T-11-860 길드 공지(채팅 위에 고정) 최대 길이(자). */
+export const GUILD_NOTICE_MAX = 100;
+
+/**
+ * T-11-860 길드 방 알림 줄(대화거리). 문장은 화면이 언어에 맞게 만든다 — 서버는 종류와 이름만 싣는다. name은 그 길드원의
+ * 표시 이름(없으면 null → '구단주').
+ */
+export type ChatSystem =
+  | { kind: 'join'; name: string | null }
+  | { kind: 'leave'; name: string | null }
+  | { kind: 'retire'; name: string | null; player: string | null; tier: 'legend' | 'icon' }
+  | { kind: 'mission'; stage: number };
+/** T-11-860 길드 공지. */
+export type ChatNotice = { body: string; nickname: string; at: number };
+
 /** 메시지 한 줄 최대 길이(자). */
 export const CHAT_BODY_MAX = 200;
 /** 들어오면 받는 최근 메시지 수. */
@@ -111,6 +135,8 @@ export type ChatMessage = {
   share?: ChatShare;
   /** T-11-652 라운지에 올린 리그 경기 기사. 보통 메시지엔 없다. */
   news?: ChatNewsShare;
+  /** T-11-860 길드 방 알림 줄(작성자 없음). 길드 방에만 있다. */
+  system?: ChatSystem;
 };
 
 /** 쓰기를 거절한 이유(보낸 사람에게만 간다). */
@@ -125,7 +151,11 @@ export type ChatServerEvent =
       online: number;
       write: boolean;
       more?: boolean;
+      /** T-11-860 길드 공지(길드 방에만). */
+      notice?: ChatNotice | null;
     }
+  /** T-11-860 길드 공지가 바뀌었다(null이면 내렸다). */
+  | { t: 'notice'; notice: ChatNotice | null }
   | { t: 'msg'; m: ChatMessage }
   | { t: 'avatar'; author: string; avatarId: string | null }
   | { t: 'hide'; id: string }

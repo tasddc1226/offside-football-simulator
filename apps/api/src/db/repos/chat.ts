@@ -1,6 +1,6 @@
 import type { AdminChatReport } from '@offside/contracts';
 import type { CommentReportReason } from '@offside/contracts/board-limits';
-import type { ChatRoomKey } from '@offside/contracts/chat';
+import type { ChatReportRoom } from '@offside/contracts/chat';
 import { and, count, desc, eq, gt, isNull, max, or, sql } from 'drizzle-orm';
 import type { Db } from '../client.js';
 import { boardBlocks, chatMutes, chatReports } from '../schema.js';
@@ -39,7 +39,9 @@ export async function reportChat(
     authorProfileId: string;
     nickname: string;
     body: string;
-    room: ChatRoomKey;
+    room: ChatReportRoom;
+    /** T-11-860 길드 방이면 길드 id. */
+    roomRef?: string | null;
   },
   now: string,
 ): Promise<number> {
@@ -64,7 +66,8 @@ export async function listOpenChatReports(db: Db): Promise<AdminChatReport[]> {
       // 한 메시지의 사본은 모두 같다.
       nickname: sql<string>`min(${chatReports.nickname})`,
       body: sql<string>`min(${chatReports.body})`,
-      room: sql<ChatRoomKey>`min(${chatReports.room})`,
+      room: sql<ChatReportRoom>`min(${chatReports.room})`,
+      roomRef: sql<string | null>`min(${chatReports.roomRef})`,
       reasons: sql<string>`group_concat(distinct ${chatReports.reason})`,
       reports: count(),
       lastReportedAt: lastAt,
@@ -86,13 +89,13 @@ export async function resolveChatReports(
   db: Db,
   messageId: string,
   now: string,
-): Promise<{ author: string; room: ChatRoomKey } | null> {
+): Promise<{ author: string; room: ChatReportRoom; roomRef: string | null } | null> {
   const open = and(eq(chatReports.messageId, messageId), isNull(chatReports.resolvedAt));
-  const [row] = await db
-    .update(chatReports)
-    .set({ resolvedAt: now })
-    .where(open)
-    .returning({ author: chatReports.authorProfileId, room: chatReports.room });
+  const [row] = await db.update(chatReports).set({ resolvedAt: now }).where(open).returning({
+    author: chatReports.authorProfileId,
+    room: chatReports.room,
+    roomRef: chatReports.roomRef,
+  });
   return row ?? null;
 }
 
