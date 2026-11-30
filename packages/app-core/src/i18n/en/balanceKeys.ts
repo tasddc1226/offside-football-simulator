@@ -89,6 +89,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   tourOpen: 'Away tour: open',
   enhanceCostScale: 'Card enhance: cost multiplier',
   enhanceRateScale: 'Card enhance: success rate multiplier',
+  rookieEnhanceDays: 'New owner enhance discount days',
+  rookieEnhanceScale: 'New owner enhance discount rate',
   teamDivReward3: 'Pro II season reward rerolls',
   teamDivReward4: 'Pro I season reward rerolls',
   teamDivReward5: 'Elite II season reward rerolls',

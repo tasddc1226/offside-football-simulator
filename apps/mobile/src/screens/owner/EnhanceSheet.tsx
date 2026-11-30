@@ -231,7 +231,7 @@ export function EnhanceSheet({
     setResult(r.data);
   }
 
-  const cell = (label: string, value: string, testID: string) => (
+  const cell = (label: string, value: string, testID: string, sub?: string | null) => (
     <View
       style={{
         flexBasis: '47%',
@@ -248,6 +248,11 @@ export function EnhanceSheet({
       <Txt bold num testID={testID}>
         {value}
       </Txt>
+      {sub ? (
+        <Txt v="xs" tone="muted" style={{ textDecorationLine: 'line-through' }}>
+          {sub}
+        </Txt>
+      ) : null}
     </View>
   );
 
@@ -306,9 +311,15 @@ export function EnhanceSheet({
             {cell(L.rate, view.next === null ? '-' : view.ratePct, 'enhance-rate')}
             {cell(L.keep, view.next === null ? '-' : view.keepPct, 'enhance-keep')}
             {cell(L.fail, view.next === null ? '-' : view.downPct, 'enhance-down')}
-            {cell(L.cost, view.costText, 'enhance-cost')}
+            {cell(L.cost, view.costText, 'enhance-cost', view.listCostText)}
             {cell(L.fxLabel, view.fxText, 'enhance-fx')}
           </View>
+          {/* T-11-864c 새 구단주 강화 할인(서버가 기간 안인 로그인 구단주에게만 준다, 비용도 서버가 센다). */}
+          {view.rookieText ? (
+            <Txt v="sm" bold testID="enhance-rookie" style={{ color: c.accentText }}>
+              {view.rookieText}
+            </Txt>
+          ) : null}
           {view.ovrText ? (
             <Txt bold testID="enhance-ovr">
               {view.ovrText}

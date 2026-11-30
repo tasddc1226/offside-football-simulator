@@ -112,8 +112,15 @@ describe('카드 강화 (T-11-373)', () => {
     await syncCards(ctx, 1_000_000);
     return id;
   }
-  /** 이 카드를 선발에 넣은 팀(그 시즌). */
-  async function addTeam(profileId: string, slots: (string | null)[], season = 0) {
+  /**
+   * 이 카드를 선발에 넣은 팀(그 시즌). T-11-864c 기본은 첫 팀을 만든 지 30일이 넘은 구단주(새 구단주 할인 없음, 기존 비용 그대로)다.
+   */
+  async function addTeam(
+    profileId: string,
+    slots: (string | null)[],
+    season = 0,
+    createdAt = '2026-08-01T00:00:00.000Z',
+  ) {
     const id = `tem_${crypto.randomUUID()}`;
     await ctx.db.insert(ownerTeams).values({
       id,
@@ -125,8 +132,8 @@ describe('카드 강화 (T-11-373)', () => {
       slotsJson: JSON.stringify(slots),
       filled: slots.filter(Boolean).length,
       ovr: 60,
-      createdAt: '2026-09-29T00:00:00.000Z',
-      updatedAt: '2026-09-29T00:00:00.000Z',
+      createdAt,
+      updatedAt: createdAt,
     });
     return id;
   }
@@ -754,6 +761,128 @@ describe('카드 강화 (T-11-373)', () => {
     expect(await reason(await list(band.max + 100))).toBe('PRICE_OUT_OF_BAND');
     expect(band.max).toBeLessThan(tradeValue(1_000_000, 5) * me.rules.priceMax);
     expect((await list(band.max)).status).toBe(201);
+  });
+  describe('T-11-864c 새 구단주 강화 할인', () => {
+    const half = (l: number) => ENHANCE_COSTS[l]! / 2;
+    /** 첫 팀을 어제(09-29) 만든 구단주. */
+    async function rookie(balance = 100_000_000, withBalance = true) {
+      const owner = await issueGoogleCookie(ctx);
+      const id = await addCard(owner.profileId);
+      await fund(owner.profileId, balance);
+      if (withBalance) await activate({ enhanceOpen: 1 });
+      await addTeam(
+        owner.profileId,
+        [id, ...Array<null>(10).fill(null)],
+        0,
+        '2026-09-29T00:00:00.000Z',
+      );
+      return { owner, id };
+    }
+
+    it('첫 팀 30일 안이면 +1~+4 시도를 반값으로 받고, 옛 화면이 정가를 보내도 반값만 뺀다', async () => {
+      const { owner, id } = await rookie();
+      expect((await state(owner.cookie, id)).rules).toEqual({
+        open: true,
+        costScale: 1,
+        rateScale: 1,
+        rookie: { until: '2026-10-29T00:00:00.000Z', scale: 0.5 },
+      });
+      nextRoll(0);
+      const a = EnhanceRes.parse(
+        await (await enhance(owner.cookie, id, { ...first, cost: half(0) })).json(),
+      ).data;
+      expect(a).toMatchObject({ success: true, cost: half(0), balance: 100_000_000 - half(0) });
+      // 할인을 모르는 옛 화면(정가)도 받되 서버가 센 반값만 뺀다.
+      nextRoll(0);
+      const b = EnhanceRes.parse(
+        await (
+          await enhance(owner.cookie, id, {
+            level: 1,
+            fails: 0,
+            cost: ENHANCE_COSTS[1],
+            rateBp: 7500,
+            downBp: 500,
+          })
+        ).json(),
+      ).data;
+      expect(b).toMatchObject({ cost: half(1), balance: 100_000_000 - half(0) - half(1) });
+      expect(await balanceOf(owner.profileId)).toBe(100_000_000 - half(0) - half(1));
+      // 다른 값(정가도 할인가도 아님)은 받지 않는다.
+      expect(
+        await reason(
+          await enhance(owner.cookie, id, {
+            level: 2,
+            fails: 0,
+            cost: half(2) - 100,
+            rateBp: 6000,
+            downBp: 1000,
+          }),
+        ),
+      ).toBe('ENHANCE_STALE');
+      // +5 시도(지금 단계 4)부터는 정가다.
+      await ctx.db.update(cards).set({ enhance: 4, enhanceFails: 0 }).where(eq(cards.careerId, id));
+      const at4 = { level: 4, fails: 0, rateBp: 3000, downBp: 2000 };
+      expect(await reason(await enhance(owner.cookie, id, { ...at4, cost: half(4) }))).toBe(
+        'ENHANCE_STALE',
+      );
+      nextRoll(0);
+      const c = EnhanceRes.parse(
+        await (await enhance(owner.cookie, id, { ...at4, cost: ENHANCE_COSTS[4] })).json(),
+      ).data;
+      expect(c.cost).toBe(ENHANCE_COSTS[4]);
+    });
+
+    it('일반 구단주(첫 팀 30일 지남) · 팀이 없는 구단주 · 밸런스로 끈 경우는 비용이 그대로다', async () => {
+      const { owner, id } = await ready();
+      expect((await state(owner.cookie, id)).rules.rookie).toBeUndefined();
+      expect(await reason(await enhance(owner.cookie, id, { ...first, cost: half(0) }))).toBe(
+        'ENHANCE_STALE',
+      );
+      nextRoll(0);
+      expect(
+        EnhanceRes.parse(await (await enhance(owner.cookie, id, first)).json()).data.cost,
+      ).toBe(ENHANCE_COSTS[0]);
+      expect(await balanceOf(owner.profileId)).toBe(100_000_000 - ENHANCE_COSTS[0]);
+
+      const noTeam = await issueGoogleCookie(ctx);
+      const card = await addCard(noTeam.profileId);
+      await fund(noTeam.profileId, 1_000_000);
+      expect((await state(noTeam.cookie, card)).rules.rookie).toBeUndefined();
+
+      const r = await rookie(100_000_000, false);
+      await ctx.db
+        .update(balanceVersions)
+        .set({ valuesJson: JSON.stringify({ enhanceOpen: 1, rookieEnhanceDays: 0 }) });
+      expect((await state(r.owner.cookie, r.id)).rules.rookie).toBeUndefined();
+      // 30일이 지나면 끝난다.
+      await ctx.db.update(balanceVersions).set({ valuesJson: JSON.stringify({ enhanceOpen: 1 }) });
+      vi.setSystemTime(new Date('2026-10-29T00:00:00.000Z'));
+      expect((await state(r.owner.cookie, r.id)).rules.rookie).toBeUndefined();
+    });
+
+    it('자동 강화도 서버가 센 할인 비용으로 쓴다', async () => {
+      const { owner, id } = await rookie();
+      vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => {
+        a[0] = 0;
+        return a;
+      }) as unknown as typeof crypto.getRandomValues);
+      const res = await call('POST', `/v1/cards/${id}/enhance/auto`, {
+        cookie: owner.cookie,
+        headers: { 'Idempotency-Key': 'auto-rookie-1' },
+        body: { level: 0, fails: 0, target: 5, budget: 1_000_000_000 },
+      });
+      expect(res.status).toBe(200);
+      const d = AutoRes.parse(await res.json()).data;
+      const spent = half(0) + half(1) + half(2) + half(3) + ENHANCE_COSTS[4];
+      expect(d).toMatchObject({ stop: 'target', spent, balance: 100_000_000 - spent });
+      expect(d.tries.map((t) => t.cost)).toEqual([
+        half(0),
+        half(1),
+        half(2),
+        half(3),
+        ENHANCE_COSTS[4],
+      ]);
+    });
   });
   describe('T-11-679 자동 강화', () => {
     /** 판정 난수를 차례대로 고정한다(다 쓰면 마지막 값을 계속). */

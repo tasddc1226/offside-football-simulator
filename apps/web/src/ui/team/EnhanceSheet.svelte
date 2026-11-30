@@ -232,9 +232,11 @@
       <div><dt>{L.rate}</dt><dd data-enhance-rate>{view.next === null ? '-' : view.ratePct}</dd></div>
       <div><dt>{L.keep}</dt><dd data-enhance-keep>{view.next === null ? '-' : view.keepPct}</dd></div>
       <div><dt>{L.fail}</dt><dd data-enhance-down>{view.next === null ? '-' : view.downPct}</dd></div>
-      <div><dt>{L.cost}</dt><dd data-enhance-cost>{view.costText}</dd></div>
+      <div><dt>{L.cost}</dt><dd data-enhance-cost>{view.costText}{#if view.listCostText}<s class="list-cost" data-enhance-list-cost>{view.listCostText}</s>{/if}</dd></div>
       <div><dt>{L.fxLabel}</dt><dd data-enhance-fx>{view.fxText}</dd></div>
     </dl>
+    <!-- T-11-864c 새 구단주 강화 할인(서버가 기간 안인 로그인 구단주에게만 rules.rookie를 준다, 비용도 서버가 센다). -->
+    {#if view.rookieText}<p class="rookie fs-sm" data-enhance-rookie>{view.rookieText}</p>{/if}
     {#if view.ovrText}<p class="ovr" data-enhance-ovr>{view.ovrText}</p>{/if}
     {#if view.tierText}<p class="muted fs-sm" data-enhance-tier>{view.tierText}</p>{/if}
     {#if view.failText}<p class="muted fs-sm" data-enhance-fail-note>{view.failText}</p>{/if}
@@ -339,4 +341,15 @@
   .auto-body p{margin:0;line-height:1.6;}
   .auto-status{font-weight:600;color:var(--ink);}
   .actual{margin:2px 0 8px;line-height:1.6;}
+  .list-cost {
+    display: block;
+    font-size: var(--fs-caption);
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .rookie {
+    margin: 8px 0 0;
+    color: var(--accent-text);
+    font-weight: 700;
+  }
 </style>

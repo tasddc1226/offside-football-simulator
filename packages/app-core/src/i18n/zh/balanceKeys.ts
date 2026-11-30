@@ -89,6 +89,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   tourOpen: '開放遠征巡迴賽',
   enhanceCostScale: '卡牌強化費用倍率',
   enhanceRateScale: '卡牌強化成功率倍率',
+  rookieEnhanceDays: '新老闆強化折扣天數',
+  rookieEnhanceScale: '新老闆強化折扣倍率',
   teamDivReward3: '職業 II 賽季獎勵重抽券',
   teamDivReward4: '職業 I 賽季獎勵重抽券',
   teamDivReward5: '菁英 II 賽季獎勵重抽券',
