@@ -263,8 +263,9 @@ export function registerWebPayRoutes(app: Hono<AppEnv>) {
       let found: boolean;
       let fresh: boolean;
       if (row?.productId === SEASON_PASS_PRODUCT_ID) {
-        found = await revokeSeasonPass(db, WEB_PAY_STORE, xsollaOrderId, now);
-        fresh = found;
+        const r = await revokeSeasonPass(db, WEB_PAY_STORE, xsollaOrderId, now);
+        found = !!r;
+        fresh = !!r?.fresh;
       } else if (row?.productId === MEMBERSHIP_PRODUCT_ID) {
         const r = await revokeWebMembership(db, xsollaOrderId, now);
         found = r.found;
