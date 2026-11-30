@@ -235,9 +235,9 @@
       <div><dt>{L.cost}</dt><dd data-enhance-cost>{view.costText}{#if view.listCostText}<s class="list-cost" data-enhance-list-cost>{view.listCostText}</s>{/if}</dd></div>
       <div><dt>{L.fxLabel}</dt><dd data-enhance-fx>{view.fxText}</dd></div>
     </dl>
+    {#if view.ovrText}<p class="ovr" data-enhance-ovr>{view.ovrText}</p>{/if}
     <!-- T-11-864c 새 구단주 강화 할인(서버가 기간 안인 로그인 구단주에게만 rules.rookie를 준다, 비용도 서버가 센다). -->
     {#if view.rookieText}<p class="rookie fs-sm" data-enhance-rookie>{view.rookieText}</p>{/if}
-    {#if view.ovrText}<p class="ovr" data-enhance-ovr>{view.ovrText}</p>{/if}
     {#if view.tierText}<p class="muted fs-sm" data-enhance-tier>{view.tierText}</p>{/if}
     {#if view.failText}<p class="muted fs-sm" data-enhance-fail-note>{view.failText}</p>{/if}
     <p class="muted fs-xs actual">{#if statsNow}<span data-enhance-actual>{statsNow}</span> {/if}<button class="link-btn" onclick={openOdds} data-act="enhance-odds">{L.statsMore} ›</button></p>

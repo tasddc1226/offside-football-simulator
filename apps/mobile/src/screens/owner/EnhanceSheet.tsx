@@ -314,15 +314,15 @@ export function EnhanceSheet({
             {cell(L.cost, view.costText, 'enhance-cost', view.listCostText)}
             {cell(L.fxLabel, view.fxText, 'enhance-fx')}
           </View>
+          {view.ovrText ? (
+            <Txt bold testID="enhance-ovr">
+              {view.ovrText}
+            </Txt>
+          ) : null}
           {/* T-11-864c 새 구단주 강화 할인(서버가 기간 안인 로그인 구단주에게만 준다, 비용도 서버가 센다). */}
           {view.rookieText ? (
             <Txt v="sm" bold testID="enhance-rookie" style={{ color: c.accentText }}>
               {view.rookieText}
-            </Txt>
-          ) : null}
-          {view.ovrText ? (
-            <Txt bold testID="enhance-ovr">
-              {view.ovrText}
             </Txt>
           ) : null}
           {view.tierText ? (
