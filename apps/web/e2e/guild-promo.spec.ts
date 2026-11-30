@@ -63,9 +63,7 @@ async function stub(page: Page, o: { id: string; promo?: number; createdAt?: str
   return calls;
 }
 
-test('길드 추천 카드: A군 홈에 보이고, 닫으면 다시 보이지 않는다', async ({
-  page,
-}) => {
+test('길드 추천 카드: A군 홈에 보이고, 닫으면 다시 보이지 않는다', async ({ page }) => {
   const calls = await stub(page, { id: 'prf_a2' });
   await page.goto('/');
   const promo = page.locator('[data-guild-promo]');
