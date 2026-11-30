@@ -151,14 +151,20 @@ async function applyNotice(
   chain: MembershipChain,
   account: string | undefined,
   now: string,
+  extendOnly = false,
 ) {
-  const owner = await updateMembership(db, chain);
+  const owner = await updateMembership(db, chain, extendOnly);
   if (owner) return owner;
   const id = await profileOfAccount(db, account);
   return id && (await bindMembership(db, id, chain, now)) ? id : null;
 }
 
-/** App Store 서버 알림(이미 서명을 확인한 거래). 멤버십 구독이 아니면 false. */
+/**
+ * App Store 서버 알림(이미 서명을 확인한 거래). 멤버십 구독이 아니면 false.
+ * 환불(REFUND)은 거래의 revocationDate로 혜택 끝을 당긴다. T-11-862 환불 취소(REFUND_REVERSED)의 거래에는 revocationDate가 없어
+ * 그 거래의 만료일(· 결제 유예 끝)로 되돌아간다. 이때 혜택 끝을 당기지는 않는다(reversal → extendOnly). 순서는 거래 서명 시각
+ * (verified_at)이 지켜, 늦게 다시 온 옛 환불 알림은 되돌린 기간을 다시 끊지 않는다.
+ */
 export async function handleAppleMembershipNotice(
   env: Bindings,
   db: Db,
@@ -166,12 +172,13 @@ export async function handleAppleMembershipNotice(
   signedRenewalInfo: string | undefined,
   now: string,
   appleRoot = APPLE_ROOT_G3_SHA256,
+  reversal = false,
 ) {
   if (tx.productId !== MEMBERSHIP_PRODUCT_ID) return false;
   const renewal = signedRenewalInfo ? await verifyAppleRenewal(signedRenewalInfo, appleRoot) : null;
   const chain = appleChain(env, tx, renewal, now);
   if (!chain) return true;
-  const owner = await applyNotice(db, chain, tx.appAccountToken, now);
+  const owner = await applyNotice(db, chain, tx.appAccountToken, now, reversal);
   console.log(
     JSON.stringify({
       level: 'info',
