@@ -3,6 +3,7 @@ export const billing = {
     purchase: '💳 새 구매',
     renewal: '🔄 구독 갱신',
     refund: '↩️ 환불',
+    reversal: '↪️ 환불 취소',
     test: '🧪 연결 테스트',
   },
   // T-11-471 웹 결제(엑솔라)는 제목부터 앱 인앱 결제와 갈라 보인다.
