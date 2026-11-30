@@ -18,7 +18,10 @@ import { marketFeedback, offerFeedback } from './career-feedback.js';
 // 게임 로직 호출 순서(=RNG 소비 순서)는 포팅 전 ui.ts와 동일하게 유지한다.
 import type { SeasonGrowth } from '@offside/contracts';
 import { isHofEligible, SHORT_CAREER_NOTE } from '@offside/contracts/hof-rules';
-import { PHASES, LAST_PHASE, type AttrKey } from '@offside/game/data';
+import { PHASES, LAST_PHASE, attrLabels, posLabel, type AttrKey } from '@offside/game/data';
+import { retiredText as RT } from './i18n/ko/retired.js';
+import { sameDraftOf, type NextCta } from './retireNext.js';
+import { setStartVia, takeStartVia, type StartVia } from './startVia.js';
 import { clamp, createRng, freshSeed, getActiveRng, setActiveRng } from '@offside/game/rng';
 import type { CandidatePotential } from '@offside/game/candidates';
 import {
@@ -116,7 +119,7 @@ export interface GameHost {
   analytics: {
     complete?(p: Progress): void;
     replace(): void;
-    start(s: GameState, previous: GameState | null): void;
+    start(s: GameState, previous: GameState | null, via?: StartVia): void;
     play(s: GameState, firstAction?: boolean): void;
     firstSeason(s: GameState): void;
     retire(s: GameState): void;
@@ -939,6 +942,62 @@ export function createGameActions(host: GameHost) {
     );
   }
 
+  /**
+   * T-11-856 은퇴 화면 '다음 선수'(실험군). 방금 은퇴한 선수의 조건이 있으면 시트로 '이 조건으로 후보 보기'(후보 카드 단계를
+   * 바로 연다) · '다른 포지션으로'(지금 만들기 단계)를 고르게 하고, 조건이 없으면(옛 커리어) 바로 만들기 단계로 간다.
+   * openCreate는 화면이 만들기로 가는 길(웹은 고르던 입력 기록을 지운 뒤 goNew, 앱은 goNew). 스카우트 시드 규칙은 그대로다.
+   */
+  function nextRunAsk(openCreate: () => void, track: (cta: Exclude<NextCta, 'next'>) => void) {
+    const g = appState.G;
+    if (!g?.retired) return;
+    const same = sameDraftOf(g);
+    const other = () => {
+      appState.candidates = null;
+      appState.createStep = 'pos';
+      openCreate();
+      setStartVia('retire_full');
+    };
+    if (!same) return other();
+    const labels = attrLabels(same.pos);
+    sheet.showSheet(
+      {
+        kind: 'notice',
+        eyebrow: 'Next',
+        title: RT.nextTitle,
+        muted: true,
+        text: RT.nextSameText({
+          pos: posLabel({ pos: same.pos, dpos: same.dpos }),
+          focus: same.focus.map((k) => labels[k]).join('·'),
+        }),
+      },
+      [
+        {
+          label: RT.nextSame,
+          cls: 'btn-primary',
+          fn: () => {
+            track('same');
+            sheet.closeSheet();
+            appState.C.pos = same.pos;
+            appState.C.dpos = same.dpos;
+            appState.C.focus = same.focus;
+            appState.createStep = 'pos';
+            scouting.actions.rollCandidates();
+            openCreate();
+            setStartVia('retire_quick');
+          },
+        },
+        {
+          label: RT.nextOther,
+          fn: () => {
+            track('other_pos');
+            sheet.closeSheet();
+            other();
+          },
+        },
+      ],
+    );
+  }
+
   function startCareer(
     name: string,
     number: number,
@@ -971,7 +1030,7 @@ export function createGameActions(host: GameHost) {
     host.save();
     appState.screen = 'game';
     host.trackPage('game');
-    host.analytics.start(appState.G!, previous);
+    host.analytics.start(appState.G!, previous, takeStartVia());
     saveKey(DRAFT_IDENTITY_KEY, { name: finalName, number: finalNumber });
     appState.tab = 'season';
     appState.candidates = null;
@@ -991,6 +1050,7 @@ export function createGameActions(host: GameHost) {
     doRetire,
     confirmNew,
     retireAsk,
+    nextRunAsk,
     startCareer,
   };
 }

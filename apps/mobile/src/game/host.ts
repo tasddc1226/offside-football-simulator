@@ -98,6 +98,7 @@ export const {
   doRetire,
   confirmNew,
   retireAsk,
+  nextRunAsk,
   startCareer,
   rollCandidates,
   rerollCandidates,

@@ -1,6 +1,7 @@
 // ───────── 화면 전환 ─────────
 // 화면(appState.screen)을 바꾸는 곳. go·openHof·openBoard는 맨 위로 올리고, goHome·goNew·goContinue는
 // 스크롤을 그대로 둔다(원래 동작).
+import { setStartVia } from '@offside/app-core/startVia';
 import type { BoardKey } from '@offside/contracts/board-limits';
 import { loadGameSheets } from './sheets/gameSheets.svelte.js';
 import { closeSheet } from './sheetState.svelte.js';
@@ -70,9 +71,25 @@ export function warmGame() {
 }
 
 export function goNew() {
+  // T-11-856 어디서 새 커리어를 시작하러 왔는지(career_start start_via). 시작할 때 한 번 읽고 지운다.
+  setStartVia(
+    appState.screen === 'retired' ? 'retire_full' : appState.screen === 'home' ? 'home' : 'other',
+  );
   if (appState.G && !appState.G.retired) return void loadActions().then((a) => a.confirmNew());
   appState.screen = 'create';
   warmGame(); // 선수를 만드는 동안 게임 청크를 받아 둔다.
+}
+/**
+ * T-11-856 은퇴 화면 '다음 선수'(실험군). 같은 조건 후보 보기 · 다른 포지션으로 시트를 띄운다. 만들기로 갈 때는 이 탭에 남은
+ * 고르던 입력 기록을 먼저 지워, 만들기 화면이 열리며 방금 넣은 조건을 옛 입력으로 덮지 않게 한다.
+ */
+export function goNextRun(track: (cta: 'same' | 'other_pos') => void) {
+  void Promise.all([loadActions(), import('./createDraft.js')]).then(([a, d]) =>
+    a.nextRunAsk(() => {
+      d.clearCreateDraft();
+      goNew();
+    }, track),
+  );
 }
 export function goContinue() {
   appState.screen = 'game';
