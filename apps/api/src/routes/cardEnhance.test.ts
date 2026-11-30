@@ -769,7 +769,7 @@ describe('카드 강화 (T-11-373)', () => {
       const owner = await issueGoogleCookie(ctx);
       const id = await addCard(owner.profileId);
       await fund(owner.profileId, balance);
-      if (withBalance) await activate({ enhanceOpen: 1 });
+      if (withBalance) await activate({ enhanceOpen: 1, rookieEnhanceDays: 30 });
       await addTeam(
         owner.profileId,
         [id, ...Array<null>(10).fill(null)],

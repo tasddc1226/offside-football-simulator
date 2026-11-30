@@ -606,8 +606,8 @@ export const BALANCE_SPEC = {
     step: 0.01,
     unit: 'x',
   },
-  // T-11-864c 첫 팀을 만든 뒤 rookieEnhanceDays일 동안 강화 +1~+4 시도 비용에 곱하는 배율(로그인 구단주, 서버가 계산). 0일이면 끔.
-  rookieEnhanceDays: { def: 30, min: 0, max: 90, step: 1 },
+  // T-11-864c 첫 팀을 만든 뒤 rookieEnhanceDays일 동안 강화 +1~+4 시도 비용에 곱하는 배율(로그인 구단주, 서버가 계산). 0일이면 끔(기본값, 배포 뒤 운영 도구에서 30으로 켠다).
+  rookieEnhanceDays: { def: 0, min: 0, max: 90, step: 1 },
   rookieEnhanceScale: { def: 0.5, min: 0.1, max: 1, step: 0.05, unit: 'x' },
   teamDivReward3: {
     def: 1,

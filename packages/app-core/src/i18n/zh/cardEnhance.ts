@@ -16,7 +16,7 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   tierTop: '最高OVR達95以上的卡片成功機率為0.8倍。',
   newTitle: (p: { names: string }) => `獲得新稱號：${p.names}`,
   cost: '費用',
-  rookie: (p) => `新老闆折扣：+1~+4 強化費用 ${p.off}% off・剩 ${p.days} 天`,
+  rookie: (p) => `新老闆折扣：+1~+4 強化費用折抵 ${p.off}%・剩 ${p.days} 天`,
   rookieList: (p) => `原價 ${p.cost}`,
   balance: '俱樂部資金',
   ovr: (p) => `強化 OVR +${p.now} → +${p.next}`,

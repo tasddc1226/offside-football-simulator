@@ -126,6 +126,18 @@ describe('fairness', () => {
     expect(closed.enhanceNotes).toContain(fairnessText.enhanceClosed);
   });
 
+  it('T-11-864c 새 구단주 할인을 켜면 강화 안내에 기간 · 할인율을 더한다(끄면 없다)', () => {
+    expect(fairnessView().enhanceNotes).toEqual([fairnessText.enhanceNote]);
+    setLatestBalance({
+      version: 9,
+      values: { enhanceOpen: 1, rookieEnhanceDays: 30, rookieEnhanceScale: 0.5 },
+    });
+    expect(fairnessView().enhanceNotes).toEqual([
+      fairnessText.enhanceNote,
+      fairnessText.enhanceRookie({ days: 30, off: 50 }),
+    ]);
+  });
+
   it('공개 공정성 페이지의 카드 강화 확률 · 비용은 네 언어 모두 실제 표와 같다', () => {
     const rates = ENHANCE_RATES.map((r) => `${Math.round(r * 100)}%`);
     const downs = ENHANCE_DOWN_RATES.map((r) => `${Math.round(r * 100)}%`);
