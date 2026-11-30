@@ -247,6 +247,9 @@ export async function openDailyRun(t: DailyTodayResponse): Promise<DailyOpen> {
             : L.startFailed,
     };
   if (r.data.status !== 'started') return { ok: false, result: true };
+  // 이미 시작한 도전권인데 이 기기에 저널이 없다(다른 기기에서 시작했거나 기록을 지웠다). 새로 시작하면 같은 시드로 다시 뛰는 셈이라
+  // 막는다(공식 도전은 하루 한 번).
+  if (!r.data.fresh) return { ok: false, text: L.otherDevice };
   if (!dailyRevOk(r.data.rev)) return { ok: false, text: L.update };
   const who = savedDraftIdentity() ?? { name: randomName(), number: randomNumber() };
   return { ok: true, s: enterDaily(r.data, who) };

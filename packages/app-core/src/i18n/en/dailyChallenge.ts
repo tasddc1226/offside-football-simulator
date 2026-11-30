@@ -25,6 +25,8 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   update: "Update to the latest version to play Today's Career.",
   startFailed: "Couldn't start the run. Please try again shortly.",
   resumeFailed: "Couldn't continue today's run.",
+  otherDevice:
+    "You've already started today's run. You can continue it on the device you started on.",
   band: (p) => `Today's Career · ${p.t} left`,
   retireText: "Retiring locks in today's result. You can't try again today.",
   resultTitle: "Today's Career result",

@@ -278,7 +278,8 @@ export function createGameActions(host: GameHost) {
         s.pending = visit && reply && km ? km.afterFormerAway(visit, reply, x.block, next) : next;
         host.save();
         // T-11-438 저장은 중계 전에 끝나므로, 중계 도중 앱을 끄면 리포트도 함께 남겨 다음 실행 때 보여 준다(세이브와 따로 둔다).
-        keepPhaseReport(s.cid, reportOf(x, lines(x).rows));
+        // 데일리 판의 리포트는 일반 커리어의 남긴 리포트(한 칸)를 덮지 않는다.
+        if (!daily) keepPhaseReport(s.cid, reportOf(x, lines(x).rows));
       };
       settle(r);
       an().play(s, ph === 0 && s.career.length === 0);
@@ -321,9 +322,11 @@ export function createGameActions(host: GameHost) {
           L.stepFriendly,
           ...extras,
         ]);
+      // 중계 도중 화면을 떠나 다른 커리어(데일리 판에서 나온 일반 커리어 등)가 열렸으면 이 구간 결과를 그리지 않는다.
+      if (appState.G !== s) return;
       sheet.closeSheet();
       appState.report = reportOf(r, games);
-      clearPhaseReport();
+      if (!daily) clearPhaseReport();
       appState.tab = 'season';
       host.scrollTop(true);
       if (s.pending?.type === 'formerAway') nextPending();
@@ -455,7 +458,9 @@ export function createGameActions(host: GameHost) {
         ? evOf(dailyStepOf(s, { t: 'ev', id: p.id, c: i, d: tap?.d }))
         : resolveChoice(s, p.id, i, tap?.roll);
       // T-10-012: 처음 겪은 스토리·특별 이벤트는 도감에서 열린다 — 결과 시트 안에서 알린다(토스트는 확인 버튼을 가린다).
-      const dexNew = markDexSeen(p.id, appState.G) && isHiddenEvent(ev) ? ev.title : null;
+      // 데일리 판에서 겪은 이벤트는 기기 도감에 넣지 않는다(일반 커리어 기록과 따로 둔다).
+      const dexNew =
+        !isDailyRun(s) && markDexSeen(p.id, appState.G) && isHiddenEvent(ev) ? ev.title : null;
       const entry: EventLogEntry = { k: 'ev', id: p.id, c: i, ok: r.ok, h: s.phase };
       if (tap) entry.mg = Math.min(1000, Math.round(tap.d * 100));
       pushEvLog(s, entry);
@@ -477,6 +482,7 @@ export function createGameActions(host: GameHost) {
       r = settle();
       if (r.p < 1) await sheet.playJudge(label, r.p, r.roll);
     }
+    if (appState.G !== s) return;
     sheet.showSheet(
       {
         kind: 'eventResult',
@@ -516,7 +522,8 @@ export function createGameActions(host: GameHost) {
     } = res;
     const s = appState.G!;
     // T-10-112 고3 첫 시즌이 끝났다. 다음 커리어는 새 후보를 받는다.
-    const firstScout = s.career.length === 1;
+    // 데일리 판의 첫 시즌은 일반 커리어의 스카우트 시드를 풀지 않는다.
+    const firstScout = !isDailyRun(s) && s.career.length === 1;
     if (firstScout) releaseScoutSeed();
     const [col, colLabel] =
       s.pos === 'GK' || s.pos === 'DF' ? [rec.cs, L.colCs] : [rec.assists, L.colAssists];
@@ -948,6 +955,12 @@ export function createGameActions(host: GameHost) {
    */
   function dailyRetire() {
     const G = appState.G!;
+    // 엔진은 이벤트가 걸려 있으면 은퇴를 받지 않는다(서버 재현과 같은 흐름). 미뤄 둔 이벤트부터 연다.
+    if (G.pending?.type === 'event') {
+      sheet.closeSheet();
+      nextPending();
+      return;
+    }
     const step = dailyStepOf(G, { t: 'retire' });
     if (step.t !== 'retire') return;
     G.pending = null;

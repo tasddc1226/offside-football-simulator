@@ -12,6 +12,7 @@ import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChalleng
 import { goHome } from '../../game/nav';
 import { rem } from '../../theme/type';
 import { ActionBar, Btn, Card, Screen, Topbar, Txt } from '../../ui';
+import { Skeleton } from '../../ui/Skeleton';
 
 export default function DailyResult() {
   const [saved, setSaved] = useState<DailySaved | null>(() => loadDaily());
@@ -104,8 +105,11 @@ export default function DailyResult() {
                 </View>
               ) : null}
             </>
+          ) : status === 'uploading' ? (
+            // 이 기기에 결과가 없어 서버 결과를 기다린다.
+            <Skeleton rows={3} />
           ) : null}
-          {status === 'uploading' ? (
+          {status === 'uploading' && view ? (
             <Txt v="sm" tone="muted">
               {L.uploading}
             </Txt>

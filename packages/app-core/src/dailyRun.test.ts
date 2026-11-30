@@ -13,6 +13,7 @@ import {
   dailySpecOf,
   dailyStateFor,
   DAILY_SAVE_KEY,
+  openDailyRun,
   enterDaily,
   leaveDaily,
   loadDaily,
@@ -23,6 +24,10 @@ import { createGameActions, type GameHost } from './game-actions.js';
 import { createSheetController, initialSheetState } from './sheet-controller.js';
 import { initialAppState } from './state.js';
 import './keyMoments.js';
+import { startDailyRun } from './api/daily.js';
+import { dailyChallengeText as DL } from './i18n/ko/dailyChallenge.js';
+
+vi.mock('./api/daily.js', () => ({ startDailyRun: vi.fn(), finishDailyRun: vi.fn() }));
 
 const mem = new Map<string, string>();
 setStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) });
@@ -31,6 +36,7 @@ const DAY = '2026-12-01';
 const start = (seed = 4242): DailyStartResponse => ({
   runId: 'dly_test',
   status: 'started',
+  fresh: true,
   rev: ENGINE_REV,
   startedAt: '2026-12-01T03:00:00.000Z',
   challenge: {
@@ -213,5 +219,25 @@ describe('오늘의 커리어 판 (T-11-865b)', () => {
       runId: 'dly_test',
       status: 'playing',
     });
+  });
+
+  it('이미 시작한 도전권인데 이 기기에 저널이 없으면 새로 시작하지 않는다(하루 한 번)', async () => {
+    const today = {
+      day: DAY,
+      open: true,
+      endsAt: '2026-12-01T15:00:00.000Z',
+      challenge: start().challenge,
+      players: 1,
+    };
+    vi.mocked(startDailyRun).mockResolvedValueOnce({
+      ok: true,
+      data: { ...start(), fresh: false },
+    });
+    expect(await openDailyRun(today)).toEqual({ ok: false, text: DL.otherDevice });
+    expect(loadDaily()).toBeNull();
+    vi.mocked(startDailyRun).mockResolvedValueOnce({ ok: true, data: start() });
+    const r = await openDailyRun(today);
+    expect(r.ok && isDailyRun(r.s)).toBe(true);
+    expect(loadDaily()?.runId).toBe('dly_test');
   });
 });

@@ -38,6 +38,7 @@ async function stubDaily(page: Page) {
         status: 'started',
         rev: ENGINE_REV,
         startedAt: NOW.toISOString(),
+        fresh: calls.start === 1,
         challenge,
       }),
     );

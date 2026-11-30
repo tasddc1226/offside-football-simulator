@@ -25,6 +25,7 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   update: '更新到最新版本即可遊玩今日生涯。',
   startFailed: '無法開始挑戰，請稍後再試。',
   resumeFailed: '無法繼續今日的進度。',
+  otherDevice: '今天的挑戰已經開始了。可以在開始的裝置上繼續。',
   band: (p) => `今日生涯・剩餘${p.t}`,
   retireText: '退休後今日生涯的結果就會確定，無法再挑戰。',
   resultTitle: '今日生涯結果',

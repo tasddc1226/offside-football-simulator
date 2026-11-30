@@ -9,6 +9,7 @@
   import { dailyDateLabel, dailyResultView } from '@offside/app-core/dailyView';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import Topbar from '../Topbar.svelte';
+  import Skeleton from '../Skeleton.svelte';
   import { goHome } from '../nav.js';
 
   const first = loadDaily();
@@ -60,8 +61,11 @@
           {#each view.stats as s (s.label)}<div><dt class="muted fs-sm">{s.label}</dt><dd class="num">{s.value}</dd></div>{/each}
         </dl>
       {/if}
+    {:else if status === 'uploading'}
+      <!-- 이 기기에 결과가 없어 서버 결과를 기다린다. -->
+      <Skeleton rows={3} />
     {/if}
-    {#if status === 'uploading'}
+    {#if status === 'uploading' && view}
       <p class="muted fs-sm" role="status">{L.uploading}</p>
     {:else if status === 'failed'}
       <div class="row" style="gap:8px;align-items:center">

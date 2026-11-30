@@ -25,6 +25,7 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   update: '最新バージョンにアップデートすると今日のキャリアをプレーできます。',
   startFailed: '挑戦を始められませんでした。しばらくしてからもう一度お試しください。',
   resumeFailed: '今日のプレーを続けられませんでした。',
+  otherDevice: '今日の挑戦はすでに始めています。始めた端末で続けられます。',
   band: (p) => `今日のキャリア・残り${p.t}`,
   retireText: '引退すると今日のキャリアの結果が決まり、もう挑戦できません。',
   resultTitle: '今日のキャリアの結果',
