@@ -1,10 +1,12 @@
-// T-11-860e 길드 주간 미션 카드(웹 GuildMission.svelte): 이번 주 진행 · 단계 목표 · 내 기여와 지난주 보상 받기.
+// T-11-860e 길드 주간 미션(웹 GuildMission.svelte). part='reward'는 지난주 보상을 받을 게 있을 때만 탭 아래 작은 띠로,
+// part='mission'은 미션 탭의 카드(이번 주 진행 · 단계 목표 · 내 기여, 규칙은 펼쳐서)로 그린다.
 // 값은 /v1/guilds/me에 같이 오므로 따로 부르지 않는다.
 import { useState } from 'react';
 import { View } from 'react-native';
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { claimGuildReward, type GuildMeResponse } from '@offside/app-core/api/guild';
-import { kstDateTime } from '@offside/app-core/boardText';
 import {
+  guildDateTime,
   guildMissionRatio,
   guildMissionText,
   guildRewardItems,
@@ -12,13 +14,22 @@ import {
 } from '@offside/app-core/guildView';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 import { toast } from '../../game/host';
+import { alpha } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { Btn, Card, DisclosureRow, Pill, Row, Txt } from '../../ui';
 
-export function GuildMission({ me, onchange }: { me: GuildMeResponse; onchange: () => void }) {
+export function GuildMission({
+  me,
+  part,
+  onchange,
+}: {
+  me: GuildMeResponse;
+  part: 'reward' | 'mission';
+  onchange: () => void;
+}) {
   const c = useColors();
   const [busy, setBusy] = useState(false);
-  const [showRewards, setShowRewards] = useState(false);
+  const [showRules, setShowRules] = useState(false);
   const m = me.mission ?? null;
   const reward = me.reward ?? null;
 
@@ -32,39 +43,53 @@ export function GuildMission({ me, onchange }: { me: GuildMeResponse; onchange: 
     onchange();
   }
 
-  const text = m ? guildMissionText(m.mission) : null;
+  if (part === 'reward') {
+    if (!reward) return null;
+    return (
+      <View
+        testID={`guild-reward-${reward.week}`}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          paddingVertical: 10,
+          paddingHorizontal: 12,
+          borderRadius: RADIUS.sm,
+          borderWidth: 1,
+          borderColor: alpha(c.good, 0.35),
+          backgroundColor: alpha(c.good, 0.12),
+        }}
+      >
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt v="sm" bold>
+            {L.rewardTitle}
+          </Txt>
+          <Txt v="xs">{`${L.rewardLead({ stage: reward.stage })} · ${guildRewardItems(reward)}`}</Txt>
+          <Txt v="xs" tone="muted">
+            {L.rewardUntil({ at: guildDateTime(reward.until) })}
+          </Txt>
+        </View>
+        <Btn sm kind="primary" disabled={busy} onPress={() => void claim()} testID="guild-claim">
+          {L.rewardClaim}
+        </Btn>
+      </View>
+    );
+  }
+
+  if (!m) return null;
+  const text = guildMissionText(m.mission);
   return (
-    <>
-      {reward ? (
-        <Card testID={`guild-reward-${reward.week}`}>
-          <View style={{ gap: 6 }}>
-            <Txt v="h3">{L.rewardTitle}</Txt>
-            <Txt v="sm">{`${L.rewardLead({ stage: reward.stage })} · ${guildRewardItems(reward)}`}</Txt>
-            <Txt v="xs" tone="muted">
-              {L.rewardUntil({ at: kstDateTime(reward.until) })}
-            </Txt>
-            <Btn
-              kind="primary"
-              block
-              disabled={busy}
-              onPress={() => void claim()}
-              testID="guild-claim"
-            >
-              {L.rewardClaim}
-            </Btn>
-          </View>
-        </Card>
-      ) : null}
-      {m && text ? (
-        <Card testID={`guild-mission-${m.mission}`}>
-          <View style={{ gap: 6 }}>
-            <Row gap={8} wrap={false} style={{ justifyContent: 'space-between' }}>
-              <Txt v="h3">{L.missionTitle}</Txt>
-              {m.stage > 0 ? (
-                <Pill tone="good">{L.missionStageNow({ stage: m.stage })}</Pill>
-              ) : null}
-            </Row>
-            <Txt v="sm">{`${text.name} · ${text.desc}`}</Txt>
+    <Card testID={`guild-mission-${m.mission}`}>
+      <View style={{ gap: 6 }}>
+        <Row gap={8} wrap={false} style={{ justifyContent: 'space-between' }}>
+          <Txt v="h3" accessibilityRole="header">
+            {L.missionTitle}
+          </Txt>
+          {m.stage > 0 ? <Pill tone="good">{L.missionStageNow({ stage: m.stage })}</Pill> : null}
+        </Row>
+        <Txt v="sm">{`${text.name} · ${text.desc}`}</Txt>
+        <Row gap={10} wrap={false} style={{ alignItems: 'flex-start' }}>
+          <View style={{ flex: 1, gap: 4 }}>
             <View
               accessibilityRole="progressbar"
               accessibilityLabel={L.missionTitle}
@@ -101,43 +126,60 @@ export function GuildMission({ me, onchange }: { me: GuildMeResponse; onchange: 
                 />
               ))}
             </View>
-            <Row gap={4} wrap={false} style={{ justifyContent: 'space-between' }}>
+            {/* 단계 목표 숫자는 눈금 바로 아래에만. 진행 수는 막대 옆 한 곳에서 읽는다. */}
+            <View style={{ height: 16 }} importantForAccessibility="no-hide-descendants">
               {m.targets.map((t, i) => (
-                <Txt key={i} v="xs" tone={m.progress >= t ? 'good' : 'muted'}>
-                  {`${L.missionStageLabel({ stage: i + 1 })} ${t}`}
+                <Txt
+                  key={i}
+                  v="xs"
+                  num
+                  tone={m.progress >= t ? 'good' : 'muted'}
+                  style={{
+                    position: 'absolute',
+                    ...(i === 2
+                      ? { right: 0 }
+                      : {
+                          left: `${guildMissionRatio(t, m.targets) * 100}%`,
+                          transform: [{ translateX: -8 }],
+                        }),
+                  }}
+                >
+                  {String(t)}
                 </Txt>
               ))}
-            </Row>
-            <Txt v="sm" testID="guild-mission-progress">
-              {`${L.missionBar({ n: m.progress, target: m.targets[2] })} · ${L.missionMine({ n: m.mine, cap: m.cap })}`}
-            </Txt>
-            {!m.counts ? (
-              <Txt v="xs" tone="muted" testID="guild-mission-not-yet">
-                {L.missionNotYet}
-              </Txt>
-            ) : null}
-            <Txt v="xs" tone="muted">
-              {L.missionCapNote}
-            </Txt>
-            <DisclosureRow
-              open={showRewards}
-              onToggle={() => setShowRewards((v) => !v)}
-              label={L.missionRewardsToggle}
-              border={false}
-            />
-            {showRewards
-              ? guildStageRewardLines().map((line) => (
-                  <Txt key={line} v="xs">
-                    {line}
-                  </Txt>
-                ))
-              : null}
-            <Txt v="xs" tone="muted">
-              {L.missionEnds({ at: kstDateTime(m.endsAt) })}
-            </Txt>
+            </View>
           </View>
-        </Card>
-      ) : null}
-    </>
+          <Txt v="sm" bold num style={{ lineHeight: 12 }} testID="guild-mission-progress">
+            {L.missionBar({ n: m.progress, target: m.targets[2] })}
+          </Txt>
+        </Row>
+        <Txt v="sm">{L.missionMine({ n: m.mine, cap: m.cap })}</Txt>
+        {!m.counts ? (
+          <Txt v="xs" tone="muted" testID="guild-mission-not-yet">
+            {L.missionNotYet}
+          </Txt>
+        ) : null}
+        <Txt v="xs" tone="muted">
+          {L.missionEnds({ at: guildDateTime(m.endsAt) })}
+        </Txt>
+        <DisclosureRow
+          open={showRules}
+          onToggle={() => setShowRules((v) => !v)}
+          label={L.missionRewardsToggle}
+          border={false}
+        />
+        {showRules ? (
+          <View style={{ gap: 4 }}>
+            {guildStageRewardLines().map((line) => (
+              <Txt key={line} v="xs">
+                {`· ${line}`}
+              </Txt>
+            ))}
+            <Txt v="xs">{`· ${L.missionCapNote}`}</Txt>
+            {m.counts ? <Txt v="xs">{`· ${L.missionNotYet}`}</Txt> : null}
+          </View>
+        ) : null}
+      </View>
+    </Card>
   );
 }

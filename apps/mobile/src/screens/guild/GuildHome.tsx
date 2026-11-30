@@ -1,5 +1,6 @@
-// T-11-860 내 길드(웹 GuildHome.svelte): 머리 카드 + 채팅 · 길드원 · 관리 탭. 길드원 카드(공개 길드 페이지, 메모 1분)는 길드원 탭을
-// 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다.
+// T-11-860 내 길드(웹 GuildHome.svelte): 탭(채팅 · 길드원 · 정보)이 맨 위. 채팅은 라운지처럼 화면 전체를 쓰고(머리 줄에 길드 이름 ·
+// 접속 수 · 탭), 다른 탭은 한 줄 머리(엠블럼 · 이름 · 초대) 바로 아래에 탭을 둔다. 길드원 카드(공개 길드 페이지, 메모 1분)는
+// 길드원 탭을 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다. 탭 상태는 Guild.tsx가 갖는다(채팅 전체 화면 전환).
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -15,9 +16,9 @@ import {
   type GuildMeResponse,
   type GuildPageResponse,
 } from '@offside/app-core/api/guild';
-import { kstDateTime } from '@offside/app-core/boardText';
 import {
   GUILD_SORTS,
+  guildDateTime,
   guildModeLabel,
   guildName,
   guildRanked,
@@ -41,18 +42,31 @@ import { useColors } from '../../theme/useColors';
 import { Btn, Card, Pill, Row, Txt } from '../../ui';
 import { PopSheet } from '../../ui/PopSheet';
 import { TabOpt, confirmAsync } from '../board/parts';
-import { GuildMission } from './GuildMission';
 import { GuildChat } from './GuildChat';
+import { GuildMission } from './GuildMission';
 import { GuildForm, type GuildFormValue } from './GuildForm';
+import { GuildTabs, MoreButton } from './GuildTabs';
+
+export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage';
 
 type Done = { ok: true } | { ok: false; error: { message: string } };
 const tierSeason = lastClosedSeason(new Date().toISOString()) ?? 0;
 
-export function GuildHome({ me, onchange }: { me: GuildMeResponse; onchange: () => void }) {
+export function GuildHome({
+  me,
+  tab,
+  onTab,
+  onchange,
+}: {
+  me: GuildMeResponse;
+  tab: GuildHomeTab;
+  onTab: (t: GuildHomeTab) => void;
+  onchange: () => void;
+}) {
   const c = useColors();
   const g = me.guild!;
   const role = g.role;
-  const [tab, setTab] = useState<'chat' | 'members' | 'manage'>('chat');
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [page, setPage] = useState<GuildPageResponse | null>(null);
   const [pageStatus, setPageStatus] = useState<LoadStatus>('loading');
   const [sort, setSort] = useState<GuildSort>('ovr');
@@ -133,52 +147,86 @@ export function GuildHome({ me, onchange }: { me: GuildMeResponse; onchange: () 
     await run(patchGuild(g.id, body), L.saved);
   }
 
+  const tabBar = (
+    <>
+      <GuildTabs
+        tabs={[
+          { key: 'chat', label: L.tabChat },
+          { key: 'members', label: L.tabMembers },
+          // 미션이 꺼져 있으면(/v1/guilds/me에 mission이 없으면) 탭도 없다.
+          ...(me.mission ? [{ key: 'mission' as const, label: L.tabMission }] : []),
+          {
+            key: 'manage',
+            // 길드원에게는 관리할 게 없어 '정보'(초대 코드 · 나가기). 신청을 보거나 정보를 바꿀 수 있으면 '관리'.
+            label: guildCan.review(role) || guildCan.edit(role) ? L.tabManage : L.tabInfo,
+            badge: guildCan.review(role) ? me.pending.length : 0,
+            badgeLabel: L.pendingTitle({ n: me.pending.length }),
+          },
+        ]}
+        value={tab}
+        label={L.title}
+        onPick={onTab}
+      />
+      {/* 지난주 미션 보상은 받을 게 있을 때만 탭 바로 아래 작은 띠로. */}
+      {me.reward ? (
+        <View style={tab === 'chat' ? { marginHorizontal: 12, marginTop: 8 } : undefined}>
+          <GuildMission me={me} part="reward" onchange={onchange} />
+        </View>
+      ) : null}
+    </>
+  );
+  const invite = (
+    <>
+      <Row gap={8} wrap={false}>
+        <Txt v="h3" num style={{ flex: 1, letterSpacing: 2 }} testID="guild-code-value">
+          {g.code}
+        </Txt>
+        <Btn sm testID="guild-copy-code" onPress={() => void copyCode()}>
+          {L.copy}
+        </Btn>
+      </Row>
+      <Txt v="xs" tone="muted">
+        {guildModeLabel(g.joinMode)}
+      </Txt>
+    </>
+  );
+
+  if (tab === 'chat')
+    return (
+      <GuildChat
+        role={role}
+        name={guildName(g)}
+        emblem={g.emblem}
+        top={tabBar}
+        onclosed={() => {
+          // 추방은 남의 화면에서 일어나 내 메모가 남아 있다. 비우고 다시 불러 찾기 화면으로 간다.
+          clearApiCache();
+          onchange();
+        }}
+      />
+    );
+
   return (
     <>
       <Card testID={`guild-home-${g.id}`}>
-        <Row gap={12} wrap={false}>
-          <TeamLogo logo={g.emblem} name={guildName(g)} size={56} decorative />
+        <Row gap={10} wrap={false}>
+          <TeamLogo logo={g.emblem} name={guildName(g)} size={40} decorative />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt v="h3">{guildName(g)}</Txt>
-            {g.intro ? <Txt v="sm">{g.intro}</Txt> : null}
             <Txt v="xs" tone="muted">
-              {`${guildRoleLabel(role)} · ${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })} · ${LOCALE_NAMES[g.lang]}`}
+              {`${guildRoleLabel(role)} · ${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })}`}
             </Txt>
           </View>
+          <Btn sm testID="guild-invite" onPress={() => setInviteOpen(true)}>
+            {L.invite}
+          </Btn>
         </Row>
       </Card>
 
-      <GuildMission me={me} onchange={onchange} />
+      {tabBar}
 
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {(
-          [
-            ['chat', L.tabChat],
-            ['members', L.tabMembers],
-            ['manage', me.pending.length ? `${L.tabManage} · ${me.pending.length}` : L.tabManage],
-          ] as const
-        ).map(([key, label]) => (
-          <View key={key} style={{ flex: 1 }}>
-            <TabOpt
-              title={label}
-              selected={tab === key}
-              onPress={() => setTab(key)}
-              testID={`guild-tab-${key}`}
-              tight
-            />
-          </View>
-        ))}
-      </View>
-
-      {tab === 'chat' ? (
-        <GuildChat
-          role={role}
-          onclosed={() => {
-            // 추방은 남의 화면에서 일어나 내 메모가 남아 있다. 비우고 다시 불러 찾기 화면으로 간다.
-            clearApiCache();
-            onchange();
-          }}
-        />
+      {tab === 'mission' ? (
+        <GuildMission me={me} part="mission" onchange={onchange} />
       ) : tab === 'members' ? (
         <Card testID="guild-members">
           <Row gap={6}>
@@ -247,15 +295,11 @@ export function GuildHome({ me, onchange }: { me: GuildMeResponse; onchange: () 
                       </Txt>
                     </View>
                     {menu ? (
-                      <Btn
-                        sm
-                        kind="ghost"
-                        accessibilityLabel={L.memberMenu({ name: nameOf(m) })}
+                      <MoreButton
+                        label={L.memberMenu({ name: nameOf(m) })}
                         testID="guild-member-menu"
                         onPress={() => setPicked(m)}
-                      >
-                        ⋯
-                      </Btn>
+                      />
                     ) : null}
                   </Row>
                 );
@@ -265,16 +309,25 @@ export function GuildHome({ me, onchange }: { me: GuildMeResponse; onchange: () 
         </Card>
       ) : (
         <>
+          {!guildCan.edit(role) ? (
+            <Card testID="guild-about">
+              <Txt v="h3">{L.editTitle}</Txt>
+              {g.intro ? <Txt v="sm">{g.intro}</Txt> : null}
+              <Txt v="xs" tone="muted">
+                {`${guildModeLabel(g.joinMode)} · ${LOCALE_NAMES[g.lang]}`}
+              </Txt>
+            </Card>
+          ) : null}
           {guildCan.review(role) ? (
             <Card testID="guild-pending">
-              <Txt bold>{L.pendingTitle({ n: me.pending.length })}</Txt>
+              <Txt v="h3">{L.pendingTitle({ n: me.pending.length })}</Txt>
               {me.pending.length ? (
                 me.pending.map((p) => (
                   <Row key={p.key} gap={8} wrap={false}>
                     <View style={{ flex: 1 }}>
-                      <Txt>{nameOf(p)}</Txt>
+                      <Txt bold>{nameOf(p)}</Txt>
                       <Txt v="xs" tone="muted">
-                        {kstDateTime(p.at)}
+                        {guildDateTime(p.at)}
                       </Txt>
                     </View>
                     <Btn
@@ -304,37 +357,50 @@ export function GuildHome({ me, onchange }: { me: GuildMeResponse; onchange: () 
             </Card>
           ) : null}
           <Card testID="guild-invite">
-            <Txt bold>{L.inviteCode}</Txt>
-            <Row gap={8} wrap={false}>
-              <Txt v="h3" num style={{ flex: 1, letterSpacing: 2 }} testID="guild-code-value">
-                {g.code}
-              </Txt>
-              <Btn sm testID="guild-copy-code" onPress={() => void copyCode()}>
-                {L.copy}
-              </Btn>
-            </Row>
-            <Txt v="xs" tone="muted">
-              {guildModeLabel(g.joinMode)}
-            </Txt>
+            <Txt v="h3">{L.inviteCode}</Txt>
+            {invite}
           </Card>
           {guildCan.edit(role) ? (
             <Card testID="guild-edit">
-              <Txt bold>{L.editTitle}</Txt>
+              <Txt v="h3">{L.editTitle}</Txt>
               <GuildForm
                 key={formKey}
                 value={editValue}
                 submit={L.save}
-                nameLocked={g.renameAt ? L.renameAt({ at: kstDateTime(g.renameAt) }) : null}
+                nameLocked={g.renameAt ? L.renameAt({ at: guildDateTime(g.renameAt) }) : null}
                 onsubmit={save}
               />
             </Card>
           ) : null}
-          <Btn block testID="guild-leave" disabled={busy} onPress={() => void leave()}>
-            {L.leave}
-          </Btn>
+          <View
+            style={{
+              alignItems: 'center',
+              marginTop: 8,
+              paddingTop: 8,
+              borderTopWidth: 1,
+              borderTopColor: c.line,
+            }}
+          >
+            <Btn kind="ghost" testID="guild-leave" disabled={busy} onPress={() => void leave()}>
+              <Txt style={{ color: c.bad }}>{L.leave}</Txt>
+            </Btn>
+          </View>
         </>
       )}
 
+      {inviteOpen ? (
+        <PopSheet
+          label={L.inviteCode}
+          onClose={() => setInviteOpen(false)}
+          testID="guild-invite-sheet"
+        >
+          <View style={{ gap: 10 }}>
+            <Txt bold>{L.inviteCode}</Txt>
+            {invite}
+            <Btn onPress={() => setInviteOpen(false)}>{L.cancel}</Btn>
+          </View>
+        </PopSheet>
+      ) : null}
       {picked ? (
         <PopSheet
           label={L.memberMenu({ name: nameOf(picked) })}
@@ -370,6 +436,7 @@ export function GuildHome({ me, onchange }: { me: GuildMeResponse; onchange: () 
                 ) : null}
                 <Btn
                   testID="guild-transfer"
+                  kind="danger"
                   disabled={busy}
                   onPress={() => void changeRole(picked, 'leader')}
                 >

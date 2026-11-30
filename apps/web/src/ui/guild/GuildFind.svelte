@@ -4,6 +4,8 @@
   import { onMount } from 'svelte';
   import LoadState from '../LoadState.svelte';
   import TeamLogo from '../team/TeamLogo.svelte';
+  import PopSheet from '../PopSheet.svelte';
+  import MoreIcon from './MoreIcon.svelte';
   import { toast } from '../helpers.js';
   import {
     cancelGuildApplication,
@@ -14,13 +16,12 @@
     type GuildCard,
     type GuildMeResponse,
   } from '@offside/app-core/api/guild';
-  import { guildModeLabel, guildName } from '@offside/app-core/guildView';
+  import { guildDateTime, guildModeLabel, guildName } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
-  import { kstDateTime } from '@offside/app-core/boardText';
-  import { GUILD_LANGS, GUILD_QUERY_MAX, type GuildLang } from '@offside/contracts/guild';
+  import { GUILD_LANGS, GUILD_MAX_MEMBERS, GUILD_QUERY_MAX, type GuildLang } from '@offside/contracts/guild';
   import { LOCALE_NAMES, getLocale } from '@offside/contracts/i18n';
 
-  let { me, onchange }: { me: GuildMeResponse; onchange: () => void } = $props();
+  let { me, onchange, oncreate }: { me: GuildMeResponse; onchange: () => void; oncreate: () => void } = $props();
 
   const mine = getLocale();
   let lang = $state<GuildLang | ''>((GUILD_LANGS as readonly string[]).includes(mine) ? (mine as GuildLang) : '');
@@ -32,6 +33,7 @@
   let status = $state<'loading' | 'ready' | 'error'>('loading');
   let busy = $state(false);
   let code = $state('');
+  let menu = $state<GuildCard | null>(null);
 
   let seq = 0;
   let loadingMore = $state(false);
@@ -76,17 +78,24 @@
     busy = true;
     const r = await reportGuild(g.id);
     busy = false;
+    menu = null;
     toast(r.ok ? L.reported : r.error.message);
+  }
+  function allLangs() {
+    lang = '';
+    void load();
   }
 </script>
 
+<p class="muted fs-sm guild-intro" data-guild-intro-line>{L.findIntro({ max: GUILD_MAX_MEMBERS })} {L.leagueSoon}</p>
+
 {#if me.cooldownUntil}
-  <p class="muted fs-sm" data-guild-cooldown>{L.cooldown({ at: kstDateTime(me.cooldownUntil) })}</p>
+  <p class="muted fs-sm" data-guild-cooldown>{L.cooldown({ at: guildDateTime(me.cooldownUntil) })}</p>
 {/if}
 
 {#if me.applications.length}
   <section class="card stack guild-apps" data-guild-apps>
-    <h2 class="fs-body">{L.myApps}</h2>
+    <h2 class="guild-h">{L.myApps}</h2>
     {#each me.applications as a (a.guildId)}
       <div class="row guild-row" data-guild-app={a.guildId}>
         <TeamLogo logo={a.emblem} name={a.name ?? L.hiddenName} size={32} decorative />
@@ -103,29 +112,39 @@
     <button class="btn" data-act="guild-search">{L.search}</button>
   </form>
   <div class="row guild-filters">
-    <label class="fs-sm">{L.langLabel}
+    <label class="field guild-lang"><span class="lbl">{L.langLabel}</span>
       <select bind:value={lang} onchange={() => void load()} data-guild-lang>
         <option value="">{L.langAll}</option>
         {#each GUILD_LANGS as l (l)}<option value={l} lang={l}>{LOCALE_NAMES[l]}</option>{/each}
       </select>
     </label>
-    <label class="fs-sm"><input type="checkbox" bind:checked={welcome} onchange={() => void load()} data-guild-welcome /> {L.welcomeOnly}</label>
+    <label class="fs-sm guild-check"><input type="checkbox" bind:checked={welcome} onchange={() => void load()} data-guild-welcome /> {L.welcomeOnly}</label>
   </div>
 
   <LoadState {status} failText={L.loadFail} retry={() => void load()} rows={4}>
     {#if !items.length}
-      <p class="muted fs-sm" data-guild-empty>{L.empty}</p>
+      <div class="stack guild-empty" data-guild-empty>
+        <p class="muted fs-sm">{L.empty}</p>
+        <div class="row guild-empty-acts">
+          {#if lang || welcome || q}<button class="btn" data-act="guild-all-langs" onclick={() => ((welcome = false), (q = ''), allLangs())}>{L.emptyAllLangs}</button>{/if}
+          <button class="btn btn-primary" data-act="guild-empty-create" onclick={oncreate}>{L.createTitle}</button>
+        </div>
+      </div>
     {:else}
       <ul class="guild-list" data-guild-list>
         {#each items as g (g.id)}
           <li class="guild-card" data-guild-card={g.id}>
-            <TeamLogo logo={g.emblem} name={guildName(g)} size={44} decorative />
-            <div class="guild-grow stack guild-card-body">
-              <b>{guildName(g)}{#if g.welcomeNew}<span class="pill good guild-pill">{L.welcomeTag}</span>{/if}</b>
-              {#if g.intro}<span class="fs-sm">{g.intro}</span>{/if}
-              <span class="muted fs-xs">{L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })} · {guildModeLabel(g.joinMode)} · {LOCALE_NAMES[g.lang]}</span>
+            <div class="row guild-card-top">
+              <TeamLogo logo={g.emblem} name={guildName(g)} size={44} decorative />
+              <div class="guild-grow stack guild-card-body">
+                <b class="guild-card-name">{guildName(g)}</b>
+                <span class="muted fs-xs">{L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })} · {LOCALE_NAMES[g.lang]}</span>
+              </div>
+              <button class="icon-btn guild-more" aria-haspopup="dialog" aria-label={L.cardMenu({ name: guildName(g) })} data-act="guild-card-menu" onclick={() => (menu = g)}><MoreIcon /></button>
             </div>
-            <div class="stack guild-card-act">
+            {#if g.intro}<p class="fs-sm guild-card-intro">{g.intro}</p>{/if}
+            <div class="row guild-card-act">
+              <span class="muted fs-xs guild-grow">{guildModeLabel(g.joinMode)}{#if g.welcomeNew} · <span class="guild-welcome">{L.welcomeTag}</span>{/if}</span>
               {#if applied(g.id)}
                 <span class="pill">{L.applied}</span>
               {:else if g.joinMode !== 'invite'}
@@ -133,7 +152,6 @@
                   {g.members >= g.max ? L.full : g.joinMode === 'open' ? L.join : L.apply}
                 </button>
               {/if}
-              <button class="icon-btn fs-xs" data-act="guild-report" disabled={busy} onclick={() => void report(g)}>{L.report}</button>
             </div>
           </li>
         {/each}
@@ -144,22 +162,43 @@
 </section>
 
 <section class="card stack" data-guild-code>
-  <h2 class="fs-body">{L.codeTitle}</h2>
+  <h2 class="guild-h">{L.codeTitle}</h2>
   <form class="row guild-search" onsubmit={(e) => (e.preventDefault(), void byCode())}>
-    <input class="guild-grow num" placeholder={L.codePh} aria-label={L.codeTitle} maxlength="12" autocapitalize="characters" autocomplete="off" bind:value={code} data-guild-code-input />
+    <input type="text" class="guild-grow num" placeholder={L.codePh} aria-label={L.codeTitle} maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go" bind:value={code} data-guild-code-input />
     <button class="btn" data-act="guild-code-join" disabled={busy || !code.trim() || !!me.cooldownUntil}>{L.codeJoin}</button>
   </form>
 </section>
 
+{#if menu}
+  {@const g = menu}
+  <PopSheet label={L.cardMenu({ name: guildName(g) })} onclose={() => (menu = null)}>
+    <div class="stack" style="gap:8px" data-guild-card-sheet>
+      <b>{guildName(g)}</b>
+      <button class="btn guild-danger" data-act="guild-report" disabled={busy} onclick={() => void report(g)}>{L.reportGuild}</button>
+      <button class="btn" onclick={() => (menu = null)}>{L.cancel}</button>
+    </div>
+  </PopSheet>
+{/if}
+
 <style>
-  .guild-row,.guild-search,.guild-filters {gap:8px;align-items:center;}
-  .guild-filters {flex-wrap:wrap;gap:12px;}
+  .guild-intro {margin:0 4px;}
+  .guild-row,.guild-search {gap:8px;align-items:center;}
+  .guild-filters {flex-wrap:wrap;gap:8px 16px;align-items:flex-end;}
+  .guild-lang {min-width:140px;}
+  .guild-check {display:flex;gap:8px;align-items:center;min-height:44px;}
   .guild-grow {flex:1;min-width:0;}
-  .guild-list {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;}
-  .guild-card {display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);}
-  .guild-card:first-child {border-top:0;}
+  .guild-empty {gap:10px;align-items:flex-start;}
+  .guild-empty-acts {gap:8px;flex-wrap:wrap;}
+  .guild-list {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;}
+  .guild-card {display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line);}
+  .guild-card:first-child {border-top:0;padding-top:0;}
+  .guild-card-top {gap:10px;align-items:center;}
   .guild-card-body {gap:2px;}
-  .guild-card-act {gap:4px;align-items:flex-end;}
-  .guild-pill {margin-left:6px;vertical-align:middle;}
-  h2 {margin:0;}
+  .guild-card-name {overflow-wrap:anywhere;}
+  .guild-card-intro {margin:0;overflow-wrap:anywhere;}
+  .guild-card-act {gap:8px;align-items:center;}
+  .guild-welcome {color:var(--good);font-weight:600;}
+  .guild-more {flex:none;width:44px;padding:0;display:grid;place-items:center;}
+  .guild-h {margin:0;font-size:var(--fs-body1);font-weight:700;}
+  .guild-danger {color:var(--bad);}
 </style>

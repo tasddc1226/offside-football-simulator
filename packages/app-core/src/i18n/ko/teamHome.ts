@@ -246,6 +246,18 @@ const ko = {
   patV: '줄무늬',
   patSash: '사선',
   patHalf: '반반',
+  /** T-11-860 엠블럼 색 이름(contracts TEAM_LOGO_COLORS 순서, 스크린 리더용). */
+  logoColorName: (p: { i: number }) =>
+    [
+      '초록 · 금색',
+      '파랑 · 흰색',
+      '빨강 · 흰색',
+      '검정 · 금색',
+      '아이보리 · 초록',
+      '보라 · 금색',
+      '하늘색 · 남색',
+      '주황 · 남색',
+    ][p.i] ?? '',
   textLabel: '글자 · 최대 3자',
   bgLabel: '바탕',
   fgLabel: '글자색',

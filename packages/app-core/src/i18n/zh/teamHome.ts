@@ -220,6 +220,11 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   patV: '直條紋',
   patSash: '斜紋',
   patHalf: '半邊',
+  /** T-11-860 엠블럼 색 이름(contracts TEAM_LOGO_COLORS 순서, 스크린 리더용). */
+  logoColorName: (p) =>
+    ['綠・金', '藍・白', '紅・白', '黑・金', '象牙白・綠', '紫・金', '天藍・深藍', '橘・深藍'][
+      p.i
+    ] ?? '',
   textLabel: '文字 · 最多 3 字',
   bgLabel: '底色',
   fgLabel: '文字顏色',

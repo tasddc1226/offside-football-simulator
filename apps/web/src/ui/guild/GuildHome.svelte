@@ -1,6 +1,11 @@
+<script lang="ts" module>
+  export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage';
+</script>
+
 <script lang="ts">
-  // T-11-860 내 길드: 머리 카드(엠블럼 · 이름 · 역할 · 초대 코드) + 채팅 · 길드원 · 관리 탭. 길드원 카드(공개 길드 페이지, 메모 1분)는
-  // 길드원 탭을 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다.
+  // T-11-860 내 길드: 탭(채팅 · 길드원 · 미션 · 정보)이 맨 위. 지난주 미션 보상은 받을 게 있을 때만 탭 바로 아래 작은 띠로 보인다. 채팅은 라운지처럼 화면 전체를 쓰고(머리 줄에 길드 이름 · 접속 수 · 탭),
+  // 다른 탭은 한 줄 머리(엠블럼 · 이름 · 초대) 바로 아래에 탭을 둔다. 길드원 카드(공개 길드 페이지, 메모 1분)는
+  // 길드원 탭을 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다. 탭 상태는 Guild.svelte가 갖는다(채팅 전체 화면 전환).
   import TeamLogo from '../team/TeamLogo.svelte';
   import LoadState from '../LoadState.svelte';
   import PopSheet from '../PopSheet.svelte';
@@ -11,7 +16,9 @@
   import { appState, hofStart } from '../state.svelte.js';
   import GuildChat from './GuildChat.svelte';
   import GuildForm, { type GuildFormValue } from './GuildForm.svelte';
+  import GuildTabs from './GuildTabs.svelte';
   import GuildMission from './GuildMission.svelte';
+  import MoreIcon from './MoreIcon.svelte';
   import {
     fetchGuildPage,
     kickGuildMember,
@@ -23,19 +30,31 @@
     type GuildMeResponse,
     type GuildPageResponse,
   } from '@offside/app-core/api/guild';
-  import { GUILD_SORTS, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSortLabel, type GuildSort } from '@offside/app-core/guildView';
+  import { GUILD_SORTS, guildDateTime, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSortLabel, type GuildSort } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
-  import { kstDateTime } from '@offside/app-core/boardText';
   import { guildCan, type GuildRole } from '@offside/contracts/guild';
   import { lastClosedSeason } from '@offside/contracts/service-seasons';
   import { LOCALE_NAMES } from '@offside/contracts/i18n';
 
-  let { me, onchange }: { me: GuildMeResponse; onchange: () => void } = $props();
+  let { me, tab, ontab, onchange }: { me: GuildMeResponse; tab: GuildHomeTab; ontab: (t: GuildHomeTab) => void; onchange: () => void } = $props();
   const g = $derived(me.guild!);
   const role = $derived(g.role);
   const tierSeason = lastClosedSeason(new Date().toISOString()) ?? 0;
 
-  let tab = $state<'chat' | 'members' | 'manage'>('chat');
+  let inviteOpen = $state(false);
+  const tabs = $derived([
+    { key: 'chat' as const, label: L.tabChat },
+    { key: 'members' as const, label: L.tabMembers },
+    // 미션이 꺼져 있으면(/v1/guilds/me에 mission이 없으면) 탭도 없다.
+    ...(me.mission ? [{ key: 'mission' as const, label: L.tabMission }] : []),
+    {
+      key: 'manage' as const,
+      // 길드원에게는 관리할 게 없어 '정보'(초대 코드 · 나가기). 신청을 보거나 정보를 바꿀 수 있으면 '관리'.
+      label: guildCan.review(role) || guildCan.edit(role) ? L.tabManage : L.tabInfo,
+      badge: guildCan.review(role) ? me.pending.length : 0,
+      badgeLabel: L.pendingTitle({ n: me.pending.length }),
+    },
+  ]);
   let page = $state<GuildPageResponse | null>(null);
   let pageStatus = $state<'loading' | 'ready' | 'error'>('loading');
   let sort = $state<GuildSort>('ovr');
@@ -103,32 +122,37 @@
   }
 </script>
 
-<section class="card guild-head" data-guild-home={g.id}>
-  <TeamLogo logo={g.emblem} name={guildName(g)} size={56} decorative />
-  <div class="stack guild-head-body">
-    <b class="fs-lg">{guildName(g)}</b>
-    {#if g.intro}<span class="fs-sm">{g.intro}</span>{/if}
-    <span class="muted fs-xs">{guildRoleLabel(role)} · {L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })} · {LOCALE_NAMES[g.lang]}</span>
-  </div>
-</section>
-
-<GuildMission {me} {onchange} />
-
-<div class="hof-sorts guild-tabs" role="group" aria-label={L.title}>
-  <button class="hof-sort" aria-pressed={tab === 'chat'} data-guild-tab="chat" onclick={() => (tab = 'chat')}>{L.tabChat}</button>
-  <button class="hof-sort" aria-pressed={tab === 'members'} data-guild-tab="members" onclick={() => (tab = 'members')}>{L.tabMembers}</button>
-  <button class="hof-sort" aria-pressed={tab === 'manage'} data-guild-tab="manage" onclick={() => (tab = 'manage')}>{L.tabManage}{#if me.pending.length}<span class="btn-dot" data-guild-pending-dot><span class="sr-only">{L.pendingTitle({ n: me.pending.length })}</span></span>{/if}</button>
-</div>
+{#snippet tabBar()}
+  <GuildTabs {tabs} value={tab} label={L.title} onpick={ontab} />
+  <GuildMission {me} part="reward" {onchange} />
+{/snippet}
 
 {#if tab === 'chat'}
   <GuildChat
     {role}
+    name={guildName(g)}
+    emblem={g.emblem}
+    top={tabBar}
     onclosed={() => {
       // 추방은 남의 화면에서 일어나 내 메모가 남아 있다. 비우고 다시 불러 찾기 화면으로 간다.
       clearApiCache();
       onchange();
     }}
   />
+{:else}
+<section class="card guild-head" data-guild-home={g.id}>
+  <TeamLogo logo={g.emblem} name={guildName(g)} size={40} decorative />
+  <div class="stack guild-head-body">
+    <b class="guild-head-name">{guildName(g)}</b>
+    <span class="muted fs-xs">{guildRoleLabel(role)} · {L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })}</span>
+  </div>
+  <button class="btn btn-sm" aria-haspopup="dialog" data-act="guild-invite" onclick={() => (inviteOpen = true)}>{L.invite}</button>
+</section>
+
+{@render tabBar()}
+
+{#if tab === 'mission'}
+  <GuildMission {me} part="mission" {onchange} />
 {:else if tab === 'members'}
   <section class="card stack" data-guild-members>
     <div class="hof-sorts" role="group" aria-label={L.sortLabel}>
@@ -145,7 +169,7 @@
               <span class="muted fs-xs">{m.team ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}` : L.noTeam}{#if !m.active} · {L.inactive}{/if}</span>
             </div>
             {#if m.key !== g.key && (m.profileTeamId || guildCan.kick(role, m.role) || guildCan.appoint(role))}
-              <button class="icon-btn" aria-haspopup="dialog" aria-label={L.memberMenu({ name: nameOf(m) })} data-act="guild-member-menu" onclick={() => (picked = m)}>⋯</button>
+              <button class="icon-btn guild-more" aria-haspopup="dialog" aria-label={L.memberMenu({ name: nameOf(m) })} data-act="guild-member-menu" onclick={() => (picked = m)}><MoreIcon /></button>
             {/if}
           </li>
         {/each}
@@ -153,12 +177,19 @@
     </LoadState>
   </section>
 {:else}
+  {#if !guildCan.edit(role)}
+    <section class="card stack" data-guild-about>
+      <h2 class="guild-h">{L.editTitle}</h2>
+      {#if g.intro}<p class="fs-sm guild-intro">{g.intro}</p>{/if}
+      <span class="muted fs-xs">{guildModeLabel(g.joinMode)} · {LOCALE_NAMES[g.lang]}</span>
+    </section>
+  {/if}
   {#if guildCan.review(role)}
     <section class="card stack" data-guild-pending>
-      <h2 class="fs-body">{L.pendingTitle({ n: me.pending.length })}</h2>
+      <h2 class="guild-h">{L.pendingTitle({ n: me.pending.length })}</h2>
       {#each me.pending as p (p.key)}
         <div class="row guild-row" data-guild-pending-row={p.key}>
-          <span class="guild-grow">{nameOf(p)} <span class="muted fs-xs">{kstDateTime(p.at)}</span></span>
+          <span class="stack guild-grow guild-pending-who"><b class="guild-pending-name">{nameOf(p)}</b><span class="muted fs-xs">{guildDateTime(p.at)}</span></span>
           <button class="btn btn-sm btn-primary" data-act="guild-accept" disabled={busy} onclick={() => void run(reviewGuildApplication(g.id, p.key, true), L.done)}>{L.accept}</button>
           <button class="btn btn-sm" data-act="guild-reject" disabled={busy} onclick={() => void run(reviewGuildApplication(g.id, p.key, false), L.done)}>{L.reject}</button>
         </div>
@@ -168,22 +199,39 @@
     </section>
   {/if}
   <section class="card stack" data-guild-invite>
-    <h2 class="fs-body">{L.inviteCode}</h2>
-    <div class="row guild-row">
-      <b class="num guild-code guild-grow" data-guild-code-value>{g.code}</b>
-      <button class="btn btn-sm" data-act="guild-copy-code" onclick={() => void copyCode()}>{L.copy}</button>
-    </div>
-    <span class="muted fs-xs">{guildModeLabel(g.joinMode)}</span>
+    <h2 class="guild-h">{L.inviteCode}</h2>
+    {@render invite()}
   </section>
   {#if guildCan.edit(role)}
     <section class="card stack" data-guild-edit>
-      <h2 class="fs-body">{L.editTitle}</h2>
+      <h2 class="guild-h">{L.editTitle}</h2>
       {#key formKey}
-        <GuildForm value={editValue} submit={L.save} nameLocked={g.renameAt ? L.renameAt({ at: kstDateTime(g.renameAt) }) : null} onsubmit={save} />
+        <GuildForm value={editValue} submit={L.save} nameLocked={g.renameAt ? L.renameAt({ at: guildDateTime(g.renameAt) }) : null} onsubmit={save} />
       {/key}
     </section>
   {/if}
-  <button class="btn btn-block" data-act="guild-leave" disabled={busy} onclick={leave}>{L.leave}</button>
+  <div class="guild-leave">
+    <button class="link-btn bad" data-act="guild-leave" disabled={busy} onclick={leave}>{L.leave}</button>
+  </div>
+{/if}
+{/if}
+
+{#snippet invite()}
+  <div class="row guild-row">
+    <b class="num guild-code guild-grow" data-guild-code-value>{g.code}</b>
+    <button class="btn btn-sm" data-act="guild-copy-code" onclick={() => void copyCode()}>{L.copy}</button>
+  </div>
+  <span class="muted fs-xs">{guildModeLabel(g.joinMode)}</span>
+{/snippet}
+
+{#if inviteOpen}
+  <PopSheet label={L.inviteCode} onclose={() => (inviteOpen = false)}>
+    <div class="stack" style="gap:10px" data-guild-invite-sheet>
+      <b>{L.inviteCode}</b>
+      {@render invite()}
+      <button class="btn" onclick={() => (inviteOpen = false)}>{L.cancel}</button>
+    </div>
+  </PopSheet>
 {/if}
 
 {#if picked}
@@ -195,19 +243,18 @@
       {#if guildCan.appoint(role)}
         {#if m.role === 'member'}<button class="btn" data-act="guild-appoint" disabled={busy} onclick={() => setRole(m, 'officer')}>{L.appoint}</button>{/if}
         {#if m.role === 'officer'}<button class="btn" data-act="guild-dismiss" disabled={busy} onclick={() => setRole(m, 'member')}>{L.dismissOfficer}</button>{/if}
-        <button class="btn" data-act="guild-transfer" disabled={busy} onclick={() => setRole(m, 'leader')}>{L.transfer}</button>
+        <button class="btn guild-danger" data-act="guild-transfer" disabled={busy} onclick={() => setRole(m, 'leader')}>{L.transfer}</button>
       {/if}
-      {#if guildCan.kick(role, m.role)}<button class="btn" data-act="guild-kick" disabled={busy} onclick={() => kick(m)}>{L.kick}</button>{/if}
+      {#if guildCan.kick(role, m.role)}<button class="btn guild-danger" data-act="guild-kick" disabled={busy} onclick={() => kick(m)}>{L.kick}</button>{/if}
       <button class="btn" onclick={() => (picked = null)}>{L.cancel}</button>
     </div>
   </PopSheet>
 {/if}
 
 <style>
-  .guild-head {display:flex;gap:12px;align-items:center;}
-  .guild-head-body {gap:2px;min-width:0;}
-  .guild-tabs {margin:0;}
-  .guild-tabs .hof-sort {position:relative;}
+  .guild-head {display:flex;gap:10px;align-items:center;padding-block:10px;}
+  .guild-head-body {gap:2px;min-width:0;flex:1;}
+  .guild-head-name {overflow-wrap:anywhere;}
   .guild-members {list-style:none;margin:0;padding:0;}
   .guild-member {display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);}
   .guild-member:first-child {border-top:0;}
@@ -216,7 +263,13 @@
   .guild-rank {width:22px;text-align:center;font-weight:700;}
   .guild-grow {flex:1;min-width:0;}
   .guild-row {gap:8px;align-items:center;}
+  .guild-pending-who {gap:2px;}
+  .guild-pending-name {overflow-wrap:anywhere;}
   .guild-code {font-size:var(--fs-lg);letter-spacing:.12em;}
   .guild-pill {margin-left:2px;}
-  h2 {margin:0;}
+  .guild-intro {margin:0;overflow-wrap:anywhere;}
+  .guild-more {flex:none;width:44px;padding:0;display:grid;place-items:center;}
+  .guild-h {margin:0;font-size:var(--fs-body1);font-weight:700;}
+  .guild-danger {color:var(--bad);}
+  .guild-leave {display:flex;justify-content:center;margin-top:8px;padding-top:12px;border-top:1px solid var(--line);}
 </style>

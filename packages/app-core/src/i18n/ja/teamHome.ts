@@ -224,6 +224,18 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   patV: 'ストライプ',
   patSash: '斜め',
   patHalf: 'ハーフ',
+  /** T-11-860 엠블럼 색 이름(contracts TEAM_LOGO_COLORS 순서, 스크린 리더용). */
+  logoColorName: (p) =>
+    [
+      '緑・金',
+      '青・白',
+      '赤・白',
+      '黒・金',
+      'アイボリー・緑',
+      '紫・金',
+      '水色・紺',
+      'オレンジ・紺',
+    ][p.i] ?? '',
   textLabel: '文字 · 最大3文字',
   bgLabel: '背景',
   fgLabel: '文字色',
