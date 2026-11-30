@@ -297,7 +297,10 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     const pending = guildCan.review(member.role)
       ? await pendingOf(db, guild.id, now, GUILD_MAX_PENDING)
       : [];
-    const pendingKeys = await Promise.all(pending.map((p) => chatAuthor(p.profile_id)));
+    const [myKey, ...pendingKeys] = await Promise.all([
+      chatAuthor(profileId),
+      ...pending.map((p) => chatAuthor(p.profile_id)),
+    ]);
     const renameAt =
       guild.renamed_at && !guild.hidden
         ? new Date(Date.parse(guild.renamed_at) + GUILD_RENAME_MS).toISOString()
@@ -310,6 +313,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
         guild: {
           ...cardOf({ ...guild, member_count: members.length }, activeOf(members, now)),
           role: member.role,
+          key: myKey!,
           code: guild.code,
           renameAt: renameAt && renameAt > now ? renameAt : null,
         },

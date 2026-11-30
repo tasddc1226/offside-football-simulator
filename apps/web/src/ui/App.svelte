@@ -102,6 +102,11 @@
   $effect(() => {
     if (appState.screen === 'tour' && !SquadTour) void import('./owner/SquadTour.svelte').then((m) => (SquadTour = m.default));
   });
+  // T-11-860 길드 화면도 처음 열 때 불러온다.
+  let Guild = $state<Component<Record<string, never>> | null>(null);
+  $effect(() => {
+    if (appState.screen === 'guild' && !Guild) void import('./guild/Guild.svelte').then((m) => (Guild = m.default));
+  });
   let OwnerHonors = $state<Component<{ visitTeam?: string | null }> | null>(null);
   $effect(() => {
     if ((appState.screen === 'honors' || appState.screen === 'recap') && !OwnerHonors) void import('./owner/OwnerHonors.svelte').then((m) => (OwnerHonors = m.default));
@@ -224,6 +229,8 @@
       {#if OwnerPlayers}<OwnerPlayers />{:else}{@render waiting()}{/if}
     {:else if appState.screen === 'tour'}
       {#if SquadTour}<SquadTour />{:else}{@render waiting()}{/if}
+    {:else if appState.screen === 'guild'}
+      {#if Guild}<Guild />{:else}{@render waiting()}{/if}
     {:else if appState.screen === 'honors'}
       {#if OwnerHonors}{#key appState.honorsVisit}<OwnerHonors visitTeam={appState.honorsVisit} />{/key}{:else}{@render waiting()}{/if}
     {:else if appState.screen === 'team'}
