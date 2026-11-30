@@ -32,6 +32,8 @@ export type LoginReturn =
   | { career: string }
   | { chat: true }
   | { market: true }
+  /** T-11-860 길드 화면에서 로그인했으면 길드로 돌아온다. */
+  | { guild: true }
   | { cup: true }
   /** T-11-418 리그 화면에서 로그인했으면 리그 화면으로 돌아온다. */
   | { league: true }
@@ -190,6 +192,7 @@ export function handleOAuthReturn() {
     if ('board' in back) return openBoard(back.board, back.postId);
     if ('chat' in back) return void (appState.screen = 'chat');
     if ('market' in back) return void (appState.screen = 'market');
+    if ('guild' in back) return void (appState.screen = 'guild');
     if ('cup' in back) return void (appState.screen = 'cup');
     if ('league' in back) return void (appState.screen = 'league');
     if ('home' in back) return void (appState.screen = 'home');

@@ -58,6 +58,11 @@ export const EDGE = {
   /** T-11-463 시즌 BEST 11(시즌 id를 푼 경로). 자리 주인이 바뀌면 지운다. */
   /** T-11-825 원정 투어 주간 순위(주마다 하나). 이긴 경기가 마감되면 지운다. */
   tourRanking: (week: string) => `/v1/tour/ranking?week=${week}`,
+  /** T-11-860 길드 목록 첫 쪽(언어 · 신규 환영별, 키 10개). 가입 · 탈퇴로 지우지 않고 TTL로만 새로 읽는다. */
+  guildList: (lang: string | null, welcome: boolean) =>
+    `/v1/guilds?lang=${lang ?? ''}&welcome=${welcome ? 1 : 0}`,
+  /** T-11-860 공개 길드 페이지. 길드원 · 역할 · 이름이 바뀌면 지운다. */
+  guild: (id: string) => `/v1/guilds/${id}`,
   best11: (season: number) => `/v1/best11?season=${season}`,
   hofList: (
     limit: number,

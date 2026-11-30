@@ -466,6 +466,21 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '오늘의 커리어 열기',
     desc: '1이면 매일 0시(한국 시각) 데일리 시드 챌린지를 발행하고 도전 · 결과를 받는다. 0이면 닫는다(쌓인 기록은 그대로 남는다)',
   },
+  guildOpen: {
+    group: 'team',
+    label: '길드 열기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 길드 목록 · 만들기 · 가입 · 길드 채팅을 받는다. 0이면 닫는다(만든 길드 · 길드원은 그대로 남는다)', // i18n-ignore 운영 도구 설명
+  },
+  guildRewardScout: {
+    group: 'team',
+    label: '길드 주간 보상 스카우트 상한', // i18n-ignore 운영 도구 설명
+    desc: '길드 주간 미션 1단계 이상 달성 때 길드원 한 명이 받는 프리미엄 스카우트권 최대 장수(주당)', // i18n-ignore 운영 도구 설명
+  },
+  guildRewardReroll: {
+    group: 'team',
+    label: '길드 주간 보상 리롤 상한', // i18n-ignore 운영 도구 설명
+    desc: '길드 주간 미션 2 · 3단계 달성 때 길드원 한 명이 받는 선수 후보 리롤권 최대 장수(주당)', // i18n-ignore 운영 도구 설명
+  },
   enhanceCostScale: {
     group: 'team',
     label: '카드 강화 비용 배율',

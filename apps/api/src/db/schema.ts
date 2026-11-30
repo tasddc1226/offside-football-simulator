@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { COMMENT_REPORT_REASONS, NAME_REPORT_KINDS } from '@offside/contracts/board-limits';
 import { CARD_SPECIAL_KINDS } from '@offside/contracts/card-special';
-import { CHAT_ROOMS } from '@offside/contracts/chat';
+import { CHAT_REPORT_ROOMS } from '@offside/contracts/chat';
+import { GUILD_JOIN_MODES, GUILD_LANGS, GUILD_ROLES } from '@offside/contracts/guild';
 import { LOCALES } from '@offside/contracts/i18n';
 import { VOICE_KINDS, VOICE_PLATFORMS } from '@offside/contracts/voice';
 import {
@@ -1476,8 +1477,10 @@ export const chatReports = sqliteTable(
     createdAt: text('created_at').notNull(),
     /** 운영자가 처리(가리기·기각·정지)한 시각. 처리 전엔 null. */
     resolvedAt: text('resolved_at'),
-    /** T-11-583 메시지가 있는 언어 방. 운영자가 신고를 처리할 때 그 방에서 가린다. */
-    room: text('room', { enum: CHAT_ROOMS }).notNull().default('ko'),
+    /** T-11-583 메시지가 있는 언어 방. 운영자가 신고를 처리할 때 그 방에서 가린다. T-11-860 길드 방이면 'guild'. */
+    room: text('room', { enum: CHAT_REPORT_ROOMS }).notNull().default('ko'),
+    /** T-11-860 길드 방이면 길드 id(그 방에서 가린다). 라운지는 null. */
+    roomRef: text('room_ref'),
   },
   (table) => [
     primaryKey({ columns: [table.messageId, table.profileId] }),
@@ -2868,3 +2871,121 @@ export const dailyStreaks = sqliteTable('daily_streaks', {
   best: integer('best').notNull(),
   lastDay: text('last_day').notNull(),
 });
+
+/**
+ * T-11-860 길드(구단주 모임). 로그인 구단주만 만들고 든다(한 사람 한 길드). name_key는 이름 중복 검사용(공백 지우고 소문자),
+ * code는 초대 코드. member_count는 목록 정렬 · 표시용 사본이다 — 가입 상한 검사는 guild_members 수로 한다. hidden은 이름 신고가
+ * 쌓여 가려진 길드(목록에서 빼고 이름을 '검토 중'으로 그린다, 길드장이 이름을 바꾸면 풀린다). 해산한 길드는 disbanded_at을 채우고
+ * 이름을 GUILD_NAME_HOLD_MS 동안 묶어 둔다. last_active_at은 길드원이 길드 화면을 연 마지막 시각(하루 한 번만 갱신).
+ */
+export const guilds = sqliteTable(
+  'guilds',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    nameKey: text('name_key').notNull(),
+    code: text('code').notNull(),
+    emblemJson: text('emblem_json').notNull(),
+    intro: text('intro').notNull().default(''),
+    lang: text('lang', { enum: GUILD_LANGS }).notNull(),
+    joinMode: text('join_mode', { enum: GUILD_JOIN_MODES }).notNull(),
+    welcomeNew: integer('welcome_new', { mode: 'boolean' }).notNull().default(false),
+    memberCount: integer('member_count').notNull().default(1),
+    hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
+    createdAt: text('created_at').notNull(),
+    renamedAt: text('renamed_at'),
+    lastActiveAt: text('last_active_at').notNull(),
+    disbandedAt: text('disbanded_at'),
+  },
+  (t) => [
+    uniqueIndex('guilds_name_key_unique').on(t.nameKey),
+    uniqueIndex('guilds_code_unique').on(t.code),
+    index('guilds_list_idx').on(t.lang, t.lastActiveAt),
+    index('guilds_active_idx').on(t.lastActiveAt),
+  ],
+);
+
+/** T-11-860 길드원. profile_id가 기본 키라 한 사람은 한 길드에만 든다. seen_at은 길드 화면을 연 마지막 시각(하루 한 번만 갱신). */
+export const guildMembers = sqliteTable(
+  'guild_members',
+  {
+    profileId: text('profile_id')
+      .primaryKey()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    guildId: text('guild_id')
+      .notNull()
+      .references(() => guilds.id, { onDelete: 'cascade' }),
+    role: text('role', { enum: GUILD_ROLES }).notNull(),
+    joinedAt: text('joined_at').notNull(),
+    seenAt: text('seen_at').notNull(),
+  },
+  (t) => [index('guild_members_guild_idx').on(t.guildId, t.role)],
+);
+
+/** T-11-860 가입 신청(가입 방식 apply). 한 사람이 동시에 GUILD_MAX_APPLICATIONS곳까지, expires_at이 지나면 없는 것으로 본다. */
+export const guildApplications = sqliteTable(
+  'guild_applications',
+  {
+    guildId: text('guild_id')
+      .notNull()
+      .references(() => guilds.id, { onDelete: 'cascade' }),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    createdAt: text('created_at').notNull(),
+    expiresAt: text('expires_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.guildId, t.profileId] }),
+    index('guild_applications_profile_idx').on(t.profileId),
+  ],
+);
+
+/**
+ * T-11-860 가입 제한. guild_id가 '*'이면 탈퇴 뒤 모든 길드 가입 쿨다운(24시간), 길드 id면 그 길드에서 추방된 사람의 재가입
+ * 금지(7일). until이 지나면 없는 것으로 본다.
+ */
+export const guildBans = sqliteTable(
+  'guild_bans',
+  {
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    guildId: text('guild_id').notNull(),
+    until: text('until').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.profileId, t.guildId] })],
+);
+
+/**
+ * T-11-860e 길드 주간 미션 마감 결과(주 1회, 월요일 04:00 KST 뒤 5분 cron이 길드마다 한 줄). 진행 중인 주의 집계는 길드 방
+ * Durable Object에만 있고 D1에는 마감값만 남긴다(업로드마다 D1에 쓰지 않는다). week는 그 주 월요일 KST 날짜.
+ */
+export const guildWeeks = sqliteTable(
+  'guild_weeks',
+  {
+    guildId: text('guild_id').notNull(),
+    week: text('week').notNull(),
+    mission: text('mission').notNull(),
+    progress: integer('progress').notNull(),
+    stage: integer('stage').notNull(),
+    members: integer('members').notNull(),
+    closedAt: text('closed_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.guildId, t.week] })],
+);
+
+/** T-11-860e 길드원 주간 기여와 보상 받기(기여 1 이상인 사람만 남긴다). 같은 주 · 같은 사람은 한 줄이라 두 번 받지 못한다. */
+export const guildWeekMembers = sqliteTable(
+  'guild_week_members',
+  {
+    week: text('week').notNull(),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    guildId: text('guild_id').notNull(),
+    contribution: integer('contribution').notNull(),
+    claimedAt: text('claimed_at'),
+  },
+  (t) => [primaryKey({ columns: [t.week, t.profileId] })],
+);

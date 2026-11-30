@@ -33,6 +33,7 @@
   import { managerText as MG } from '@offside/app-core/i18n/ko/manager';
   import { exchangeText as XC } from '@offside/app-core/i18n/ko/exchange';
   import { tourText as TR } from '@offside/app-core/i18n/ko/tour';
+  import { guildText as GD } from '@offside/app-core/i18n/ko/guild';
   import { seasonPassText as SP } from '@offside/app-core/i18n/ko/seasonPass';
   import { passEntryOpen } from '@offside/contracts/season-pass';
   import { membershipText as MB } from '@offside/app-core/i18n/ko/membership';
@@ -95,6 +96,7 @@
       if (r.ok) {
         card = ownerTeamCard(r.data);
         tourOn = !!r.data.tourOpen;
+        guildOn = !!r.data.guildOpen;
       }
       else cardFailed = true;
     });
@@ -133,6 +135,8 @@
   }
   // T-11-825 원정 투어 입구는 밸런스 tourOpen이 켜졌을 때만 보인다(내 팀 응답에 실려 온다). 화면은 따로 연다(T-11-826).
   let tourOn = $state(false);
+  // T-11-860 길드 입구도 밸런스 guildOpen이 켜졌을 때만(같은 내 팀 응답).
+  let guildOn = $state(false);
   // T-11-511 시즌 패스 창도 열 때만 불러온다.
   let Pass = $state<Component<{ onclose: () => void }> | null>(null);
   let passOpen = $state(false);
@@ -284,6 +288,11 @@
         {#if tourOn}
           <button class="owner-tile" data-act="tour" data-owner-tour aria-label={TR.entryAria} onclick={() => go('tour')}>
             <b>{TR.entryTitle}<span class="pill good">{XC.entryNew}</span></b><span>{TR.entrySub}</span>
+          </button>
+        {/if}
+        {#if guildOn}
+          <button class="owner-tile" data-act="guild" data-owner-guild aria-label={GD.entryAria} onclick={() => go('guild')}>
+            <b>{GD.entryTitle}<span class="pill good">{XC.entryNew}</span></b><span>{GD.entrySub}</span>
           </button>
         {/if}
         <button class="owner-tile" data-act="manager" data-owner-manager aria-label={MG.entryAria} onclick={() => go('manager')}>
