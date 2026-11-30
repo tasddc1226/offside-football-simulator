@@ -1279,15 +1279,36 @@
     {
       "idx": 185,
       "version": "6",
-      "when": 1796018964212,
-      "tag": "0185_daily_challenge",
+      "when": 1796015575255,
+      "tag": "0186_guilds",
+      "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "6",
+      "when": 1796015638563,
+      "tag": "0187_chat_report_room_ref",
+      "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "6",
+      "when": 1796015692333,
+      "tag": "0188_guild_weeks",
+      "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "6",
+      "when": 1796025302941,
+      "tag": "0189_daily_challenge",
       "breakpoints": true
     },
     {
       "idx": 189,
       "version": "6",
-      "when": 1796020410563,
-      "tag": "0189_daily_streaks",
+      "when": 1796025528316,
+      "tag": "0190_daily_streaks",
       "breakpoints": true
     }
   ]

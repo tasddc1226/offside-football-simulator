@@ -1,14 +1,10 @@
-import { RADIUS } from '@offside/app-core/design-tokens';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { TeamLogoSchema } from '@offside/contracts';
 import {
-  TEAM_LOGO_COLORS,
   TEAM_LOGO_IMG_MAX,
-  TEAM_LOGO_PATTERNS,
-  TEAM_LOGO_SHAPES,
   defaultTeamLogo,
   type TeamLogo as Logo,
 } from '@offside/contracts/team-logo';
@@ -16,9 +12,9 @@ import { TeamDialog } from '../../components/TeamDialog';
 import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
 import { TeamLogo } from '../../components/TeamLogo';
 import { toast } from '../../game/host';
-import { Btn, Press, Txt } from '../../ui';
+import { Btn, Txt } from '../../ui';
 import { Field, TextField } from '../settings/parts';
-import { RecordsChips as SortChips } from '../hof/RecordsControls';
+import { LogoPresetPicker } from './LogoPresetPicker';
 export function TeamLogoEditor({
   name,
   logo,
@@ -104,48 +100,7 @@ export function TeamLogoEditor({
         </Btn>
       ) : (
         <>
-          <SortChips
-            label={L.shapeLabelApp}
-            value={value.shape}
-            onPick={(shape) => patch({ shape: shape as Logo['shape'] })}
-            testIDPrefix="logo-shape"
-            items={TEAM_LOGO_SHAPES.map((key, i) => ({
-              key,
-              label: [L.shapeAppS, L.shapeAppP, L.shapeAppR, L.shapeAppB][i]!,
-            }))}
-          />
-          <SortChips
-            label={L.patternLabelApp}
-            value={value.pattern}
-            onPick={(pattern) => patch({ pattern: pattern as Logo['pattern'] })}
-            testIDPrefix="logo-pattern"
-            items={TEAM_LOGO_PATTERNS.map((key, i) => ({
-              key,
-              label: [L.patAppPlain, L.patAppV, L.patAppSash, L.patAppHalf][i]!,
-            }))}
-          />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {TEAM_LOGO_COLORS.map((color) => (
-              <Press
-                key={color.bg}
-                onPress={() => patch({ bg: color.bg, fg: color.fg })}
-                accessibilityLabel={color.name}
-                accessibilityState={{ selected: value.bg === color.bg && value.fg === color.fg }}
-                style={{
-                  width: 48,
-                  height: 48,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  borderWidth: value.bg === color.bg ? 2 : 0,
-                  borderColor: color.fg,
-                  backgroundColor: color.bg,
-                  borderRadius: RADIUS.lg,
-                }}
-              >
-                <Txt style={{ color: color.fg }}>FC</Txt>
-              </Press>
-            ))}
-          </View>
+          <LogoPresetPicker value={value} onPick={patch} />
           <Field label={L.textFieldApp}>
             <TextField
               accessibilityLabel={L.textAriaApp}

@@ -1,0 +1,1 @@
+ALTER TABLE `chat_reports` ADD `room_ref` text;
