@@ -10,7 +10,7 @@ import { notifyHook, postNotify } from '../notifyHook.js';
 export type BillingAlert = {
   store: 'apple' | 'google' | 'xsolla';
   transactionId: string;
-  kind: 'purchase' | 'renewal' | 'refund' | 'test';
+  kind: 'purchase' | 'renewal' | 'refund' | 'reversal' | 'test';
   productId: string;
   test: boolean;
   /** 멤버십 결제가 할인가였으면 그 종류(매출 집계용). 알림 식별자에는 넣지 않는다. */
