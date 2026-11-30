@@ -160,7 +160,7 @@
             <TeamLogo logo={m.team?.logo} name={m.team?.name ?? nameOf(m)} size={36} decorative />
             <div class="stack guild-grow">
               <b class="guild-member-name">{nameOf(m)}{#if m.tier}<TierBadge tag={{ tier: m.tier, season: tierSeason }} />{/if}{#if m.role !== 'member'}<span class="pill good guild-pill">{guildRoleLabel(m.role)}</span>{/if}</b>
-              <span class="muted fs-xs">{m.team ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}` : L.noTeam}{#if !m.active} · {L.inactive}{/if}</span>
+              <span class="muted fs-xs">{m.team ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}` : L.noTeam}{#if !m.active}{` · ${L.inactive}`}{/if}</span>
             </div>
             {#if m.key !== g.key && (m.profileTeamId || guildCan.kick(role, m.role) || guildCan.appoint(role))}
               <button class="icon-btn guild-more" aria-haspopup="dialog" aria-label={L.memberMenu({ name: nameOf(m) })} data-act="guild-member-menu" onclick={() => (picked = m)}><MoreIcon /></button>

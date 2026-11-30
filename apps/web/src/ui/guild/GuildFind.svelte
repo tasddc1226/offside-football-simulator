@@ -144,7 +144,7 @@
             </div>
             {#if g.intro}<p class="fs-sm guild-card-intro">{g.intro}</p>{/if}
             <div class="row guild-card-act">
-              <span class="muted fs-xs guild-grow">{guildModeLabel(g.joinMode)}{#if g.welcomeNew} · <span class="guild-welcome">{L.welcomeTag}</span>{/if}</span>
+              <span class="muted fs-xs guild-grow">{guildModeLabel(g.joinMode)}{#if g.welcomeNew}{' · '}<span class="guild-welcome">{L.welcomeTag}</span>{/if}</span>
               {#if applied(g.id)}
                 <span class="pill">{L.applied}</span>
               {:else if g.joinMode !== 'invite'}
