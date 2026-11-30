@@ -125,7 +125,7 @@
 
 {#snippet tabBar()}
   <GuildTabs {tabs} value={tab} label={L.title} onpick={ontab} />
-  <GuildMission {me} part="reward" {onchange} />
+  {#if me.reward}<div class:guild-chat-reward={tab === 'chat'}><GuildMission {me} part="reward" {onchange} /></div>{/if}
 {/snippet}
 
 {#if tab === 'chat'}
@@ -167,7 +167,7 @@
             <TeamLogo logo={m.team?.logo} name={m.team?.name ?? nameOf(m)} size={36} decorative />
             <div class="stack guild-grow">
               <b class="guild-member-name">{nameOf(m)}{#if m.tier}<TierBadge tag={{ tier: m.tier, season: tierSeason }} />{/if}{#if m.role !== 'member'}<span class="pill good guild-pill">{guildRoleLabel(m.role)}</span>{/if}</b>
-              <span class="muted fs-xs">{m.team ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}` : L.noTeam}{#if !m.active} · {L.inactive}{/if}</span>
+              <span class="muted fs-xs">{m.team ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}` : L.noTeam}{#if !m.active}{` · ${L.inactive}`}{/if}</span>
             </div>
             {#if m.key !== g.key && (m.profileTeamId || guildCan.kick(role, m.role) || guildCan.appoint(role))}
               <button class="icon-btn guild-more" aria-haspopup="dialog" aria-label={L.memberMenu({ name: nameOf(m) })} data-act="guild-member-menu" onclick={() => (picked = m)}><MoreIcon /></button>
@@ -253,6 +253,7 @@
 {/if}
 
 <style>
+  .guild-chat-reward {margin:8px 12px 0;}
   .guild-head {display:flex;gap:10px;align-items:center;padding-block:10px;}
   .guild-head-body {gap:2px;min-width:0;flex:1;}
   .guild-head-name {overflow-wrap:anywhere;}
