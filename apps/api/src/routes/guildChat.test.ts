@@ -10,7 +10,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { balanceVersions, careers, ownerTeams } from '../db/schema.js';
 import { fakeRoom, type FakeSocket } from '../test/chatRoom.js';
 import { createTestD1, type TestD1 } from '../test/d1.js';
-import { ADMIN_EMAIL, callJson, issueAdminCookie, issueGoogleCookie } from '../test/http.js';
+import {
+  ADMIN_EMAIL,
+  callJson,
+  deleteProfile,
+  issueAdminCookie,
+  issueGoogleCookie,
+} from '../test/http.js';
+import { chatMutes } from '../db/schema.js';
 
 const Ticket = successEnvelope(GuildChatTicketResponseSchema);
 const Created = successEnvelope(GuildIdResponseSchema);
@@ -234,6 +241,67 @@ describe('길드 채팅 (T-11-860b)', () => {
       (await call('POST', `/v1/guilds/chat/messages/${id}/hide`, { cookie: a.cookie })).status,
     ).toBe(204);
     expect(room.message(id)).toBeNull();
+  });
+
+  it('부길드장은 길드장 줄을 가리지 못하고, 정지돼도 공지는 내릴 수 있다', async () => {
+    const a = await leader('가');
+    const b = await member(a.guildId, '나');
+    const key = (
+      (await (await call('GET', `/v1/guilds/${a.guildId}`)).json()) as {
+        data: { members: { key: string; name: string }[] };
+      }
+    ).data.members.find((m) => m.name === '나')!.key;
+    await call('POST', `/v1/guilds/${a.guildId}/members/${key}/role`, {
+      cookie: a.cookie,
+      body: { role: 'officer' },
+    });
+    const { ws, room } = await join(a.guildId, (await ticketOf(a.cookie)).ticket);
+    say(ws!, room, '길드장 줄');
+    const id = (last(ws!) as { m: { id: string } }).m.id;
+    expect(
+      await reason(await call('POST', `/v1/guilds/chat/messages/${id}/hide`, { cookie: b.cookie })),
+    ).toBe('GUILD_FORBIDDEN');
+    expect(room.message(id)).not.toBeNull();
+
+    expect(
+      (await call('POST', '/v1/guilds/chat/notice', { cookie: b.cookie, body: { body: '공지' } }))
+        .status,
+    ).toBe(204);
+    await ctx.db.insert(chatMutes).values({
+      profileId: b.profileId,
+      until: '2099-01-01T00:00:00.000Z',
+      createdAt: '2026-09-29T00:00:00.000Z',
+    });
+    const muted = await call('POST', '/v1/guilds/chat/notice', {
+      cookie: b.cookie,
+      body: { body: '또 공지' },
+    });
+    expect(await reason(muted)).toBe('muted');
+    expect(
+      (await call('POST', '/v1/guilds/chat/notice', { cookie: b.cookie, body: { body: '' } }))
+        .status,
+    ).toBe(204);
+    expect(last(ws!)).toMatchObject({ t: 'notice', notice: null });
+  });
+
+  it('알림 줄에는 답장이 붙지 않고, 계정을 지우면 그 사람 소켓이 닫힌다', async () => {
+    const a = await leader('가');
+    const { ws: leaderWs, room } = await join(a.guildId, (await ticketOf(a.cookie)).ticket);
+    const b = await member(a.guildId, '나');
+    await tick();
+    const sysId = (last(leaderWs!) as { m: { id: string } }).m.id;
+    (room.webSocketMessage as (ws: WebSocket, m: string) => void)(
+      leaderWs as unknown as WebSocket,
+      JSON.stringify({ t: 'send', body: '환영해요', replyTo: sysId }),
+    );
+    const reply = last(leaderWs!) as { m: { body: string; replyTo?: string } };
+    expect(reply.m.body).toBe('환영해요');
+    expect(reply.m.replyTo).toBeUndefined();
+
+    const { ws: bWs } = await join(a.guildId, (await ticketOf(b.cookie)).ticket);
+    expect((await deleteProfile(env, b.cookie, 'idem-guild-chat-del')).status).toBe(204);
+    await tick();
+    expect(bWs!.close).toHaveBeenCalledWith(4003, 'left');
   });
 
   it('길드 방은 라운지보다 길게(14일) 들고 있다', async () => {

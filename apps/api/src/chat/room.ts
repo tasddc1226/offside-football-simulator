@@ -301,7 +301,7 @@ export class ChatRoom extends DurableObject<Bindings> {
       typeof replyTo === 'string' && replyTo
         ? this.sql
             .exec<Row>(
-              'SELECT id, author, nickname, admin, body FROM messages WHERE id = ? AND hidden = 0',
+              'SELECT id, author, nickname, admin, body FROM messages WHERE id = ? AND hidden = 0 AND system_json IS NULL',
               replyTo,
             )
             .toArray()
@@ -367,7 +367,8 @@ export class ChatRoom extends DurableObject<Bindings> {
       }
       n++;
     }
-    this.sql.exec('DELETE FROM tickets WHERE writer LIKE ?', `%"profileId":"${profileId}"%`);
+    const like = profileId.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+    this.sql.exec("DELETE FROM tickets WHERE writer LIKE ? ESCAPE '\\'", `%"profileId":"${like}"%`);
     return n;
   }
 

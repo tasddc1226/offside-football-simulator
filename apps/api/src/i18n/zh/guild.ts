@@ -31,4 +31,7 @@ export const guildText: typeof ko = {
   messageNotFound: '找不到這則訊息。',
   ownMessage: '無法檢舉或封鎖自己的訊息。',
   noticeFilter: '公告含有不能使用的字詞。',
+  writeLogin: '登入後才能聊天。',
+  writeNickname: '設定暱稱後才能聊天。',
+  writeMuted: '禁言期間無法發言。',
 };

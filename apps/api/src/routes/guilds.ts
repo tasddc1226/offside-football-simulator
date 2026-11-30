@@ -398,6 +398,8 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     if (mine.member.role === 'leader') {
       if (!(await disbandGuild(db, mine.member, now)))
         throw conflictError(T(c).leaderLeave, 'GUILD_LEADER_LEAVE');
+      // 해산 — 열린 소켓을 닫는다.
+      postGuildSystem(c, mine.guild.id, { kind: 'leave', name: me.nickname ?? null }, me.id);
     } else if (!(await leaveGuild(db, mine.member, now))) {
       throw conflictError(T(c).busy, 'GUILD_BUSY');
     } else {
