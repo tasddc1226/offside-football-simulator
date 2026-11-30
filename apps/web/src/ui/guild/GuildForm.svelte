@@ -70,7 +70,7 @@
     </label>
   </div>
   <label class="fs-sm guild-check"><input type="checkbox" bind:checked={draft.welcomeNew} data-guild-form-welcome /> {L.welcomeLabel}</label>
-  <button class="btn btn-primary btn-block" data-act="guild-submit" disabled={busy || draft.name.trim().length < 2}>{submit}</button>
+  <button class="btn btn-primary btn-block" data-act="guild-submit" disabled={busy || (!nameLocked && draft.name.trim().length < 2)}>{submit}</button>
 </form>
 
 {#if emblemOpen}

@@ -3,7 +3,7 @@ import { GoogleLoginButton } from '../../ui/GoogleLoginButton';
 // T-11-015 라운지 채팅(웹 Chat.svelte) — 모두가 보는 실시간 공개 채팅. 누구나 읽고, 로그인하고 닉네임을 정하면 쓴다.
 // 남의 메시지는 신고하고 작성자를 차단한다(앱스토어 UGC 정책) — 여럿이 신고하면 모두의 화면에서 가려진다.
 // 운영자는 메시지를 가리고 작성자를 정지한다.
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Keyboard,
@@ -12,7 +12,6 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  type TextInput,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -21,12 +20,7 @@ import {
   COMMENT_REPORT_REASONS,
   type CommentReportReason,
 } from '@offside/contracts/board-limits';
-import {
-  CHAT_BODY_MAX,
-  CHAT_MUTE_DAYS,
-  CHAT_ROOMS,
-  type ChatRoomKey,
-} from '@offside/contracts/chat';
+import { CHAT_MUTE_DAYS, CHAT_ROOMS, type ChatRoomKey } from '@offside/contracts/chat';
 import { LOCALE_NAMES } from '@offside/contracts/i18n';
 import { lastClosedSeason } from '@offside/contracts/service-seasons';
 import * as api from '@offside/app-core/api/chat';
@@ -67,7 +61,8 @@ import { PopSheet } from '../../ui/PopSheet';
 import { Press } from '../../ui/Press';
 import { Txt } from '../../ui/Txt';
 import { useTranslations } from '../../ui/Translate';
-import { TextBox, confirmAsync } from '../board/parts';
+import { confirmAsync } from '../board/parts';
+import { ChatInput, useKeyboardUp, type InputHandle } from './ChatInput';
 import { Skeleton } from '../../ui/Skeleton';
 
 const small = { fontSize: rem(FONT.caption) } as const;
@@ -85,106 +80,11 @@ const quote = {
 /** 채팅 티어는 보낸 때의 지난 시즌 티어 — 시즌 이름(접근성 글자)은 지금 기준 지난 시즌으로 읽힌다. */
 const tierSeason = lastClosedSeason(new Date().toISOString()) ?? 0;
 
-/** 입력칸 — 글자를 칠 때마다 메시지 목록까지 다시 그리지 않도록 입력 상태를 따로 둔다. */
-type InputHandle = { restore(body: string): void; focus(): void };
-function ChatInput(props: {
-  onFocus: () => void;
-  onResize: () => void;
-  send: (body: string) => boolean;
-  ref: Ref<InputHandle>;
-}) {
-  const c = useColors();
-  const [text, setText] = useState('');
-  const [height, setHeight] = useState(48);
-  const box = useRef<TextInput>(null);
-  useImperativeHandle(
-    props.ref,
-    () => ({ restore: (body) => setText((t) => t || body), focus: () => box.current?.focus() }),
-    [],
-  );
-  const submit = () => {
-    const body = text.trim();
-    if (body && props.send(body)) {
-      setText('');
-      setHeight(48);
-    }
-  };
-  return (
-    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-      <TextBox
-        ref={box}
-        testID="chat-input"
-        accessibilityLabel={L.messageLabel}
-        placeholder={L.placeholder}
-        multiline
-        scrollEnabled={height >= 112}
-        onFocus={props.onFocus}
-        onContentSizeChange={(e) => {
-          setHeight(Math.min(112, Math.max(48, e.nativeEvent.contentSize.height)));
-          props.onResize();
-        }}
-        maxLength={CHAT_BODY_MAX}
-        value={text}
-        onChangeText={setText}
-        submitBehavior="newline"
-        style={{
-          flex: 1,
-          height: !text ? 48 : Platform.OS === 'ios' ? undefined : height,
-          minHeight: 48,
-          maxHeight: 112,
-          borderRadius: RADIUS.lg,
-        }}
-      />
-      <Press
-        testID="chat-send"
-        accessibilityLabel={L.send}
-        accessibilityState={{ disabled: !text.trim() }}
-        disabled={!text.trim()}
-        onPress={submit}
-        style={{
-          width: 48,
-          height: 48,
-          borderRadius: RADIUS.lg,
-          backgroundColor: c.pitch,
-          opacity: text.trim() ? 1 : 0.45,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
-          <Path
-            d="M12 19V5m-6 6 6-6 6 6"
-            stroke={c.onPitch}
-            strokeWidth={2}
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </Svg>
-      </Press>
-    </View>
-  );
-}
-
 export default function Chat() {
   const c = useColors();
   const apple = useAppleLogin();
   const insets = useSafeAreaInsets();
-  const [keyboardUp, setKeyboardUp] = useState(Keyboard.isVisible());
-  useEffect(() => {
-    const show = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      () => setKeyboardUp(true),
-    );
-    const hide = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => setKeyboardUp(false),
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  const keyboardUp = useKeyboardUp();
   const [view, setView] = useState<ChatView>(EMPTY_CHAT);
   /** T-11-583 들어간 언어 방. */
   const [room, setRoom] = useState<ChatRoomKey>(api.currentChatRoom);
@@ -786,6 +686,9 @@ export default function Chat() {
           {view.write ? (
             <ChatInput
               ref={input}
+              label={L.messageLabel}
+              placeholder={L.placeholder}
+              sendLabel={L.send}
               onFocus={() => {
                 atBottom.current = true;
                 requestAnimationFrame(() => list.current?.scrollToEnd({ animated: false }));
