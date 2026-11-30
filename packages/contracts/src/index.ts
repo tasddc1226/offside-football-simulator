@@ -254,3 +254,4 @@ export * from './card-exchange-rules.js';
 export * from './best11.js';
 export * from './admin-schedules.js';
 export * from './squad-tour-api.js';
+export * from './guild-api.js';

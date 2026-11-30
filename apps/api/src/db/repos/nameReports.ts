@@ -10,7 +10,15 @@ import type { Db } from '../client.js';
 import { readInChunks } from '../chunk.js';
 import { auditLogStatement } from './auditLog.js';
 import { runBatch } from './batch.js';
-import { cards, careers, nameReports, ownerTeams, profiles } from '../schema.js';
+import {
+  cards,
+  careers,
+  guildMembers,
+  guilds,
+  nameReports,
+  ownerTeams,
+  profiles,
+} from '../schema.js';
 
 // 공개 이름 신고(앱스토어 UGC 정책). 명예의 전당 선수 이름과 구단 이름·감독 이름을 신고받아 운영자가 가리거나
 // 기각한다. 선수 이름은 careers.name_hidden_at을 남겨 시즌·은퇴 업로드가 다시 채우지 않게 하고, 구단은 이름을
@@ -39,6 +47,19 @@ export async function getNameTarget(
       .limit(1);
     return card?.name && card.ownerId ? { ownerId: card.ownerId, name: card.name } : null;
   }
+  if (kind === 'guild') {
+    // T-11-860 길드 이름 · 소개. 신고는 길드 라우트(POST /v1/guilds/:id/report)가 받고, 대상 주인은 길드장이다.
+    const [row] = await db
+      .select({ ownerId: guildMembers.profileId, name: guilds.name, intro: guilds.intro })
+      .from(guilds)
+      .leftJoin(
+        guildMembers,
+        and(eq(guildMembers.guildId, guilds.id), eq(guildMembers.role, 'leader')),
+      )
+      .where(eq(guilds.id, id))
+      .limit(1);
+    return row ? { ownerId: row.ownerId ?? '', name: guildLabel(row.name, row.intro) } : null;
+  }
   if (kind === 'owner') {
     const [row] = await db
       .select({ ownerId: ownerTeams.profileId, name: profiles.nickname })
@@ -61,6 +82,7 @@ export async function getNameTarget(
 }
 
 const teamLabel = (name: string, manager: string) => (manager ? `${name} · ${manager}` : name);
+const guildLabel = (name: string, intro: string) => (intro ? `${name} · ${intro}` : name);
 
 /** 한 사람이 대상 하나에 한 줄. 처리된 신고를 다시 하면 다시 열린다. */
 export async function reportName(
@@ -98,7 +120,8 @@ export async function listOpenNameReports(db: Db): Promise<AdminNameReport[]> {
   const careerIds = ids('career');
   const teamIds = ids('team');
   const ownerIds = ids('owner');
-  const [careerNames, teamNames, ownerNames] = await Promise.all([
+  const guildIds = ids('guild');
+  const [careerNames, teamNames, ownerNames, guildNames] = await Promise.all([
     // T-11-555 신고가 100건까지라 커리어 · 카드를 한 문장에 묶으면 변수 100개를 넘는다 — 나눠 읽고, careers 행이 있으면 그 이름이 우선이다.
     Promise.all([
       readInChunks(careerIds, (chunk) =>
@@ -127,11 +150,18 @@ export async function listOpenNameReports(db: Db): Promise<AdminNameReport[]> {
           .innerJoin(profiles, eq(profiles.id, ownerTeams.profileId))
           .where(inArray(ownerTeams.id, ownerIds))
       : [],
+    guildIds.length
+      ? db
+          .select({ id: guilds.id, name: guilds.name, intro: guilds.intro })
+          .from(guilds)
+          .where(inArray(guilds.id, guildIds))
+      : [],
   ]);
   const names = new Map<string, string | null>([
     ...careerNames.map((r) => [`career:${r.id}`, r.name] as const),
     ...teamNames.map((r) => [`team:${r.id}`, teamLabel(r.name, r.manager)] as const),
     ...ownerNames.map((r) => [`owner:${r.id}`, r.name] as const),
+    ...guildNames.map((r) => [`guild:${r.id}`, guildLabel(r.name, r.intro)] as const),
   ]);
   return rows.map((r) => ({
     ...r,
@@ -157,6 +187,8 @@ function hideStatements(
       db.update(cards).set({ publicName: null }).where(eq(cards.careerId, id)),
     ];
   // 닉네임을 비운다. 다시 정하기 전까지 랭킹엔 익명 구단주로, 댓글·채팅은 닉네임을 정해야 쓸 수 있다.
+  // T-11-860 길드는 가려 둔 채로 둔다(이미 3명 신고로 가려졌으면 그대로) — 길드장이 이름을 바꾸면 풀린다.
+  if (kind === 'guild') return [db.update(guilds).set({ hidden: true }).where(eq(guilds.id, id))];
   if (kind === 'owner')
     return ownerId
       ? [db.update(profiles).set({ nickname: null }).where(eq(profiles.id, ownerId))]
@@ -195,6 +227,9 @@ export async function resolveNameReports(
   if (!first) return null;
   const statements: BatchItem<'sqlite'>[] = [];
   if (action === 'hide') statements.push(...hideStatements(db, kind, id, first.ownerId, now));
+  // T-11-860 신고 3건으로 저절로 가린 길드는 기각하면 다시 보인다.
+  if (action === 'dismiss' && kind === 'guild')
+    statements.push(db.update(guilds).set({ hidden: false }).where(eq(guilds.id, id)));
   statements.push(
     db.update(nameReports).set({ resolvedAt: now }).where(open),
     auditLogStatement(db, {
