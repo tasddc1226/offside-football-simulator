@@ -72,6 +72,8 @@ export function createRetireNextMetrics(io: IO) {
   const seen = new Set<string>();
   let pending: NextView | null = null;
   let shown: RetireArm | null = null;
+  // 같은 노출에서 같은 버튼은 한 번만 센다(빠른 두 번 누름 · 시트를 다시 연 경우).
+  let clicked = new Set<NextCta>();
   const safe = (fn: () => void) => {
     try {
       fn();
@@ -98,6 +100,7 @@ export function createRetireNextMetrics(io: IO) {
       safe(() => {
         pending = v;
         shown = null;
+        clicked = new Set();
         flush();
       });
     },
@@ -106,7 +109,8 @@ export function createRetireNextMetrics(io: IO) {
     },
     click(arm: RetireArm, cta: NextCta) {
       safe(() => {
-        if (shown !== arm || !io.allowed()) return;
+        if (shown !== arm || clicked.has(cta) || !io.allowed()) return;
+        clicked.add(cta);
         io.send('retire_next_click', { exp_id: NEXT_RUN_EXP_ID, arm, cta });
       });
     },

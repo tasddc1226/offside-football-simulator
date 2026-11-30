@@ -179,3 +179,18 @@ test('실험군: 주력을 남기지 않은 옛 커리어면 시트 없이 만�
     page.locator('#sheet').getByRole('button', { name: '이 조건으로 후보 보기' }),
   ).toHaveCount(0);
 });
+
+test('실험군 원탭: 세부 포지션이 없던 선수도 주력은 그대로 두고 지금 세부 포지션 기본값으로 시작한다', async ({
+  page,
+}) => {
+  await stub(page, { share: 0.5, profile: TREATMENT_ID });
+  await retire(page, 34, { pos: 'FW', dpos: null, focus: ['phy', 'def'] });
+  await nextBtn(page).click();
+  await page.locator('#sheet').getByRole('button', { name: '이 조건으로 후보 보기' }).click();
+  await page.locator('[data-cand="0"]').click();
+  await page.locator('[data-act="start"]').click();
+  await expect(page.locator('.player h1')).toBeVisible();
+  const g = await page.evaluate(() => JSON.parse(localStorage.getItem('ft_save')!));
+  expect(g.pos).toBe('FW');
+  expect([...g.focus].sort()).toEqual(['def', 'phy']);
+});

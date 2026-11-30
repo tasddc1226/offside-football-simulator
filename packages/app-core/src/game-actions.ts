@@ -947,6 +947,12 @@ export function createGameActions(host: GameHost) {
    * 바로 연다) · '다른 포지션으로'(지금 만들기 단계)를 고르게 하고, 조건이 없으면(옛 커리어) 바로 만들기 단계로 간다.
    * openCreate는 화면이 만들기로 가는 길(웹은 고르던 입력 기록을 지운 뒤 goNew, 앱은 goNew). 스카우트 시드 규칙은 그대로다.
    */
+  const draftKey = (c: {
+    pos: string;
+    dpos?: string | null | undefined;
+    focus: readonly string[];
+  }) => `${c.pos}|${c.dpos ?? ''}|${[...c.focus].sort().join(',')}`;
+
   function nextRunAsk(openCreate: () => void, track: (cta: Exclude<NextCta, 'next'>) => void) {
     const g = appState.G;
     if (!g?.retired) return;
@@ -958,6 +964,9 @@ export function createGameActions(host: GameHost) {
       setStartVia('retire_full');
     };
     if (!same) return other();
+    // 후보를 뽑을 때와 같은 규칙으로 세부 포지션을 정한다. 지금 고를 수 없는 시기면 없음, 은퇴 선수에게 없었는데 지금 열려
+    // 있으면 그 포지션의 첫 세부 포지션(만들기 화면이 열리며 기본값으로 바꾸다 주력까지 덮지 않게 미리 넣는다).
+    const dpos = draftCareerRules({ pos: same.pos, dpos: same.dpos }).dpos ?? null;
     const labels = attrLabels(same.pos);
     sheet.showSheet(
       {
@@ -966,7 +975,7 @@ export function createGameActions(host: GameHost) {
         title: RT.nextTitle,
         muted: true,
         text: RT.nextSameText({
-          pos: posLabel({ pos: same.pos, dpos: same.dpos }),
+          pos: posLabel({ pos: same.pos, dpos }),
           focus: same.focus.map((k) => labels[k]).join('·'),
         }),
       },
@@ -978,12 +987,12 @@ export function createGameActions(host: GameHost) {
             track('same');
             sheet.closeSheet();
             appState.C.pos = same.pos;
-            appState.C.dpos = same.dpos;
-            appState.C.focus = same.focus;
+            appState.C.dpos = dpos;
+            appState.C.focus = [...same.focus];
             appState.createStep = 'pos';
             scouting.actions.rollCandidates();
             openCreate();
-            setStartVia('retire_quick');
+            setStartVia('retire_quick', draftKey({ pos: same.pos, dpos, focus: same.focus }));
           },
         },
         {
@@ -1030,7 +1039,12 @@ export function createGameActions(host: GameHost) {
     host.save();
     appState.screen = 'game';
     host.trackPage('game');
-    host.analytics.start(appState.G!, previous, takeStartVia());
+    // 같은 조건으로 들어왔어도 입력을 바꿔 다시 뽑고 시작했으면 retire_full로 센다.
+    host.analytics.start(
+      appState.G!,
+      previous,
+      takeStartVia(draftKey({ ...C, dpos: draftCareerRules(C).dpos ?? null })),
+    );
     saveKey(DRAFT_IDENTITY_KEY, { name: finalName, number: finalNumber });
     appState.tab = 'season';
     appState.candidates = null;

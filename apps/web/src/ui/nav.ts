@@ -84,12 +84,15 @@ export function goNew() {
  * 고르던 입력 기록을 먼저 지워, 만들기 화면이 열리며 방금 넣은 조건을 옛 입력으로 덮지 않게 한다.
  */
 export function goNextRun(track: (cta: 'same' | 'other_pos') => void) {
-  void Promise.all([loadActions(), import('./createDraft.js')]).then(([a, d]) =>
-    a.nextRunAsk(() => {
-      d.clearCreateDraft();
-      goNew();
-    }, track),
-  );
+  Promise.all([loadActions(), import('./createDraft.js')])
+    .then(([a, d]) =>
+      a.nextRunAsk(() => {
+        d.clearCreateDraft();
+        goNew();
+      }, track),
+    )
+    // 청크를 못 받으면(배포 직후 등) 지금 만들기 화면으로 간다.
+    .catch(() => goNew());
 }
 export function goContinue() {
   appState.screen = 'game';

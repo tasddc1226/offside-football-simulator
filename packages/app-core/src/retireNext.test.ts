@@ -36,7 +36,7 @@ describe('nextRunArm (T-11-856 고정 배정)', () => {
   });
 
   it('T-11-669 실험과 배정이 따로 섞이고, 옛 실험의 배정은 그대로다', () => {
-    // retireArm은 이 PR에서 공용 함수로 옮겼다. 옛 e2e ID의 군이 바뀌지 않아야 한다.
+    // expArm을 더해도 옛 실험(T-11-669)의 배정은 바뀌지 않아야 한다(옛 e2e ID의 군).
     expect(retireArm('e2e-profile-1', 0.5)).toBe('treatment');
     expect(retireArm('e2e-profile-0', 0.5)).toBe('control');
     const ids = Array.from({ length: 400 }, (_, i) => `q-${i}`);
@@ -75,6 +75,12 @@ describe('startVia', () => {
     expect(takeStartVia()).toBe('retire_quick');
     expect(takeStartVia()).toBe('other');
   });
+  it('같은 조건으로 들어왔어도 다른 조건으로 시작하면 retire_full로 센다', () => {
+    setStartVia('retire_quick', 'DF|CB|def,phy');
+    expect(takeStartVia('DF|CB|def,phy')).toBe('retire_quick');
+    setStartVia('retire_quick', 'DF|CB|def,phy');
+    expect(takeStartVia('GK|GK|def,phy')).toBe('retire_full');
+  });
 });
 
 describe('createRetireNextMetrics', () => {
@@ -110,6 +116,9 @@ describe('createRetireNextMetrics', () => {
     m.click('control', 'next');
     expect(io.sent.map((e) => e[0])).toEqual(['retire_next_view', 'retire_next_click']);
     expect(io.sent[1]![1]).toEqual({ exp_id: NEXT_RUN_EXP_ID, arm: 'control', cta: 'next' });
+    // 같은 노출에서 같은 버튼은 한 번만.
+    m.click('control', 'next');
+    expect(io.sent).toHaveLength(2);
   });
 
   it('떠나면 보내지 못한 노출을 버린다', () => {
