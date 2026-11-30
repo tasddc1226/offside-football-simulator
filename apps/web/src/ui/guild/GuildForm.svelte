@@ -87,7 +87,7 @@
       <input type="text" maxlength="3" bind:value={draft.emblem.text} oninput={() => (emblemTouched = true)} data-guild-emblem-text />
     </label>
   </fieldset>
-  <button class="btn btn-primary btn-block" data-act="guild-submit" disabled={busy || draft.name.trim().length < 2}>{submit}</button>
+  <button class="btn btn-primary btn-block" data-act="guild-submit" disabled={busy || (!nameLocked && draft.name.trim().length < 2)}>{submit}</button>
 </form>
 
 <style>

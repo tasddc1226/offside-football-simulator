@@ -51,6 +51,7 @@ export function GuildChat({ role, onclosed }: { role: GuildRole; onclosed: () =>
   const [noticeDraft, setNoticeDraft] = useState('');
   const session = useRef<ChatSession | null>(null);
   const list = useRef<ScrollView>(null);
+  const atBottom = useRef(true);
   const closedRef = useRef(onclosed);
   closedRef.current = onclosed;
   const mod = guildCan.moderate(role);
@@ -78,6 +79,7 @@ export function GuildChat({ role, onclosed }: { role: GuildRole; onclosed: () =>
   function send() {
     const body = text.trim();
     if (!body || !session.current?.send(body)) return;
+    atBottom.current = true;
     setText('');
   }
   async function run(p: Promise<Done>, done: string) {
@@ -168,8 +170,14 @@ export function GuildChat({ role, onclosed }: { role: GuildRole; onclosed: () =>
         nestedScrollEnabled
         style={{ height: 380 }}
         contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
-        onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+        // 처음 열 때 · 맨 아래를 보고 있을 때만 새 줄을 따라간다. 위 줄을 받아도 보던 자리를 지킨다.
+        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        onContentSizeChange={() => {
+          if (atBottom.current) list.current?.scrollToEnd({ animated: false });
+        }}
         onScroll={(e) => {
+          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          atBottom.current = contentSize.height - contentOffset.y - layoutMeasurement.height < 80;
           if (e.nativeEvent.contentOffset.y < 120) session.current?.older();
         }}
         scrollEventThrottle={200}

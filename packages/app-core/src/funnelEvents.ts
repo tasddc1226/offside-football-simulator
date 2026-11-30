@@ -35,6 +35,7 @@ export const LOGIN_PLACES = [
   'manager',
   'team',
   'rename',
+  'guild',
   'other',
 ] as const;
 export type LoginPlace = (typeof LOGIN_PLACES)[number];

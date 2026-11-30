@@ -232,7 +232,7 @@ export function GuildForm({
         kind="primary"
         block
         testID="guild-submit"
-        disabled={busy || draft.name.trim().length < 2}
+        disabled={busy || (!nameLocked && draft.name.trim().length < 2)}
         onPress={() => void send()}
       >
         {submit}

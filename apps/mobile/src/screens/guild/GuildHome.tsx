@@ -104,8 +104,12 @@ export function GuildHome({ me, onchange }: { me: GuildMeResponse; onchange: () 
     go('hof');
   }
   async function copyCode() {
-    await Clipboard.setStringAsync(g.code);
-    toast(L.copied);
+    try {
+      await Clipboard.setStringAsync(g.code);
+      toast(L.copied);
+    } catch {
+      toast(g.code);
+    }
   }
   async function leave() {
     if (role === 'leader' && g.members > 1) return toast(L.leaderLeaveHint);

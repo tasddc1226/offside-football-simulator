@@ -38,7 +38,7 @@
     {:else if !me.owner}
       <section class="card stack" data-guild-login>
         <p class="muted">{L.loginLead}</p>
-        <LoginButtons back={null} act="guild-login" />
+        <LoginButtons back={{ guild: true }} act="guild-login" place="guild" />
       </section>
     {:else if me.guild}
       <GuildHome {me} onchange={load} />

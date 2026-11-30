@@ -53,7 +53,7 @@ export default function Guild() {
         ) : !me.owner ? (
           <Card testID="guild-login">
             <Txt tone="muted">{L.loginLead}</Txt>
-            <LoginButtons />
+            <LoginButtons back={{ guild: true }} place="guild" onDone={reload} />
           </Card>
         ) : me.guild ? (
           <GuildHome me={me} onchange={reload} />
