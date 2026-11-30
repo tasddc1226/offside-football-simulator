@@ -507,8 +507,14 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       await dropApplication(db, id, app_.profile_id);
       throw conflictError(T(c).applicationNotFound, 'GUILD_APPLICATION_GONE');
     }
-    if (!(await joinGuild(db, app_.profile_id, id, now)))
+    if (!(await joinGuild(db, app_.profile_id, id, now))) {
+      // 그사이 다른 길드에 들어갔으면 신청이 사라진 것이고, 아니면 자리가 없다.
+      if (await membershipOf(db, app_.profile_id)) {
+        await dropApplication(db, id, app_.profile_id);
+        throw conflictError(T(c).applicationNotFound, 'GUILD_APPLICATION_GONE');
+      }
       throw conflictError(T(c).full, 'GUILD_FULL');
+    }
     purgeGuild(c, id);
     postGuildSystem(c, id, { kind: 'join', name: app_.nickname ?? null });
     return c.body(null, 204);
@@ -592,8 +598,9 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
         db,
         id,
         {
-          ...(input.name && nameKey && (input.name !== g.name || g.hidden)
-            ? { name: { name: input.name, nameKey } }
+          // 가린 길드는 이름(비교 키)이 정말 바뀔 때만 풀린다 — 같은 이름을 다시 보내 가림을 푸는 길은 없다.
+          ...(input.name && nameKey && (input.name !== g.name || nameKey !== g.name_key)
+            ? { name: { name: input.name, nameKey, unhide: nameKey !== g.name_key } }
             : {}),
           ...(input.emblem ? { emblem: input.emblem } : {}),
           ...(input.intro !== undefined ? { intro: input.intro } : {}),
@@ -612,10 +619,11 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
   });
 
   // 길드 이름 · 소개 신고(앱스토어 UGC). 서로 다른 세 명이 신고하면 운영자를 기다리지 않고 가린다.
+  // 자동 가림이라 신고는 로그인 구단주만 한다(익명 프로필 셋으로 남의 길드를 가리지 못하게).
   app.post('/v1/guilds/:id/report', requireProfile, async (c) => {
+    const { id: profileId } = await openOwner(c);
     const db = getDb(c);
     const id = parseWithAppError(GuildIdSchema, c.req.param('id'));
-    const { profileId } = getSessionOrThrow(c);
     const [guild, mine] = await Promise.all([guildById(db, id), membershipOf(db, profileId)]);
     if (!guild) throw guildNotFound(c);
     if (mine?.guild.id === id) throw forbidden(c, 'GUILD_OWN_REPORT', T(c).ownReport);

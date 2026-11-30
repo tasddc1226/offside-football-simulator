@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { balanceVersions, careers, guildMembers, guilds, ownerTeams } from '../db/schema.js';
 import { createTestD1, spyDb, type TestD1 } from '../test/d1.js';
-import { callJson, issueCookie, issueGoogleCookie } from '../test/http.js';
+import { callJson, deleteProfile, issueCookie, issueGoogleCookie } from '../test/http.js';
 
 const Me = successEnvelope(GuildMeResponseSchema);
 const List = successEnvelope(GuildListResponseSchema);
@@ -334,6 +334,9 @@ describe('길드 (T-11-860)', () => {
       cookie: a.cookie,
       body: { role: 'officer' },
     });
+    // 부길드장은 어제 다녀갔다.
+    vi.setSystemTime(new Date(Date.parse(NOW) + 14 * DAY));
+    await me(b.cookie);
     vi.setSystemTime(new Date(Date.parse(NOW) + 15 * DAY));
     expect((await me(c.cookie)).guild?.role).toBe('member');
     expect((await me(b.cookie)).guild?.role).toBe('leader');
@@ -366,21 +369,97 @@ describe('길드 (T-11-860)', () => {
     expect(await reason(await call('POST', `/v1/guilds/${id}/report`, { cookie: a.cookie }))).toBe(
       'GUILD_OWN_REPORT',
     );
-    for (const n of ['일', '이', '삼']) {
-      const r = await issueCookie(ctx);
-      expect((await call('POST', `/v1/guilds/${id}/report`, { cookie: r.cookie })).status).toBe(
-        204,
-      );
-      void n;
-    }
+    // 익명 프로필은 신고하지 못한다(버린 프로필 셋으로 가리기 방지).
+    const anon = await issueCookie(ctx);
+    expect(
+      await reason(await call('POST', `/v1/guilds/${id}/report`, { cookie: anon.cookie })),
+    ).toBe('GOOGLE_LOGIN_REQUIRED');
+    const reportAll = async (names: string[]) => {
+      for (const n of names) {
+        const r = await owner(n);
+        expect((await call('POST', `/v1/guilds/${id}/report`, { cookie: r.cookie })).status).toBe(
+          204,
+        );
+      }
+    };
+    await reportAll(['일', '이', '삼']);
     expect((await page(id)).guild.name).toBeNull();
     expect(List.parse(await (await call('GET', '/v1/guilds')).json()).data.items).toEqual([]);
+    // 같은 이름을 다시 보내도 풀리지 않는다.
+    await call('PATCH', `/v1/guilds/${id}`, { cookie: a.cookie, body: { name: '바꾼이름' } });
+    expect((await page(id)).guild.name).toBeNull();
     // 가려지면 30일을 기다리지 않고 바로 바꿀 수 있다.
     expect(
       (await call('PATCH', `/v1/guilds/${id}`, { cookie: a.cookie, body: { name: '착한이름' } }))
         .status,
     ).toBe(204);
     expect((await page(id)).guild.name).toBe('착한이름');
+    // 옛 이름에 쌓인 신고는 닫혀서, 새 이름에 한 건만 더 와도 다시 가려지지 않는다.
+    await reportAll(['사']);
+    expect((await page(id)).guild.name).toBe('착한이름');
+  });
+
+  it('길드장이 나가지 못하면 쿨다운도 남지 않는다', async () => {
+    await open();
+    const a = await owner('가', true);
+    const id = await createOk(a.cookie);
+    const b = await owner('나');
+    await call('POST', `/v1/guilds/${id}/join`, { cookie: b.cookie });
+    expect(await reason(await call('POST', '/v1/guilds/leave', { cookie: a.cookie }))).toBe(
+      'GUILD_LEADER_LEAVE',
+    );
+    const bans = await ctx.env.DB.prepare('SELECT count(*) AS n FROM guild_bans').first<{
+      n: number;
+    }>();
+    expect(bans?.n).toBe(0);
+  });
+
+  it('넘겨받을 부길드장도 안 오면 최근에 온 길드원에게 넘어간다', async () => {
+    await open();
+    const a = await owner('장', true);
+    const id = await createOk(a.cookie);
+    const b = await owner('부');
+    const c = await owner('원');
+    await call('POST', `/v1/guilds/${id}/join`, { cookie: b.cookie });
+    await call('POST', `/v1/guilds/${id}/join`, { cookie: c.cookie });
+    const bKey = (await page(id)).members.find((m) => m.name === '부')!.key;
+    await call('POST', `/v1/guilds/${id}/members/${bKey}/role`, {
+      cookie: a.cookie,
+      body: { role: 'officer' },
+    });
+    vi.setSystemTime(new Date(Date.parse(NOW) + 15 * DAY));
+    // 길드원 '원'만 돌아와 화면을 연다. 부길드장 '부'도 14일 넘게 안 왔다.
+    expect((await me(c.cookie)).guild?.role).toBe('leader');
+    const roles = Object.fromEntries((await page(id)).members.map((m) => [m.name, m.role]));
+    expect(roles['원']).toBe('leader');
+    expect(Object.values(roles).filter((r) => r === 'leader')).toHaveLength(1);
+  });
+
+  it('계정을 지우면 길드에서 빠지고 길드장 자리는 부길드장에게, 혼자면 해산', async () => {
+    await open();
+    const a = await owner('장', true);
+    const id = await createOk(a.cookie);
+    const b = await owner('부');
+    const c = await owner('원');
+    await call('POST', `/v1/guilds/${id}/join`, { cookie: b.cookie });
+    await call('POST', `/v1/guilds/${id}/join`, { cookie: c.cookie });
+    const bKey = (await page(id)).members.find((m) => m.name === '부')!.key;
+    await call('POST', `/v1/guilds/${id}/members/${bKey}/role`, {
+      cookie: a.cookie,
+      body: { role: 'officer' },
+    });
+    expect((await deleteProfile(ctx.env, a.cookie, 'idem-guild-del-a')).status).toBe(204);
+    const after = await page(id);
+    expect(Object.fromEntries(after.members.map((m) => [m.name, m.role]))).toEqual({
+      부: 'leader',
+      원: 'member',
+    });
+    expect(after.guild.members).toBe(2);
+    // 혼자 남은 길드장이 지우면 해산.
+    const d = await owner('혼', true);
+    const solo = await createOk(d.cookie, { name: '혼자길드' });
+    expect((await deleteProfile(ctx.env, d.cookie, 'idem-guild-del-d')).status).toBe(204);
+    expect((await call('GET', `/v1/guilds/${solo}`)).status).toBe(404);
   });
 
   it('공개 목록 · 길드 페이지는 쿠키가 있어도 세션을 읽지 않는다', async () => {
