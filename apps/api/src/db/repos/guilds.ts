@@ -76,6 +76,11 @@ export async function guildById(db: Db, id: string): Promise<GuildRow | null> {
     .first<GuildRow>();
 }
 
+/** 운영 도구용 — 해산한 길드도 돌려준다. */
+export async function guildByIdAny(db: Db, id: string): Promise<GuildRow | null> {
+  return d1(db).prepare('SELECT * FROM guilds WHERE id = ?').bind(id).first<GuildRow>();
+}
+
 export async function guildByCode(db: Db, code: string): Promise<GuildRow | null> {
   return d1(db)
     .prepare('SELECT * FROM guilds WHERE code = ? AND disbanded_at IS NULL')
@@ -337,6 +342,8 @@ export async function transferLeader(
   from: string,
   to: string,
   myRole: 'officer' | 'member',
+  /** 운영자 교체처럼 새 길드장이 한동안 오지 않았을 수 있으면 접속 시각을 지금으로(handoverIfIdle가 바로 되돌리지 않게). */
+  seenAt?: string,
 ): Promise<boolean> {
   const [demote] = await d1(db).batch([
     d1(db)
@@ -347,10 +354,10 @@ export async function transferLeader(
       .bind(from, guildId, myRole, to),
     d1(db)
       .prepare(
-        `UPDATE guild_members SET role = 'leader' WHERE profile_id = ?1 AND guild_id = ?2
+        `UPDATE guild_members SET role = 'leader', seen_at = coalesce(?3, seen_at) WHERE profile_id = ?1 AND guild_id = ?2
          AND NOT EXISTS (SELECT 1 FROM guild_members WHERE guild_id = ?2 AND role = 'leader')`,
       )
-      .bind(to, guildId),
+      .bind(to, guildId, seenAt ?? null),
   ]);
   return (demote?.meta.changes ?? 0) === 1;
 }
@@ -644,7 +651,7 @@ export function deleteGuildStatements(db: Db, profileId: string, now: string) {
 
 // ───────── T-11-860f 운영 도구 ─────────
 
-/** 운영 목록 한 쪽(최근 활동 순, guilds_active_idx). q는 이름 앞부분(name_key 유일 인덱스). 해산한 길드도 보인다. */
+/** 운영 목록 한 쪽(최근 활동 순, guilds_active_idx). q가 있으면 이름 앞부분(name_key 유일 인덱스)으로 찾고 이름 순이다. 해산한 길드도 보인다. */
 export async function adminListGuilds(
   db: Db,
   f: { q?: string | undefined; page: number; size: number },
@@ -690,16 +697,26 @@ export async function openReportCounts(
   return out;
 }
 
-/** 운영자 해산 — 인원과 상관없이. 길드원 · 신청을 지우고 이름은 GUILD_NAME_HOLD_MS 동안 묶인다(해산 길드와 같다). */
-export async function adminDisbandGuild(db: Db, guildId: string, now: string): Promise<boolean> {
-  const [upd] = await d1(db).batch([
+/**
+ * 운영자 해산 — 인원과 상관없이. 길드원 · 신청을 지우고 이름은 GUILD_NAME_HOLD_MS 동안 묶인다(해산 길드와 같다).
+ * 지운 길드원 id(소켓 닫기용, 같은 batch라 사이에 들어온 사람도 포함)를 돌려준다. 이미 해산했으면 null.
+ */
+export async function adminDisbandGuild(
+  db: Db,
+  guildId: string,
+  now: string,
+): Promise<string[] | null> {
+  const [upd, del] = await d1(db).batch([
     d1(db)
       .prepare(
         'UPDATE guilds SET disbanded_at = ?2, member_count = 0 WHERE id = ?1 AND disbanded_at IS NULL',
       )
       .bind(guildId, now),
-    d1(db).prepare('DELETE FROM guild_members WHERE guild_id = ?').bind(guildId),
+    d1(db)
+      .prepare('DELETE FROM guild_members WHERE guild_id = ? RETURNING profile_id')
+      .bind(guildId),
     d1(db).prepare('DELETE FROM guild_applications WHERE guild_id = ?').bind(guildId),
   ]);
-  return (upd?.meta.changes ?? 0) === 1;
+  if ((upd?.meta.changes ?? 0) !== 1) return null;
+  return ((del?.results ?? []) as { profile_id: string }[]).map((r) => r.profile_id);
 }

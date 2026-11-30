@@ -1,6 +1,6 @@
 // T-11-860f 길드 추천 카드 노출 실험(웹 guild/HomeGuildPromo.svelte, 규칙은 app-core guildPromo.ts). 길드 · 실험이 켜져 있고
 // 로그인 구단주로 보이는 기기에서만 프로필을 확인해 가입 3일 안이면 군을 정한다. 두 군 모두 노출 계측을 남기고 A군에만 카드를 보인다.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { useSnapshot } from 'valtio';
 import { hasSessionHint } from '@offside/app-core/api/client';
@@ -11,16 +11,20 @@ import {
   guildPromoDismissed,
 } from '@offside/app-core/guildPromo';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
-import { latestBalance } from '@offside/game/balance';
+import { latestBalance, subscribeLatestBalance } from '@offside/game/balance';
 import { trackFunnel } from '../../analytics';
 import { ensureAccount } from '../../game/account';
 import { go } from '../../game/nav';
 import { accountCache } from '../../store';
 import { Btn, Card, Txt } from '../../ui';
 
+const balanceVersion = () => latestBalance().v;
+
 export function HomeGuildPromo() {
   const { value } = useSnapshot(accountCache);
   const [dismissed, setDismissed] = useState(guildPromoDismissed);
+  // 설정은 홈이 뜬 뒤에 올 수 있다(첫 실행 · 메모 없음) — 받으면 다시 그린다.
+  useSyncExternalStore(subscribeLatestBalance, balanceVersion);
   const values = latestBalance().values;
   const eligible =
     values.guildOpen >= 1 &&

@@ -12,6 +12,7 @@ import {
   adminDisbandGuild,
   adminListGuilds,
   guildById,
+  guildByIdAny,
   membersOf,
   openReportCounts,
   transferLeader,
@@ -61,7 +62,7 @@ export function registerAdminGuildRoutes(app: Hono<AppEnv>): void {
   app.get('/v1/admin/guilds/:id', async (c) => {
     await requireAdmin(c);
     const db = getDb(c);
-    const g = await guildById(db, c.req.param('id'));
+    const g = await guildByIdAny(db, c.req.param('id')); // 해산한 길드도 연다(목록에 보이므로)
     if (!g) throw notFoundError('길드를 찾을 수 없어요.', 'GUILD_NOT_FOUND'); // i18n-ignore 운영 도구
     const [members, counts] = await Promise.all([
       membersOf(db, g.id),
@@ -91,16 +92,15 @@ export function registerAdminGuildRoutes(app: Hono<AppEnv>): void {
     const db = getDb(c);
     const g = await guildById(db, c.req.param('id'));
     if (!g) throw notFoundError('길드를 찾을 수 없어요.', 'GUILD_NOT_FOUND'); // i18n-ignore 운영 도구
-    const members = await membersOf(db, g.id);
-    if (!(await adminDisbandGuild(db, g.id, nowIso())))
-      throw conflictError('이미 해산한 길드예요.', 'GUILD_CLOSED'); // i18n-ignore 운영 도구
+    const removed = await adminDisbandGuild(db, g.id, nowIso());
+    if (!removed) throw conflictError('이미 해산한 길드예요.', 'GUILD_CLOSED'); // i18n-ignore 운영 도구
     const ns = c.env.CHAT;
     if (ns)
       waitUntil(
         c,
         (async () => {
           const room = guildRoom(ns, g.id);
-          for (const m of members) await room.evict(m.profile_id);
+          for (const id of removed) await room.evict(id);
         })(),
       );
     purgeEdge(c, [EDGE.guild(g.id)]);
@@ -118,7 +118,7 @@ export function registerAdminGuildRoutes(app: Hono<AppEnv>): void {
     const to = members.find((m) => m.profile_id === profileId);
     if (!leader || !to || to.role === 'leader')
       throw notFoundError('길드원을 찾을 수 없어요.', 'GUILD_MEMBER_NOT_FOUND'); // i18n-ignore 운영 도구
-    if (!(await transferLeader(db, id, leader.profile_id, profileId, 'member')))
+    if (!(await transferLeader(db, id, leader.profile_id, profileId, 'member', nowIso())))
       throw conflictError('잠시 뒤 다시 시도해 주세요.', 'GUILD_BUSY'); // i18n-ignore 운영 도구
     purgeEdge(c, [EDGE.guild(id)]);
     return c.body(null, 204);

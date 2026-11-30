@@ -138,6 +138,8 @@ describe('T-11-860f 길드 운영 /v1/admin/guilds', () => {
       [a.profileId]: 'member',
       [b.profileId]: 'leader',
     });
+    // 새 길드장은 접속 시각이 지금으로 바뀐다(오래 안 온 사람이어도 자동 넘기기가 바로 되돌리지 않게).
+    expect(roles.find((r) => r.profileId === b.profileId)?.seenAt).not.toBe(AT);
 
     expect(
       (await call('POST', `/v1/admin/guilds/${id}/disband`, { cookie: admin.cookie })).status,
@@ -148,7 +150,12 @@ describe('T-11-860f 길드 운영 /v1/admin/guilds', () => {
     expect(await ctx.db.select().from(guildMembers).where(eq(guildMembers.guildId, id))).toEqual(
       [],
     );
-    // 해산한 길드 · 없는 길드는 찾지 않는다(404).
+    // 해산한 길드는 상세를 열 수 있고(목록에 보이므로) 다시 해산할 수는 없다. 없는 길드는 404.
+    const gone = Detail.parse(
+      await (await call('GET', `/v1/admin/guilds/${id}`, { cookie: admin.cookie })).json(),
+    ).data;
+    expect(gone.guild.disbandedAt).toBeTruthy();
+    expect(gone.members).toEqual([]);
     expect(
       (await call('POST', `/v1/admin/guilds/${id}/disband`, { cookie: admin.cookie })).status,
     ).toBe(404);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // T-11-860f 길드 운영: 이름 앞부분으로 찾고(최근 활동순 50개씩) 열린 신고 수를 본다. 길드를 열면 길드원 · 역할을 보고 해산하거나
+  // T-11-860f 길드 운영: 최근 활동순(이름 앞부분으로 찾으면 이름순) 50개씩 보고 열린 신고 수를 본다. 길드를 열면 길드원 · 역할을 보고 해산하거나
   // 길드장을 바꾼다. 이름 · 소개 신고는 이름 신고, 채팅 줄 신고는 채팅 신고(방 길드)에서 처리한다.
   import { onMount } from 'svelte';
   import * as api from '@offside/app-core/api/admin';
@@ -11,6 +11,7 @@
   const ROLE = { leader: '길드장', officer: '부길드장', member: '길드원' } as const;
   let q = $state('');
   let page = $state(0);
+  let shown = ''; // 지금 목록을 만든 검색어 — 쪽 넘기기 · 새로고침은 입력칸이 아니라 이것으로
   let list = $state<AdminGuildList>({ items: [], more: false });
   let status = $state<LoadStatus>('loading');
   let open = $state<AdminGuildDetail | null>(null);
@@ -18,12 +19,13 @@
 
   onMount(() => void load());
 
-  async function load(p = 0) {
+  async function load(p = 0, query = shown) {
     status = 'loading';
-    const r = await api.fetchAdminGuilds(q, p);
+    const r = await api.fetchAdminGuilds(query, p);
     if (!r.ok) return (status = 'error');
     list = r.data;
     page = p;
+    shown = query;
     status = 'ready';
   }
   async function show(id: string) {
@@ -59,7 +61,7 @@
     <h2 style="margin:0">길드</h2>
     <button class="icon-btn" onclick={() => load(page)}>새로고침</button>
   </div>
-  <form class="row" style="gap:6px" onsubmit={(e) => (e.preventDefault(), load(0))}>
+  <form class="row" style="gap:6px" onsubmit={(e) => (e.preventDefault(), load(0, q))}>
     <input class="input" style="flex:1" placeholder="길드 이름 앞부분" maxlength="40" bind:value={q} data-admin-guild-q />
     <button class="btn" type="submit">찾기</button>
   </form>

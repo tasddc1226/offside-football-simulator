@@ -1,4 +1,4 @@
-// T-11-860f 길드 운영(웹 admin/AdminGuilds.svelte): 이름 앞부분으로 찾고(최근 활동순 50개씩) 열린 신고 수를 본다. 길드를 열면
+// T-11-860f 길드 운영(웹 admin/AdminGuilds.svelte): 최근 활동순(이름 앞부분으로 찾으면 이름순) 50개씩 보고 열린 신고 수를 본다. 길드를 열면
 // 길드원 · 역할을 보고 해산하거나 길드장을 바꾼다. 이름 · 소개 신고는 이름 신고, 채팅 줄 신고는 채팅 신고(방 길드)에서 처리한다.
 import { FONT } from '@offside/app-core/design-tokens';
 import { useEffect, useState } from 'react';
@@ -23,17 +23,20 @@ export default function AdminGuilds() {
   const small = { fontSize: rem(FONT.caption) };
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
+  // 지금 목록을 만든 검색어 — 쪽 넘기기 · 새로고침은 입력칸이 아니라 이것으로.
+  const [shown, setShown] = useState('');
   const [list, setList] = useState<AdminGuildList>({ items: [], more: false });
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [open, setOpen] = useState<AdminGuildDetail | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function load(p = 0) {
+  async function load(p = 0, query = shown) {
     setStatus('loading');
-    const r = await api.fetchAdminGuilds(q, p);
+    const r = await api.fetchAdminGuilds(query, p);
     if (!r.ok) return setStatus('error');
     setList(r.data);
     setPage(p);
+    setShown(query);
     setStatus('ready');
   }
   useEffect(() => void load(), []);
@@ -110,10 +113,10 @@ export default function AdminGuilds() {
             maxLength={40}
             autoCorrect={false}
             returnKeyType="search"
-            onSubmitEditing={() => void load(0)}
+            onSubmitEditing={() => void load(0, q)}
           />
         </View>
-        <Btn sm disabled={busy} onPress={() => void load(0)}>
+        <Btn sm disabled={busy} onPress={() => void load(0, q)}>
           찾기
         </Btn>
       </View>
