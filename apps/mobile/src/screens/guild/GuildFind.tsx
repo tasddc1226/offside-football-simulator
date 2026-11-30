@@ -12,23 +12,30 @@ import {
   type GuildCard,
   type GuildMeResponse,
 } from '@offside/app-core/api/guild';
-import { kstDateTime } from '@offside/app-core/boardText';
 import {
   guildCreateBlockText,
+  guildDateTime,
   guildDefaultEmblem,
   guildModeLabel,
   guildName,
 } from '@offside/app-core/guildView';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
-import { GUILD_LANGS, GUILD_QUERY_MAX, type GuildLang } from '@offside/contracts/guild';
+import {
+  GUILD_LANGS,
+  GUILD_MAX_MEMBERS,
+  GUILD_QUERY_MAX,
+  type GuildLang,
+} from '@offside/contracts/guild';
 import { LOCALE_NAMES, getLocale } from '@offside/contracts/i18n';
 import { LoadState, type LoadStatus } from '../../components/LoadState';
 import { TeamLogo } from '../../components/TeamLogo';
 import { toast } from '../../game/host';
 import { Btn, Card, Pill, Row, Txt } from '../../ui';
 import { Opt } from '../../ui/bits';
+import { PopSheet } from '../../ui/PopSheet';
 import { TextBox, confirmAsync } from '../board/parts';
 import { GuildForm, type GuildFormValue } from './GuildForm';
+import { MoreButton } from './GuildTabs';
 
 type Done<T> = { ok: true; data: T } | { ok: false; error: { message: string } };
 const locale = getLocale();
@@ -36,7 +43,15 @@ const startLang = (GUILD_LANGS as readonly string[]).includes(locale)
   ? (locale as GuildLang)
   : null;
 
-export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () => void }) {
+export function GuildFind({
+  me,
+  onchange,
+  oncreate,
+}: {
+  me: GuildMeResponse;
+  onchange: () => void;
+  oncreate: () => void;
+}) {
   const [lang, setLang] = useState<GuildLang | ''>(startLang ?? '');
   const [q, setQ] = useState('');
   const [welcome, setWelcome] = useState(false);
@@ -47,6 +62,8 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
   const [loadingMore, setLoadingMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
+  const [menu, setMenu] = useState<GuildCard | null>(null);
+  const [langOpen, setLangOpen] = useState(false);
   const seq = useRef(0);
   const itemsRef = useRef<GuildCard[]>([]);
 
@@ -98,23 +115,34 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
     setBusy(true);
     const r = await reportGuild(g.id);
     setBusy(false);
+    setMenu(null);
     toast(r.ok ? L.reported : r.error.message);
   }
   const pickLang = (l: GuildLang | '') => {
     setLang(l);
+    setLangOpen(false);
     void load(0, { lang: l, q, welcome });
+  };
+  const showAll = () => {
+    setLang('');
+    setWelcome(false);
+    setQ('');
+    void load(0, { lang: '', q: '', welcome: false });
   };
 
   return (
     <>
+      <Txt v="sm" tone="muted" style={{ paddingHorizontal: 4 }} testID="guild-intro-line">
+        {`${L.findIntro({ max: GUILD_MAX_MEMBERS })} ${L.leagueSoon}`}
+      </Txt>
       {me.cooldownUntil ? (
         <Txt v="sm" tone="muted" testID="guild-cooldown">
-          {L.cooldown({ at: kstDateTime(me.cooldownUntil) })}
+          {L.cooldown({ at: guildDateTime(me.cooldownUntil) })}
         </Txt>
       ) : null}
       {me.applications.length ? (
         <Card testID="guild-apps">
-          <Txt bold>{L.myApps}</Txt>
+          <Txt v="h3">{L.myApps}</Txt>
           {me.applications.map((a) => (
             <Row key={a.guildId} gap={8} wrap={false}>
               <TeamLogo logo={a.emblem} name={a.name ?? L.hiddenName} size={32} decorative />
@@ -151,18 +179,15 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
             {L.search}
           </Btn>
         </Row>
-        <Row gap={6}>
-          {(['', ...GUILD_LANGS] as const).map((l) => (
-            <Opt
-              key={l || 'all'}
-              selected={lang === l}
-              onPress={() => pickLang(l)}
-              testID={`guild-lang-${l || 'all'}`}
-              style={{ minHeight: 36, paddingVertical: 6 }}
-            >
-              <Txt v="sm">{l ? LOCALE_NAMES[l] : L.langAll}</Txt>
-            </Opt>
-          ))}
+        <Row gap={8}>
+          <Btn
+            sm
+            testID="guild-lang"
+            accessibilityLabel={`${L.langLabel}: ${lang ? LOCALE_NAMES[lang] : L.langAll}`}
+            onPress={() => setLangOpen(true)}
+          >
+            {`${L.langLabel} · ${lang ? LOCALE_NAMES[lang] : L.langAll} ▾`}
+          </Btn>
           <Opt
             selected={welcome}
             onPress={() => {
@@ -170,36 +195,55 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
               void load(0, { lang, q, welcome: !welcome });
             }}
             testID="guild-welcome"
-            style={{ minHeight: 36, paddingVertical: 6 }}
           >
             <Txt v="sm">{L.welcomeOnly}</Txt>
           </Opt>
         </Row>
         <LoadState status={status} failText={L.loadFail} retry={() => void load()} rows={4}>
           {!items.length ? (
-            <Txt v="sm" tone="muted" testID="guild-empty">
-              {L.empty}
-            </Txt>
+            <View testID="guild-empty" style={{ gap: 10, alignItems: 'flex-start' }}>
+              <Txt v="sm" tone="muted">
+                {L.empty}
+              </Txt>
+              <Row gap={8}>
+                {lang || welcome || q ? (
+                  <Btn testID="guild-all-langs" onPress={showAll}>
+                    {L.emptyAllLangs}
+                  </Btn>
+                ) : null}
+                <Btn kind="primary" testID="guild-empty-create" onPress={oncreate}>
+                  {L.createTitle}
+                </Btn>
+              </Row>
+            </View>
           ) : (
             <View testID="guild-list" style={{ gap: 12 }}>
               {items.map((g) => (
-                <View
-                  key={g.id}
-                  testID={`guild-card-${g.id}`}
-                  style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
-                >
-                  <TeamLogo logo={g.emblem} name={guildName(g)} size={44} decorative />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Row gap={6}>
+                <View key={g.id} testID={`guild-card-${g.id}`} style={{ gap: 6 }}>
+                  <Row gap={10} wrap={false}>
+                    <TeamLogo logo={g.emblem} name={guildName(g)} size={44} decorative />
+                    <View style={{ flex: 1, gap: 2 }}>
                       <Txt bold>{guildName(g)}</Txt>
-                      {g.welcomeNew ? <Pill tone="good">{L.welcomeTag}</Pill> : null}
-                    </Row>
-                    {g.intro ? <Txt v="sm">{g.intro}</Txt> : null}
-                    <Txt v="xs" tone="muted">
-                      {`${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })} · ${guildModeLabel(g.joinMode)} · ${LOCALE_NAMES[g.lang]}`}
+                      <Txt v="xs" tone="muted">
+                        {`${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })} · ${LOCALE_NAMES[g.lang]}`}
+                      </Txt>
+                    </View>
+                    <MoreButton
+                      label={L.cardMenu({ name: guildName(g) })}
+                      testID="guild-card-menu"
+                      onPress={() => setMenu(g)}
+                    />
+                  </Row>
+                  {g.intro ? <Txt v="sm">{g.intro}</Txt> : null}
+                  <Row gap={8} wrap={false}>
+                    <Txt v="xs" tone="muted" style={{ flex: 1 }}>
+                      {guildModeLabel(g.joinMode)}
+                      {g.welcomeNew ? (
+                        <Txt v="xs" tone="good" bold>
+                          {` · ${L.welcomeTag}`}
+                        </Txt>
+                      ) : null}
                     </Txt>
-                  </View>
-                  <View style={{ gap: 4, alignItems: 'flex-end' }}>
                     {applied(g.id) ? (
                       <Pill>{L.applied}</Pill>
                     ) : g.joinMode !== 'invite' ? (
@@ -217,16 +261,7 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
                         {g.members >= g.max ? L.full : g.joinMode === 'open' ? L.join : L.apply}
                       </Btn>
                     ) : null}
-                    <Btn
-                      sm
-                      kind="ghost"
-                      testID="guild-report"
-                      disabled={busy}
-                      onPress={() => void report(g)}
-                    >
-                      {L.report}
-                    </Btn>
-                  </View>
+                  </Row>
                 </View>
               ))}
               {more ? (
@@ -245,7 +280,7 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
       </Card>
 
       <Card testID="guild-code">
-        <Txt bold>{L.codeTitle}</Txt>
+        <Txt v="h3">{L.codeTitle}</Txt>
         <Row gap={8} wrap={false}>
           <TextBox
             style={{ flex: 1 }}
@@ -256,6 +291,11 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
             autoCorrect={false}
             value={code}
             onChangeText={setCode}
+            returnKeyType="go"
+            onSubmitEditing={() => {
+              if (code.trim() && !me.cooldownUntil)
+                void act(joinGuildByCode(code.trim()), L.joined);
+            }}
             testID="guild-code-input"
           />
           <Btn
@@ -267,6 +307,43 @@ export function GuildFind({ me, onchange }: { me: GuildMeResponse; onchange: () 
           </Btn>
         </Row>
       </Card>
+
+      {menu ? (
+        <PopSheet
+          label={L.cardMenu({ name: guildName(menu) })}
+          onClose={() => setMenu(null)}
+          testID="guild-card-sheet"
+        >
+          <View style={{ gap: 8 }}>
+            <Txt bold>{guildName(menu)}</Txt>
+            <Btn
+              kind="danger"
+              testID="guild-report"
+              disabled={busy}
+              onPress={() => void report(menu)}
+            >
+              {L.reportGuild}
+            </Btn>
+            <Btn onPress={() => setMenu(null)}>{L.cancel}</Btn>
+          </View>
+        </PopSheet>
+      ) : null}
+      {langOpen ? (
+        <PopSheet label={L.langLabel} onClose={() => setLangOpen(false)} testID="guild-lang-sheet">
+          <View style={{ gap: 6 }}>
+            {(['', ...GUILD_LANGS] as const).map((l) => (
+              <Opt
+                key={l || 'all'}
+                selected={lang === l}
+                onPress={() => pickLang(l)}
+                testID={`guild-lang-${l || 'all'}`}
+              >
+                <Txt>{l ? LOCALE_NAMES[l] : L.langAll}</Txt>
+              </Opt>
+            ))}
+          </View>
+        </PopSheet>
+      ) : null}
     </>
   );
 }
@@ -289,7 +366,7 @@ export function GuildCreate({ me, onchange }: { me: GuildMeResponse; onchange: (
   }
   return (
     <Card testID="guild-create">
-      <Txt bold>{L.createTitle}</Txt>
+      <Txt v="h3">{L.createTitle}</Txt>
       {block ? (
         <Txt v="sm" tone="muted" testID="guild-create-block">
           {block}
