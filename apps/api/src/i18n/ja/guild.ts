@@ -31,4 +31,7 @@ export const guildText: typeof ko = {
   messageNotFound: 'メッセージが見つかりません。',
   ownMessage: '自分のメッセージは通報やブロックができません。',
   noticeFilter: 'お知らせに使えない言葉が含まれています。',
+  writeLogin: 'チャットはログインすると使えます。',
+  writeNickname: 'ニックネームを決めるとチャットを使えます。',
+  writeMuted: 'チャット停止中は書き込めません。',
 };

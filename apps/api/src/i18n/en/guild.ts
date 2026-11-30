@@ -31,4 +31,7 @@ export const guildText: typeof ko = {
   messageNotFound: "We couldn't find that message.",
   ownMessage: "You can't report or block your own message.",
   noticeFilter: "That notice contains words you can't use.",
+  writeLogin: 'Sign in to chat.',
+  writeNickname: 'Set a nickname to chat.',
+  writeMuted: "You can't chat while you're muted.",
 };

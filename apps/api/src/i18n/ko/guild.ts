@@ -29,4 +29,7 @@ export const guildText = {
   messageNotFound: '메시지를 찾을 수 없어요.',
   ownMessage: '내 메시지는 신고하거나 차단할 수 없어요.',
   noticeFilter: '공지로 쓸 수 없는 말이 있어요.',
+  writeLogin: '채팅은 로그인한 뒤에 쓸 수 있어요.',
+  writeNickname: '닉네임을 정한 뒤에 채팅을 쓸 수 있어요.',
+  writeMuted: '채팅이 정지된 동안은 쓸 수 없어요.',
 };

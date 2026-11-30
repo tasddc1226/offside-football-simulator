@@ -98,6 +98,17 @@ async function writerOf(c: Context<AppEnv>, db: Db, profileId: string) {
   return { viewer, author, mutedUntil, reason, writer };
 }
 
+/** 쓰지 못하는 이유를 그 언어 문장으로. */
+function cannotWrite(c: Context<AppEnv>, reason: 'login' | 'nickname' | 'muted' | null) {
+  const t = T(c);
+  return new AppError({
+    code: 'FORBIDDEN',
+    message:
+      reason === 'nickname' ? t.writeNickname : reason === 'muted' ? t.writeMuted : t.writeLogin,
+    details: { reason },
+  });
+}
+
 /** 내 길드 방의 가려지지 않은 사람 메시지(알림 줄은 신고 · 차단 · 가리기 대상이 아니다). */
 async function findGuildMessage(c: Context<AppEnv>, guildId: string) {
   const id = parseWithAppError(ChatMessageIdSchema, c.req.param('messageId'));
@@ -147,7 +158,18 @@ export function registerGuildChatRoutes(app: Hono<AppEnv>): void {
       blockedProfileIds(db, profileId).then((ids) => Promise.all(ids.map(chatAuthor))),
       reportedMessageIds(db, profileId, new Date(now - GUILD_CHAT_KEEP_MS).toISOString()),
     ]);
-    const ticket = await guildRoom(chatNs(c), mine.guild.id).issueGuildTicket(w.writer, profileId);
+    const chat = guildRoom(chatNs(c), mine.guild.id);
+    const ticket = await chat.issueGuildTicket(w.writer, profileId);
+    // 입장권을 만드는 사이 추방 · 탈퇴됐으면(evict가 먼저 돌았으면) 방금 만든 입장권도 지운다.
+    const still = await membershipOf(db, profileId);
+    if (still?.guild.id !== mine.guild.id) {
+      await chat.evict(profileId);
+      throw new AppError({
+        code: 'FORBIDDEN',
+        message: T(c).notMember,
+        details: { reason: 'GUILD_NOT_MEMBER' },
+      });
+    }
     return ok(
       c,
       GuildChatTicketResponseSchema,
@@ -174,8 +196,7 @@ export function registerGuildChatRoutes(app: Hono<AppEnv>): void {
     const { profileId } = getSessionOrThrow(c);
     const mine = await myGuild(c, db, profileId);
     const w = await writerOf(c, db, profileId);
-    if (!w.writer)
-      throw new AppError({ code: 'FORBIDDEN', message: w.reason!, details: { reason: w.reason } });
+    if (!w.writer) throw cannotWrite(c, w.reason);
     const built = await buildChatShare(db, profileId, input, reqLang(c), nowIso());
     if (!built) throw notFoundError('share target not found', 'CHAT_SHARE_NOT_FOUND');
     const id = await guildRoom(chatNs(c), mine.guild.id).postShare(
@@ -205,12 +226,18 @@ export function registerGuildChatRoutes(app: Hono<AppEnv>): void {
         message: T(c).noticeFilter,
         details: { reason: 'GUILD_NOTICE_FILTER' },
       });
+    // 내리기는 정지 · 닉네임과 상관없이 할 수 있다(나쁜 공지를 못 내리는 일이 없게).
+    if (!body) {
+      await guildRoom(chatNs(c), mine.guild.id).setNotice(null);
+      return c.body(null, 204);
+    }
     const w = await writerOf(c, db, profileId);
-    if (!w.writer)
-      throw new AppError({ code: 'FORBIDDEN', message: w.reason!, details: { reason: w.reason } });
-    await guildRoom(chatNs(c), mine.guild.id).setNotice(
-      body ? { body, nickname: w.writer.nickname, at: Date.now() } : null,
-    );
+    if (!w.writer) throw cannotWrite(c, w.reason);
+    await guildRoom(chatNs(c), mine.guild.id).setNotice({
+      body,
+      nickname: w.writer.nickname,
+      at: Date.now(),
+    });
     return c.body(null, 204);
   });
 
@@ -269,7 +296,11 @@ export function registerGuildChatRoutes(app: Hono<AppEnv>): void {
         details: { reason: 'GUILD_FORBIDDEN' },
       });
     const { chat, m } = await findGuildMessage(c, mine.guild.id);
-    if (m.admin)
+    // 나보다 높거나 같은 역할의 줄은 가리지 못한다(추방과 같은 기준). 이미 나간 사람 줄은 가린다.
+    const author = m.profileId === profileId ? null : await membershipOf(db, m.profileId);
+    const outranked =
+      author?.guild.id === mine.guild.id && !guildCan.kick(mine.member.role, author.member.role);
+    if (m.admin || outranked)
       throw new AppError({
         code: 'FORBIDDEN',
         message: T(c).forbidden,
