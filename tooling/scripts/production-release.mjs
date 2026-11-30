@@ -83,6 +83,7 @@ export const EXPECTED_TABLES = Object.freeze([
   'iap_purchases',
   'iap_ad_free_purchases',
   'iap_refund_markers',
+  'iap_refund_events',
   'ad_free_entitlements',
   'memberships',
   'member_tenure',
