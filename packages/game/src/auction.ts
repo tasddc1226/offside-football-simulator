@@ -8,7 +8,7 @@
 import { BAL } from './balance.js';
 import { hashStr } from './hash.js';
 import { fmtMoney } from './player.js';
-import { rnd } from './rng.js';
+import { careerKey, rnd } from './rng.js';
 import { log } from './stats.js';
 import { salaryCost } from './training.js';
 import type { AuctionGrade, AuctionKind, AuctionState, GameState } from './types.js';
@@ -46,11 +46,13 @@ export function auctionState(s: Pick<GameState, 'auction' | 'year'>): AuctionSta
 export const auctionOpen = (s: GameState): boolean => !s.retired && !!s.contract;
 
 /** 이번 시즌 경매품 종류(서로 다른 AUCTION.lots개). 커리어 ID · 연도 · 새로 받은 횟수로 정한다(RNG 없음). */
-export function auctionLots(s: Pick<GameState, 'auction' | 'year' | 'cid'>): AuctionKind[] {
+export function auctionLots(
+  s: Pick<GameState, 'auction' | 'year' | 'cid' | 'daily'>,
+): AuctionKind[] {
   const r = auctionState(s).r;
   const pool = [...AUCTION_KINDS];
   const out: AuctionKind[] = [];
-  let h = hashStr(`${s.cid}:auction:${s.year}:${r}`);
+  let h = hashStr(`${careerKey(s)}:auction:${s.year}:${r}`);
   for (let i = 0; i < AUCTION.lots; i++) {
     const at = h % pool.length;
     out.push(pool.splice(at, 1)[0]!);

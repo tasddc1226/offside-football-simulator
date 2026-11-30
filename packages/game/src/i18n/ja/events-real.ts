@@ -2,7 +2,7 @@
 import type { EventText } from '../../events-data';
 import type { Pos } from '../../data';
 import { isKorean } from '../../nation';
-import { pick } from '../../rng';
+import { textPick } from '../../rng';
 import { leagueOf } from '../../player';
 import type { GameState } from '../../types';
 import { tnBase as tn } from '../names'; // 진행 중 문장은 원래 이름(T-11-647)
@@ -16,12 +16,17 @@ const byPos =
 // realevents.ts 의 CAMP 와 같은 조건에서 같은 개수의 후보 중 pick 한 번 — 한국어와 같은 난수를 같은 만큼 쓴다.
 const camp = (s: GameState): string =>
   s.leagueId === 'mls'
-    ? pick(['アメリカ・フロリダ', 'アメリカ・アリゾナ', 'メキシコ・カンクン'])
+    ? textPick(s, 'camp', ['アメリカ・フロリダ', 'アメリカ・アリゾナ', 'メキシコ・カンクン'])
     : s.leagueId === 'bra'
-      ? pick(['アメリカ・フロリダ', 'ブラジル・アチバイア'])
+      ? textPick(s, 'camp', ['アメリカ・フロリダ', 'ブラジル・アチバイア'])
       : leagueOf(s.leagueId).tier <= 3
-        ? pick(['トルコ・アンタルヤ', 'タイ・チェンマイ', '日本・鹿児島', '済州・西帰浦'])
-        : pick(['スペイン・マルベーリャ', 'UAE・ドバイ', 'アメリカ・フロリダ']);
+        ? textPick(s, 'camp', [
+            'トルコ・アンタルヤ',
+            'タイ・チェンマイ',
+            '日本・鹿児島',
+            '済州・西帰浦',
+          ])
+        : textPick(s, 'camp', ['スペイン・マルベーリャ', 'UAE・ドバイ', 'アメリカ・フロリダ']);
 
 // releaseEvent(아시안게임·올림픽 차출 협상)의 공통 문구 틀.
 function release(o: {
