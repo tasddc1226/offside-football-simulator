@@ -334,8 +334,8 @@ describe('T-11-511 시즌 패스', () => {
     const refundAt = Date.parse(NOW) + 1000;
     expect(await appleNotify('REFUND', refundAt)).toBe('revoked');
     expect(await appleNotify('REFUND_REVERSED', refundAt + 1000)).toBe('reinstated');
-    // 응답을 잃어 Apple이 첫 환불 알림을 다시 보냈다(같은 서명 시각) — 회수하지 않는다.
-    expect(await appleNotify('REFUND', refundAt)).toBe('revoked');
+    // 응답을 잃어 Apple이 첫 환불 알림을 다시 보냈다(같은 서명 시각) — 회수하지 않는다(T-11-862 순서 표시에서 멈춘다).
+    expect(await appleNotify('REFUND', refundAt)).toBe('ignored');
     expect(await items(me.cookie)).toMatchObject({ reroll: 20, boost: 18, scout: 3 });
     expect((await state(me.cookie)).seasons[0]).toMatchObject({ owned: true });
 
@@ -346,7 +346,7 @@ describe('T-11-511 시즌 패스', () => {
     await buy(you.cookie);
     await claim(you.cookie, 2);
     expect(await appleNotify('REFUND_REVERSED', refundAt + 5000)).toBe('ignored');
-    expect(await appleNotify('REFUND', refundAt + 4000)).toBe('revoked');
+    expect(await appleNotify('REFUND', refundAt + 4000)).toBe('ignored');
     expect(await items(you.cookie)).toMatchObject({ reroll: 20, boost: 18, scout: 3 });
     expect((await state(you.cookie)).seasons[0]).toMatchObject({ owned: true });
     // 그 뒤의 새 환불은 처리한다.
