@@ -27,4 +27,11 @@ export const guildText: typeof ko = {
   careers: 'Finish three careers before starting a guild.',
   ownReport: "You can't report your own guild.",
   busy: 'Please try again in a moment.',
+  chatOff: 'Chat is unavailable for a moment.',
+  messageNotFound: "We couldn't find that message.",
+  ownMessage: "You can't report or block your own message.",
+  noticeFilter: "That notice contains words you can't use.",
+  writeLogin: 'Sign in to chat.',
+  writeNickname: 'Set a nickname to chat.',
+  writeMuted: "You can't chat while you're muted.",
 };

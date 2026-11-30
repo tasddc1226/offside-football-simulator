@@ -25,4 +25,11 @@ export const guildText = {
   careers: '커리어를 세 번 끝낸 뒤에 길드를 만들 수 있어요.',
   ownReport: '우리 길드는 신고할 수 없어요.',
   busy: '잠시 뒤에 다시 시도해 주세요.',
+  chatOff: '채팅을 잠시 쓸 수 없어요.',
+  messageNotFound: '메시지를 찾을 수 없어요.',
+  ownMessage: '내 메시지는 신고하거나 차단할 수 없어요.',
+  noticeFilter: '공지로 쓸 수 없는 말이 있어요.',
+  writeLogin: '채팅은 로그인한 뒤에 쓸 수 있어요.',
+  writeNickname: '닉네임을 정한 뒤에 채팅을 쓸 수 있어요.',
+  writeMuted: '채팅이 정지된 동안은 쓸 수 없어요.',
 };

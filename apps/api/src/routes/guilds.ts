@@ -65,6 +65,7 @@ import {
   type MemberRow,
 } from '../db/repos/guilds.js';
 import { reportName } from '../db/repos/nameReports.js';
+import { postGuildSystem } from './guildChat.js';
 import { logoOf } from '../db/repos/ownerTeams.js';
 import { ownerTiersOf } from '../db/repos/ownerTiers.js';
 import { getProfile, hasAccount } from '../db/repos/profiles.js';
@@ -383,6 +384,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     if (!(await joinGuild(db, me.id, guild.id, nowIso())))
       throw conflictError(T(c).full, 'GUILD_FULL');
     purgeGuild(c, guild.id);
+    postGuildSystem(c, guild.id, { kind: 'join', name: me.nickname ?? null });
     return ok(c, GuildJoinResponseSchema, { state: 'joined', id: guild.id });
   });
 
@@ -396,8 +398,12 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     if (mine.member.role === 'leader') {
       if (!(await disbandGuild(db, mine.member, now)))
         throw conflictError(T(c).leaderLeave, 'GUILD_LEADER_LEAVE');
+      // 해산 — 열린 소켓을 닫는다.
+      postGuildSystem(c, mine.guild.id, { kind: 'leave', name: me.nickname ?? null }, me.id);
     } else if (!(await leaveGuild(db, mine.member, now))) {
       throw conflictError(T(c).busy, 'GUILD_BUSY');
+    } else {
+      postGuildSystem(c, mine.guild.id, { kind: 'leave', name: me.nickname ?? null }, me.id);
     }
     purgeGuild(c, mine.guild.id);
     return c.body(null, 204);
@@ -472,6 +478,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     }
     if (!(await joinGuild(db, me.id, id, now))) throw conflictError(T(c).full, 'GUILD_FULL');
     purgeGuild(c, id);
+    postGuildSystem(c, id, { kind: 'join', name: me.nickname ?? null });
     return ok(c, GuildJoinResponseSchema, { state: 'joined', id });
   });
 
@@ -507,6 +514,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       throw conflictError(T(c).full, 'GUILD_FULL');
     }
     purgeGuild(c, id);
+    postGuildSystem(c, id, { kind: 'join', name: app_.nickname ?? null });
     return c.body(null, 204);
   });
 
@@ -523,6 +531,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     if (!guildCan.kick(mine.member.role, target.role)) throw forbidden(c);
     if (!(await kickMember(db, id, target, nowIso()))) throw conflictError(T(c).busy, 'GUILD_BUSY');
     purgeGuild(c, id);
+    postGuildSystem(c, id, { kind: 'leave', name: target.nickname ?? null }, target.profile_id);
     return c.body(null, 204);
   });
 

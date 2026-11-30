@@ -753,6 +753,7 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'created_at',
     'resolved_at',
     'room',
+    'room_ref',
   ],
   chat_mutes: ['profile_id', 'until', 'created_at'],
   // T-11-802 게임 안 의견 보내기.

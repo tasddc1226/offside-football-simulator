@@ -27,4 +27,11 @@ export const guildText: typeof ko = {
   careers: '完成三次生涯後才能建立公會。',
   ownReport: '無法檢舉自己的公會。',
   busy: '請稍後再試一次。',
+  chatOff: '聊天暫時無法使用。',
+  messageNotFound: '找不到這則訊息。',
+  ownMessage: '無法檢舉或封鎖自己的訊息。',
+  noticeFilter: '公告含有不能使用的字詞。',
+  writeLogin: '登入後才能聊天。',
+  writeNickname: '設定暱稱後才能聊天。',
+  writeMuted: '禁言期間無法發言。',
 };

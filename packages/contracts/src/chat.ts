@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { COMMENT_REPORT_REASONS } from './board-limits.js';
-import { CHAT_DENY_REASONS, CHAT_MUTE_DAYS, CHAT_ROOMS } from './chat-limits.js';
+import {
+  CHAT_DENY_REASONS,
+  CHAT_MUTE_DAYS,
+  CHAT_REPORT_ROOMS,
+  GUILD_NOTICE_MAX,
+} from './chat-limits.js';
 import { IsoUtcSchema } from './primitives.js';
 
 export * from './chat-limits.js';
@@ -72,8 +77,9 @@ export const AdminChatReportSchema = z.object({
   reasons: z.array(z.enum(COMMENT_REPORT_REASONS)),
   reports: z.number().int().min(0),
   lastReportedAt: IsoUtcSchema,
-  /** T-11-583 메시지가 있는 언어 방. */
-  room: z.enum(CHAT_ROOMS),
+  /** T-11-583 메시지가 있는 언어 방. T-11-860 길드 방이면 'guild'(roomRef에 길드 id). */
+  room: z.enum(CHAT_REPORT_ROOMS),
+  roomRef: z.string().nullable().optional(),
 });
 export type AdminChatReport = z.infer<typeof AdminChatReportSchema>;
 export const AdminChatReportListSchema = z.object({ items: z.array(AdminChatReportSchema) });
@@ -88,3 +94,14 @@ export const AdminChatReportResolveSchema = z.discriminatedUnion('action', [
   }),
 ]);
 export type AdminChatReportResolve = z.infer<typeof AdminChatReportResolveSchema>;
+
+/** T-11-860 `POST /v1/guilds/chat/ticket` — 길드원이면 늘 입장권을 받는다(쓰지 못하면 reason, 읽기만). guildId로 소켓 주소를 만든다. */
+export const GuildChatTicketResponseSchema = ChatTicketResponseSchema.extend({
+  ticket: z.string(),
+  guildId: z.string(),
+});
+export type GuildChatTicketResponse = z.infer<typeof GuildChatTicketResponseSchema>;
+/** T-11-860 길드 공지(길드장 · 부길드장). 빈 문자열이면 내린다. */
+export const GuildNoticeInputSchema = z.strictObject({
+  body: z.string().trim().max(GUILD_NOTICE_MAX),
+});
