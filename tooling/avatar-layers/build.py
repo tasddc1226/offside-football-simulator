@@ -1,8 +1,9 @@
 """Build paper-doll avatar layer atlases from keyed pose sheets.
 
 usage: build.py <work dir> <atlas dir> <data json>
-work/cut/base-{A,B}.png and work/cut/<job>.png are keyed (key.py) RGBA sheets.
-For every pose figure of the base sheet and every job sheet:
+work/cut/base-S.png and work/cut/<job>-S.png are keyed (key.py) RGBA sheets of one standing figure (T-11-869).
+Earlier atlases traced two pose sheets (A: 10 poses, B: 8); the game only ever drew the standing pose (T-11-270).
+For the figure of the base sheet and every job sheet:
   1. crop a window around the base figure, keep only the edit's components touching that figure
   2. align the edit window to the base window (ECC, euclidean)
   3. layer = clearly changed pixels (+ dark outline pixels bridging them, + small enclosed holes)
@@ -19,10 +20,7 @@ from scipy import ndimage
 
 W, OUT, JSON = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(OUT, exist_ok=True)
-POSES = {
-    'A': ['runL', 'air', 'runR', 'juggle', 'balance', 'kick', 'fist', 'tuck', 'spread', 'jumpUp'],
-    'B': ['kneelOut', 'kneelUp', 'kneelFist', 'waveHigh', 'waveLow', 'lift', 'sad', 'stand'],
-}
+POSES = {'S': ['stand']}
 HAIRS = ['short', 'fringe', 'long', 'mohawk', 'slick', 'buzz', 'afro', 'bun', 'spiky',
          'shaved', 'dread', 'fauxhawk', 'ponytail', 'mullet']
 # 'bald' has no hair layer (the base head is already bald); only its headband is cut, against the base.
@@ -43,6 +41,11 @@ ATLASES.update({
 ATLASES.update({f'band-{h}': (f'band-{h}', 'band') for h in [*HAIRS, 'bald']})
 PARENT = {f'band-{h}': f'hair-{h}' for h in [*HAIRS, 'bald']}
 STAND_ONLY = {'suit', 'bouquet', 'crutch', 'bandage'}
+# Region rules against edit drift: image_gen sometimes redraws the face or chin outline a few px off while dressing
+# the body, and the body while changing the face. Outfits and body accessories keep only rows from the neck down
+# (the narrowest row between the head and the shoulders); face layers keep only rows above it.
+BODY_ONLY = {'kit', 'army', 'suit', 'keeper', 'wrist', 'armband', 'gloves', 'kneepads', 'bouquet', 'crutch'}
+HEAD_ONLY = {'goggles', 'bandage', 'beard-stubble', 'beard-full', *(f'expr-{e}' for e in EXPRS), *(f'band-{h}' for h in [*HAIRS, 'bald'])}
 # light stubble differs from bare skin by less than the usual change threshold
 THRESH = {'beard-stubble': 40}
 
@@ -182,10 +185,13 @@ def split(kind, rgb, m, Lfig):
     return {'skin': skin, 'line': rest}
 
 
+# Stubble: the flat-coloured shaved hair is stored half transparent, so the skin shows through and the cut reads
+# lighter than a buzz cut in every hair colour (the web SVG filter and the app compositor both blend alpha).
+SHEER = {('hair-shaved', 'hair'): 0.65, ('band-shaved', 'hair'): 0.65}
 TINTED = {'skin', 'hair', 'shirt', 'shorts', 'socks', 'boots', 'tint', 'lens', 'frame'}
 
 
-def part_pixels(name, rgb, mask):
+def part_pixels(name, rgb, mask, alpha=1.0):
     """RGBA uint8 crop. Tinted parts: grey = luminance normalised so the part's main tone is 0.75."""
     out = np.zeros(rgb.shape[:2] + (4,), np.uint8)
     if name in TINTED:
@@ -196,14 +202,16 @@ def part_pixels(name, rgb, mask):
         out[..., 0] = out[..., 1] = out[..., 2] = g.astype(np.uint8)
     else:
         out[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
-    out[..., 3] = np.where(mask, 255, 0)
+    out[..., 3] = np.where(mask, round(255 * alpha), 0)
     out[~mask] = 0
     return out
 
 
 # Atlas resolution relative to the generated sheets. Avatars draw at most ~330 device px tall,
 # and Android's Fresco pool (192 MB) must hold every pose bitmap a screen shows.
-SCALE = 0.6
+# The single-figure sheets (T-11-869) draw the figure about 1,300 px tall: 0.3 gives a ~390 px atlas figure,
+# enough for 96 CSS px at 3x (the old two-pose sheets used 0.6 on a ~430 px figure).
+SCALE = 0.3
 
 
 def emit(pose, layer, parts, rgb, fx, fy):
@@ -226,7 +234,8 @@ def emit(pose, layer, parts, rgb, fx, fy):
         ys, xs = np.nonzero(m)
         c = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
         atlases[pose].add((layer, k, round(c[0] - fx * SCALE, 2), round(c[1] - fy * SCALE, 2)),
-                          part_pixels(k, col[c[1]:c[3], c[0]:c[2]], m[c[1]:c[3], c[0]:c[2]]))
+                          part_pixels(k, col[c[1]:c[3], c[0]:c[2]], m[c[1]:c[3], c[0]:c[2]],
+                                      SHEER.get((layer, k), 1.0)))
 
 
 class Atlas:
@@ -288,6 +297,11 @@ for s, poses in POSES.items():
         emit(pose, 'base', bparts, Bf[..., :3], fx, fy)
         aligned = {}
         collar = None
+        # neck: narrowest figure row between 30% and 60% of the height (below the chin, above the shoulders)
+        rows = fig.sum(1).astype(np.float32)
+        ys_ = np.nonzero(rows)[0]
+        lo, hi = int(ys_.min() + 0.3 * h), int(ys_.min() + 0.6 * h)
+        neck = lo + int(np.argmin(rows[lo:hi]))
         # kit first (its shirt top splits hair into front/back), headbands last (they are cut against their hair)
         for name, (E, kind) in sorted(edits.items(), key=lambda t: (t[0] != 'kit') + (t[0] in PARENT)):
             if name in STAND_ONLY and pose != 'stand':
@@ -307,6 +321,10 @@ for s, poses in POSES.items():
                 # the low threshold also picks up lip and cheek tone shifts: keep only skin and dark hair dots
                 c = classes(Ew[..., :3])
                 m &= c['skin'] | ((c['L'] < 175) & (c['sat'] < 80))
+            if name in BODY_ONLY:
+                m[:neck] = False
+            elif name in HEAD_ONLY:
+                m[neck:] = False
             if name.startswith('hair-'):
                 aligned[name] = Ew
             report.append((name, s, pose, int(m.sum()), round(shift, 1)))
@@ -336,8 +354,8 @@ for s, poses in POSES.items():
             if k in info:
                 info[k] = [round(v * SCALE, 2) for v in info[k]]
         data['poses'][pose] = info
-# The game draws only the standing pose (T-11-270). The other poses are still cut: the head scale
-# reference is the median head width over every pose of the stand sheet, which keeps sizes unchanged.
+# The game draws only the standing pose (T-11-270). headRef is the median head width over the sheet's poses;
+# with one figure per sheet it is that figure's head (buzz cut) width.
 SHIP = ['stand']
 for pose in SHIP:
     sheet = data['poses'][pose]['sheet']
