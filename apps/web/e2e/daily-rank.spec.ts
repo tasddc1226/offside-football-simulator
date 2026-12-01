@@ -229,12 +229,14 @@ test('오늘의 랭킹 1위를 한 선수 카드에는 순위 표식이 붙는�
   await expect(mark).toHaveText('데일리 1위');
   await expect(mark).toHaveAttribute('aria-label', '오늘의 랭킹 1위 카드');
   const card = page.locator('.player-card[data-special="daily"]').first();
-  for (const selector of ['.card-rating b', '.card-deployment b', '.card-enhance']) {
+  for (const selector of ['.card-rating > b', '.card-dep']) {
     const number = card.locator(selector);
     await expect(number).toBeVisible();
     const bounds = await number.boundingBox();
     const ribbon = await mark.boundingBox();
     expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(ribbon!.y);
   }
+  // T-11-868 그라운드 작은 카드(80px 미만)는 강화 배지를 숨긴다(앱의 배치된 작은 카드와 같다).
+  await expect(card.locator('.card-enhance')).toBeHidden();
   if (SHOT) await page.screenshot({ path: `${SHOT}/web-daily-card.png` });
 });

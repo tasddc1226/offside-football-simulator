@@ -1,0 +1,24 @@
+{
+  "id": "t-11-868-card-bust-portrait",
+  "title": "작은 카드에서 얼굴이 더 크게 보여요",
+  "items": [
+    "라커룸 · 라인업 · 이적시장의 작은 선수 카드는 머리와 어깨만 크게 담아 누구인지 알아보기 쉬워요."
+  ],
+  "en": {
+    "title": "Bigger faces on small cards",
+    "items": [
+      "Small player cards in the locker room, lineup and transfer market now show a closer head-and-shoulders portrait so players are easier to tell apart."
+    ]
+  },
+  "ja": {
+    "title": "小さいカードで顔が大きく見えます",
+    "items": [
+      "ロッカールーム・ラインナップ・移籍市場の小さい選手カードは、頭と肩を大きく映して見分けやすくなりました。"
+    ]
+  },
+  "zh": {
+    "title": "小卡片上的臉更大了",
+    "items": ["更衣室・陣容・轉會市場的小球員卡會放大頭部與肩膀，更容易認出是誰。"]
+  },
+  "availability": "web-app"
+}
