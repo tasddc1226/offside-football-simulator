@@ -123,7 +123,7 @@ describe('paper-doll avatar layer contract', () => {
         expect([bust.width, bust.height]).toEqual([24, 21]);
         expect(names(bust)).toEqual(names(half));
         // 모든 층이 같은 배율로 커진다(앱 합성은 한 배율을 가정한다).
-        // T-11-869 새 그림은 portrait에서 이미 머리가 커서(약 13칸) bust 확대 폭은 약 1.09배다.
+        // T-11-869 새 그림은 머리 모양 실루엣이 넓어(bust 상자가 머리통의 약 1.7배) bust 확대 폭은 약 1.09배다.
         const k = bust.layers[0]!.scale / half.layers[0]!.scale;
         expect(k).toBeGreaterThan(1.05);
         for (const [i, l] of bust.layers.entries())

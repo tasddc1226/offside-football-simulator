@@ -5,7 +5,8 @@ This pipeline builds `packages/game/assets/avatar-layers/*.png` and `packages/ga
 ```sh
 W=/path/to/work; mkdir -p $W/gen $W/cut $W/out
 # gen/base-S.png: the bald base body, one standing figure (1024x1536, flat magenta background).
-# The T-11-869 base is the owner-picked "B'2" style (head about 47% of the height, very bold outline, flat 2-tone shading).
+# The T-11-869 base is the owner-picked "B''a" style: the earlier three-quarter pose and sideways gaze, head about 44% of the
+# height, very bold outline, flat 2-tone shading.
 uv run --no-project python tooling/avatar-layers/jobs.py $W > $W/joblist   # writes gen/<job>.prompt
 # Every job edits the base (about 1–2 minutes each, run 5 at a time). Headbands (band-<hair>-S) edit their hair sheet, so they go last.
 grep -v '^band' $W/joblist | xargs -n2 -P5 tooling/avatar-layers/run.sh $W

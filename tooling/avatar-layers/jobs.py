@@ -4,8 +4,9 @@ usage: jobs.py <work dir> > <work dir>/joblist   (lines: "<job> <sheet>")
 Every job edits gen/base-S.png (one standing figure, 1024x1536, magenta background).
 Headbands (band-<hair>-S) edit their hair sheet gen/hair-<hair>-S.png instead, so they run last.
 
-Style (T-11-869, owner pick 2026-12-01 "B'2"): head about 47% of the height, very bold black outline,
-flat two-tone cel shading. Hair silhouettes are exaggerated so styles stay apart at 24 px, and every
+Style (T-11-869, owner pick 2026-12-01 "B''a"): the earlier three-quarter pose (head and body turned towards the
+viewer's right, eyes looking sideways) with head about 44% of the height, very bold black outline, flat two-tone
+cel shading. Hair silhouettes are exaggerated so styles stay apart at 24 px, and every
 hairline is a hard outlined edge (a skin-coloured fade breaks the skin / hair colour split in build.py).
 """
 import os, sys
@@ -21,16 +22,18 @@ SIL = ('The hair must read clearly as a distinct SILHOUETTE even when the figure
        'Every hairline is a HARD EDGE: a crisp outlined line, NO skin-coloured gradient fade, no shaved shading. ')
 HAIR = {
     'short': 'a short tidy crop. The sides are short but end in a crisp outlined line above the ears. '
-             'A little height and a clear front quiff on top so the head shape changes visibly',
+             'A BIG clear front quiff on top (about 20% bigger than a normal quiff) rising up so the head shape changes visibly',
     'fringe': 'a long side-swept fringe: a big chunky lock sweeps across the forehead down to one eyebrow, '
-              'the volume piled to one side so the head outline becomes clearly asymmetric',
+              'the volume piled heavily to one side and jutting out beyond the head (about 20% bigger than a normal fringe) so the head outline becomes clearly asymmetric',
     'long': 'shoulder-length wavy hair falling past the ears onto the shoulders, wider at the bottom than at the top, '
             'with a thin plain white headband across the top of the head',
     'mohawk': 'a tall upright mohawk: a single strip of hair standing high along the middle of the head '
               '(as tall as about a third of the head height), with the sides SHAVED BALD (plain skin, no stubble)',
     'slick': 'neatly slicked hair with a sharp SIDE PARTING on the viewer-left: the hair is combed flat and glossy '
-             'across to the viewer-right, rising into a smooth swept wave above the right temple, so the head outline '
-             'is clearly asymmetric; one long clean glossy highlight stripe follows the combing direction',
+             'across to the viewer-right and lies LOW and close to the skull, like a wet comb-over: NO quiff, NO pompadour, '
+             'nothing standing up on top (the short crop has the tall quiff, this one must stay flat). Only a small smooth '
+             'swept wave above the right temple makes the head outline asymmetric; one long clean glossy highlight stripe '
+             'follows the combing direction',
     'buzz': 'a very short athletic buzz cut: a thin even cap of hair hugging the skull exactly, adding almost no '
             'volume, ending in a crisp outlined hairline on the forehead and above the ears',
     'afro': 'a BIG round curly afro, clearly wider than the head on both sides and taller on top (about 1.5 times '
@@ -109,7 +112,8 @@ jobs[f'prop-crutch-{S}'] = ('The figure leans on a wooden crutch tucked under th
 HEAD = ('Use your built-in image generation tool (image_gen) exactly once to EDIT Image 1, then copy the generated PNG to '
         './gen/{job}.png (create nothing else). Do not write code to draw or modify the image.\n\nImage prompt:\n'
         'Use case: precise local edit for a paper-doll layering system. Image 1 is the {what} of the OFFSIDE mini '
-        'footballer: one standing figure. The output must keep the SAME canvas size, the SAME figure in the SAME position, '
+        'footballer: one standing figure, its head and body turned three-quarters towards the viewer\'s right with the eyes '
+        'looking sideways; keep that exact turn and gaze. The output must keep the SAME canvas size, the SAME figure in the SAME position, '
         'SAME pose and SAME scale, pixel-aligned with Image 1, so the change can be cut out and laid over Image 1. Keep '
         'everything not mentioned exactly identical: face, eyes, eyebrows, ears, head outline, skin colour, body, arms, '
         'hands, legs, pose, the very bold black outline weight, the flat 2-tone cel shading style, and the perfectly flat '
