@@ -395,6 +395,11 @@ export interface LookState {
   pick: Partial<Record<LookItem, number>>;
   /** 산 기록 아이템 id(look.ts LOOK_RECORDS). 없으면 하나도 안 샀다. */
   rec?: string[];
+  /**
+   * T-11-867 만들 때 굳힌 기본 외형(피부 · 머리색 · 머리 모양 선택지 번호, create-look.ts defaultLookV2). 고르지 않은 항목은 이 값으로 그린다.
+   * 옛 세이브엔 없고, 없으면 예전처럼 커리어 ID 해시(avatar.ts lookOf)로 그린다. 산 것으로 치지 않는다(pick과 달리 가게가 판다).
+   */
+  base?: { skin: number; hair: number; style: number };
 }
 
 export interface GameState {

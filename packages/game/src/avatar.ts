@@ -1,11 +1,11 @@
 // ───────── 선수 아바타 모습 (T-11-120 · T-11-191 · T-11-243) ─────────
-// 모습(AvatarSpec)과 색표를 정한다. 그림은 원본 PNG 레이어(avatar-image.ts)로 웹·앱이 같이 그린다. 외형(피부·머리)은 커리어 ID 해시로 정해 게임 RNG를 절대 쓰지 않고,
-// 세이브에도 저장하지 않는다. 수염·흰머리·목발·정장 같은 건 나이와 상태에서 그때그때 정한다. 이 파일이 색표의 정본이다.
+// 모습(AvatarSpec)과 색표를 정한다. 그림은 원본 PNG 레이어(avatar-image.ts)로 웹·앱이 같이 그린다. 외형(피부·머리)은 커리어 ID 해시로 정해 게임 RNG를 절대 쓰지 않는다.
+// 옛 선수는 세이브에 저장하지 않고 lookOf(v1)로 그때그때 정하고, T-11-867 뒤에 만든 선수는 만들 때 v2 값(create-look.ts defaultLookV2)을 look.base에 굳힌다. 수염·흰머리·목발·정장 같은 건 나이와 상태에서 그때그때 정한다. 이 파일이 색표의 정본이다.
 import { mix } from './color.js';
 import type { Club } from './data.js';
 import { hashStr } from './hash.js';
 import { kitColorAt, kitOf, type KitSide, type KitSpec } from './kits.js';
-import { LOOK_BEARDS, LOOK_EXPRS, LOOK_STYLES, parseLookCode } from './look.js';
+import { LOOK_BEARDS, LOOK_EXPRS, LOOK_STYLES, defaultLookV2, parseLookCode } from './look.js';
 import type { GameState, LookState } from './types.js';
 
 export const AVATAR_W = 24;
@@ -18,6 +18,9 @@ const AVATAR_SKINS = [
   // T-11-191 꾸미기 전용.
   { s: '#fde6d2', S: '#e8c2a4' },
   { s: '#5e3a28', S: '#432819' },
+  // T-11-867 자연 피부(새 선수 기본 외형 v2에도 나온다).
+  { s: '#eec29c', S: '#cf9a72' },
+  { s: '#a86c42', S: '#7f4c2b' },
 ] as const;
 const AVATAR_HAIRS = [
   { h: '#2b2522', H: '#16110f' },
@@ -35,6 +38,9 @@ const AVATAR_HAIRS = [
   { h: '#7cc6ec', H: '#4f97bf' },
   // T-11-191 기록 아이템(look.ts LOOK_RECORDS): 발롱도르 금빛 머리.
   { h: '#fff1b8', H: '#d9b54a' },
+  // T-11-867 자연 머리색: 애쉬 브라운 · 짙은 갈색(새 선수 기본 외형 v2에도 나온다).
+  { h: '#8a7b69', H: '#615441' },
+  { h: '#442a1c', H: '#2b1910' },
 ] as const;
 /** T-11-191 기록 아이템(look.ts LOOK_RECORDS)의 금빛. 일반 금색(#e2b13c · #f0b437)보다 밝다. */
 const RECORD_GOLD = '#ffe36e';
@@ -181,6 +187,16 @@ export function lookOf(id: string): AvatarLook {
   };
 }
 
+/** T-11-867 선택지 번호로 굳힌 기본 외형(look.base) → 그림 외형. */
+const lookFromBase = (b: NonNullable<LookState['base']>): AvatarLook => ({
+  skin: b.skin,
+  hair: b.hair,
+  style: LOOK_STYLES[b.style] ?? 'short',
+});
+/** 이 커리어의 기본 외형: 만들 때 굳힌 값(새 선수)이 있으면 그것, 없으면 커리어 ID 해시(옛 선수). */
+const stateLook = (s: Pick<GameState, 'cid' | 'look'>): AvatarLook =>
+  s.look?.base ? lookFromBase(s.look.base) : lookOf(s.cid);
+
 export interface AvatarSpec {
   look: AvatarLook;
   hairStyle: HairStyle;
@@ -293,7 +309,8 @@ export function primeAvatarSpec(e: {
 
 /** T-11-545 선수 만들기 미리보기: 만들 커리어 ID의 얼굴에 고른 외형을 입힌 18세 모습(기본 유니폼). */
 export function createAvatarSpec(cid: string, pick: LookState['pick'] = {}): AvatarSpec {
-  const look = lookOf(cid);
+  // T-11-867 새로 만드는 선수는 기본 외형 v2다(newGame이 같은 값을 look.base에 굳힌다).
+  const look = lookFromBase(defaultLookV2(cid));
   const club = { id: '', name: '' };
   return withLook(
     {
@@ -313,8 +330,11 @@ export function createAvatarSpec(cid: string, pick: LookState['pick'] = {}): Ava
 /** 커리어 상태 → 지금 모습. 나이에 따라 수염·흰머리가 생기고, 부상·입대·은퇴 때 옷과 소품이 바뀐다. */
 export function avatarSpec(s: GameState, side: KitSide = 'home'): AvatarSpec {
   const pick = s.look?.pick ?? {};
-  if (s.retired) return withLook(retiredAvatarSpec(s.cid, s.age), pick);
-  const look = lookOf(s.cid);
+  const look = stateLook(s);
+  if (s.retired) {
+    const sp = retiredAvatarSpec(s.cid, s.age);
+    return withLook({ ...sp, look, hairStyle: look.style }, pick);
+  }
   const serving = s.mil.serving;
   return withLook(
     {
