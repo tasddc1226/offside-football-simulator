@@ -1,0 +1,26 @@
+{
+  "id": "market-card-ownership-20261130",
+  "title": "이적시장 영입 오류 수정",
+  "items": [
+    "판매자가 더 이상 보유하지 않은 카드는 매물에서 빠져요. 이전에 열어 둔 매물에서 영입을 눌러도 구단 자금을 차감하지 않아요."
+  ],
+  "en": {
+    "title": "Transfer market signing fix",
+    "items": [
+      "Cards the seller no longer owns are removed from the market. If you already opened a listing for one, trying to sign the player costs no club funds."
+    ]
+  },
+  "ja": {
+    "title": "移籍市場の獲得エラーを修正",
+    "items": [
+      "出品者が手放したカードは移籍市場に表示されません。すでに開いていた出品画面で獲得を押しても、クラブ資金は減りません。"
+    ]
+  },
+  "zh": {
+    "title": "修正轉會市場簽約問題",
+    "items": [
+      "賣家已不再持有的球員卡會從轉會市場下架。即使先前已開啟該筆掛單，點選簽約也不會扣除球會資金。"
+    ]
+  },
+  "availability": "web-app"
+}
