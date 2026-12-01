@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { avatarImagePlan, BUST_ZOOM, IMAGE_HAIRS, IMAGE_SHEETS } from './avatar-image.js';
+import { avatarImagePlan, BUST_BOX, IMAGE_HAIRS, IMAGE_SHEETS } from './avatar-image.js';
 import { avatarSpec, primeAvatarSpec, retiredAvatarSpec, type AvatarSpec } from './avatar.js';
 import { newGame } from './engine.js';
 import { createRng, setActiveRng, getActiveRng } from './rng.js';
@@ -112,23 +112,35 @@ describe('paper-doll avatar layer contract', () => {
     expect(avatarImagePlan(base()).layers.some((l) => l.pattern?.rects.length)).toBe(true);
     expect(avatarImagePlan(base(), true).height).toBe(21);
   });
-  it('bust(T-11-868) zooms the portrait around the head in the same 24×21 frame', () => {
+  it('bust(T-11-868): no hairstyle, band or goggles is cut at the top or sides, same face size', () => {
     const club = primeAvatarSpec({ id: 'image-contract', lastClub: 'x', lastClubId: 'pl-1' });
-    for (const hairStyle of IMAGE_HAIRS) {
-      const spec = { ...club, hairStyle };
-      const half = avatarImagePlan(spec, true);
-      const bust = avatarImagePlan(spec, 'bust');
-      expect([bust.width, bust.height]).toEqual([half.width, half.height]);
-      expect(names(bust)).toEqual(names(half));
-      // 모든 층이 같은 배율로 BUST_ZOOM배 커진다(앱 합성은 한 배율을 가정한다).
-      for (const [i, l] of bust.layers.entries())
-        expect(l.scale / half.layers[i]!.scale).toBeCloseTo(BUST_ZOOM, 6);
-      // 몸(base 층)의 가로 가운데가 칸 가운데 근처다.
-      const body = bust.layers.find((l) => l.layer === 'base')!;
-      const mid = body.x + (body.crop[2] * body.scale) / 2;
-      expect(Math.abs(mid - 12)).toBeLessThan(2.5);
-      // 엠블럼은 칸 안에 있을 때만 얹는다.
-      if (bust.crest) expect(bust.crest.y + bust.crest.size).toBeLessThanOrEqual(21);
-    }
+    const headW: number[] = [];
+    for (const hairStyle of IMAGE_HAIRS)
+      for (const extra of [{}, { band: 2 }, { glasses: 2 }, { band: 8, glasses: 6 }]) {
+        const spec = { ...club, hairStyle, ...extra };
+        const half = avatarImagePlan(spec, true);
+        const bust = avatarImagePlan(spec, 'bust');
+        expect([bust.width, bust.height]).toEqual([24, 21]);
+        expect(names(bust)).toEqual(names(half));
+        // 모든 층이 같은 배율로 커진다(앱 합성은 한 배율을 가정한다).
+        const k = bust.layers[0]!.scale / half.layers[0]!.scale;
+        expect(k).toBeGreaterThan(1.1);
+        for (const [i, l] of bust.layers.entries())
+          expect(l.scale / half.layers[i]!.scale).toBeCloseTo(k, 6);
+        // 머리카락(앞) · 헤어밴드 · 고글 조각은 칸 안(위 · 왼 · 오른)에 다 들어온다.
+        for (const l of bust.layers.filter((l) =>
+          /^(hair-(?!.*-back$)|band-)|^goggles$/.test(l.layer),
+        )) {
+          expect(l.x).toBeGreaterThanOrEqual(-0.001);
+          expect(l.y).toBeGreaterThanOrEqual(-0.001);
+          expect(l.x + l.crop[2] * l.scale).toBeLessThanOrEqual(24.001);
+        }
+        if (bust.crest) expect(bust.crest.y + bust.crest.size).toBeLessThanOrEqual(21);
+        headW.push(bust.layers.find((l) => l.layer === 'base')!.scale);
+      }
+    // 머리 모양이 달라도 얼굴(맨몸) 크기는 같다.
+    expect(Math.max(...headW) / Math.min(...headW)).toBeLessThan(1.001);
+    // 상자는 머리통보다 넓고(큰 머리 · 옆머리) 위로 솟은 머리까지 덮는다.
+    expect(BUST_BOX[1]).toBeLessThan(0);
   });
 });

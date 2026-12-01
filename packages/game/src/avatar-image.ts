@@ -165,13 +165,28 @@ function layerList(
 }
 /**
  * 그림 자르기. false는 서 있는 전신(24×32), true(portrait)는 상반신(위 21칸), 'bust'(T-11-868)는 작은 카드(48px 이하)용으로
- * 머리통 상자를 기준으로 BUST_ZOOM배 키워 머리 · 어깨만 같은 24×21 칸에 담는다(카드 자리 크기는 portrait와 같다).
+ * 머리 · 어깨만 같은 24×21 칸에 크게 담는다(카드 자리 크기는 portrait와 같다).
+ * 자르기 상자는 모든 머리 모양 · 헤어밴드 · 고글이 차지하는 가장 큰 범위(BUST_BOX)라, 어떤 머리도 위 · 옆이 잘리지 않고
+ * 머리 모양이 달라도 얼굴 크기가 같다.
  */
 export type AvatarCrop = boolean | 'bust';
-/** bust 확대 배율. 상반신(portrait)보다 얼굴이 약 1.45배 커진다. */
-export const BUST_ZOOM = 1.45;
-/** bust에서 머리통 상자 위쪽이 놓이는 칸(위로 솟은 머리카락 · 밴드가 들어갈 자리). */
-const BUST_TOP = 3;
+/** bust 상자 바깥 여백(칸). */
+const BUST_MARGIN = 0.5;
+/** 자세 좌표의 [왼, 위, 오른, 아래]: 머리통 + 앞머리 층(어깨 뒤 머리카락 제외) · 헤어밴드 · 고글 조각을 모두 덮는 상자. */
+export const BUST_BOX: readonly [number, number, number, number] = (() => {
+  const head = LAYERS.poses.stand!.head as [number, number, number, number];
+  const b = [head[0], head[1], head[0] + head[2], head[1] + head[3]];
+  for (const [name, parts] of Object.entries(LAYERS.atlases.stand!.parts)) {
+    if (!/^(hair-(?!.*-back$)|band-)|^goggles$/.test(name)) continue;
+    for (const [, , w, h, ox, oy] of Object.values(parts)) {
+      b[0] = Math.min(b[0]!, ox);
+      b[1] = Math.min(b[1]!, oy);
+      b[2] = Math.max(b[2]!, ox + w);
+      b[3] = Math.max(b[3]!, oy + h);
+    }
+  }
+  return b as [number, number, number, number];
+})();
 /** The same plan drives Svelte and React Native. No game RNG, storage or network. */
 export function avatarImagePlan(sp: AvatarSpec, portrait: AvatarCrop = false): AvatarImagePlan {
   const state = stateOf(sp);
@@ -269,12 +284,13 @@ export function avatarImagePlan(sp: AvatarSpec, portrait: AvatarCrop = false): A
         })()
       : undefined;
   if (portrait === 'bust') {
-    // 머리통 상자(짧게 깎은 머리 층)를 가로 가운데 · 위에서 BUST_TOP 칸에 두고 키운다. 칸 밖은 그릴 때 잘린다.
-    const [x0, y0] = at(hx, info.head[1]!);
-    const headW = hw * scale * fit;
-    const k = BUST_ZOOM;
-    const ox = width / 2 - (x0 + headW / 2) * k,
-      oy = BUST_TOP - y0 * k;
+    // BUST_BOX 너비를 칸 너비(여백 뺀)에 맞추고, 가로 가운데 · 위 여백에 붙인다. 머리 모양마다 전신 맞춤(fit)이 달라도
+    // 상자 너비로 배율을 정하므로 bust 얼굴 크기는 같다.
+    const [x0, y0] = at(BUST_BOX[0], BUST_BOX[1]);
+    const boxW = (BUST_BOX[2] - BUST_BOX[0]) * scale * fit;
+    const k = (width - BUST_MARGIN * 2) / boxW;
+    const ox = width / 2 - (x0 + boxW / 2) * k,
+      oy = BUST_MARGIN - y0 * k;
     for (const l of layers) {
       l.x = l.x * k + ox;
       l.y = l.y * k + oy;
