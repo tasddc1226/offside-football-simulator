@@ -1,0 +1,34 @@
+{
+  "id": "t-11-867-new-player-looks",
+  "title": "새 선수 생김새가 더 다양해졌어요",
+  "items": [
+    "새로 만드는 선수는 머리 모양 15가지와 더 많은 피부색 · 머리색 중에서 기본 모습이 정해져요. 같은 스쿼드에 똑같은 얼굴이 덜 겹쳐요.",
+    "선수 만들기와 꾸미기에 피부색 2가지와 애쉬 브라운 · 짙은 갈색 머리색이 더해졌어요.",
+    "이미 만든 선수와 은퇴한 선수의 모습은 바뀌지 않아요."
+  ],
+  "en": {
+    "title": "More varied looks for new players",
+    "items": [
+      "New players now get a default look drawn from all 15 hairstyles and more skin and hair colors, so fewer squad members share the same face.",
+      "Player creation and customization add 2 skin tones plus ash brown and dark brown hair.",
+      "Existing and retired players keep their current look."
+    ]
+  },
+  "ja": {
+    "title": "新しい選手の見た目がもっと多様に",
+    "items": [
+      "新しく作る選手は、15種類の髪型と増えた肌色・髪色から基本の見た目が決まります。同じスカッドに同じ顔が重なりにくくなります。",
+      "選手作成とカスタマイズに肌色2種類と、アッシュブラウン・ダークブラウンの髪色が加わりました。",
+      "すでに作った選手と引退した選手の見た目は変わりません。"
+    ]
+  },
+  "zh": {
+    "title": "新球員的外型更多樣了",
+    "items": [
+      "新建立的球員會從 15 種髮型與更多膚色・髮色中決定基本外型，同一陣容裡相同的臉更少重複。",
+      "建立球員與裝扮新增 2 種膚色，以及灰棕・深棕髮色。",
+      "已建立的球員與退役球員外型不變。"
+    ]
+  },
+  "availability": "web-app"
+}

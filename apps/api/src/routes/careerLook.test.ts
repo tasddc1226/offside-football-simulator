@@ -56,7 +56,8 @@ describe('retired appearance-only write', () => {
       { look: 'y6', peak: 200 },
       { look: 'y6', snapshot: {} },
       { look: 'y6', profileId: other.profileId },
-      { look: 's6' },
+      { look: 's8' },
+      { look: 'h15' },
       { look: 'x0' },
       { look: 'y1y2' },
       { look: 'y01' },
@@ -230,4 +231,11 @@ it('wire limits accept all normal values and record item definitions', () => {
   // T-11-243 13개 항목을 모두 고른 가장 긴 코드(키퍼 용품 포함)도 받는다.
   expect(validAppearance('s1h2d1y14e2a3w4g2b5k6l5u4n3')).toBe(true);
   expect(validAppearance('s1h2d1y14e2a3w4g2b5k6l5u4n3s1')).toBe(false);
+  // T-11-867 새 선수 기본 외형(피부 6 · 7, 머리색 13 · 14)은 받고, 그 너머는 여전히 거절한다.
+  expect(validAppearance('s7h14y10')).toBe(true);
+  expect(validAppearance('s6h13y14')).toBe(true);
+  expect(validAppearance('s8')).toBe(false);
+  expect(validAppearance('h15')).toBe(false);
+  // 옛 선수 코드는 그대로 받는다.
+  expect(validAppearance('s5h12y8')).toBe(true);
 });
