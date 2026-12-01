@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { avatarImagePlan, IMAGE_HAIRS, IMAGE_SHEETS } from './avatar-image.js';
+import { avatarImagePlan, BUST_ZOOM, IMAGE_HAIRS, IMAGE_SHEETS } from './avatar-image.js';
 import { avatarSpec, primeAvatarSpec, retiredAvatarSpec, type AvatarSpec } from './avatar.js';
 import { newGame } from './engine.js';
 import { createRng, setActiveRng, getActiveRng } from './rng.js';
@@ -111,5 +111,24 @@ describe('paper-doll avatar layer contract', () => {
   it('retains the kit pattern and portrait viewport', () => {
     expect(avatarImagePlan(base()).layers.some((l) => l.pattern?.rects.length)).toBe(true);
     expect(avatarImagePlan(base(), true).height).toBe(21);
+  });
+  it('bust(T-11-868) zooms the portrait around the head in the same 24×21 frame', () => {
+    const club = primeAvatarSpec({ id: 'image-contract', lastClub: 'x', lastClubId: 'pl-1' });
+    for (const hairStyle of IMAGE_HAIRS) {
+      const spec = { ...club, hairStyle };
+      const half = avatarImagePlan(spec, true);
+      const bust = avatarImagePlan(spec, 'bust');
+      expect([bust.width, bust.height]).toEqual([half.width, half.height]);
+      expect(names(bust)).toEqual(names(half));
+      // 모든 층이 같은 배율로 BUST_ZOOM배 커진다(앱 합성은 한 배율을 가정한다).
+      for (const [i, l] of bust.layers.entries())
+        expect(l.scale / half.layers[i]!.scale).toBeCloseTo(BUST_ZOOM, 6);
+      // 몸(base 층)의 가로 가운데가 칸 가운데 근처다.
+      const body = bust.layers.find((l) => l.layer === 'base')!;
+      const mid = body.x + (body.crop[2] * body.scale) / 2;
+      expect(Math.abs(mid - 12)).toBeLessThan(2.5);
+      // 엠블럼은 칸 안에 있을 때만 얹는다.
+      if (bust.crest) expect(bust.crest.y + bust.crest.size).toBeLessThanOrEqual(21);
+    }
   });
 });

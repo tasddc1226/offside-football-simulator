@@ -903,7 +903,8 @@ function CardBody({
               <PixelAvatar
                 spec={portrait}
                 width={z(compact ? 27 : Math.min(54, Math.max(32, cw - 56)))}
-                portrait
+                // T-11-868 카드 그림은 높이 48 이하라 머리 · 어깨만 크게 자른다(웹 compact와 같은 기준).
+                portrait="bust"
               />
               {cell.number != null ? (
                 <Text

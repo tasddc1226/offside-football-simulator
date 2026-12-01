@@ -163,8 +163,17 @@ function layerList(
   if (sp.acc.includes('bouquet')) list.push(['bouquet', skin]);
   return list;
 }
+/**
+ * 그림 자르기. false는 서 있는 전신(24×32), true(portrait)는 상반신(위 21칸), 'bust'(T-11-868)는 작은 카드(48px 이하)용으로
+ * 머리통 상자를 기준으로 BUST_ZOOM배 키워 머리 · 어깨만 같은 24×21 칸에 담는다(카드 자리 크기는 portrait와 같다).
+ */
+export type AvatarCrop = boolean | 'bust';
+/** bust 확대 배율. 상반신(portrait)보다 얼굴이 약 1.45배 커진다. */
+export const BUST_ZOOM = 1.45;
+/** bust에서 머리통 상자 위쪽이 놓이는 칸(위로 솟은 머리카락 · 밴드가 들어갈 자리). */
+const BUST_TOP = 3;
 /** The same plan drives Svelte and React Native. No game RNG, storage or network. */
-export function avatarImagePlan(sp: AvatarSpec, portrait = false): AvatarImagePlan {
+export function avatarImagePlan(sp: AvatarSpec, portrait: AvatarCrop = false): AvatarImagePlan {
   const state = stateOf(sp);
   const pose = 'stand';
   const info = LAYERS.poses[pose]!;
@@ -259,10 +268,32 @@ export function avatarImagePlan(sp: AvatarSpec, portrait = false): AvatarImagePl
           };
         })()
       : undefined;
+  if (portrait === 'bust') {
+    // 머리통 상자(짧게 깎은 머리 층)를 가로 가운데 · 위에서 BUST_TOP 칸에 두고 키운다. 칸 밖은 그릴 때 잘린다.
+    const [x0, y0] = at(hx, info.head[1]!);
+    const headW = hw * scale * fit;
+    const k = BUST_ZOOM;
+    const ox = width / 2 - (x0 + headW / 2) * k,
+      oy = BUST_TOP - y0 * k;
+    for (const l of layers) {
+      l.x = l.x * k + ox;
+      l.y = l.y * k + oy;
+      l.scale *= k;
+    }
+    if (crest) {
+      crest.x = crest.x * k + ox;
+      crest.y = crest.y * k + oy;
+      crest.size *= k;
+    }
+  }
+  const outH = portrait ? 21 : height;
+  // 엠블럼이 잘린 칸 밖으로 나가면 얹지 않는다(앱은 그림 위에 따로 얹어 칸 밖에도 보인다).
+  const crestIn =
+    crest && crest.y + crest.size <= outH && crest.x >= 0 && crest.x + crest.size <= width;
   return {
     layers,
     width,
-    height: portrait ? 21 : height,
-    ...(crest ? { crest } : {}),
+    height: outH,
+    ...(crestIn ? { crest } : {}),
   };
 }

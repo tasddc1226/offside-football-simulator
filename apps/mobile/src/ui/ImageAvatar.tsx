@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { View } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { SvgXml } from 'react-native-svg';
-import { avatarImagePlan } from '@offside/game/avatar-image';
+import { avatarImagePlan, type AvatarCrop } from '@offside/game/avatar-image';
 import type { AvatarSpec } from '@offside/game/avatar';
 import { useComposedAvatar } from './avatarCompose';
 
@@ -17,7 +17,7 @@ export const ImageAvatar = memo(function ImageAvatar({
 }: {
   spec: AvatarSpec;
   width: number;
-  portrait?: boolean;
+  portrait?: AvatarCrop;
 }) {
   const plan = useMemo(() => avatarImagePlan(spec, portrait), [spec, portrait]);
   const { uri } = useComposedAvatar(plan);
