@@ -8,8 +8,9 @@ import { retiredLookText as L } from './i18n/ko/retiredLook.js';
 
 export type LookLock = RetiredLookPolicy['lockedReason'];
 
-/** T-11-243 서버와 같은 그림 회차(RETIRED_LOOK_ROUND). 도트 캐릭터 때 쓴 영수증은 회차가 없어 한 번 더 바꿀 수 있다. */
-export const LOOK_ROUND = 2;
+/** T-11-243 서버와 같은 그림 회차(RETIRED_LOOK_ROUND). 도트 캐릭터 때 쓴 영수증은 회차가 없고, 층 그림은 2, T-11-869 새 그림은 3이다.
+ * 지난 회차에 쓴 영수증은 한 번 더 바꿀 수 있다. */
+export const LOOK_ROUND = 3;
 export type LocalReceipt = { used: true; look: string | null; round?: number };
 export const receiptKey = (avatarId: string) => `ft_retired_look:${avatarId}`;
 export const spentReceipt = (r: LocalReceipt | null | undefined): boolean =>
