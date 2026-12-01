@@ -100,6 +100,8 @@ describe('report conversion parity (R6)', () => {
           type: g.TYPES[pos][0]!.id,
           trait: 'late',
           retireAt: 45,
+          // T-11-867 기본 외형(look.base)이 커리어 ID로 정해지므로 고정 ID로 만든다.
+          cid: '00000000-0000-4000-8000-00000000f1c7',
         },
         7,
       );

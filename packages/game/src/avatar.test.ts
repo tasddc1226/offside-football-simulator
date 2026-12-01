@@ -54,8 +54,15 @@ describe('선수 모습 (T-11-120)', () => {
     expect(avatarSpec({ ...s, age: 29 }).beard).toBe('full');
     expect(avatarSpec({ ...s, injury: 3 }).acc).toContain('crutch');
     expect(avatarSpec({ ...s, retired: true }).acc).toEqual(['suit', 'bouquet']);
-    // 은퇴 기록(커리어 ID·은퇴 나이)만으로 그린 모습은 은퇴 직후 세이브로 그린 모습과 같다.
-    expect(retiredAvatarSpec(s.cid, 33)).toEqual(avatarSpec({ ...s, age: 33, retired: true }));
+    // 은퇴 기록(커리어 ID·은퇴 나이·꾸미기 코드)만으로 그린 모습은 은퇴 직후 세이브로 그린 모습과 같다.
+    const code = lookCode(s.look);
+    expect(JSON.stringify(avatarImagePlan(retiredAvatarSpec(s.cid, 33, code)))).toBe(
+      JSON.stringify(avatarImagePlan(avatarSpec({ ...s, age: 33, retired: true }))),
+    );
+    // 옛 선수(기본 외형을 굳히지 않은 세이브)는 코드 없이 커리어 ID만으로 같다.
+    const old = structuredClone(s);
+    delete old.look;
+    expect(retiredAvatarSpec(s.cid, 33)).toEqual(avatarSpec({ ...old, age: 33, retired: true }));
     // 명예의 전당 시상대: 같은 얼굴에 마지막 구단 홈 유니폼(흰머리 없는 전성기).
     const prime = primeAvatarSpec({
       id: s.cid,
@@ -63,6 +70,13 @@ describe('선수 모습 (T-11-120)', () => {
       lastClubId: CLUBS[0]!.id,
     });
     expect([prime.look, prime.kit, prime.gray]).toEqual([lookOf(s.cid), kitOf(CLUBS[0]!), 0]);
+    const primeNew = primeAvatarSpec({ id: s.cid, lastClub: '', look: code });
+    const adult = avatarSpec({ ...s, age: 27 });
+    expect([primeNew.look.skin, primeNew.look.hair, primeNew.hairStyle]).toEqual([
+      adult.look.skin,
+      adult.look.hair,
+      adult.hairStyle,
+    ]);
     const army = avatarSpec({ ...s, mil: { ...s.mil, serving: true, type: 'army' } });
     expect(army.hairStyle).toBe('buzz');
   });
