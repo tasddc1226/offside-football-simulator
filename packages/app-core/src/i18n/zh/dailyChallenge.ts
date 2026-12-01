@@ -62,7 +62,7 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   noName: '未命名的球隊老闆',
   cardRetire: (p) => `${p.age} 歲退役`,
   shareTitle: '以圖片分享結果',
-  shareNote: '把排名和分數放在一張圖裡，不會放入走過的路。',
+  shareNote: '把排名、分數和生涯數據放在一張圖裡，不會放入效力過的球隊。',
   shareMake: '製作分享圖片',
   shareMaking: '製作中…',
   shareSend: '分享',

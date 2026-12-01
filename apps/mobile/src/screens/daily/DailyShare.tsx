@@ -1,6 +1,6 @@
 // T-11-865d 오늘의 커리어 결과 공유 이미지(웹 daily/DailyShare.svelte). 은퇴 카드와 같은 도안(ShareCardView)을 화면 밖에 0.5배로
 // 그려 react-native-view-shot으로 1080×1350 PNG를 찍고 공유 시트(expo-sharing)로 보낸다. 이미지에는 웹 주소를 넣지 않고(noUrl),
-// 간 길은 싣지 않는다.
+// 거친 구단은 싣지 않는다.
 import { RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';

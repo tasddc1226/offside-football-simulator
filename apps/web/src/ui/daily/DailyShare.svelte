@@ -1,6 +1,6 @@
 <script lang="ts">
   // T-11-865d 오늘의 커리어 결과 공유 이미지. 은퇴 카드와 같은 1080×1350 도안(share/shareCard.ts)에 날짜 · 포지션 · 점수 · 순위 ·
-  // 핵심 기록 3개를 싣는다. 이미지에는 웹 주소를 넣지 않고(noUrl), 그날 공개 페이지 링크는 공유 문구에만 붙인다. 간 길은 싣지 않는다.
+  // 핵심 기록 3개를 싣는다. 이미지에는 웹 주소를 넣지 않고(noUrl), 그날 공개 페이지 링크는 공유 문구에만 붙인다. 거친 구단은 싣지 않는다.
   import type { DailyChallenge, DailyMeResponse, DailySummary } from '@offside/contracts';
   import { dailyDateLabel, dailyShareCard } from '@offside/app-core/dailyView';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';

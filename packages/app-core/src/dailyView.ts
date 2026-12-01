@@ -100,8 +100,8 @@ export function dailyMeView(
 }
 
 /**
- * T-11-865d 오늘의 커리어 공유 이미지(은퇴 카드와 같은 1080×1350 도안). 이미지에 웹 주소를 싣지 않고(noUrl), 간 길(구단 ·
- * 우승 · 성향)은 그날 스포일러가 되지 않게 뺀다. 날짜 · 포지션 · 레전드 점수 · 순위(있으면) · 핵심 기록 3개.
+ * T-11-865d 오늘의 커리어 공유 이미지(은퇴 카드와 같은 1080×1350 도안). 이미지에 웹 주소를 싣지 않고(noUrl), 거친 구단 ·
+ * 우승 · 성향은 그날 스포일러가 되지 않게 뺀다. 날짜 · 포지션 · 레전드 점수 · 순위(있으면) · 핵심 기록 3개.
  */
 export function dailyShareCard(
   c: DailyChallenge,
@@ -129,7 +129,7 @@ export function dailyShareCard(
     ],
     clubs: [],
     style: null,
-    // 간 길 대신 통산 기록 줄로 아래 칸을 채운다(구단 · 우승은 그날 스포일러라 싣지 않는다).
+    // 거친 구단 대신 통산 기록 줄로 아래 칸을 채운다(구단 · 우승은 그날 스포일러라 싣지 않는다).
     honours: [
       { count: L.age({ n: r.summary.retireAge }), name: L.retireAge },
       { count: num(r.summary.seasons), name: L.seasons },

@@ -63,7 +63,7 @@ const ko = {
   noName: '이름 없는 구단주',
   cardRetire: (p: { age: number }) => `${p.age}세 은퇴`,
   shareTitle: '결과 이미지로 공유하기',
-  shareNote: '순위 · 점수를 한 장에 담아요. 간 길은 싣지 않아요.',
+  shareNote: '순위 · 점수 · 통산 기록을 한 장에 담아요. 거친 구단은 싣지 않아요.',
   shareMake: '공유 이미지 만들기',
   shareMaking: '만드는 중…',
   shareSend: '공유하기',

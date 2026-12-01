@@ -63,7 +63,8 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   noName: 'Unnamed owner',
   cardRetire: (p) => `Retired at ${p.age}`,
   shareTitle: 'Share as an image',
-  shareNote: 'Your rank and score on one card. Your path is left out.',
+  shareNote:
+    'Your rank, score and career totals on one card. The clubs you played for are left out.',
   shareMake: 'Make share image',
   shareMaking: 'Making…',
   shareSend: 'Share',
