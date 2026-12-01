@@ -289,6 +289,7 @@
   /* 카드가 좁으면 위 줄에 다 들어가지 않아 덜 중요한 배지부터 뺀다: 80px 미만은 자물쇠 · 강화 단계, 60px 미만은 등번호도. */
   @container (max-width:79px) { .card-tags .card-lock, .card-tags .card-enhance { display:none; } }
   @container (max-width:59px) { .card-tags .portrait-number { display:none; } }
+  @container (max-width:63px) { .card-tags .card-nation { font-size:10px; } }
   .compact.deployed { --art-h:36px; }
   @media(max-width:440px) {
     .compact { --pad-t:8px; --tags-top:11px; --tags-h:11px; --rail:23px; --art-h:32px; }

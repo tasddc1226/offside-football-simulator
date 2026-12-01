@@ -155,6 +155,8 @@ async function cardsReady(page: Page) {
       (c) => c.getAttribute('data-ready') === 'true',
     ),
   );
+  // OVR 숫자 글꼴이 늦게 오면 대체 글꼴(더 넓음)로 잰다.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
 for (const width of [390, 320, 1024]) {
