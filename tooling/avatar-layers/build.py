@@ -372,6 +372,9 @@ for name, atlas in sorted(atlases.items()):
     # Lossless recompression (about 16% smaller). Keep RGBA8: the app decoder (avatarCompose.ts) reads only that.
     oxipng.optimize(f'{OUT}/{name}.png', level=6, strip=oxipng.StripChunks.safe(), color_type_reduction=False,
                     bit_depth_reduction=False, palette_reduction=False, grayscale_reduction=False)
+    # The web reads a lossless WebP copy (about 40% smaller, same pixels; Chrome decodes the 0.65-alpha stubble
+    # premultiplied, so those colours read 1-2 off). The app decoder reads only the PNG.
+    Image.fromarray(sheet, 'RGBA').save(f'{OUT}/{name}.webp', lossless=True, quality=100, method=6, exact=True)
     parts = {}
     for (layer, part, ox, oy), (px, py, w, h) in placed.items():
         parts.setdefault(layer, {})[part] = [px, py, w, h, ox, oy]
