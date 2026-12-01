@@ -15,6 +15,7 @@ One bitmap per pose keeps decoded memory low on Android, where react-native-svg 
 import sys, os, json
 import numpy as np
 import cv2
+import oxipng
 from PIL import Image
 from scipy import ndimage
 
@@ -367,6 +368,9 @@ for name, atlas in sorted(atlases.items()):
         continue
     sheet, placed = atlas.pack()
     Image.fromarray(sheet, 'RGBA').save(f'{OUT}/{name}.png', optimize=True)
+    # Lossless recompression (about 16% smaller). Keep RGBA8: the app decoder (avatarCompose.ts) reads only that.
+    oxipng.optimize(f'{OUT}/{name}.png', level=6, strip=oxipng.StripChunks.safe(), color_type_reduction=False,
+                    bit_depth_reduction=False, palette_reduction=False, grayscale_reduction=False)
     parts = {}
     for (layer, part, ox, oy), (px, py, w, h) in placed.items():
         parts.setdefault(layer, {})[part] = [px, py, w, h, ox, oy]

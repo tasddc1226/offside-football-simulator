@@ -11,7 +11,7 @@ uv run --no-project python tooling/avatar-layers/jobs.py $W > $W/joblist   # wri
 # Every job edits the base (about 1–2 minutes each, run 5 at a time). Headbands (band-<hair>-S) edit their hair sheet, so they go last.
 grep -v '^band' $W/joblist | xargs -n2 -P5 tooling/avatar-layers/run.sh $W
 grep '^band' $W/joblist | xargs -n2 -P5 tooling/avatar-layers/run.sh $W
-PY="uv run --no-project --with pillow --with numpy --with scipy --with opencv-python-headless python"
+PY="uv run --no-project --with pillow --with numpy --with scipy --with opencv-python-headless --with pyoxipng python"
 for f in $W/gen/*.png; do $PY tooling/avatar-layers/key.py $f $W/cut/$(basename $f); done
 $PY tooling/avatar-layers/build.py $W packages/game/assets/avatar-layers packages/game/src/avatar-layers.json
 node tooling/avatar-layers/mobile-sources.mjs                    # Metro require table
@@ -26,7 +26,7 @@ node tooling/avatar-layers/mobile-sources.mjs                    # Metro require
   3. Splits those pixels by colour into skin, tintable materials and fixed-colour parts.
      Hair below the kit collar goes to `hair-<style>-back`, drawn behind the body. A headband is cut against its own hair sheet, so it wraps that hairstyle. `band-bald` is cut against the base, because `bald` has no hair layer. The shaved hair part is stored half transparent so it reads as stubble.
   4. Downscales each layer by `SCALE` (0.3, a ~390 px figure), keeping its parts gap-free.
-  5. Packs the atlas `stand.png`. `headRef` is the head (buzz cut) width.
+  5. Packs the atlas `stand.png` and recompresses it losslessly with oxipng, keeping RGBA8 (the app decoder reads only that). `headRef` is the head (buzz cut) width.
   Before T-11-869 the pipeline traced two pose sheets (A: 10 poses, B: 8) at `SCALE` 0.6 and shipped only `stand` (T-11-270); see git history.
 - `preview.py` composites layers the way the renderer does, for checking a build:
 
