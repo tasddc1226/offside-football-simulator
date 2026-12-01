@@ -86,17 +86,29 @@
 <div class="player-card" class:shine style:--frame-top={frame.top} style:--frame-mid={frame.mid} style:--frame-bot={frame.bot} data-enhance={fx ? level : undefined} style:--fx-line={fxLine} style:--fx-spin={fxSpin} data-fx-spin={fxSpin ? '' : undefined} class:compact class:mini class:youth class:deployed class:special={!!special} data-tier={tier} data-special={special?.kind} style:--special-bg={specialColor?.bg} style:--special-ink={specialColor?.ink} style:--special-glow={specialColor?.glow}>
   <div class="card-face">
     {#if fx}<span class="card-fx" aria-hidden="true">{#each fxBits as b (`${b.x}-${b.d}`)}<i style:left="{b.x}%" style:top="{b.y}%" style:--z="{b.z}px" style:animation-delay="{b.d}s"></i>{/each}</span>{/if}
-    <div class="card-rating" title="{ratingLabel} {rating}"><b>{rating}</b><span>{role}</span></div>
+    <div class="card-rating" title="{ratingLabel} {rating}"><b>{rating}</b><span class="card-role">{role}{#if compact && deployed && deploymentRating !== undefined}<b class="card-dep" title={L.posOvr({ n: deploymentRating })}>{deploymentRating}</b>{/if}</span></div>
     {#if cardSeason !== undefined}<span class="card-season" data-card-season={cardSeason} style:--season-bg={cardSeasonColor(cardSeason)} title={teamSeasonLabel(cardSeason)}>{cardSeasonBadge(cardSeason)}</span>{/if}
-    {#if country}<span class="card-nation" role="img" aria-label={L.nationAria({ name: tn(country.ko) })} title={tn(country.ko)}>{flagOf(country.code)}</span>{/if}
-    {#if fx}<span class="card-enhance" data-card-enhance={level} style:color={fx.badgeInk}>+{level}</span>{/if}
+    {#snippet nationFlag(c: { code: string; ko: string })}<span class="card-nation" role="img" aria-label={L.nationAria({ name: tn(c.ko) })} title={tn(c.ko)}>{flagOf(c.code)}</span>{/snippet}
+    {#snippet lockBadge()}<span class="card-lock" data-card-locked role="img" aria-label={L.lockedAria} title={L.lockedAria}><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg></span>{/snippet}
+    {#if compact}
+      <!-- T-11-868 작은 카드는 국기 · 등번호 · 자물쇠 · 강화 단계를 오른쪽 위 한 줄에 모은다(그림 · 글자와 겹치지 않게). -->
+      {#if country || (portrait && player?.number != null) || (player?.locked && !youth) || fx}<span class="card-tags">
+        {#if country}{@render nationFlag(country)}{/if}
+        {#if portrait && player?.number != null}<span class="portrait-number">{player.number}</span>{/if}
+        {#if player?.locked && !youth}{@render lockBadge()}{/if}
+        {#if fx}<span class="card-enhance" data-card-enhance={level} style:color={fx.badgeInk}>+{level}</span>{/if}
+      </span>{/if}
+    {:else}
+      {#if country}{@render nationFlag(country)}{/if}
+      {#if fx}<span class="card-enhance" data-card-enhance={level} style:color={fx.badgeInk}>+{level}</span>{/if}
+    {/if}
     {#if special && compact}<span class="card-special" data-card-special={special.kind} data-card-special-season={special.season} role="img" aria-label={special.aria} title={special.text}>{special.text}</span>{/if}
-    {#if player?.locked && !youth}<span class="card-lock" data-card-locked role="img" aria-label={L.lockedAria} title={L.lockedAria}><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg></span>{/if}
+    {#if player?.locked && !youth && !compact}{@render lockBadge()}{/if}
     <div class="card-art" class:has-portrait={!!portrait} aria-hidden="true">
       {#if portrait}
         <!-- T-11-868 작은 카드(48px 이하)는 머리 · 어깨만 크게 자른다. -->
         <PixelAvatar spec={portrait} portrait={compact ? 'bust' : true} />
-        {#if player?.number != null}<span class="portrait-number">{player.number}</span>{/if}
+        {#if player?.number != null && !compact}<span class="portrait-number">{player.number}</span>{/if}
       {:else}
       <svg viewBox="0 0 100 96"><path d="M30 10 15 17 3 38 20 48 26 36 24 90 76 90 74 36 80 48 97 38 85 17 70 10 62 5Q50 16 38 5Z" /><path class="shirt-trim" d="M38 5Q50 25 62 5M25 73H75M34 12V87M66 12V87" /></svg>
       <span class="shirt-number">{player?.number ?? (youth ? '+' : name.slice(0, 1))}</span>
@@ -107,7 +119,7 @@
       <span class="name-track" bind:offsetWidth={nameWidth}>{name}</span>
     </strong>{/if}
     {#if style}<span class="card-type" data-card-type={player?.type}>{style}</span>{/if}
-    {#if deployed && deploymentRating !== undefined}<span class="card-deployment" title={L.posOvr({ n: deploymentRating })}><span>{L.posOvrLabel}</span><b>{deploymentRating}</b></span>{/if}
+    {#if deployed && deploymentRating !== undefined && !compact}<span class="card-deployment" title={L.posOvr({ n: deploymentRating })}><span>{L.posOvrLabel}</span><b>{deploymentRating}</b></span>{/if}
     {#if !compact}
       <div class="card-divider"></div>
       <div class="card-career"><span title={L.legendScoreTitle}>LS</span><b>{(player?.legendScore ?? 0).toLocaleString(intlLocale())}</b></div>
@@ -143,12 +155,12 @@
      T-11-755 선수 그림 · 숫자를 따로 밀던 시차는 뺐다(픽셀 그림을 소수점만큼 옮기고 1.04배로 늘려 흐려졌다). 빛도 글씨를 덮지 않게 옅게. */
   .card-shine {position:absolute;inset:0;z-index:3;pointer-events:none;opacity:var(--shine-o,0);transition:opacity .35s ease-out;mix-blend-mode:overlay;background:radial-gradient(circle at var(--shine-x,50%) var(--shine-y,30%),#ffffff70,#ffffff00 42%),linear-gradient(115deg,transparent calc(var(--shine-x,50%) - 34%),#ff9ad955 calc(var(--shine-x,50%) - 14%),#8ff3ff66 var(--shine-x,50%),#fff38f55 calc(var(--shine-x,50%) + 14%),transparent calc(var(--shine-x,50%) + 34%));}
   .card-rating { position:absolute; top:28px; left:11px; display:flex; flex-direction:column; align-items:center; z-index:1; }
-  .card-rating b { font-family:var(--display); font-size:2.3rem; font-weight:800; line-height:.9; }
-  .card-rating span { font-family:var(--display); font-size:var(--fs-label); font-weight:700; line-height:1; margin-top:4px; }
+  .card-rating > b { font-family:var(--display); font-size:2.3rem; font-weight:800; line-height:.9; }
+  .card-rating > span { font-family:var(--display); font-size:var(--fs-label); font-weight:700; line-height:1; margin-top:4px; }
   .card-nation {position:absolute;top:82px;left:11px;z-index:1;width:36px;text-align:center;font-family:system-ui,sans-serif;font-size:18px;line-height:18px;}
   /* T-11-114 시즌 뱃지(색은 cardSeasonColor). */
   .card-lock {position:absolute;top:30px;right:11px;z-index:1;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#000a;box-shadow:0 0 0 1px #ffffff66 inset;} .card-lock svg {width:13px;height:13px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;} .card-lock rect {fill:#fff;stroke:none;}
-  .compact .card-lock {top:32px;right:5px;width:16px;height:16px;} .compact .card-lock svg {width:10px;height:10px;}
+  .compact .card-lock {position:static;width:12px;height:12px;} .compact .card-lock svg {width:8px;height:8px;}
   /* T-11-373 강화 단계 효과. 등급 면은 그대로 두고 테두리 · 빛 · 움직임만 얹는다. 움직임은 transform · opacity만 쓰고, 움직임 줄이기를 따른다. */
   .card-fx-wrap {width:100%;filter:drop-shadow(0 0 var(--fx-blur,3px) var(--fx-glow));}
   .card-fx-wrap[data-enhance='2'] {--fx-blur:4px;}
@@ -194,7 +206,7 @@
   [data-enhance='9'] .card-fx::before {inset:0;background:radial-gradient(90% 55% at 50% 0,#ffd21f88,transparent 75%);}
   /* +10 마지막 휘슬: 빛살이 돌고 별이 반짝인다. */
   [data-enhance='10'] .card-fx::before {left:50%;top:40%;width:170%;aspect-ratio:1;translate:-50% -50%;background:repeating-conic-gradient(#fff1a866 0 7deg,transparent 7deg 20deg);-webkit-mask-image:radial-gradient(closest-side,#000 15%,transparent 72%);mask-image:radial-gradient(closest-side,#000 15%,transparent 72%);mix-blend-mode:screen;animation:fx-spin 14s linear infinite;}
-  [data-enhance='10'] .card-rating b,[data-enhance='9'] .card-rating b,[data-enhance='8'] .card-rating b {text-shadow:0 0 6px #fff3b0;}
+  [data-enhance='10'] .card-rating > b,[data-enhance='9'] .card-rating > b,[data-enhance='8'] .card-rating > b {text-shadow:0 0 6px #fff3b0;}
   .card-fx i {position:absolute;width:var(--z,12px);height:var(--z,12px);background:#fff;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:fx-twinkle 2.4s ease-in-out infinite;}
   .compact .card-fx i {width:7px;height:7px;}
   @keyframes fx-spin {to {rotate:360deg;}}
@@ -212,7 +224,7 @@
     }
   /* 자물쇠 아래 오른쪽 단계 배지. */
   .card-enhance {position:absolute;top:44px;left:44px;z-index:2;padding:2px 6px 1px;border-radius:999px;background:var(--fx-line);font:800 11px/1.2 var(--display);box-shadow:0 0 0 1px #ffffff88 inset,0 1px 3px #0006;}
-  .compact .card-enhance {top:50px;left:auto;right:4px;padding:1px 4px 0;font-size:8px;}
+  .compact .card-enhance {position:static;padding:1px 3px 0;font-size:8px;line-height:11px;}
   .card-season {position:absolute;top:9px;left:50%;transform:translateX(-50%);z-index:1;padding:2px 5px 1px;border-radius:3px;background:var(--season-bg);color:#fff;font:800 9px/1.1 system-ui,sans-serif;letter-spacing:.06em;box-shadow:0 0 0 1px #ffffff55 inset;}
   .compact .card-season {top:4px;padding:1px 3px 0;font-size:7px;}
   /* T-11-372 시즌 특별 카드: 테두리를 표식 색으로 바꾸고 빛을 두르며, 아래쪽에 띠를 단다. */
@@ -231,7 +243,7 @@
   .card-art.has-portrait { display:flex; justify-content:center; align-items:flex-end; }
   .card-art.has-portrait :global(.avatar) { width:auto; max-width:100%; height:100%; }
   .portrait-number { position:absolute; right:0; bottom:0; min-width:16px; padding:1px 3px; border-radius:3px; color:var(--card-light); background:var(--card-ink); font:700 10px/1.1 var(--display); text-align:center; }
-  .compact .portrait-number { min-width:10px; padding:0 2px; font-size:7px; }
+  .compact .portrait-number { position:static; min-width:0; padding:1px 2px 0; font-size:8px; line-height:10px; }
   .card-name { display:block; margin-top:4px; text-align:center; font-size:var(--fs-body2); white-space:nowrap; overflow:hidden; line-height:1.6; }
   .name-track {display:inline-block;width:max-content;vertical-align:top;}
   .card-name.scrolling {text-align:left;}
@@ -256,16 +268,39 @@
   .card-attributes dd {margin:0;font-family:var(--display);font-size:var(--fs-title2);line-height:1.1;font-weight:700;}
   .card-foot { font-size:var(--fs-caption2); text-align:center; margin-top:7px; opacity:.8; }
   .compact.special:not(.mini) { --ribbon-space:20px; }
-  .compact .card-face { min-height:0; height:calc(100px + var(--ribbon-space, 0px)); padding:11px 4px 13px; }
-  .compact .card-rating { top:14px; left:7px; }
-  .compact .card-rating b { font-size:var(--fs-title1); }
-  .compact .card-rating span { font-size:var(--fs-caption2); margin-top:2px; }
-  .compact .card-nation {top:13px;left:auto;right:5px;width:16px;font-size:12px;line-height:14px;}
-  .compact .card-art { height:48px; margin:10px 0 0 17px; }
+  /* T-11-868 작은 카드 배치: 왼쪽 줄(OVR · 자리 · 자리 OVR) | 오른쪽 위 한 줄(국기 · 등번호 · 자물쇠 · 강화) | 그 아래 그림 | 맨 아래 이름.
+     그림은 왼쪽 줄 너비(--rail)만큼 비키고 위 줄(--tags-top + --tags-h) 아래에서 시작해 어떤 배지 · 글자와도 겹치지 않는다(card-layout.spec.ts).
+     카드를 쓰는 화면은 --art-h(그림 높이) · --pad-t(위 여백)만 바꾼다. */
+  .compact { --pad-t:11px; --tags-top:14px; --tags-h:12px; --rail:30px; --art-h:44px; }
+  .compact .card-face { min-height:0; height:calc(100px + var(--ribbon-space, 0px)); padding:var(--pad-t) 4px 13px; }
+  .compact .card-rating { top:var(--tags-top); left:6px; align-items:flex-start; }
+  .compact .card-rating > b { font-size:var(--fs-title1); }
+  .compact .card-rating > span { font-size:var(--fs-caption2); margin-top:2px; }
+  /* 자리 OVR은 자리 글자 아래 줄에 둔다(옆에 두면 왼쪽 줄이 넓어져 그림이 작아진다). */
+  .card-role { display:flex; flex-direction:column; align-items:flex-start; white-space:nowrap; }
+  .card-dep { font-family:var(--display); font-size:1.05em; font-weight:800; line-height:1; }
+  .card-tags { position:absolute; z-index:2; top:var(--tags-top); right:5px; height:var(--tags-h); display:flex; align-items:center; gap:2px; }
+  .compact .card-nation { position:static; width:auto; font-size:11px; line-height:var(--tags-h); }
+  .compact .card-art { height:var(--art-h); margin:calc(var(--tags-top) + var(--tags-h) + 1px - var(--pad-t)) 0 0 var(--rail); }
   .compact .shirt-number { font-size:var(--fs-title3); }
-  .compact .card-name { font-size:11px; margin-top:3px; }
-  .compact.deployed .card-art {height:36px;}
-  @media(max-width:440px) { .compact .card-face { height:calc(88px + var(--ribbon-space, 0px)); padding:8px 3px 10px; } .compact .card-rating { left:5px;top:11px; } .compact .card-season {top:2px;} .compact .card-rating b { font-size:var(--fs-title2); } .compact .card-art { height:34px;margin-top:8px; } .compact .shirt-number {font-size:var(--fs-body);} .compact.deployed .card-art {height:24px;} }
+  .compact .card-name { font-size:11px; margin-top:2px; }
+  /* 그림은 비율을 지킨 채 칸(왼쪽 줄 오른쪽 · 위 줄 아래)에 맞춘다. 늘려 찌그러뜨리지 않는다. */
+  .compact .card-art.has-portrait :global(.avatar) { width:auto; height:auto; min-width:0; max-width:100%; max-height:100%; }
+  /* 카드가 좁으면 위 줄에 다 들어가지 않아 덜 중요한 배지부터 뺀다: 80px 미만은 자물쇠 · 강화 단계, 60px 미만은 등번호도. */
+  @container (max-width:79px) { .card-tags .card-lock, .card-tags .card-enhance { display:none; } }
+  @container (max-width:59px) { .card-tags .portrait-number { display:none; } }
+  .compact.deployed { --art-h:36px; }
+  @media(max-width:440px) {
+    .compact { --pad-t:8px; --tags-top:11px; --tags-h:11px; --rail:23px; --art-h:32px; }
+    .compact.deployed { --art-h:26px; }
+    .compact .card-face { height:calc(88px + var(--ribbon-space, 0px)); padding:var(--pad-t) 3px 10px; }
+    .compact .card-rating { left:4px; }
+    .compact .card-rating > span { margin-top:1px; }
+    .compact .card-season { top:2px; }
+    .compact .card-rating > b { font-size:var(--fs-title2); }
+    .compact .card-nation { font-size:10px; }
+    .compact .shirt-number { font-size:var(--fs-body); }
+  }
   /* 이적시장 목록용 — 이름은 줄 옆에 따로 나오므로 카드에서 뺀다(compact와 같이 쓴다). 높이는 이름 줄만큼 줄인다. */
   .mini .card-face {height:84px;}
   @media(max-width:440px) { .mini .card-face {height:68px;} }
