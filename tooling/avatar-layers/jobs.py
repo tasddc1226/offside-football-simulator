@@ -8,6 +8,8 @@ Style (T-11-869, owner pick 2026-12-01 "B''a"): the earlier three-quarter pose (
 viewer's right, eyes looking sideways) with head about 44% of the height, very bold black outline, flat two-tone
 cel shading. Hair silhouettes are exaggerated so styles stay apart at 24 px, and every
 hairline is a hard outlined edge (a skin-coloured fade breaks the skin / hair colour split in build.py).
+Kit and keeper boots are light grey: build.py takes grey boot pixels as the tintable boot part, and black boots
+merge with the outline, so the chosen boot colour would show only on the soles.
 """
 import os, sys
 P = sys.argv[1]
@@ -68,8 +70,8 @@ for k, v in HAIR.items():
     jobs[f'hair-{k}-{S}'] = (f'Add hair: {v}, dark charcoal. {SIL}{FLAT} Face, eyebrows and ears stay as they are '
                              f'where the hair does not cover them. {KEEP_CLOTHES}')
 jobs[f'kit-{S}'] = (f'Dress the figure in a football kit drawn over the body: teal short-sleeve jersey with a white V collar '
-                    'and white sleeve trims, navy shorts, mustard yellow socks up to below the knee, black football boots '
-                    'with grey soles. Sleeves and shorts may be slightly larger than the white base clothes so they fully '
+                    'and white sleeve trims, navy shorts, mustard yellow socks up to below the knee, '
+                    'LIGHT GREY football boots (flat, clearly lighter than the black outline) with mid-grey soles. Sleeves and shorts may be slightly larger than the white base clothes so they fully '
                     f'cover them. Arms, hands and legs keep their exact positions. {FLAT} {KEEP_BALD}')
 jobs[f'army-{S}'] = ('Dress the figure in a military training uniform drawn over the body: long-sleeve olive woodland '
                      'camouflage shirt (a few big flat camouflage blobs, no fine pattern), full-length matching camouflage '
@@ -79,7 +81,7 @@ jobs[f'suit-{S}'] = ('Dress the figure in a smart dark navy two-piece suit drawn
                      f'Arms and legs keep their exact positions. {KEEP_BALD}')
 jobs[f'keeper-{S}'] = ('Dress the figure in a goalkeeper kit drawn over the body: teal LONG-sleeve goalkeeper jersey reaching '
                        'the wrists with a white V collar and padded elbows, navy shorts, mustard yellow socks up to below '
-                       'the knee, black football boots with grey soles. Hands stay bare. Arms and legs keep their exact '
+                       'the knee, LIGHT GREY football boots (flat, clearly lighter than the black outline) with mid-grey soles. Hands stay bare. Arms and legs keep their exact '
                        f'positions. {FLAT} {KEEP_BALD}')
 for k, v in EXPR.items():
     jobs[f'expr-{k}-{S}'] = (f'Change ONLY the facial expression to {v}. Eyebrows may follow the expression. Keep the head '

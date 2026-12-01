@@ -165,12 +165,13 @@ def split(kind, rgb, m, Lfig):
         rest = m & ~skin
         shirt = rest & c['teal']
         shorts = rest & c['navy'] & ~shirt
-        # boots: grey (not outline-black, not white trim) pixels in the lower half of the figure
+        # boots: grey (not outline-black) pixels in the lower half of the figure. The B''a boots are light grey
+        # (jobs.py), so the upper bound only drops near-white highlights.
         ys = np.nonzero(m)[0]
         low = np.zeros_like(m)
         if len(ys):
             low[int(ys.min() + (ys.max() - ys.min()) * 0.45):, :] = True
-        boots = rest & low & c['grey'] & (c['L'] > 22) & (c['L'] < 175) & ~socks & ~shorts
+        boots = rest & low & c['grey'] & (c['L'] > 22) & (c['L'] < 235) & ~socks & ~shorts
         line = rest & ~shirt & ~shorts & ~socks & ~boots
         return {'skin': skin, 'shirt': shirt, 'shorts': shorts, 'socks': socks, 'boots': boots, 'line': line}
     if kind == 'tint':
