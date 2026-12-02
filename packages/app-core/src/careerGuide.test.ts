@@ -46,6 +46,12 @@ it('type guide derives every focus pair from the creation rule and lists the duo
   expect(fwWinger.synergies.map((s) => s.id)).toContain('wings');
   const speed = positionGuide('FW').find((e) => e.id === 'speed')!;
   expect(speed.synergies.map((s) => s.id)).toEqual(['trident', 'counter']);
+  // 스피드스터 조합 중 LW · RW로 만들면 윙어가 되는 셋을 스피드스터 쪽에도 알린다.
+  expect(speed.exceptions).toEqual([
+    { id: 'winger', type: fwWinger.name, slots: 'LW·RW', combos: fwWinger.combos },
+  ]);
+  expect(fwWinger.exceptions).toEqual([]);
+  expect(positionGuide('MF').every((e) => e.exceptions.length === 0)).toBe(true);
   expect(speed.synergies[1]!.slots.split('·')).toEqual(['ST', 'CF', 'SS', 'LW', 'RW']);
   const stopper = positionGuide('DF').find((e) => e.id === 'stopper')!;
   expect(stopper.synergies.map((s) => s.id)).toEqual([

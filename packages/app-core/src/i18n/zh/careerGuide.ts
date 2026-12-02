@@ -7,6 +7,8 @@ export const careerGuide: CareerGuideMsgs = {
   guideNote: '類型由建立球員時選擇的主力組合決定。提升能力值也不會改變類型。',
   focusLabel: '推薦主力',
   combosLabel: '成為此類型的主力組合',
+  exceptionLabel: (p: { slots: string; type: string }) =>
+    `以 ${p.slots} 建立時會成為${p.type}類型的組合`,
   synergyLabel: '團隊默契',
   synergyNote: '團隊默契需在老闆球隊中類型與站位（括號）都符合才會啟動。',
   synergyItem: (p: { name: string; slots: string }) => `${p.name}（${p.slots}）`,
