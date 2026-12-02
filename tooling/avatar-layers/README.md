@@ -26,7 +26,7 @@ node tooling/avatar-layers/mobile-sources.mjs                    # Metro require
   3. Splits those pixels by colour into skin, tintable materials and fixed-colour parts.
      Hair below the kit collar goes to `hair-<style>-back`, drawn behind the body. A headband is cut against its own hair sheet, so it wraps that hairstyle. `band-bald` is cut against the base, because `bald` has no hair layer. The shaved hair part is stored half transparent so it reads as stubble.
   4. Downscales each layer by `SCALE` (0.3, a ~390 px figure), keeping its parts gap-free.
-  5. Packs the atlas `stand.png` (skyline packing, trying sheet widths for the smallest area) and recompresses it losslessly with oxipng, keeping RGBA8 (the app decoder reads only that). It also writes a lossless `stand.webp` with the same pixels for the web (about 40% smaller). `headRef` is the head (buzz cut) width.
+  5. Packs the atlas `stand.png` (skyline packing, trying sheet widths for the smallest area) and recompresses it losslessly with oxipng, keeping RGBA8 (the app decoder reads only that). It also writes a lossless `stand.webp` with the same pixels for the web (about 40% smaller). The head box is the fixed `HEAD_BOX` (T-11-871): it sizes every figure, so redrawing a hairstyle must not move it. Measure it again only for a new base body.
   Before T-11-869 the pipeline traced two pose sheets (A: 10 poses, B: 8) at `SCALE` 0.6 and shipped only `stand` (T-11-270); see git history.
 - `preview.py` composites layers the way the renderer does, for checking a build:
 
@@ -35,3 +35,5 @@ node tooling/avatar-layers/mobile-sources.mjs                    # Metro require
   ```
 
 Check every hairstyle, outfit and accessory before replacing the committed atlas. image_gen sometimes moves a limb or redraws a face. When that happens, delete `gen/<job>.png` (and `gen/band-<hair>-S.png` for a hair job) and run that job again.
+
+To redraw only a few hairstyles, start from the previous work directory, delete just those `hair-*` and matching `band-*` sheets in `gen` and `cut`, and rebuild. Then compare the old and new atlas layer by layer: the layer names, `poses` and the pixels of every other layer must stay the same (T-11-871 changed only slick and buzz with their headbands).

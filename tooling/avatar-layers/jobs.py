@@ -31,13 +31,20 @@ HAIR = {
             'with a thin plain white headband across the top of the head',
     'mohawk': 'a tall upright mohawk: a single strip of hair standing high along the middle of the head '
               '(as tall as about a third of the head height), with the sides SHAVED BALD (plain skin, no stubble)',
-    'slick': 'neatly slicked hair with a sharp SIDE PARTING on the viewer-left: the hair is combed flat and glossy '
-             'across to the viewer-right and lies LOW and close to the skull, like a wet comb-over: NO quiff, NO pompadour, '
-             'nothing standing up on top (the short crop has the tall quiff, this one must stay flat). Only a small smooth '
-             'swept wave above the right temple makes the head outline asymmetric; one long clean glossy highlight stripe '
-             'follows the combing direction',
-    'buzz': 'a very short athletic buzz cut: a thin even cap of hair hugging the skull exactly, adding almost no '
-            'volume, ending in a crisp outlined hairline on the forehead and above the ears',
+    # T-11-871: the side-parted slick cut and the thin buzz cut both read as "a cap on the skull" below 34 px,
+    # so slick became a swept-back volume with tips behind the head and buzz a solid square-cornered cap.
+    'slick': 'thick SLICKED-BACK hair (a pomade "slick back"): all hair is combed from the forehead straight BACK over the '
+             'crown towards the viewer-left (the back of the head). The front hairline sits LOW, about halfway between the '
+             'top of the bald head and the eyebrows, so the forehead looks short. It has real VOLUME: a smooth rounded mass '
+             'rising about 15% of the head height above the bald skull, highest just behind the forehead, ending in two or '
+             'three pointed swept-back tips that stick out behind the head at the viewer-left, above and behind the ear. '
+             'Three long parallel lighter-grey comb strands run from the forehead to the back. No parting, no forward quiff, '
+             'no loose strand on the forehead, nothing pointing to the viewer-right',
+    'buzz': 'a military BUZZ CUT / crew cut: very short dense hair that covers the whole scalp like a solid dark cap. The '
+            'front hairline sits LOW (halfway between the top of the bald head and the eyebrows), a nearly STRAIGHT horizontal '
+            'line with SQUARE 90-degree corners at the temples, then goes straight down in front of the ear as a short squared '
+            'sideburn. It adds a thin even layer (about 5% of the head height) and the top is slightly FLAT. The outer outline '
+            'has a tidy row of tiny short bristle bumps along the top; one flat lighter-grey patch on the top shows the short cut',
     'afro': 'a BIG round curly afro, clearly wider than the head on both sides and taller on top (about 1.5 times '
             'the bald head width), curls suggested only by a scalloped bumpy outer outline and two or three clean '
             'inner curve lines',

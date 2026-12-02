@@ -240,6 +240,12 @@ def emit(pose, layer, parts, rgb, fx, fy):
                                       SHEER.get((layer, k), 1.0)))
 
 
+# Head box [x, y, w, h] in sheet pixels from the figure origin: the first T-11-869 buzz cut layer on the B''a base.
+# The renderer sizes the figure and places the kit pattern from it, so it stays fixed when a hairstyle is redrawn
+# (T-11-871 gave the buzz cut more volume). Measure it again only for a new base body.
+HEAD_BOX = (56, 18, 544, 332)
+
+
 class Atlas:
     def __init__(self):
         self.items = []  # (key, img)
@@ -337,7 +343,7 @@ for s, poses in POSES.items():
         Bf[~fig] = 0
         # base parts
         fx, fy = x - x0, y - y0  # figure origin in window
-        info = {'sheet': s, 'size': [int(w), int(h)]}
+        info = {'sheet': s, 'size': [int(w), int(h)], 'head': list(HEAD_BOX)}
         bparts = split('fixed', Bf[..., :3], fig, h)
         emit(pose, 'base', bparts, Bf[..., :3], fx, fy)
         aligned = {}
@@ -386,9 +392,6 @@ for s, poses in POSES.items():
                 # eyes anchor: centre of the changed face pixels
                 ys, xs = np.nonzero(m)
                 info['eyes'] = [float(xs.mean() - fx), float(ys.mean() - fy)]
-            if name == 'hair-buzz':
-                ys, xs = np.nonzero(m)
-                info['head'] = [int(xs.min() - fx), int(ys.min() - fy), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)]
             if name == 'kit':
                 sm = split('kit', Ew[..., :3], m, h)['shirt']
                 if sm.any():
