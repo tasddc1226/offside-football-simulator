@@ -123,9 +123,8 @@ describe('paper-doll avatar layer contract', () => {
         expect([bust.width, bust.height]).toEqual([24, 21]);
         expect(names(bust)).toEqual(names(half));
         // 모든 층이 같은 배율로 커진다(앱 합성은 한 배율을 가정한다).
-        // T-11-869 새 그림은 머리 모양 실루엣이 넓어(bust 상자가 머리통의 약 1.7배) bust 확대 폭은 약 1.09배다.
         const k = bust.layers[0]!.scale / half.layers[0]!.scale;
-        expect(k).toBeGreaterThan(1.05);
+        expect(k).toBeGreaterThan(1.1);
         for (const [i, l] of bust.layers.entries())
           expect(l.scale / half.layers[i]!.scale).toBeCloseTo(k, 6);
         // 머리카락(앞) · 헤어밴드 · 고글 조각은 칸 안(위 · 왼 · 오른)에 다 들어온다.

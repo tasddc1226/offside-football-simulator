@@ -111,10 +111,7 @@ const tint = (colour: string): FilterOp[] => {
     },
   ];
 };
-/**
- * 머리 너비(논리 칸). 머리 모양이 달라도 얼굴 크기는 같다. T-11-869 새 그림(3/4 자세, 머리가 키의 약 44%)은 키 상한
- * (30칸 / 그림 높이)이 먼저 걸려 얼굴이 약 12칸이다. 그래서 이 값을 올려도 얼굴이 커지지 않는다.
- */
+/** 머리 너비(논리 칸). 머리 모양이 달라도 얼굴 크기는 같다. */
 const HEAD_W = 13;
 type State = 'normal' | 'army' | 'injured' | 'retired';
 const stateOf = (sp: AvatarSpec): State =>
@@ -170,7 +167,7 @@ function layerList(
  * 그림 자르기. false는 서 있는 전신(24×32), true(portrait)는 상반신(위 21칸), 'bust'(T-11-868)는 작은 카드(48px 이하)용으로
  * 머리 · 어깨만 같은 24×21 칸에 크게 담는다(카드 자리 크기는 portrait와 같다).
  * 자르기 상자는 모든 머리 모양 · 헤어밴드 · 고글이 차지하는 가장 큰 범위(BUST_BOX)라, 어떤 머리도 위 · 옆이 잘리지 않고
- * 머리 모양이 달라도 얼굴 크기가 같다. 가장 넓은 머리(afro · dread)가 상자 너비를 정한다(T-11-869 새 그림: 머리통의 약 1.7배, 얼굴 약 13.4칸).
+ * 머리 모양이 달라도 얼굴 크기가 같다.
  */
 export type AvatarCrop = boolean | 'bust';
 /** bust 상자 바깥 여백(칸). */
