@@ -247,23 +247,66 @@ class Atlas:
     def add(self, key, img):
         self.items.append((key, img))
 
-    def pack(self, width=2048):
-        x = y = row = 0
-        placed = {}
-        for key, im in sorted(self.items, key=lambda t: -t[1].shape[0]):
-            h, w = im.shape[:2]
-            if x + w > width:
-                x, y, row = 0, y + row + 2, 0
-            placed[key] = (x, y, w, h)
-            x += w + 2
-            row = max(row, h)
-        H = y + row
-        sheet = np.zeros((H, width, 4), np.uint8)
+    @staticmethod
+    def _skyline(sizes, width, gap):
+        """Bottom-left skyline packing. sizes: [(w, h)] already padded by gap. -> ([(x, y)], height)"""
+        sky = [(0, 0, width)]  # (x, y, segment width)
+        out = []
+        for w, h in sizes:
+            best = None
+            for i in range(len(sky)):
+                x = sky[i][0]
+                if x + w > width:
+                    break
+                y, j, span = 0, i, 0
+                while span < w:
+                    y = max(y, sky[j][1])
+                    span += sky[j][2]
+                    j += 1
+                if best is None or (y + h, x) < (best[0] + h, best[1]):
+                    best = (y, x)
+            y, x = best
+            out.append((x, y))
+            # raise the skyline under the new box
+            new, end = [], x + w
+            for sx, sy, sw in sky:
+                if sx + sw <= x or sx >= end:
+                    new.append((sx, sy, sw))
+                    continue
+                if sx < x:
+                    new.append((sx, sy, x - sx))
+                if sx + sw > end:
+                    new.append((end, sy, sx + sw - end))
+            new.append((x, y + h, w))
+            new.sort()
+            merged = []
+            for seg in new:
+                if merged and merged[-1][1] == seg[1] and merged[-1][0] + merged[-1][2] == seg[0]:
+                    merged[-1] = (merged[-1][0], seg[1], merged[-1][2] + seg[2])
+                else:
+                    merged.append(seg)
+            sky = merged
+        return out, max(y + h for (x, y), (w, h) in zip(out, sizes)) - gap
+
+    def pack(self, gap=2):
+        """Packs the parts as tightly as the skyline allows, trying sheet widths and keeping the smallest area
+        (T-11-869: the shelf packer left a quarter of the sheet empty, and the app holds every decoded pixel)."""
+        items = sorted(self.items, key=lambda t: (-t[1].shape[0], -t[1].shape[1], t[0]))
+        sizes = [(im.shape[1] + gap, im.shape[0] + gap) for _, im in items]
+        widest = max(w for w, _ in sizes)
+        best = None
+        for width in range(max(widest, 768), 2049, 8):
+            pos, height = self._skyline(sizes, width, gap)
+            used = max(x + w for (x, y), (w, h) in zip(pos, sizes)) - gap
+            if best is None or used * height < best[0]:
+                best = (used * height, used, height, pos)
+        _, used, H, pos = best
+        placed = {key: (x, y, im.shape[1], im.shape[0]) for (key, im), (x, y) in zip(items, pos)}
+        sheet = np.zeros((H, used, 4), np.uint8)
         for key, im in self.items:
             px, py, w, h = placed[key]
             sheet[py:py + h, px:px + w] = im
-        used = max(p[0] + p[2] for p in placed.values())
-        return sheet[:, :used], placed
+        return sheet, placed
 
 
 data = {'poses': {}, 'atlases': {}}
