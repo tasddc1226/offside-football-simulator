@@ -1,8 +1,9 @@
 """Build paper-doll avatar layer atlases from keyed pose sheets.
 
 usage: build.py <work dir> <atlas dir> <data json>
-work/cut/base-{A,B}.png and work/cut/<job>.png are keyed (key.py) RGBA sheets.
-For every pose figure of the base sheet and every job sheet:
+work/cut/base-S.png and work/cut/<job>-S.png are keyed (key.py) RGBA sheets of one standing figure (T-11-869).
+Earlier atlases traced two pose sheets (A: 10 poses, B: 8); the game only ever drew the standing pose (T-11-270).
+For the figure of the base sheet and every job sheet:
   1. crop a window around the base figure, keep only the edit's components touching that figure
   2. align the edit window to the base window (ECC, euclidean)
   3. layer = clearly changed pixels (+ dark outline pixels bridging them, + small enclosed holes)
@@ -14,15 +15,13 @@ One bitmap per pose keeps decoded memory low on Android, where react-native-svg 
 import sys, os, json
 import numpy as np
 import cv2
+import oxipng
 from PIL import Image
 from scipy import ndimage
 
 W, OUT, JSON = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(OUT, exist_ok=True)
-POSES = {
-    'A': ['runL', 'air', 'runR', 'juggle', 'balance', 'kick', 'fist', 'tuck', 'spread', 'jumpUp'],
-    'B': ['kneelOut', 'kneelUp', 'kneelFist', 'waveHigh', 'waveLow', 'lift', 'sad', 'stand'],
-}
+POSES = {'S': ['stand']}
 HAIRS = ['short', 'fringe', 'long', 'mohawk', 'slick', 'buzz', 'afro', 'bun', 'spiky',
          'shaved', 'dread', 'fauxhawk', 'ponytail', 'mullet']
 # 'bald' has no hair layer (the base head is already bald); only its headband is cut, against the base.
@@ -43,6 +42,11 @@ ATLASES.update({
 ATLASES.update({f'band-{h}': (f'band-{h}', 'band') for h in [*HAIRS, 'bald']})
 PARENT = {f'band-{h}': f'hair-{h}' for h in [*HAIRS, 'bald']}
 STAND_ONLY = {'suit', 'bouquet', 'crutch', 'bandage'}
+# Region rules against edit drift: image_gen sometimes redraws the face or chin outline a few px off while dressing
+# the body, and the body while changing the face. Outfits and body accessories keep only rows from the neck down
+# (the narrowest row between the head and the shoulders); face layers keep only rows above it.
+BODY_ONLY = {'kit', 'army', 'suit', 'keeper', 'wrist', 'armband', 'gloves', 'kneepads', 'bouquet', 'crutch'}
+HEAD_ONLY = {'goggles', 'bandage', 'beard-stubble', 'beard-full', *(f'expr-{e}' for e in EXPRS), *(f'band-{h}' for h in [*HAIRS, 'bald'])}
 # light stubble differs from bare skin by less than the usual change threshold
 THRESH = {'beard-stubble': 40}
 
@@ -161,12 +165,13 @@ def split(kind, rgb, m, Lfig):
         rest = m & ~skin
         shirt = rest & c['teal']
         shorts = rest & c['navy'] & ~shirt
-        # boots: grey (not outline-black, not white trim) pixels in the lower half of the figure
+        # boots: grey (not outline-black) pixels in the lower half of the figure. The B''a boots are light grey
+        # (jobs.py), so the upper bound only drops near-white highlights.
         ys = np.nonzero(m)[0]
         low = np.zeros_like(m)
         if len(ys):
             low[int(ys.min() + (ys.max() - ys.min()) * 0.45):, :] = True
-        boots = rest & low & c['grey'] & (c['L'] > 22) & (c['L'] < 175) & ~socks & ~shorts
+        boots = rest & low & c['grey'] & (c['L'] > 22) & (c['L'] < 235) & ~socks & ~shorts
         line = rest & ~shirt & ~shorts & ~socks & ~boots
         return {'skin': skin, 'shirt': shirt, 'shorts': shorts, 'socks': socks, 'boots': boots, 'line': line}
     if kind == 'tint':
@@ -182,10 +187,13 @@ def split(kind, rgb, m, Lfig):
     return {'skin': skin, 'line': rest}
 
 
+# Stubble: the flat-coloured shaved hair is stored half transparent, so the skin shows through and the cut reads
+# lighter than a buzz cut in every hair colour (the web SVG filter and the app compositor both blend alpha).
+SHEER = {('hair-shaved', 'hair'): 0.65, ('band-shaved', 'hair'): 0.65}
 TINTED = {'skin', 'hair', 'shirt', 'shorts', 'socks', 'boots', 'tint', 'lens', 'frame'}
 
 
-def part_pixels(name, rgb, mask):
+def part_pixels(name, rgb, mask, alpha=1.0):
     """RGBA uint8 crop. Tinted parts: grey = luminance normalised so the part's main tone is 0.75."""
     out = np.zeros(rgb.shape[:2] + (4,), np.uint8)
     if name in TINTED:
@@ -196,14 +204,16 @@ def part_pixels(name, rgb, mask):
         out[..., 0] = out[..., 1] = out[..., 2] = g.astype(np.uint8)
     else:
         out[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
-    out[..., 3] = np.where(mask, 255, 0)
+    out[..., 3] = np.where(mask, round(255 * alpha), 0)
     out[~mask] = 0
     return out
 
 
 # Atlas resolution relative to the generated sheets. Avatars draw at most ~330 device px tall,
 # and Android's Fresco pool (192 MB) must hold every pose bitmap a screen shows.
-SCALE = 0.6
+# The single-figure sheets (T-11-869) draw the figure about 1,300 px tall: 0.3 gives a ~390 px atlas figure,
+# enough for 96 CSS px at 3x (the old two-pose sheets used 0.6 on a ~430 px figure).
+SCALE = 0.3
 
 
 def emit(pose, layer, parts, rgb, fx, fy):
@@ -226,7 +236,8 @@ def emit(pose, layer, parts, rgb, fx, fy):
         ys, xs = np.nonzero(m)
         c = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
         atlases[pose].add((layer, k, round(c[0] - fx * SCALE, 2), round(c[1] - fy * SCALE, 2)),
-                          part_pixels(k, col[c[1]:c[3], c[0]:c[2]], m[c[1]:c[3], c[0]:c[2]]))
+                          part_pixels(k, col[c[1]:c[3], c[0]:c[2]], m[c[1]:c[3], c[0]:c[2]],
+                                      SHEER.get((layer, k), 1.0)))
 
 
 class Atlas:
@@ -236,23 +247,66 @@ class Atlas:
     def add(self, key, img):
         self.items.append((key, img))
 
-    def pack(self, width=2048):
-        x = y = row = 0
-        placed = {}
-        for key, im in sorted(self.items, key=lambda t: -t[1].shape[0]):
-            h, w = im.shape[:2]
-            if x + w > width:
-                x, y, row = 0, y + row + 2, 0
-            placed[key] = (x, y, w, h)
-            x += w + 2
-            row = max(row, h)
-        H = y + row
-        sheet = np.zeros((H, width, 4), np.uint8)
+    @staticmethod
+    def _skyline(sizes, width, gap):
+        """Bottom-left skyline packing. sizes: [(w, h)] already padded by gap. -> ([(x, y)], height)"""
+        sky = [(0, 0, width)]  # (x, y, segment width)
+        out = []
+        for w, h in sizes:
+            best = None
+            for i in range(len(sky)):
+                x = sky[i][0]
+                if x + w > width:
+                    break
+                y, j, span = 0, i, 0
+                while span < w:
+                    y = max(y, sky[j][1])
+                    span += sky[j][2]
+                    j += 1
+                if best is None or (y + h, x) < (best[0] + h, best[1]):
+                    best = (y, x)
+            y, x = best
+            out.append((x, y))
+            # raise the skyline under the new box
+            new, end = [], x + w
+            for sx, sy, sw in sky:
+                if sx + sw <= x or sx >= end:
+                    new.append((sx, sy, sw))
+                    continue
+                if sx < x:
+                    new.append((sx, sy, x - sx))
+                if sx + sw > end:
+                    new.append((end, sy, sx + sw - end))
+            new.append((x, y + h, w))
+            new.sort()
+            merged = []
+            for seg in new:
+                if merged and merged[-1][1] == seg[1] and merged[-1][0] + merged[-1][2] == seg[0]:
+                    merged[-1] = (merged[-1][0], seg[1], merged[-1][2] + seg[2])
+                else:
+                    merged.append(seg)
+            sky = merged
+        return out, max(y + h for (x, y), (w, h) in zip(out, sizes)) - gap
+
+    def pack(self, gap=2):
+        """Packs the parts as tightly as the skyline allows, trying sheet widths and keeping the smallest area
+        (T-11-869: the shelf packer left a quarter of the sheet empty, and the app holds every decoded pixel)."""
+        items = sorted(self.items, key=lambda t: (-t[1].shape[0], -t[1].shape[1], t[0]))
+        sizes = [(im.shape[1] + gap, im.shape[0] + gap) for _, im in items]
+        widest = max(w for w, _ in sizes)
+        best = None
+        for width in range(max(widest, 768), 2049, 8):
+            pos, height = self._skyline(sizes, width, gap)
+            used = max(x + w for (x, y), (w, h) in zip(pos, sizes)) - gap
+            if best is None or used * height < best[0]:
+                best = (used * height, used, height, pos)
+        _, used, H, pos = best
+        placed = {key: (x, y, im.shape[1], im.shape[0]) for (key, im), (x, y) in zip(items, pos)}
+        sheet = np.zeros((H, used, 4), np.uint8)
         for key, im in self.items:
             px, py, w, h = placed[key]
             sheet[py:py + h, px:px + w] = im
-        used = max(p[0] + p[2] for p in placed.values())
-        return sheet[:, :used], placed
+        return sheet, placed
 
 
 data = {'poses': {}, 'atlases': {}}
@@ -288,6 +342,11 @@ for s, poses in POSES.items():
         emit(pose, 'base', bparts, Bf[..., :3], fx, fy)
         aligned = {}
         collar = None
+        # neck: narrowest figure row between 30% and 60% of the height (below the chin, above the shoulders)
+        rows = fig.sum(1).astype(np.float32)
+        ys_ = np.nonzero(rows)[0]
+        lo, hi = int(ys_.min() + 0.3 * h), int(ys_.min() + 0.6 * h)
+        neck = lo + int(np.argmin(rows[lo:hi]))
         # kit first (its shirt top splits hair into front/back), headbands last (they are cut against their hair)
         for name, (E, kind) in sorted(edits.items(), key=lambda t: (t[0] != 'kit') + (t[0] in PARENT)):
             if name in STAND_ONLY and pose != 'stand':
@@ -307,6 +366,10 @@ for s, poses in POSES.items():
                 # the low threshold also picks up lip and cheek tone shifts: keep only skin and dark hair dots
                 c = classes(Ew[..., :3])
                 m &= c['skin'] | ((c['L'] < 175) & (c['sat'] < 80))
+            if name in BODY_ONLY:
+                m[:neck] = False
+            elif name in HEAD_ONLY:
+                m[neck:] = False
             if name.startswith('hair-'):
                 aligned[name] = Ew
             report.append((name, s, pose, int(m.sum()), round(shift, 1)))
@@ -336,8 +399,8 @@ for s, poses in POSES.items():
             if k in info:
                 info[k] = [round(v * SCALE, 2) for v in info[k]]
         data['poses'][pose] = info
-# The game draws only the standing pose (T-11-270). The other poses are still cut: the head scale
-# reference is the median head width over every pose of the stand sheet, which keeps sizes unchanged.
+# The game draws only the standing pose (T-11-270). headRef is the median head width over the sheet's poses;
+# with one figure per sheet it is that figure's head (buzz cut) width.
 SHIP = ['stand']
 for pose in SHIP:
     sheet = data['poses'][pose]['sheet']
@@ -349,6 +412,12 @@ for name, atlas in sorted(atlases.items()):
         continue
     sheet, placed = atlas.pack()
     Image.fromarray(sheet, 'RGBA').save(f'{OUT}/{name}.png', optimize=True)
+    # Lossless recompression (about 16% smaller). Keep RGBA8: the app decoder (avatarCompose.ts) reads only that.
+    oxipng.optimize(f'{OUT}/{name}.png', level=6, strip=oxipng.StripChunks.safe(), color_type_reduction=False,
+                    bit_depth_reduction=False, palette_reduction=False, grayscale_reduction=False)
+    # The web reads a lossless WebP copy (about 40% smaller, same pixels; Chrome decodes the 0.65-alpha stubble
+    # premultiplied, so those colours read 1-2 off). The app decoder reads only the PNG.
+    Image.fromarray(sheet, 'RGBA').save(f'{OUT}/{name}.webp', lossless=True, quality=100, method=6, exact=True)
     parts = {}
     for (layer, part, ox, oy), (px, py, w, h) in placed.items():
         parts.setdefault(layer, {})[part] = [px, py, w, h, ox, oy]
