@@ -125,7 +125,7 @@ describe('paper-doll avatar layer contract', () => {
         expect(names(bust)).toEqual(names(half));
         // 모든 층이 같은 배율로 커진다(앱 합성은 한 배율을 가정한다).
         const k = bust.layers[0]!.scale / half.layers[0]!.scale;
-        expect(k).toBeGreaterThan(1.05);
+        expect(k).toBeGreaterThan(1.1);
         for (const [i, l] of bust.layers.entries())
           expect(l.scale / half.layers[i]!.scale).toBeCloseTo(k, 6);
         // 머리카락(앞 · 뒤) · 헤어밴드 · 고글 조각은 칸 안(위 · 왼 · 오른)에 다 들어온다.
@@ -142,11 +142,11 @@ describe('paper-doll avatar layer contract', () => {
         const kit = bust.layers.find((l) => l.layer === 'kit')!;
         tops.push(kit.y);
       }
-    // 얼굴 크기 차이는 16% 안쪽이고, 대부분의 머리 모양은 가장 큰 크기 그대로다.
+    // 얼굴 크기 차이는 12% 안쪽이고, 대부분의 머리 모양은 거의 같다.
     const all = [...scales.values()],
       max = Math.max(...all);
-    expect(Math.min(...all) / max).toBeGreaterThan(0.84);
-    expect(all.filter((v) => v > max * 0.999).length).toBeGreaterThanOrEqual(11);
+    expect(Math.min(...all) / max).toBeGreaterThan(0.88);
+    expect(all.filter((v) => v > max * 0.97).length).toBeGreaterThanOrEqual(11);
     // 턱(상의 윗단) 높이가 같다.
     expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(0.2);
     expect(bustBox('afro')[1]).toBeLessThan(0);

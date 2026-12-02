@@ -113,10 +113,7 @@ const tint = (colour: string): FilterOp[] => {
     },
   ];
 };
-/**
- * 머리 너비(논리 칸). 머리 모양이 달라도 얼굴 크기는 같다. T-11-869 새 그림(3/4 자세, 머리가 키의 약 44%)은 키 상한
- * (30칸 / 그림 높이)이 먼저 걸려 얼굴이 약 12칸이다. 그래서 이 값을 올려도 얼굴이 커지지 않는다.
- */
+/** 머리 너비(논리 칸). 머리 모양이 달라도 얼굴 크기는 같다. */
 const HEAD_W = 13;
 type State = 'normal' | 'army' | 'injured' | 'retired';
 const stateOf = (sp: AvatarSpec): State =>
@@ -171,7 +168,7 @@ function layerList(
 /**
  * 그림 자르기. false는 서 있는 전신(24×32), true(portrait)는 상반신(위 21칸), 'bust'는 작은 카드용으로 머리 · 깃만 24×24 칸에 크게 담는다.
  * bust 배율은 머리 모양마다 정한다(T-11-870). 그 머리(앞 · 뒤) · 밴드 · 고글이 모두 칸에 들어가는 가장 큰 배율을 쓰되 BUST_SPAN에서
- * 멈춘다. 그래서 대부분의 머리는 얼굴 크기가 같고, 옆으로 아주 넓은 afro · dread만 약 0.86배다.
+ * 멈춘다. 그래서 얼굴 크기가 거의 같고, 옆으로 넓은 long · dread · fringe만 약 0.9배다.
  * 턱 높이는 모두 같아 카드를 나란히 놓아도 얼굴 줄이 맞는다.
  */
 export type AvatarCrop = boolean | 'bust';
@@ -179,7 +176,7 @@ export type AvatarCrop = boolean | 'bust';
 const BUST_MARGIN = 0.6;
 const BUST_H = 24;
 /** 칸 너비(여백 뺀)에 담는 가장 좁은 폭(자세 픽셀). 이보다 좁은 머리도 얼굴을 더 키우지 않는다. */
-const BUST_SPAN = 236;
+const BUST_SPAN = 140;
 /** 턱(상의 깃) 높이(칸). */
 const BUST_CHIN = 20.8;
 const RIM_W = 0.55;
