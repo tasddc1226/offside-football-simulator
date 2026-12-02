@@ -304,7 +304,7 @@ export function avatarImagePlan(
       : undefined;
   if (portrait === 'bust') {
     const [bx0, by0, bx1] = bustBox(sp.hairStyle);
-    const chin = info.shirt?.[1] ?? hx + hw;
+    const chin = info.shirt![1]!;
     // 자세 1픽셀의 칸 크기. 너비 · 위쪽이 모두 들어가야 한다.
     const u = Math.min(
       (width - BUST_MARGIN * 2) / Math.max(BUST_SPAN, bx1 - bx0),
