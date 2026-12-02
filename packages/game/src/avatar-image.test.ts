@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { avatarImagePlan, BUST_BOX, IMAGE_HAIRS, IMAGE_SHEETS } from './avatar-image.js';
+import { avatarImagePlan, bustBox, IMAGE_HAIRS, IMAGE_SHEETS } from './avatar-image.js';
 import { avatarSpec, primeAvatarSpec, retiredAvatarSpec, type AvatarSpec } from './avatar.js';
 import { newGame } from './engine.js';
 import { createRng, setActiveRng, getActiveRng } from './rng.js';
@@ -112,35 +112,48 @@ describe('paper-doll avatar layer contract', () => {
     expect(avatarImagePlan(base()).layers.some((l) => l.pattern?.rects.length)).toBe(true);
     expect(avatarImagePlan(base(), true).height).toBe(21);
   });
-  it('bust(T-11-868): no hairstyle, band or goggles is cut at the top or sides, same face size', () => {
+  it('bust(T-11-870): no hairstyle, band or goggles is cut, faces stay close in size and share a chin line', () => {
     const club = primeAvatarSpec({ id: 'image-contract', lastClub: 'x', lastClubId: 'pl-1' });
-    const headW: number[] = [];
+    const scales = new Map<string, number>();
+    const tops: number[] = [];
     for (const hairStyle of IMAGE_HAIRS)
       for (const extra of [{}, { band: 2 }, { glasses: 2 }, { band: 8, glasses: 6 }]) {
         const spec = { ...club, hairStyle, ...extra };
         const half = avatarImagePlan(spec, true);
         const bust = avatarImagePlan(spec, 'bust');
-        expect([bust.width, bust.height]).toEqual([24, 21]);
+        expect([bust.width, bust.height]).toEqual([24, 24]);
         expect(names(bust)).toEqual(names(half));
         // 모든 층이 같은 배율로 커진다(앱 합성은 한 배율을 가정한다).
         const k = bust.layers[0]!.scale / half.layers[0]!.scale;
         expect(k).toBeGreaterThan(1.1);
         for (const [i, l] of bust.layers.entries())
           expect(l.scale / half.layers[i]!.scale).toBeCloseTo(k, 6);
-        // 머리카락(앞) · 헤어밴드 · 고글 조각은 칸 안(위 · 왼 · 오른)에 다 들어온다.
-        for (const l of bust.layers.filter((l) =>
-          /^(hair-(?!.*-back$)|band-)|^goggles$/.test(l.layer),
-        )) {
-          expect(l.x).toBeGreaterThanOrEqual(-0.001);
-          expect(l.y).toBeGreaterThanOrEqual(-0.001);
-          expect(l.x + l.crop[2] * l.scale).toBeLessThanOrEqual(24.001);
+        // 머리카락(앞 · 뒤) · 헤어밴드 · 고글 조각은 칸 안(위 · 왼 · 오른)에 다 들어온다.
+        for (const l of bust.layers.filter((l) => /^(hair-|band-)|^goggles$/.test(l.layer))) {
+          expect(l.x).toBeGreaterThanOrEqual(0.5);
+          if (!l.layer.endsWith('-back')) expect(l.y).toBeGreaterThanOrEqual(0.5);
+          expect(l.x + l.crop[2] * l.scale).toBeLessThanOrEqual(23.5);
         }
-        if (bust.crest) expect(bust.crest.y + bust.crest.size).toBeLessThanOrEqual(21);
-        headW.push(bust.layers.find((l) => l.layer === 'base')!.scale);
+        if (bust.crest) expect(bust.crest.y + bust.crest.size).toBeLessThanOrEqual(24);
+        // 같은 머리 모양은 밴드 · 고글을 써도 얼굴 크기가 같다.
+        const base = bust.layers.find((l) => l.layer === 'base')!;
+        expect(scales.get(hairStyle) ?? base.scale).toBeCloseTo(base.scale, 6);
+        scales.set(hairStyle, base.scale);
+        const kit = bust.layers.find((l) => l.layer === 'kit')!;
+        tops.push(kit.y);
       }
-    // 머리 모양이 달라도 얼굴(맨몸) 크기는 같다.
-    expect(Math.max(...headW) / Math.min(...headW)).toBeLessThan(1.001);
-    // 상자는 머리통보다 넓고(큰 머리 · 옆머리) 위로 솟은 머리까지 덮는다.
-    expect(BUST_BOX[1]).toBeLessThan(0);
+    // 얼굴 크기 차이는 12% 안쪽이고, 대부분의 머리 모양은 거의 같다.
+    const all = [...scales.values()],
+      max = Math.max(...all);
+    expect(Math.min(...all) / max).toBeGreaterThan(0.88);
+    expect(all.filter((v) => v > max * 0.97).length).toBeGreaterThanOrEqual(11);
+    // 턱(상의 윗단) 높이가 같다.
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(0.2);
+    expect(bustBox('afro')[1]).toBeLessThan(0);
+  });
+  it('rim(T-11-870) only adds the outline colour to the plan', () => {
+    const { rim, ...rest } = avatarImagePlan(base(), 'bust', '#fff3cf');
+    expect(rim?.color).toBe('#fff3cf');
+    expect(rest).toEqual(avatarImagePlan(base(), 'bust'));
   });
 });

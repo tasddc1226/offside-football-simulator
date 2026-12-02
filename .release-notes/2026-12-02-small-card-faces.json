@@ -1,0 +1,34 @@
+{
+  "id": "t-11-870-small-card-faces",
+  "title": "작은 선수 카드의 얼굴이 커졌어요",
+  "items": [
+    "BEST 11 · 편성 · 이적시장의 작은 카드에서 선수 얼굴을 더 크게 보여 줘요.",
+    "남색 카드에서도 어두운 피부와 검은 머리가 또렷하게 보이도록 밝은 테두리를 둘렀어요.",
+    "작은 카드의 긴 이름은 앞글자부터 보이고, 자리가 모자라면 끝을 줄여요."
+  ],
+  "en": {
+    "title": "Bigger faces on small player cards",
+    "items": [
+      "Faces are larger on the small cards in Best XI, your lineup and the transfer market.",
+      "Navy cards now draw a light outline, so dark skin and black hair stay clear.",
+      "Long names on small cards always start from the first letter and are shortened at the end if they don't fit."
+    ]
+  },
+  "ja": {
+    "title": "小さい選手カードの顔が大きくなりました",
+    "items": [
+      "BEST 11・編成・移籍市場の小さいカードで、選手の顔を大きく表示します。",
+      "紺色のカードでは明るい縁取りを付け、濃い肌色や黒い髪も見やすくしました。",
+      "小さいカードの長い名前は最初の文字から表示し、入りきらない場合は末尾を省略します。"
+    ]
+  },
+  "zh": {
+    "title": "小型球員卡的臉變大了",
+    "items": [
+      "BEST 11、陣容與轉會市場的小卡片會以更大的比例顯示球員的臉。",
+      "深藍色卡片加上明亮外框，深色皮膚與黑髮也能看清楚。",
+      "小卡片上的長名字會從第一個字開始顯示，放不下時省略結尾。"
+    ]
+  },
+  "availability": "web-app"
+}

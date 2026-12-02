@@ -1988,7 +1988,7 @@ for (const width of [320, 390, 1280]) {
     const cards = page.locator('[data-locker-player] .player-card');
     await expect(cards).toHaveCount(2);
     for (const card of await cards.all()) {
-      // T-11-270 초상은 24×21칸 캔버스(× 10px).
+      // T-11-270 큰 카드 초상은 24×21칸 캔버스(× 10px).
       await expect(card.locator('canvas.avatar')).toHaveAttribute('height', '210');
       const box = await card.boundingBox();
       const face = await card.locator('canvas.avatar').boundingBox();
@@ -2012,9 +2012,10 @@ for (const width of [320, 390, 1280]) {
     expect(calls).toBe(1);
     await page.locator('[data-locker-player] .locker-select').first().click();
     await page.locator('[data-slot="9"]').click();
+    // T-11-870 작은 카드 초상은 24×24칸.
     await expect(page.locator('.tm-slot[data-slot="9"] canvas.avatar')).toHaveAttribute(
       'height',
-      '210',
+      '240',
     );
     // 비어 있는 유스 자리는 선수 얼굴을 임의로 만들지 않는다(T-11-842부터 가진 선수는 자동 배치돼 있어 유스 자리를 골라 본다).
     await expect(page.locator('.tm-slot:has(.player-card.youth)').first()).toBeVisible();

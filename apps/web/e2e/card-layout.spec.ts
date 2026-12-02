@@ -106,7 +106,7 @@ async function overlaps(page: Page): Promise<string[]> {
     const out: string[] = [];
     const parts: [string, string][] = [
       ['ovr', '.card-rating > b'],
-      ['role', '.card-role'],
+      ['dep', '.card-dep'],
       ['art', '.card-art canvas, .card-art svg'],
       ['name', '.card-name'],
       ['season', '.card-season'],
@@ -126,6 +126,11 @@ async function overlaps(page: Page): Promise<string[]> {
           if (r.width > 0 && r.height > 0)
             boxes.push({ name, x: r.left, y: r.top, w: r.width, h: r.height });
         });
+      // 자리 글자는 자리 OVR과 같은 상자 안이라 글자만 잰다. 글꼴 상자는 줄 높이보다 위아래로 1px쯤 크다.
+      const role = document.createRange();
+      role.selectNode(card.querySelector('.card-role')!.firstChild!);
+      const rr = role.getBoundingClientRect();
+      boxes.push({ name: 'role', x: rr.left, y: rr.top + 1, w: rr.width, h: rr.height - 2 });
       const label = `#${ci} ${Math.round(face.width)}x${Math.round(face.height)}`;
       for (const b of boxes)
         if (
@@ -144,6 +149,30 @@ async function overlaps(page: Page): Promise<string[]> {
           if (dx > 0.5 && dy > 0.5)
             out.push(`${label} ${a.name}↔${b.name} ${dx.toFixed(1)}x${dy.toFixed(1)}`);
         }
+    });
+    return out;
+  });
+}
+
+/** T-11-870 이름은 흐르지 않고 앞글자부터 보인다. 넘치면 끝이 줄임표다. 그림은 정사각형이고 너무 작지 않다. */
+async function nameAndArt(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    document.querySelectorAll('.player-card.compact').forEach((card, ci) => {
+      const face = card.querySelector('.card-face')!.getBoundingClientRect();
+      if (face.width === 0) return;
+      const name = card.querySelector<HTMLElement>('.card-name');
+      if (name) {
+        const box = name.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(name.querySelector('.name-track')!);
+        if (text.getBoundingClientRect().left < box.left - 0.5) out.push(`#${ci} 이름 앞이 잘림`);
+        if (name.classList.contains('scrolling')) out.push(`#${ci} 이름이 흐름`);
+        if (getComputedStyle(name).textOverflow !== 'ellipsis') out.push(`#${ci} 줄임표 없음`);
+      }
+      const art = card.querySelector('canvas')?.getBoundingClientRect();
+      if (art && Math.abs(art.width - art.height) > 0.6) out.push(`#${ci} 그림 비율`);
+      if (art && art.width < face.width * 0.4) out.push(`#${ci} 그림이 작음 ${art.width}`);
     });
     return out;
   });
@@ -171,11 +200,13 @@ for (const width of [390, 320, 1024]) {
     await expect(page.locator('button[data-slot] .card-dep').first()).toBeVisible();
     await cardsReady(page);
     expect(await overlaps(page)).toEqual([]);
+    expect(await nameAndArt(page)).toEqual([]);
 
     await page.goto('/');
     await page.locator('[data-act="home-market"]').click();
     await expect(page.locator('[data-listing] .player-card.compact').first()).toBeVisible();
     await cardsReady(page);
     expect(await overlaps(page)).toEqual([]);
+    expect(await nameAndArt(page)).toEqual([]);
   });
 }
