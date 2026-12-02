@@ -1,0 +1,30 @@
+{
+  "id": "t-11-874-formation-balance-s3",
+  "title": "시즌 3 포메이션 균형 조정 예고",
+  "items": [
+    "서비스 시즌 3부터 포메이션의 인원이 줄 힘에 주는 영향이 달라져요. 중원에 선수를 더 두면 중원 힘이 지금보다 크게 오르고, 공격 인원의 영향은 작아져요.",
+    "시즌 2 경기와 팀은 지금 계산 그대로예요."
+  ],
+  "en": {
+    "title": "Season 3 formation balance changes",
+    "items": [
+      "From service season 3, the number of players in each line affects team strength differently. Extra midfielders raise midfield more than now, and the number of attackers matters less.",
+      "Season 2 matches and teams keep the current calculation."
+    ]
+  },
+  "ja": {
+    "title": "シーズン3のフォーメーションバランス調整予告",
+    "items": [
+      "サービスシーズン3から、フォーメーションの人数が各ラインの力に与える影響が変わります。中盤に選手を多く置くと中盤の力が今より大きく上がり、攻撃の人数の影響は小さくなります。",
+      "シーズン2の試合とチームは今の計算のままです。"
+    ]
+  },
+  "zh": {
+    "title": "賽季 3 陣型平衡調整預告",
+    "items": [
+      "從服務賽季 3 起，陣型人數對各線戰力的影響會改變。中場多放球員時，中場戰力的提升比現在更大，進攻人數的影響則變小。",
+      "賽季 2 的比賽與球隊照現在的方式計算。"
+    ]
+  },
+  "availability": "web-app"
+}

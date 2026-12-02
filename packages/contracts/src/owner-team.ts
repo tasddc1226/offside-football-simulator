@@ -482,15 +482,41 @@ export const SLOT_LINES: Record<Exclude<DetailPos, 'GK'>, Record<Line, number>> 
  */
 export const LINE_BASE: Record<Line, number> = { atk: 3.25, mid: 2.85, def: 3.9 };
 export const LINE_PRESENCE_K = 4;
+/**
+ * T-11-874 서비스 시즌 3부터 쓰는 줄마다의 인원 보정. 한 자리에 한 명을 세울 때 팀이 얻는 힘이 자리마다 비슷하도록 줄마다
+ * 크기(k)를 다르게 둔다. 인원이 기준에서 범위(range)보다 더 벗어나면 세 줄의 보정을 같은 비율로 줄인다.
+ * 시즌 2까지의 팀 · 경기는 LINE_PRESENCE_K로 센다.
+ */
+export const LINE_PRESENCE_S3_SEASON = 3;
+export const LINE_PRESENCE_S3: Record<Line, { k: number; range: number }> = {
+  atk: { k: 3, range: 1.2 },
+  mid: { k: 6, range: 0.7 },
+  def: { k: 4, range: 1.6 },
+};
+
+/** 줄마다의 인원 몫(w) → 그 서비스 시즌의 인원 보정. */
+function linePresence(w: Record<Line, number>, season: number): Record<Line, number> {
+  const over = (l: Line) => w[l] - LINE_BASE[l];
+  if (season < LINE_PRESENCE_S3_SEASON)
+    return {
+      atk: LINE_PRESENCE_K * over('atk'),
+      mid: LINE_PRESENCE_K * over('mid'),
+      def: LINE_PRESENCE_K * over('def'),
+    };
+  const scale = Math.max(1, ...LINES.map((l) => Math.abs(over(l)) / LINE_PRESENCE_S3[l].range));
+  const at = (l: Line) => (LINE_PRESENCE_S3[l].k * over(l)) / scale;
+  return { atk: at('atk'), mid: at('mid'), def: at('def') };
+}
 
 /**
  * 11자리 실력 → 공격·중원·수비(몫 가중 평균 + 인원 보정)와 골키퍼. 빈 자리는 유스 선수로 센다. synergy를 주면(T-11-105)
- * 자리 실력에 주발 보정을, 줄 힘에 듀오·팀 색깔 보정을 더한다.
+ * 자리 실력에 주발 보정을, 줄 힘에 듀오·팀 색깔 보정을 더한다. season은 그 팀 · 경기의 서비스 시즌(T-11-874 인원 보정).
  */
 export function lineStrength(
   formation: readonly DetailPos[],
   ratings: readonly (number | null)[],
-  synergy?: Pick<TeamSynergy, 'foot' | 'lines'> | null,
+  synergy: Pick<TeamSynergy, 'foot' | 'lines'> | null,
+  season: number,
 ): LineStrength {
   const sum: Record<Line, number> = { atk: 0, mid: 0, def: 0 };
   const w: Record<Line, number> = { atk: 0, mid: 0, def: 0 };
@@ -507,8 +533,8 @@ export function lineStrength(
       w[l] += share;
     }
   });
-  const line = (l: Line) =>
-    (w[l] ? sum[l] / w[l] : YOUTH_OVR) + LINE_PRESENCE_K * (w[l] - LINE_BASE[l]);
+  const presence = linePresence(w, season);
+  const line = (l: Line) => (w[l] ? sum[l] / w[l] : YOUTH_OVR) + presence[l];
   const b = synergy?.lines;
   return {
     atk: line('atk') + (b?.atk ?? 0),

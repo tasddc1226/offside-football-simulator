@@ -212,6 +212,12 @@ describe('T-11-105 편성 화면 시너지', () => {
     const r = Array(11).fill(70);
     expect(draftLines(codes, r, s, 0).atk).toBeLessThan(draftLines(codes, r, s, 1).atk);
   });
+  it('T-11-874 줄 힘 미리보기는 그 팀 시즌의 인원 보정을 쓴다', () => {
+    const codes = layout.map((p) => p.slot);
+    const r = Array(11).fill(70);
+    expect(draftLines(codes, r, s, 1)).toEqual(draftLines(codes, r, s, 2));
+    expect(draftLines(codes, r, s, 3)).not.toEqual(draftLines(codes, r, s, 2));
+  });
   it('효과 표기 · 반영 시즌 안내 · 시너지 표', () => {
     expect(synergyEffectText({ atk: 1, mid: 0.5 })).toBe('공격 +1 · 중원 +0.5');
     expect(synergyEffectText({})).toBe('경기 효과 없음');

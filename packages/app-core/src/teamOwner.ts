@@ -248,7 +248,8 @@ export const draftLines = (
   ratings: readonly (number | null)[],
   synergy: TeamSynergy,
   season: number,
-): LineStrength => lineStrength(slotCodes, ratings, synergyApplies(season) ? synergy : null);
+): LineStrength =>
+  lineStrength(slotCodes, ratings, synergyApplies(season) ? synergy : null, season);
 
 const SYN_LABEL = { atk: 'lineAtk', mid: 'lineMid', def: 'lineDef', gk: 'lineGk' } as const;
 /** 시너지 효과 표기 — '공격 +2 · 중원 +0.5'. 효과가 비면(배지) '경기 효과 없음'. */
