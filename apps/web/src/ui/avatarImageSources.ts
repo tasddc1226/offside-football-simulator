@@ -1,4 +1,4 @@
-// T-11-869 웹은 PNG와 픽셀이 같은 무손실 WebP를 받는다(약 40% 작다). 앱은 PNG만 읽는다.
+// T-11-869 웹은 PNG와 픽셀이 같은 무손실 WebP를 받는다(약 절반 크기). 앱은 PNG만 읽는다.
 // 크롬은 반투명 픽셀(삭발 머리 0.65)만 미리 곱한 알파로 풀어 색이 1~2 차이 난다. 눈으로는 같다.
 const sources = import.meta.glob('../../../../packages/game/assets/avatar-layers/*.webp', {
   eager: true,
