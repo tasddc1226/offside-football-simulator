@@ -5,7 +5,7 @@
   import type { AvatarCrop } from '@offside/game/avatar-image';
   import ImageAvatar from './ImageAvatar.svelte';
 
-  const { spec, portrait = false }: { spec: AvatarSpec; portrait?: AvatarCrop } = $props();
+  const { spec, portrait = false, rim }: { spec: AvatarSpec; portrait?: AvatarCrop; rim?: string | undefined } = $props();
 </script>
 
-<ImageAvatar {spec} {portrait} />
+<ImageAvatar {spec} {portrait} {rim} />

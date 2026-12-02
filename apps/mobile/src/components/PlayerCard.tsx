@@ -34,6 +34,7 @@ import {
 import { intlLocale } from '@offside/app-core/i18n/core';
 import { tn } from '@offside/game/i18n/names';
 import { teamSeasonLabel } from '@offside/app-core/seasonName';
+import { cardNameUnits, cardRim } from '@offside/app-core/cardPortrait';
 import { enhanceFx, type EnhanceFx } from '@offside/app-core/cardEnhanceFx';
 import { showsPosOvr } from '@offside/app-core/cardEnhance';
 import { specialRibbon, type SpecialRibbon } from '@offside/app-core/cardSpecial';
@@ -52,7 +53,10 @@ const useZ = () => {
   return (n: number) => n * k;
 };
 
-/** Only overflowing names move; reduced motion keeps the full name accessible. */
+/**
+ * Only overflowing names move; reduced motion keeps the full name accessible.
+ * T-11-870 작은 카드의 이름은 흐르지 않는다. 길면 글자를 조금 줄이고 그래도 길면 끝을 줄임표로 자른다(앞글자는 늘 보인다, 웹과 같다).
+ */
 function CardName({
   name,
   color,
@@ -66,13 +70,14 @@ function CardName({
 }) {
   const z = useZ();
   const { motionOK } = useSnapshot(prefs);
+  const move = animate && motionOK && !compact;
   const [width, setWidth] = useState(0);
   const [textWidth, setTextWidth] = useState(0);
   const offset = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     offset.setValue(0);
     const distance = textWidth - width;
-    if (distance <= 1 || !motionOK || !animate || !width) return;
+    if (distance <= 1 || !move || !width) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.delay(2000),
@@ -88,9 +93,10 @@ function CardName({
     );
     loop.start();
     return () => loop.stop();
-  }, [textWidth, width, name, motionOK, animate, offset]);
+  }, [textWidth, width, name, move, offset]);
+  const units = cardNameUnits(name);
   const style = {
-    fontSize: z(compact ? 10.5 : 12),
+    fontSize: compact ? Math.max(z(8), Math.min(z(10.5), width / units || z(10.5))) : z(12),
     lineHeight: z(compact ? 16 : 19),
     fontWeight: '700' as const,
     color,
@@ -101,7 +107,7 @@ function CardName({
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
         width: '100%',
-        height: z(compact ? 18 : 23),
+        height: z(compact ? 17 : 23),
         overflow: 'hidden',
         justifyContent: 'center',
       }}
@@ -118,13 +124,13 @@ function CardName({
         accessibilityLabel={name}
         maxFontSizeMultiplier={1.2}
         numberOfLines={1}
-        adjustsFontSizeToFit={!animate || !motionOK}
+        adjustsFontSizeToFit={!move && !compact}
         minimumFontScale={0.5}
         style={[
           style,
           {
-            width: animate && motionOK ? Math.max(width, textWidth) : width,
-            textAlign: animate && motionOK && textWidth > width ? 'left' : 'center',
+            width: move ? Math.max(width, textWidth) : width,
+            textAlign: move && textWidth > width ? 'left' : 'center',
             transform: [{ translateX: offset }],
           },
         ]}
@@ -482,7 +488,7 @@ function EnhancePill({ level, compact, fx }: { level: number; compact: boolean; 
 
 /**
  * T-11-373 카드 강화 배지 자리(웹 PlayerCard .card-enhance). 얼굴 · 등번호 · 이름을 가리지 않는 빈자리에 둔다. 큰 카드는 OVR 줄과
- * 초상화 사이, 그라운드 카드는 이름 아래, 이름이 없는 목록 카드는 오른쪽 아래. 자리 OVR이 있는 그라운드 카드는 그 값 옆에 붙인다.
+ * 초상화 사이, 그라운드 카드는 이름 아래, 이름이 없는 목록 카드는 왼쪽 줄 맨 아래(국기 밑).
  */
 function EnhanceBadge({
   level,
@@ -499,8 +505,8 @@ function EnhanceBadge({
   const place = !compact
     ? { top: z(44), left: z(44) }
     : mini
-      ? { top: z(50), right: z(4) }
-      : { top: z(64), left: 0, right: 0, alignItems: 'center' as const };
+      ? { top: z(51), left: z(8) }
+      : { top: z(68), left: 0, right: 0, alignItems: 'center' as const };
   return (
     <View pointerEvents="none" style={{ position: 'absolute', ...place }}>
       <EnhancePill level={level} compact={compact} fx={fx} />
@@ -508,14 +514,13 @@ function EnhanceBadge({
   );
 }
 
-// T-11-868 작은 카드 위 줄(국기 · 등번호)은 시즌 뱃지 아래에서 시작하고(TOP), 그 아래에 그림을 둔다(머리 · 어깨 자르기는 24:21).
-// TOP + TAGS_H + ART_H가 작은 카드 첫 줄 높이(34) 안에 들어야 이름과 겹치지 않는다.
-const CARD_TAGS_TOP = 6;
-const CARD_TAGS_H = 10;
-const CARD_ART_W = 20;
-const CARD_ART_H = 17.5;
+// T-11-870 작은 카드(웹 PlayerCard의 80px 미만 카드와 같은 배치): 왼쪽 줄에 OVR · 자리 · (자리 OVR + 국기 · 등번호)를 두고,
+// 오른쪽은 시즌 뱃지 아래부터 이름 위까지 모두 그림이 쓴다. 그림은 정사각형(24:24)이다.
+const CARD_RAIL_W = 23;
+const CARD_ROW_H = 43;
+const CARD_ART_TOP = 3;
 
-/** 작은 카드 위 줄의 등번호(큰 카드는 그림 오른쪽 아래에 그대로 둔다). */
+/** 작은 카드 왼쪽 줄의 등번호(큰 카드는 그림 오른쪽 아래에 그대로 둔다). */
 function CardNumberTag({
   number,
   tone,
@@ -789,6 +794,9 @@ function CardBody({
   const [cardWidth, setCardWidth] = useState(z(compact ? 62 : 100));
   // 그림 크기는 배율 전 너비(cw)로 고르고 배율을 곱한다.
   const cw = cardWidth / z(1);
+  const artW = compact
+    ? Math.max(20, Math.min(cw - 8 - CARD_RAIL_W, CARD_ROW_H - CARD_ART_TOP))
+    : Math.min(48, Math.max(32, cw - 56));
   const shirtWidth = z(compact ? 25 : Math.min(43, Math.max(24, cw - 56)));
   // 자리 OVR은 제 자리가 아닐 때만 — 같으면 같은 숫자가 두 번 보인다. 강화 OVR만큼 높은 것은 +N 배지로 안다(웹 PlayerCard).
   const level = cell.youth ? 0 : (cell.enhance ?? 0);
@@ -817,7 +825,7 @@ function CardBody({
       style={{
         width: '100%',
         height,
-        paddingHorizontal: z(compact ? 5 : 8),
+        paddingHorizontal: z(compact ? 4 : 8),
         paddingTop: z(compact ? 8 : 22),
         alignItems: 'center',
       }}
@@ -871,12 +879,18 @@ function CardBody({
         style={{
           flexDirection: 'row',
           width: '100%',
-          height: z(compact ? 34 : 72 + (body ? CARD_BODY_ROW : 0)),
+          height: z(compact ? CARD_ROW_H : 72 + (body ? CARD_BODY_ROW : 0)),
           alignItems: 'flex-start',
           justifyContent: 'space-between',
         }}
       >
-        <View style={{ alignItems: 'center', width: z(compact ? 25 : 36) }}>
+        <View
+          style={{
+            alignItems: compact ? 'flex-start' : 'center',
+            width: z(compact ? CARD_RAIL_W : 36),
+            paddingLeft: z(compact ? 1 : 0),
+          }}
+        >
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit={!compact}
@@ -884,10 +898,10 @@ function CardBody({
             maxFontSizeMultiplier={1.1}
             style={{
               fontFamily: DISPLAY[800],
-              fontSize: z(compact ? ((cell.peak ?? cell.rating) >= 100 ? 17 : 22) : 32),
-              lineHeight: z(compact ? 24 : 39),
+              fontSize: z(compact ? ((cell.peak ?? cell.rating) >= 100 ? 16 : 20) : 32),
+              lineHeight: z(compact ? 22 : 39),
               width: '100%',
-              textAlign: 'center',
+              textAlign: compact ? 'left' : 'center',
               color: tone.ink,
               includeFontPadding: false,
             }}
@@ -907,6 +921,41 @@ function CardBody({
           >
             {code}
           </Text>
+          {compact ? (
+            // 자리 OVR이 있으면 국기를 그 오른쪽에 붙이고 등번호는 뺀다(왼쪽 줄 너비 안).
+            <View
+              testID="card-tags"
+              style={{ height: z(10), flexDirection: 'row', alignItems: 'center', gap: z(1) }}
+            >
+              {deployed ? (
+                <Text
+                  accessibilityLabel={L.posOvr({ n: cell.rating })}
+                  maxFontSizeMultiplier={1}
+                  style={{
+                    color: tone.ink,
+                    fontFamily: DISPLAY[800],
+                    fontSize: z(10),
+                    lineHeight: z(10),
+                    includeFontPadding: false,
+                  }}
+                >
+                  {cell.rating}
+                </Text>
+              ) : null}
+              {country ? (
+                <Text
+                  accessibilityLabel={L.nationAria({ name: tn(country.ko) })}
+                  maxFontSizeMultiplier={1}
+                  style={{ fontSize: z(8), lineHeight: z(10), includeFontPadding: false }}
+                >
+                  {flagOf(country.code)}
+                </Text>
+              ) : null}
+              {portrait && cell.number != null && !deployed && cw >= 58 ? (
+                <CardNumberTag number={cell.number} tone={tone} compact />
+              ) : null}
+            </View>
+          ) : null}
           {!compact && country ? (
             <Text
               accessibilityLabel={L.nationAria({ name: tn(country.ko) })}
@@ -924,52 +973,27 @@ function CardBody({
         </View>
         <View
           style={{
-            marginTop: z(compact ? 0 : 9),
+            marginTop: z(compact ? CARD_ART_TOP : 9),
             alignItems: compact ? 'flex-end' : 'center',
             flex: compact ? undefined : 1,
             minWidth: 0,
           }}
         >
-          {compact ? (
-            // T-11-868 작은 카드는 국기 · 등번호를 그림 위 한 줄에 둔다(그림 · OVR 글자와 겹치지 않게, 웹 .card-tags).
-            <View
-              testID="card-tags"
-              style={{
-                marginTop: z(CARD_TAGS_TOP),
-                height: z(CARD_TAGS_H),
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: z(2),
-              }}
-            >
-              {country ? (
-                <Text
-                  accessibilityLabel={L.nationAria({ name: tn(country.ko) })}
-                  maxFontSizeMultiplier={1}
-                  style={{ fontSize: z(10), lineHeight: z(CARD_TAGS_H), includeFontPadding: false }}
-                >
-                  {flagOf(country.code)}
-                </Text>
-              ) : null}
-              {portrait && cell.number != null && cw >= 58 ? (
-                <CardNumberTag number={cell.number} tone={tone} compact />
-              ) : null}
-            </View>
-          ) : null}
           {portrait ? (
             <View
               style={{
-                width: z(compact ? CARD_ART_W : Math.min(76, Math.max(32, cw - 56))),
-                height: z(compact ? CARD_ART_H : 48),
+                width: z(compact ? artW : Math.min(76, Math.max(32, cw - 56))),
+                height: z(compact ? CARD_ROW_H - CARD_ART_TOP : 48),
                 alignItems: 'center',
                 justifyContent: 'flex-end',
               }}
             >
               <PixelAvatar
                 spec={portrait}
-                width={z(compact ? CARD_ART_W : Math.min(54, Math.max(32, cw - 56)))}
-                // T-11-868 카드 그림은 높이 48 이하라 머리 · 어깨만 크게 자른다(웹 compact와 같은 기준).
+                width={z(artW)}
+                // T-11-868 카드 그림은 높이 48 이하라 머리 · 깃만 크게 자른다(웹 compact와 같은 기준).
                 portrait="bust"
+                rim={cardRim(tier)}
               />
               {cell.number != null && !compact ? (
                 <Text
@@ -1044,9 +1068,7 @@ function CardBody({
         <SeasonBadge season={cell.season} compact={compact} />
       ) : null}
       {cell.locked && !cell.youth ? <LockBadge compact={compact} /> : null}
-      {fx && !(compact && !mini && deployed) ? (
-        <EnhanceBadge level={level} compact={compact} mini={mini} fx={fx} />
-      ) : null}
+      {fx ? <EnhanceBadge level={level} compact={compact} mini={mini} fx={fx} /> : null}
       {mini ? null : (
         <View
           style={{
@@ -1085,34 +1107,31 @@ function CardBody({
           {style}
         </Text>
       ) : null}
-      {deployed ? (
+      {deployed && !compact ? (
         <View style={{ alignItems: 'center', marginTop: z(2) }}>
           <Text
             maxFontSizeMultiplier={1.1}
             style={{
               color: tone.ink,
-              fontSize: z(compact ? 7.5 : 10),
-              lineHeight: z(compact ? 9 : 12),
+              fontSize: z(10),
+              lineHeight: z(12),
               includeFontPadding: false,
             }}
           >
             {L.posOvrLabel}
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: z(2) }}>
-            <Text
-              maxFontSizeMultiplier={1.1}
-              style={{
-                color: tone.ink,
-                fontFamily: DISPLAY[700],
-                fontSize: z(compact ? 12 : 14),
-                lineHeight: z(compact ? 12 : 17),
-                includeFontPadding: false,
-              }}
-            >
-              {cell.rating}
-            </Text>
-            {fx && compact && !mini ? <EnhancePill level={level} compact fx={fx} /> : null}
-          </View>
+          <Text
+            maxFontSizeMultiplier={1.1}
+            style={{
+              color: tone.ink,
+              fontFamily: DISPLAY[700],
+              fontSize: z(14),
+              lineHeight: z(17),
+              includeFontPadding: false,
+            }}
+          >
+            {cell.rating}
+          </Text>
         </View>
       ) : null}
       {!compact ? <CardAttributes cell={cell} color={tone.ink} /> : null}

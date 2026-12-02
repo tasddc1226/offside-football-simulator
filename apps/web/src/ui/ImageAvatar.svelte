@@ -3,8 +3,8 @@
   import { avatarImagePlan, type AvatarCrop } from '@offside/game/avatar-image';
   import type { AvatarSpec } from '@offside/game/avatar';
   import { AVATAR_PX, composeAvatar } from './avatarComposite';
-  const { spec, portrait=false, onload, onerror }: { spec: AvatarSpec; portrait?: AvatarCrop; onload?: (()=>void) | undefined; onerror?: (()=>void) | undefined } = $props();
-  const plan=$derived(avatarImagePlan(spec,portrait));
+  const { spec, portrait=false, rim, onload, onerror }: { spec: AvatarSpec; portrait?: AvatarCrop; rim?: string | undefined; onload?: (()=>void) | undefined; onerror?: (()=>void) | undefined } = $props();
+  const plan=$derived(avatarImagePlan(spec,portrait,rim));
   let canvas: HTMLCanvasElement;
   let ready=$state(false);
   $effect(()=>{

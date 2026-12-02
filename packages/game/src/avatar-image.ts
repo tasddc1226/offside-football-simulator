@@ -71,6 +71,8 @@ export interface AvatarImagePlan {
   width: number;
   height: number;
   crest?: { svg: string; x: number; y: number; size: number };
+  /** 그림 둘레에 두르는 밝은 테두리(너비는 칸). 합성기가 알파 실루엣을 넓혀 그림 뒤에 칠한다. */
+  rim?: { color: string; width: number };
 }
 const rgb = (hex: string) => {
   const h = hex.replace('#', '');
@@ -167,31 +169,45 @@ function layerList(
   return list;
 }
 /**
- * 그림 자르기. false는 서 있는 전신(24×32), true(portrait)는 상반신(위 21칸), 'bust'(T-11-868)는 작은 카드(48px 이하)용으로
- * 머리 · 어깨만 같은 24×21 칸에 크게 담는다(카드 자리 크기는 portrait와 같다).
- * 자르기 상자는 모든 머리 모양 · 헤어밴드 · 고글이 차지하는 가장 큰 범위(BUST_BOX)라, 어떤 머리도 위 · 옆이 잘리지 않고
- * 머리 모양이 달라도 얼굴 크기가 같다. 가장 넓은 머리(afro · dread)가 상자 너비를 정한다(T-11-869 새 그림: 머리통의 약 1.7배, 얼굴 약 13.4칸).
+ * 그림 자르기. false는 서 있는 전신(24×32), true(portrait)는 상반신(위 21칸), 'bust'는 작은 카드용으로 머리 · 깃만 24×24 칸에 크게 담는다.
+ * bust 배율은 머리 모양마다 정한다(T-11-870). 그 머리(앞 · 뒤) · 밴드 · 고글이 모두 칸에 들어가는 가장 큰 배율을 쓰되 BUST_SPAN에서
+ * 멈춘다. 그래서 대부분의 머리는 얼굴 크기가 같고, 옆으로 아주 넓은 afro · dread만 약 0.86배다.
+ * 턱 높이는 모두 같아 카드를 나란히 놓아도 얼굴 줄이 맞는다.
  */
 export type AvatarCrop = boolean | 'bust';
-/** bust 상자 바깥 여백(칸). */
-const BUST_MARGIN = 0.5;
-/** 자세 좌표의 [왼, 위, 오른, 아래]: 머리통 + 앞머리 층(어깨 뒤 머리카락 제외) · 헤어밴드 · 고글 조각을 모두 덮는 상자. */
-export const BUST_BOX: readonly [number, number, number, number] = (() => {
-  const head = LAYERS.poses.stand!.head as [number, number, number, number];
-  const b = [head[0], head[1], head[0] + head[2], head[1] + head[3]];
-  for (const [name, parts] of Object.entries(LAYERS.atlases.stand!.parts)) {
-    if (!/^(hair-(?!.*-back$)|band-)|^goggles$/.test(name)) continue;
-    for (const [, , w, h, ox, oy] of Object.values(parts)) {
-      b[0] = Math.min(b[0]!, ox);
-      b[1] = Math.min(b[1]!, oy);
-      b[2] = Math.max(b[2]!, ox + w);
-      b[3] = Math.max(b[3]!, oy + h);
+/** bust 상자 바깥 여백(칸). 밝은 테두리(RIM_W)가 들어갈 자리다. */
+const BUST_MARGIN = 0.6;
+const BUST_H = 24;
+/** 칸 너비(여백 뺀)에 담는 가장 좁은 폭(자세 픽셀). 이보다 좁은 머리도 얼굴을 더 키우지 않는다. */
+const BUST_SPAN = 236;
+/** 턱(상의 깃) 높이(칸). */
+const BUST_CHIN = 20.8;
+const RIM_W = 0.55;
+type Extent = [number, number, number, number];
+const bustBoxes = new Map<string, Extent>();
+/** 자세 좌표의 [왼, 위, 오른, 아래]: 그 머리 모양의 앞 · 뒤 머리카락, 헤어밴드, 고글, 머리통을 모두 덮는 상자. */
+export function bustBox(hair: string): readonly [number, number, number, number] {
+  const hit = bustBoxes.get(hair);
+  if (hit) return hit;
+  const head = LAYERS.poses.stand!.head as Extent;
+  const b: Extent = [head[0], head[1], head[0] + head[2], head[1] + head[3]];
+  for (const name of [`hair-${hair}`, `hair-${hair}-back`, `band-${hair}`, 'goggles'])
+    for (const [, , w, h, ox, oy] of Object.values(LAYERS.atlases.stand!.parts[name] ?? {})) {
+      b[0] = Math.min(b[0], ox);
+      b[1] = Math.min(b[1], oy);
+      b[2] = Math.max(b[2], ox + w);
+      b[3] = Math.max(b[3], oy + h);
     }
-  }
-  return b as [number, number, number, number];
-})();
+  bustBoxes.set(hair, b);
+  return b;
+}
 /** The same plan drives Svelte and React Native. No game RNG, storage or network. */
-export function avatarImagePlan(sp: AvatarSpec, portrait: AvatarCrop = false): AvatarImagePlan {
+export function avatarImagePlan(
+  sp: AvatarSpec,
+  portrait: AvatarCrop = false,
+  /** 밝은 테두리 색. 어두운 카드에서 검은 머리 · 짙은 피부가 배경에 묻히지 않게 한다. */
+  rim?: string,
+): AvatarImagePlan {
   const state = stateOf(sp);
   const pose = 'stand';
   const info = LAYERS.poses[pose]!;
@@ -287,13 +303,22 @@ export function avatarImagePlan(sp: AvatarSpec, portrait: AvatarCrop = false): A
         })()
       : undefined;
   if (portrait === 'bust') {
-    // BUST_BOX 너비를 칸 너비(여백 뺀)에 맞추고, 가로 가운데 · 위 여백에 붙인다. 머리 모양마다 전신 맞춤(fit)이 달라도
-    // 상자 너비로 배율을 정하므로 bust 얼굴 크기는 같다.
-    const [x0, y0] = at(BUST_BOX[0], BUST_BOX[1]);
-    const boxW = (BUST_BOX[2] - BUST_BOX[0]) * scale * fit;
-    const k = (width - BUST_MARGIN * 2) / boxW;
-    const ox = width / 2 - (x0 + boxW / 2) * k,
-      oy = BUST_MARGIN - y0 * k;
+    const [bx0, by0, bx1] = bustBox(sp.hairStyle);
+    const chin = info.shirt?.[1] ?? hx + hw;
+    // 자세 1픽셀의 칸 크기. 너비 · 위쪽이 모두 들어가야 한다.
+    const u = Math.min(
+      (width - BUST_MARGIN * 2) / Math.max(BUST_SPAN, bx1 - bx0),
+      (BUST_CHIN - BUST_MARGIN) / (chin - by0),
+    );
+    const k = u / (scale * fit);
+    // 머리통을 가운데에 두되 머리카락이 칸 밖으로 나가면 안쪽으로 민다.
+    const left = Math.max(
+      BUST_MARGIN - bx0 * u,
+      Math.min(width - BUST_MARGIN - bx1 * u, width / 2 - (hx + hw / 2) * u),
+    );
+    const [x0, y0] = at(0, 0);
+    const ox = left - x0 * k,
+      oy = BUST_CHIN - chin * u - y0 * k;
     for (const l of layers) {
       l.x = l.x * k + ox;
       l.y = l.y * k + oy;
@@ -305,7 +330,7 @@ export function avatarImagePlan(sp: AvatarSpec, portrait: AvatarCrop = false): A
       crest.size *= k;
     }
   }
-  const outH = portrait ? 21 : height;
+  const outH = portrait === 'bust' ? BUST_H : portrait ? 21 : height;
   // 엠블럼이 잘린 칸 밖으로 나가면 얹지 않는다(앱은 그림 위에 따로 얹어 칸 밖에도 보인다).
   const crestIn =
     crest && crest.y + crest.size <= outH && crest.x >= 0 && crest.x + crest.size <= width;
@@ -314,5 +339,6 @@ export function avatarImagePlan(sp: AvatarSpec, portrait: AvatarCrop = false): A
     width,
     height: outH,
     ...(crestIn ? { crest } : {}),
+    ...(rim ? { rim: { color: rim, width: RIM_W } } : {}),
   };
 }

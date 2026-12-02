@@ -111,5 +111,5 @@
   .syn-links {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
   .syn-links line {stroke:var(--accent);stroke-width:2px;stroke-dasharray:6 5;opacity:.55;vector-effect:non-scaling-stroke;}
   .syn-links line.on {stroke-width:3.5px;stroke-dasharray:none;opacity:.95;}
-  @media(max-width:440px) { .tm-slot {width:clamp(50px,16%,64px);} .tm-slot :global(.compact) {--pad-t:6px;--art-h:24px;} .tm-slot :global(.compact.deployed) {--art-h:26px;} .tm-slot :global(.compact .card-face) {height:calc(72px + var(--ribbon-space, 0px));padding:var(--pad-t) 2px 8px;} .tm-slot :global(.compact .card-name) {font-size:10px;margin-top:1px;} .pitch-frame {aspect-ratio:5/8;padding:36px 4px 40px;} .syn-caption {bottom:6px;font-size:11px;} }
+  @media(max-width:440px) { .tm-slot {width:clamp(50px,18%,64px);} .tm-slot :global(.compact) {--pad-t:6px;--art-h:24px;} .tm-slot :global(.compact.deployed) {--art-h:26px;} .tm-slot :global(.compact .card-face) {height:calc(72px + var(--ribbon-space, 0px));padding:var(--pad-t) 2px 8px;} .tm-slot :global(.compact .card-name) {--name-fs:10px;margin-top:1px;} .pitch-frame {aspect-ratio:5/8;padding:36px 4px 40px;} .syn-caption {bottom:6px;font-size:11px;} }
 </style>

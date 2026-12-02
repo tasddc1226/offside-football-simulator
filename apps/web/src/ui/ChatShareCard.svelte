@@ -86,10 +86,10 @@
   .player-wrap :global(.compact) {--pad-t:8px;--art-h:34px;}
   .player-wrap :global(.compact .card-face) {height:86px;padding:var(--pad-t) 3px 10px;}
   @media(max-width:440px) {
-    .player-wrap {width:clamp(50px,calc((100vw - 42px) * .16),64px);}
+    .player-wrap {width:clamp(50px,calc((100vw - 42px) * .18),64px);}
     .player-wrap :global(.compact) {--pad-t:6px;--art-h:24px;}
     .player-wrap :global(.compact .card-face) {height:72px;padding:var(--pad-t) 2px 8px;}
-    .player-wrap :global(.compact .card-name) {font-size:10px;margin-top:1px;}
+    .player-wrap :global(.compact .card-name) {--name-fs:10px;margin-top:1px;}
   }
   .price {font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;}
   .link {min-height:36px;padding:0 4px;border:0;background:none;font:inherit;font-size:12px;font-weight:600;cursor:pointer;align-self:center;text-align:center;}

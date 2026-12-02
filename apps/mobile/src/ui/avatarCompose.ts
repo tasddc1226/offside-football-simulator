@@ -304,6 +304,61 @@ function layerPixels(a: Atlas, l: ImageLayer): Layer {
 }
 
 /**
+ * 그림 뒤에 밝은 테두리를 칠한다(웹 avatarComposite의 rim과 같은 그림). 그림까지 거리를 두 번 훑어 구하고(5 · 7 챔퍼, 1픽셀 = 5)
+ * 테두리 너비 안쪽의 빈 픽셀만 칠한다. SVG 필터는 쓰지 않는다(iOS에서 장당 0.7초).
+ */
+function paintRim(
+  out: Float32Array,
+  W: number,
+  H: number,
+  [r, g, b]: [number, number, number],
+  width: number,
+) {
+  // 가장자리를 한 칸 둘러 이웃 검사를 없앤다.
+  const w = W + 2;
+  const FAR = 250;
+  const d = new Uint8Array(w * (H + 2)).fill(FAR);
+  for (let y = 0; y < H; y++)
+    for (let x = 0, i = y * W * 4 + 3, o = (y + 1) * w + 1; x < W; x++, i += 4, o++) {
+      if (out[i]! >= 0.5) {
+        d[o] = 0;
+        continue;
+      }
+      let m = d[o - 1]! + 5;
+      const up = d[o - w]! + 5,
+        ul = d[o - w - 1]! + 7,
+        ur = d[o - w + 1]! + 7;
+      if (up < m) m = up;
+      if (ul < m) m = ul;
+      if (ur < m) m = ur;
+      d[o] = m < FAR ? m : FAR;
+    }
+  const reach = width * 5;
+  for (let y = H - 1; y >= 0; y--)
+    for (let x = W - 1, i = (y * W + x) * 4, o = (y + 1) * w + x + 1; x >= 0; x--, i -= 4, o--) {
+      let m = d[o]!;
+      if (!m) continue;
+      const rt = d[o + 1]! + 5,
+        dn = d[o + w]! + 5,
+        dl = d[o + w - 1]! + 7,
+        dr = d[o + w + 1]! + 7;
+      if (rt < m) m = rt;
+      if (dn < m) m = dn;
+      if (dl < m) m = dl;
+      if (dr < m) m = dr;
+      d[o] = m;
+      const k = (reach - m) / 5 + 0.5;
+      if (k <= 0) continue;
+      const al = out[i + 3]!,
+        s = (k < 1 ? k : 1) * (1 - al);
+      out[i] = out[i]! + r * s;
+      out[i + 1] = out[i + 1]! + g * s;
+      out[i + 2] = out[i + 2]! + b * s;
+      out[i + 3] = al + s;
+    }
+}
+
+/**
  * 계획을 PNG data URI 한 장으로 합성한다. 엠블럼(crest)은 SVG라 그림 위에 따로 얹는다.
  * 한 그림의 층은 모두 같은 배율(scale)이라 아틀라스 해상도(1칸 ≈ 8.6px)에서 정수 위치로 겹치기만 하고,
  * 화면 크기에 맞게 늘이는 일은 그림을 보여 줄 때 맡긴다(층마다 늘여 읽던 계산이 사라진다).
@@ -343,6 +398,7 @@ function compose(plan: AvatarImagePlan): string {
       }
     }
   }
+  if (plan.rim) paintRim(out, W, H, hex(plan.rim.color), plan.rim.width / s);
   const rgba = new Uint8ClampedArray(W * H * 4);
   for (let i = 0; i < W * H * 4; i += 4) {
     const al = out[i + 3]!;
