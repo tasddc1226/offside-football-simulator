@@ -21,7 +21,7 @@ export const guild: Translation<GuildMsgs> = {
   tabManage: '管理',
   tabInfo: '資訊',
   findIntro: (p) => `最多${p.max}人一起聊天，每週一起領取任務獎勵。`,
-  emptyAllLangs: '查看所有語言',
+  emptyAllLangs: '清除條件重新查看',
   invite: '邀請',
   emblemChange: '更換徽章',
   emblemDone: '完成',
@@ -34,6 +34,7 @@ export const guild: Translation<GuildMsgs> = {
   search: '搜尋',
   langAll: '所有語言',
   langLabel: '語言',
+  langSheetTitle: '公會語言',
   welcomeOnly: '只看歡迎新人',
   empty: '沒有符合條件的公會。',
   more: '看更多',
@@ -82,6 +83,7 @@ export const guild: Translation<GuildMsgs> = {
   blockCareers: (p) => `完成${p.n}段生涯後即可建立公會。`,
   blockJoined: '你已經加入公會了。',
   blockCooldown: '剛退出公會不久,暫時還不能建立。',
+  blockCooldownUntil: (p) => `剛退出公會不久,${p.at}起可以建立。`,
 
   roleLeader: '會長',
   roleOfficer: '副會長',
@@ -171,6 +173,8 @@ export const guild: Translation<GuildMsgs> = {
   missionMine: (p) => `我的貢獻 ${p.n} / ${p.cap}`,
   missionCapNote: '每人能填的份額有上限，要多人一起才能到第3階段。',
   missionNotYet: '只計算在該週開始前加入且已滿3天的成員紀錄。',
+  missionLaunch: (p: { at: string }) =>
+    `開放首週會計算在 ${p.at} 前加入的成員紀錄。該週從其他公會轉來的成員不計入。`,
   missionRewardsToggle: '查看階段獎勵與規則',
   missionEnds: (p) => `${p.at}截止`,
   missionRewardOf: (p) => `第${p.stage}階段獎勵：${p.items}`,

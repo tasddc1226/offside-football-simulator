@@ -1,4 +1,5 @@
 // T-11-513 선수 탭 '몸 관리' 카드(웹·앱 공용). 규칙은 game care.ts, 여기는 화면 문구만 만든다.
+import { dailyOr } from './dailyHook.js';
 import {
   CARES,
   buyCare,
@@ -67,5 +68,7 @@ export function careView(s: GameState): CareView | null {
 
 /** 관리를 받고 보여 줄 안내를 돌려준다. 받을 수 없으면 null. 저장은 부르는 쪽이 한다. */
 export function doCare(s: GameState, t: CareTier): string | null {
-  return buyCare(s, t) ? L.done({ name: careName(t) }) : null;
+  return dailyOr(s, { t: 'care', tier: t }, () => buyCare(s, t))
+    ? L.done({ name: careName(t) })
+    : null;
 }

@@ -4,7 +4,8 @@
   import { onMount } from 'svelte';
   import { avatarSpec } from '@offside/game/avatar';
   import { lookEditable } from '@offside/game/look';
-import { buyLookRecord, wearLookRecord, buyLook, setLook, type LookRecord } from '@offside/game/look-shop';
+  import type { LookRecord } from '@offside/game/look-shop';
+  import { lookBuy, lookRecordBuy, lookRecordWear, lookSet } from '@offside/app-core/playerActions';
   import { fmtMoney } from '@offside/game/player';
   import type { GameState, LookItem } from '@offside/game/types';
   import { lookPreview, lookRecordPreview, lookRecordRows, lookRows } from '@offside/app-core/avatarLook';
@@ -41,7 +42,7 @@ import { buyLookRecord, wearLookRecord, buyLook, setLook, type LookRecord } from
       return;
     }
     pending = null;
-    if (setLook(s, item, value)) {
+    if (lookSet(s, item, value)) {
       save();
       version++;
     }
@@ -54,13 +55,13 @@ import { buyLookRecord, wearLookRecord, buyLook, setLook, type LookRecord } from
       return;
     }
     pendingRec = null;
-    if (wearLookRecord(s, r, !worn)) {
+    if (lookRecordWear(s, r, !worn)) {
       save();
       version++;
     }
   }
   function buyRec(name: string) {
-    if (!pendingRec || !buyLookRecord(s, pendingRec)) return;
+    if (!pendingRec || !lookRecordBuy(s, pendingRec)) return;
     save();
     toast(R.recBought({ item: name }));
     pendingRec = null;
@@ -68,7 +69,7 @@ import { buyLookRecord, wearLookRecord, buyLook, setLook, type LookRecord } from
   }
   function buy() {
     if (!pending || !pendingRow) return;
-    if (!buyLook(s, pending.item, pending.value)) return;
+    if (!lookBuy(s, pending.item, pending.value)) return;
     save();
     toast(L.bought({ item: pendingRow.name }));
     pending = null;

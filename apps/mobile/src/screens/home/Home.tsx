@@ -32,6 +32,7 @@ import { HomeStarter } from './HomeStarter';
 import { HomeAttendance } from './HomeAttendance';
 import { HomeTeamRank } from './HomeTeamRank';
 import { HomeEvents } from './HomeEvents';
+import { HomeDaily } from './HomeDaily';
 import { HomeLive } from './HomeLive';
 import { HomeNews } from './HomeNews';
 import { HomeVoice } from './HomeVoice';
@@ -118,7 +119,13 @@ export default function Home() {
     managerResume: <ManagerResume />,
     seasonGauge: <SeasonGauge />,
     // T-11-145 · T-11-418 컵 · 리그 소식은 한 줄 두 칸으로(하나만 있으면 한 칸). 신청은 각 대회 화면에서 한다.
-    cup: <HomeEvents />,
+    // T-11-865 오늘의 커리어(열려 있을 때만 보인다)는 대회 소식 바로 위에 둔다.
+    cup: (
+      <>
+        <HomeDaily />
+        <HomeEvents />
+      </>
+    ),
     league: null,
     // 홈 선물 칸 · 시즌 업적 보상(T-11-386, 받으면 사라진다. T-11-472 구단주 선물은 없앴다).
     // T-11-850 제3기 리그 개막 주말 스타터팩 카드(밸런스 starterHomeCard, 아직 안 산 로그인 구단주만).

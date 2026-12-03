@@ -164,7 +164,12 @@ export function GuildForm({
                 {title}
               </Txt>
             </Row>
-            <LogoPresetPicker value={draft.emblem} onPick={setEmblem} prefix="guild" />
+            <LogoPresetPicker
+              value={draft.emblem}
+              onPick={setEmblem}
+              prefix="guild"
+              colorLabel={L.colorLabel}
+            />
             <Field label={L.emblemText}>
               <TextBox
                 maxLength={3}

@@ -66,7 +66,9 @@ export function buyLookRecord(s: GameState, r: LookRecord): boolean {
   if (s.money < cost) return false;
   s.money -= cost;
   const look: LookState = s.look ?? { owned: [], pick: {} };
-  (look.rec ??= []).push(r.id);
+  // 새 배열로 바꿔 끼운다. 화면 상태(Svelte $state · valtio 프록시)에서 `(look.rec ??= []).push()`는 프록시가 아닌 원본 배열에
+  // 넣어 기록이 사라진다(T-11-867: 새 선수는 look이 처음부터 있어 늘 이 경로를 탄다).
+  look.rec = [...(look.rec ?? []), r.id];
   look.pick[r.item] = r.value;
   s.look = look;
   return true;

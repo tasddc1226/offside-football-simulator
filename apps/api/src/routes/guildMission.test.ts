@@ -407,6 +407,87 @@ describe('길드 주간 마감 · 보상 받기 (T-11-860e)', () => {
     expect(r.missionState(WEEK, 2, b.profileId).mine).toBe(0);
   });
 
+  // T-11-860i 오픈 첫 주 예외: 첫 주(월 2026-12-07 04:00 KST 시작) 12-10 04:00 KST 전에 가입한 길드원은 바로 인정한다.
+  describe('오픈 첫 주 예외 (T-11-860i)', () => {
+    const launchOn = { guildOpen: 1, guildLaunchWeek: 20261207, guildLaunchJoinBy: 2026121004 };
+    const put = (cookie: string) =>
+      call('PUT', `/v1/careers/${crypto.randomUUID()}/seasons/2026`, {
+        cookie,
+        body: seasonBody(),
+      });
+    const settle = () => new Promise((r) => setTimeout(r, 20));
+    /** 길드 방에 들어간 기여 수(미션 종류와 상관없이 세기 호출만 본다). */
+    const watch = (guildId: string) => {
+      const spy = vi.spyOn(chat.named(guildRoomName(guildId)).room, 'missionAdd');
+      return (profileId: string) =>
+        spy.mock.calls.filter(([a]) => a.profileId === profileId).length;
+    };
+    const meCounts = async (cookie: string) =>
+      Me.parse(await (await call('GET', '/v1/guilds/me', { cookie })).json()).data.mission?.counts;
+
+    it('12-10 04:00 KST 직전 가입은 첫 주 기여가 인정되고, 직후 가입은 아니다', async () => {
+      await balance(launchOn);
+      vi.setSystemTime(new Date('2026-12-08T03:00:00.000Z')); // 12-08(화) 12:00 KST 오픈
+      const a = await leader('가');
+      const added = watch(a.guildId);
+      vi.setSystemTime(new Date('2026-12-09T18:59:59.000Z'));
+      const b = await member(a.guildId, '나');
+      vi.setSystemTime(new Date('2026-12-09T19:00:00.000Z'));
+      const c = await member(a.guildId, '다');
+      vi.setSystemTime(new Date('2026-12-10T03:00:00.000Z'));
+      for (const who of [a, b, c]) expect((await put(who.cookie)).status).toBe(200);
+      await settle();
+      expect([added(a.profileId), added(b.profileId), added(c.profileId)]).toEqual([1, 1, 0]);
+      expect(await meCounts(b.cookie)).toBe(true);
+      expect(await meCounts(c.cookie)).toBe(false);
+    });
+
+    it('첫 주에 다른 길드에서 나와 옮겨 온 길드원은 예외로 인정하지 않는다', async () => {
+      await balance(launchOn);
+      vi.setSystemTime(new Date('2026-12-08T03:00:00.000Z'));
+      const a = await leader('가');
+      const z = await leader('하');
+      const added = watch(z.guildId);
+      const d = await member(a.guildId, '라');
+      expect((await call('POST', '/v1/guilds/leave', { cookie: d.cookie })).status).toBe(204);
+      vi.setSystemTime(new Date('2026-12-09T04:00:00.000Z')); // 쿨다운 24시간 뒤, 마감 전
+      expect(
+        (await call('POST', `/v1/guilds/${z.guildId}/join`, { cookie: d.cookie })).status,
+      ).toBe(200);
+      expect((await put(d.cookie)).status).toBe(200);
+      await settle();
+      expect(added(d.profileId)).toBe(0);
+      expect(await meCounts(d.cookie)).toBe(false);
+    });
+
+    it('첫 주가 지나면 기본 규칙으로 돌아간다', async () => {
+      await balance(launchOn);
+      vi.setSystemTime(new Date('2026-12-08T03:00:00.000Z'));
+      const a = await leader('가');
+      const added = watch(a.guildId);
+      vi.setSystemTime(new Date('2026-12-09T19:00:00.000Z'));
+      const c = await member(a.guildId, '다'); // 마감 직후 가입: 첫 주는 빠지고 다음 주부터
+      vi.setSystemTime(new Date('2026-12-15T03:00:00.000Z')); // 둘째 주(12-14 시작)
+      const e = await member(a.guildId, '마'); // 둘째 주 중간 합류
+      for (const who of [a, c, e]) expect((await put(who.cookie)).status).toBe(200);
+      await settle();
+      expect([added(a.profileId), added(c.profileId), added(e.profileId)]).toEqual([1, 1, 0]);
+    });
+
+    it('키가 비어 있으면 첫 주에도 기본 규칙 그대로다', async () => {
+      await balance({ guildOpen: 1 });
+      vi.setSystemTime(new Date('2026-12-08T03:00:00.000Z'));
+      const a = await leader('가');
+      const added = watch(a.guildId);
+      const b = await member(a.guildId, '나');
+      vi.setSystemTime(new Date('2026-12-10T03:00:00.000Z'));
+      for (const who of [a, b]) expect((await put(who.cookie)).status).toBe(200);
+      await settle();
+      expect([added(a.profileId), added(b.profileId)]).toEqual([0, 0]);
+      expect(await meCounts(b.cookie)).toBe(false);
+    });
+  });
+
   it('같은 순간에 두 번 받아도 아이템은 한 번만 들어간다', async () => {
     await balance({ guildOpen: 1 });
     const a = await leader('가');

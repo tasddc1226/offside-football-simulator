@@ -1185,10 +1185,12 @@ export async function getCareer(db: Db, careerId: string): Promise<CareerRow | u
 
 /**
  * T-11-243 retired_look_used holds the art round a change was spent in. Round 1 was the dot
- * character; the layered character is round 2, so every retiree gets one more free change.
- * Older rounds read as unused without rewriting existing rows.
+ * character, the layered character was round 2 and the T-11-869 redraw was round 3, so every retiree got one
+ * more free change. Older rounds read as unused without rewriting existing rows. T-11-872 put the round-2 drawing
+ * back but keeps the round at 3: changes already spent in round 3 stay spent and the extra change that was
+ * announced stays open for everyone else. Never lower this value.
  */
-export const RETIRED_LOOK_ROUND = 2;
+export const RETIRED_LOOK_ROUND = 3;
 
 /** Appearance-only update. Retirement dates, snapshots, rankings and financial values stay untouched. */
 export async function retiredLookPolicy(db: Db, careerId: string) {

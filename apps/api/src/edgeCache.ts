@@ -23,11 +23,14 @@ export function waitUntil(c: Context<AppEnv>, p: Promise<unknown>) {
 /** 이 요청과 같은 호스트의 캐시 키. path에는 정규화한 쿼리까지 담는다. */
 export const edgeKey = (c: Context<AppEnv>, path: string) => `${new URL(c.req.url).origin}${path}`;
 
-/** store: 읽은 뒤 캐시에 담을지(기본은 언제나). 아직 채우는 중인 결과처럼 곧 바뀔 응답을 거른다. */
+/**
+ * store: 읽은 뒤 캐시에 담을지(기본은 언제나). 아직 채우는 중인 결과처럼 곧 바뀔 응답을 거른다.
+ * ttlSec: 초. 함수면 읽은 결과로 정한다(T-11-865 닫힌 기능의 응답은 짧게).
+ */
 export async function edgeCached<T>(
   c: Context<AppEnv>,
   path: string,
-  ttlSec: number,
+  ttlSec: number | ((data: T) => number),
   load: () => Promise<T>,
   store: () => boolean = () => true,
 ): Promise<T> {
@@ -39,7 +42,10 @@ export async function edgeCached<T>(
   const data = await load();
   if (data === undefined || !store()) return data; // 없는 대상(404)은 담지 않는다.
   const stored = new Response(JSON.stringify(data), {
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttlSec}` },
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': `public, max-age=${typeof ttlSec === 'function' ? ttlSec(data) : ttlSec}`,
+    },
   });
   waitUntil(c, cache.put(key, stored));
   return data;

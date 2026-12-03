@@ -35,7 +35,7 @@ import { gTurnText as M } from './i18n/ko/gTurn.js';
 // 진행 중에 만드는 문장은 세이브에 남으므로 유저가 바꾼 이름 없이 원래 이름으로(T-11-647).
 import { tnBase as tn } from './i18n/names.js';
 import { nationOf } from './nation.js';
-import { createLookState, type CreateLook } from './create-look.js';
+import { createLookState, defaultLookV2, type CreateLook } from './create-look.js';
 import { DEFAULT_NATION } from '@offside/contracts/nations';
 import type { Body } from '@offside/contracts/body';
 import { PRESEASON_RETIRE_AT } from '@offside/contracts/service-seasons';
@@ -109,7 +109,10 @@ export function newGame(
   const potDraw = retireAt ? { mean: BAL.potMean, sd: BAL.potSd } : PRESEASON_POT;
   const drawnPot = clamp(Math.round(potDraw.mean + gauss() * potDraw.sd), 55, 96);
   const drawnScout = clamp(Math.round(drawnPot + gauss() * BAL.potScoutSd), 55, 96);
-  const look = createLookState(o.look);
+  // cid는 crypto.randomUUID()로 만든다 — 시드 RNG(rnd/ri/gauss 등)를 절대 소모하지 않는다.
+  const cid = o.cid && UUID.test(o.cid) ? o.cid : crypto.randomUUID();
+  // T-11-867 기본 외형 v2를 커리어 ID 해시로 뽑아 굳힌다(RNG 미사용). 만들기에서 고른 항목이 이긴다.
+  const look = createLookState(o.look, defaultLookV2(cid));
   const pot = presetPotential ? clamp(Math.round(presetPotential.value), 55, 96) : drawnPot;
   const scouted = presetPotential ? clamp(Math.round(presetPotential.scouted), 55, 96) : drawnScout;
   // sub/season/seasonStartSub은 initSubs()/newSeason() 호출로만 실제 값이 정해진다(둘 다 RNG를
@@ -117,9 +120,8 @@ export function newGame(
   // 만족하는 빈 기본값을 채워 두고, 아래에서 원래 순서 그대로 덮어쓴다 — 캐스팅(타입 우회) 없이도
   // 리터럴이 GameState를 완전히 만족한다.
   const s: GameState = {
-    // cid는 crypto.randomUUID()로 만든다 — 시드 RNG(rnd/ri/gauss 등)를 절대 소모하지 않는다.
     v: SAVE_VERSION,
-    cid: o.cid && UUID.test(o.cid) ? o.cid : crypto.randomUUID(),
+    cid,
     ...(look && { look }),
     ...(o.daily && {
       daily: { day: o.daily.day, seed: o.daily.seed },

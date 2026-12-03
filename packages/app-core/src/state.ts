@@ -49,7 +49,13 @@ export type HofView = {
   squad?: boolean;
   /** T-11-845 컵 화면에서 연 팀 프로필은 그 팀의 컵 명단으로 보여 준다. */
   cup?: boolean;
+  /** T-11-865c 데일리 탭의 칸(오늘의 커리어가 열려 있을 때만 나뉜다). 없으면 '같은 선수'. */
+  dailySeg?: DailySeg;
 };
+/** T-11-865c 데일리 탭 칸: same = 오늘의 커리어(같은 선수 하루 한 판), free = 오늘의 랭킹(각자 커리어, T-11-723). */
+export type DailySeg = 'same' | 'free';
+/** T-11-865c 오늘의 커리어 순위는 기록실 데일리 탭의 '같은 선수' 칸에 있다(홈 칸 · 결과 · 소개 화면의 입구). */
+export const hofDaily = (): HofView => ({ ...hofStart(), tab: 'daily', dailySeg: 'same' });
 /** 기록실을 열 때의 상태. 시즌이 진행 중이면 그 시즌 순위부터 보여 준다. */
 export const hofStart = (): HofView => ({
   tab: 'legends',
@@ -101,6 +107,10 @@ export type Screen =
   /** T-11-015 라운지 채팅(홈의 채팅 버튼으로 연다). */
   | 'chat'
   | 'admin'
+  /** T-11-865 오늘의 커리어 소개 · 시작(홈의 '오늘의 커리어' 칸으로 연다). 판 자체는 'game' 화면에서 한다. */
+  | 'daily'
+  /** T-11-865 오늘의 커리어 결과(데일리 판 은퇴 직후 · 이미 끝낸 날 소개 화면에서). */
+  | 'dailyResult'
   | 'shared';
 export type Tab = 'season' | 'player' | 'career' | 'trophy';
 

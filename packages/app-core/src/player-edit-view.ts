@@ -1,6 +1,7 @@
 // T-11-804 첫 시즌 선수 정보 고치기(웹 PlayerEditSheet.svelte · 앱 PlayerEditSheet.tsx가 같이 쓴다). 규칙은 game player-edit.ts,
 // 여기는 입력 검사 문구 · 미리보기 · 기기 이름표(ft_names) 맞추기만 한다. 서버를 부르지 않는다 — 첫 시즌 결산 전에는 서버에
 // 커리어 행이 없고, 첫 시즌 업로드가 고친 값으로 처음 들어간다.
+import { dailyOr, isDailyRun } from './dailyHook.js';
 import { BODY_LIMITS, bmiOf, bodyError, type Body } from '@offside/contracts/body';
 import { PLAYER_NAME_MAX, toPublicName } from '@offside/contracts/content-filter';
 import { SUBS, ovr } from '@offside/game/attributes';
@@ -64,8 +65,10 @@ export function playerEditDraft(s: GameState, input: PlayerEditInput): PlayerEdi
       return { ok: false, field: 'name', message: L.nameInvalid };
     edit.name = name;
   }
-  if (input.foot !== s.foot && FEET.includes(input.foot)) edit.foot = input.foot;
-  if (bodyEditable(s)) {
+  // 오늘의 커리어는 이름만 고친다(그날 선수의 주발 · 체격은 모두에게 같다).
+  const daily = isDailyRun(s);
+  if (!daily && input.foot !== s.foot && FEET.includes(input.foot)) edit.foot = input.foot;
+  if (!daily && bodyEditable(s)) {
     const msg = bodyMessage(input);
     if (msg) return { ok: false, field: 'body', message: msg };
     const b = { h: input.h!, w: input.w! };
@@ -109,6 +112,12 @@ export function bodyPreview(s: GameState, body: Body): BodyPreview | null {
  * 첫 시즌 결산 전이라 명예의 전당(ft_hof)에는 아직 이 선수가 없다.
  */
 export function applyPlayerEdit(s: GameState, edit: PlayerEdit): boolean {
+  if (isDailyRun(s)) {
+    // T-11-865 오늘의 커리어는 그날 선수가 같아야 해서 이름만 고칠 수 있다.
+    const keys = Object.keys(edit).filter((k) => edit[k as keyof PlayerEdit] !== undefined);
+    if (edit.name === undefined || keys.length !== 1) return false;
+    return dailyOr(s, { t: 'name', name: edit.name }, () => false);
+  }
   if (!editPlayerInfo(s, edit)) return false;
   if (edit.name !== undefined) {
     const names = loadKey<Record<string, string>>(CAREER_NAMES_KEY);

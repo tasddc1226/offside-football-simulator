@@ -21,6 +21,7 @@
       <article data-type-entry={e.id}>
         <b>{e.name}</b><p class="muted fs-sm">{e.desc}</p><p class="fs-sm">{L.focusLabel} · {e.focus}</p>
         {#if e.combos.length}<p class="fs-sm" data-type-combos>{L.combosLabel} · {e.combos.join(', ')}</p>{/if}
+        {#each e.exceptions as x (x.id)}<p class="fs-sm" data-type-exception>{L.exceptionLabel(x)} · {x.combos.join(', ')}</p>{/each}
         {#if e.synergies.length}<p class="fs-sm" data-type-synergies>{L.synergyLabel} · {e.synergies.map((s) => L.synergyItem(s)).join(', ')}</p>{/if}
       </article>
     {/each}

@@ -1,5 +1,6 @@
 // ───────── 커리어 공용 헬퍼 (웹·앱 공용, T-11-002) ─────────
 import { measureOperation } from './measurement.js';
+import { saveDaily } from './dailyHook.js';
 import { loadKey, storage, saveKey } from '@offside/game/storage';
 import { leagueOf } from '@offside/game/engine';
 import { createRng, freshSeed, getActiveRng, setActiveRng } from '@offside/game/rng';
@@ -27,6 +28,8 @@ export const seasonLabel = (s: GameState, y = s.year): string =>
 
 /** 진행 중 세이브(ft_save)를 쓴다. 지금 RNG 상태를 함께 넣어 이어 하기가 같은 흐름을 탄다. null이면 지운다. 실패하면 false. */
 export function saveGame(s: GameState | null): boolean {
+  // T-11-865 오늘의 커리어 판은 따로 저장한다(dailyRun.ts). 일반 세이브 · 커리어 활동 신호는 건드리지 않는다.
+  if (s?.daily) return saveDaily(s);
   if (s) s.rng = getActiveRng().getState();
   const ok = saveKey('ft_save', s);
   measureOperation('save', ok ? 'success' : 'failed', ok ? 'none' : 'save_risk');
