@@ -64,7 +64,7 @@ import { TeamSynergy } from '../../components/TeamSynergy';
 import { toast } from '../../game/host';
 import { setCardLock } from '@offside/app-core/api/market';
 import { go } from '../../game/nav';
-import { coachBreakdown, coachLineBonus } from '@offside/app-core/managerCard';
+import { coachBreakdown, coachLineBonus, coachedLines } from '@offside/app-core/managerCard';
 import { accountCache, appState, prefs } from '../../store';
 import { notificationDestination } from '../../platform/notificationDestination';
 import { askPushAfter } from '../../platform/pushAsk';
@@ -114,7 +114,7 @@ import {
 } from '@offside/app-core/teamPresets';
 import { cardSeasonBadge } from '@offside/app-core/format';
 import { teamSeasonLabel } from '@offside/app-core/seasonName';
-import { fixSlot, slotName } from '@offside/app-core/matchReport';
+import { fixSlot, hasBetterBench, slotName } from '@offside/app-core/matchReport';
 import type { ReportLine } from '@offside/contracts/owner-team';
 import { seasonOptions } from '../../ui/seasonOptions';
 
@@ -329,7 +329,9 @@ export default function Team() {
   const reportFix = (line: ReportLine) => {
     if (!editable || season !== current) return null;
     const i = fixSlot(slotCodes, ratings, line, YOUTH_OVR);
-    if (i === null) return null;
+    // T-11-877a 그 자리에 더 나은 대기 카드가 없으면 버튼 없이 리포트만 보인다.
+    if (i === null || !hasBetterBench(slotCodes[i]!, ratings[i] ?? null, slots, players, YOUTH_OVR))
+      return null;
     return {
       pos: slotName(slotCodes[i]!),
       go: () => {
@@ -976,7 +978,7 @@ export default function Team() {
                   layout: positions,
                   cells,
                   ovr,
-                  lines,
+                  lines: coachedLines(lines, coachBonus),
                   draft: dirty,
                   season: seasonName,
                   lounge: !!team && !dirty,
