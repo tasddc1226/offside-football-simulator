@@ -476,7 +476,7 @@ describe('카드 강화 (T-11-373)', () => {
     expect(down.titles).toContain('owner-enh-near');
     const again = await enhanceTitlesAfter(ctx.db, me, '2026-09-30T00:00:00.000Z');
     expect(again).toEqual([]);
-    const m = await titleMetricsOf(ctx.db, me);
+    const m = await titleMetricsOf(ctx.db, me, new Date().toISOString());
     expect(m).toMatchObject({
       enhanceTries: 1,
       enhanceDowns: 1,

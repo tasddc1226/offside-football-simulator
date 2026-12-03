@@ -1,0 +1,34 @@
+{
+  "id": "t-11-879-tour-titles",
+  "title": "원정 투어에 영구 칭호가 생겼어요",
+  "items": [
+    "본선 7경기를 모두 이긴 주가 있으면 '원정 완주', 주간 순위 3위 안으로 마친 주가 있으면 '원정 시상대' 칭호를 받아요.",
+    "끝난 주만 세요. 주가 바뀐 뒤 명예관을 열면 받고, 11월 23일 첫 주 기록부터 인정돼요.",
+    "칭호는 Google · Apple로 로그인한 구단주가 받아요. 순위에 구단 자금 보상이 없는 것은 그대로예요."
+  ],
+  "en": {
+    "title": "Permanent titles for the away tour",
+    "items": [
+      "A week in which you win all 7 main matches earns the Tour Finisher title, and a week you finish in the top 3 of the ranking earns Tour Podium.",
+      "Only finished weeks count. You receive the title when you open the Hall of Honors after the week changes, and records count from the first week of 23 November.",
+      "Titles go to owners signed in with Google or Apple. The ranking still gives no club funds."
+    ]
+  },
+  "ja": {
+    "title": "遠征ツアーに永久称号ができました",
+    "items": [
+      "本戦7試合をすべて勝った週があれば「遠征完走」、週間ランキング3位以内で終えた週があれば「遠征の表彰台」の称号を受け取れます。",
+      "数えるのは終わった週だけです。週が替わったあと名誉館を開くと受け取れ、11月23日の最初の週の記録から認められます。",
+      "称号を受け取れるのはGoogle・Appleでログインしたオーナーです。ランキングにクラブ資金の報酬がないのはそのままです。"
+    ]
+  },
+  "zh": {
+    "title": "遠征巡迴賽新增永久稱號",
+    "items": [
+      "只要有一週贏下正賽全部 7 場，就能獲得「遠征完賽」；有一週以每週排名前 3 名結束，就能獲得「遠征頒獎台」稱號。",
+      "只計算已結束的週。換週後開啟榮譽館即可領取，從 11 月 23 日的第一週紀錄起都算數。",
+      "稱號僅發給以 Google・Apple 登入的老闆。排名沒有俱樂部資金獎勵這點不變。"
+    ]
+  },
+  "availability": "web-app"
+}

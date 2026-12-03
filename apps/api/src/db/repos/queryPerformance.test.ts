@@ -112,7 +112,7 @@ describe('critical query result and read-cost regressions (local D1)', () => {
 
   it('owner title metrics read only that owner, matching the production global-peak plan results', async () => {
     traced.queries.length = 0;
-    const metrics = await titleMetricsOf(traced.db, 'profile-1');
+    const metrics = await titleMetricsOf(traced.db, 'profile-1', '2026-12-03T03:00:00.000Z');
     expect(metrics.retired).toBeGreaterThan(0);
     const q = traced.queries[0]!;
     const baseline = {
