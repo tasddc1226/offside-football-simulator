@@ -24,9 +24,12 @@ export function RenameSheet({
   name,
   close,
   onDone,
+  live = false,
 }: {
   careerId: string;
   name: string;
+  /** 진행 중인 선수(선수 화면에서 연 창)면 이름이 반영되는 때를 한 줄 더 알린다. */
+  live?: boolean;
   close: () => void;
   onDone?: (name: string) => void;
 }) {
@@ -104,6 +107,11 @@ export function RenameSheet({
           <Txt v="sm" tone="muted">
             {L.lead}
           </Txt>
+          {live ? (
+            <Txt v="sm" tone="muted">
+              {L.liveNote}
+            </Txt>
+          ) : null}
           <View style={{ gap: 4 }}>
             <Txt v="sm">{L.label}</Txt>
             <TextInput
