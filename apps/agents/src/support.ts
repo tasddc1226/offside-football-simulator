@@ -5,6 +5,7 @@ import type { Tool } from './claude.ts';
 import { type Env } from './env.ts';
 import { ledger } from './ledger.ts';
 import { chatClient } from './chat.ts';
+import { wakeApproval } from './orcaWake.ts';
 import { threadOf, type Task } from './thread.ts';
 
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me';
@@ -437,6 +438,7 @@ export function supportTools(
             label: '문의 답장',
             at: Date.now(),
           });
+        if (posted.ts) await wakeApproval(env, 'support_reply', 'plan', posted.ts);
         return `초안을 만들고 승인 카드를 올렸어요(받는 사람 ${maskAddress(d.to)}).`;
       },
     },

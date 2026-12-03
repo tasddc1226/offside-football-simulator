@@ -135,7 +135,7 @@
   {#if odds}
     <div class="tm-odds" class:rare={!!odds.rare} data-match-odds>
       <span class="fs-sm">{odds.text}</span>
-      {#if odds.rare}<b class="fs-sm" data-match-rare>{odds.rare}</b>{/if}
+      {#if odds.rare}<b class="fs-sm" class:plain={odds.rareLoss} data-match-rare>{odds.rare}</b>{/if}
     </div>
   {/if}
   {#if m.moments?.length}
@@ -356,6 +356,10 @@
   }
   .tm-odds span {
     color: var(--muted);
+  }
+  /* T-11-877a 드문 패배 한 줄은 굵게 강조하지 않는다. */
+  .tm-odds b.plain {
+    font-weight: 400;
   }
   .tm-moment-tag {
     margin-left: 4px;

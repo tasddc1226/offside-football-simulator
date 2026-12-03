@@ -12,6 +12,7 @@ import {
   achTotal,
   synergyRows,
   draftLines,
+  profileLines,
   keeperEmpty,
   matchHintOf,
   slotsSynergy,
@@ -217,6 +218,34 @@ describe('T-11-105 편성 화면 시너지', () => {
     const r = Array(11).fill(70);
     expect(draftLines(codes, r, s, 1)).toEqual(draftLines(codes, r, s, 2));
     expect(draftLines(codes, r, s, 3)).not.toEqual(draftLines(codes, r, s, 2));
+  });
+  it('팀 프로필 줄 힘은 감독 보정을 더한 뒤 한 번만 반올림한다(T-11-877a)', () => {
+    const codes = layout.map((p) => p.slot);
+    const coach = 0.4;
+    // 중원 소수부가 0.1~0.5인 편성: 서버가 먼저 반올림한 값에 감독 보정을 더하면 경기 값보다 1 낮다.
+    let found = false;
+    for (let v = 60; v < 99 && !found; v++) {
+      const r = [...Array(10).fill(70), v];
+      const raw = draftLines(codes, r, s, 1);
+      const frac = raw.mid - Math.floor(raw.mid);
+      if (frac <= 0.1 || frac >= 0.5) continue;
+      found = true;
+      const lines = {
+        atk: Math.round(raw.atk),
+        mid: Math.round(raw.mid),
+        def: Math.round(raw.def),
+        gk: Math.round(raw.gk),
+      };
+      const slots = codes.map((slot, i) => ({ slot, rating: r[i]! }));
+      const match = Math.round(raw.mid + coach);
+      expect(Math.round(lines.mid + coach)).toBe(match - 1);
+      expect(Math.round(profileLines({ slots, synergy: s, season: 1, lines }).mid + coach)).toBe(
+        match,
+      );
+      // 시너지가 없는 옛 응답은 서버가 준 값을 그대로 쓴다.
+      expect(profileLines({ slots, season: 1, lines })).toBe(lines);
+    }
+    expect(found).toBe(true);
   });
   it('효과 표기 · 반영 시즌 안내 · 시너지 표', () => {
     expect(synergyEffectText({ atk: 1, mid: 0.5 })).toBe('공격 +1 · 중원 +0.5');
