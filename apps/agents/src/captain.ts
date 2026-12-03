@@ -3,6 +3,7 @@
 // 높음은 시작하지 않고 운영자에게 묻는다. 머지 · 배포는 위험도와 상관없이 지금처럼 승인 카드로만 한다.
 import type { Tool } from './claude.ts';
 import { cardOf, isStatus, type CardSource, type CardStatus } from './card.ts';
+import { cardBulkTools } from './cardBulk.ts';
 import { appGh, dispatchWork, workRunsUrl } from './dev.ts';
 import { isRole, list, type Env } from './env.ts';
 import type { Gh } from './github.ts';
@@ -225,6 +226,7 @@ export function captainTools(
         return `${why ? `${why} ` : ''}#agent-approvals에 시작 카드를 올렸어요(위험도 ${RISK_LABEL[risk]}). 운영자가 누르면 @dev 작업이 시작돼요.`;
       },
     },
+    ...cardBulkTools(env, task),
   ];
 }
 
