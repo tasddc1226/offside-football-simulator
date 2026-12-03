@@ -3,7 +3,15 @@
 // 넘어가야 닫히는 창이라 배경 누르기 · Android 뒤로로 닫지 않는다. step이 바뀌면(다음 이벤트 등) 맨 위로 올린다.
 // T-11-344 onClose를 주면(채팅 사용자 창처럼 골라도 그만인 창) 배경 누르기 · Android 뒤로로 닫는다.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Keyboard, Modal, Pressable, ScrollView, View } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSnapshot } from 'valtio';
 import { prefs } from '../store';
@@ -46,8 +54,11 @@ export function PopSheet({
       onShow={Keyboard.dismiss}
       onRequestClose={() => onClose?.()}
     >
-      {/* 모달은 앱 루트 뷰 밖에 그려져 자동 플레이 탐지 터치를 여기서 따로 센다(T-11-590). */}
-      <View
+      {/* 모달은 앱 루트 뷰 밖에 그려져 자동 플레이 탐지 터치를 여기서 따로 센다(T-11-590).
+          T-11-861 시트 안 입력칸(엠블럼 글자 · 길드 공지 · 이름 바꾸기 등)을 키보드가 가리지 않게 iOS는 시트를 키보드 위로 올린다.
+          Android는 모달 창이 키보드만큼 줄어든다. */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}
         onTouchStart={countTouch}
       >
@@ -72,6 +83,7 @@ export function PopSheet({
           <ScrollView
             ref={scroll}
             bounces={false}
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
               paddingTop: 10,
               paddingHorizontal: 18,
@@ -93,7 +105,7 @@ export function PopSheet({
             {children}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

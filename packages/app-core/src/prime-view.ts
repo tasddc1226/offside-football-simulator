@@ -1,5 +1,6 @@
 // T-11-733 선수 탭 '전성기 연장' 카드(웹·앱 공용). 규칙은 game prime.ts, 여기는 화면 문구만 만든다.
 // 연출은 잠재력 강화(BoostFx)를 같이 쓴다 — 결과 모양(BoostOutcome)을 맞춰 돌려준다.
+import { dailyOr, isDailyRun } from './dailyHook.js';
 import { BAL } from '@offside/game/balance';
 import { peakEndAge } from '@offside/game/care';
 import { fmtMoney } from '@offside/game/player';
@@ -50,6 +51,7 @@ export const primeNote = (): string => {
 
 /** 카드를 보일 때만(정점 나이 1년 전 시즌부터, 은퇴 전). adOffer는 boost-view와 같다. */
 export function primeView(s: GameState, adOffer: 'ad' | 'free' | null = null): PrimeView | null {
+  if (isDailyRun(s)) adOffer = null;
   const status = primeStatus(s);
   if (status === 'early') return null;
   const b = primeState(s);
@@ -102,7 +104,8 @@ export function primeView(s: GameState, adOffer: 'ad' | 'free' | null = null): P
 
 /** 시도하고 연출(BoostFx)에 쓸 결과를 돌려준다. 시도할 수 없으면 null. 저장은 부르는 쪽이 연출 전에 바로 한다. */
 export function doPrime(s: GameState, pay: 'money' | 'ad' = 'money'): BoostOutcome | null {
-  const r = tryPrime(s, pay);
+  if (isDailyRun(s) && pay !== 'money') return null;
+  const r = dailyOr(s, { t: 'prime' }, () => tryPrime(s, pay));
   if (!r) return null;
   return {
     ok: r.ok,

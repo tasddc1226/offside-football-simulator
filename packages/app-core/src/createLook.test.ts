@@ -7,7 +7,11 @@ describe('선수 만들기 외형 고르기 (T-11-545)', () => {
   it('피부 · 머리색 · 머리 모양만, 기록 아이템 값은 빼고 보인다', () => {
     const rows = createLookRows({ hair: 3 });
     expect(rows.map((r) => r.item)).toEqual(['skin', 'hair', 'style']);
-    expect(rows[0]!.options).toHaveLength(6);
+    expect(rows[0]!.options).toHaveLength(8);
+    // T-11-867 금빛(12)은 빼고, 그 뒤에 붙인 자연 머리색 13 · 14는 보인다.
+    expect(rows[1]!.options.map((o) => o.value)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14,
+    ]);
     expect(rows[0]!.options.every((o) => o.swatch && o.label === null)).toBe(true);
     const gold = LOOK_RECORDS.find((r) => r.item === 'hair')!.value;
     expect(rows[1]!.options.map((o) => o.value)).not.toContain(gold);

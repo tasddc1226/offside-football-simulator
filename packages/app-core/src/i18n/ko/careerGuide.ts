@@ -9,6 +9,8 @@ const ko = {
   focusLabel: '추천 주력',
   /** T-11-355 이 유형이 되는 주력 조합 전부 · 이 유형이 들어가는 듀오 시너지(괄호는 배치 자리). */
   combosLabel: '이 유형이 되는 주력 조합',
+  exceptionLabel: (p: { slots: string; type: string }) =>
+    `${p.slots}로 만들면 ${p.type} 유형이 되는 조합`,
   synergyLabel: '팀 시너지',
   synergyNote: '팀 시너지는 구단주 팀에서 유형과 배치 자리(괄호)가 모두 맞아야 켜져요.',
   synergyItem: (p: { name: string; slots: string }) => `${p.name}(${p.slots})`,

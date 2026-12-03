@@ -22,7 +22,7 @@ const ko = {
   tabInfo: '정보',
   findIntro: (p: { max: number }) =>
     `최대 ${p.max}명이 모여 이야기하고 매주 미션 보상을 함께 받아요.`,
-  emptyAllLangs: '모든 언어로 보기',
+  emptyAllLangs: '조건 지우고 다시 보기',
   invite: '초대',
   emblemChange: '엠블럼 바꾸기',
   emblemDone: '완료',
@@ -35,6 +35,7 @@ const ko = {
   search: '찾기',
   langAll: '모든 언어',
   langLabel: '언어',
+  langSheetTitle: '길드 언어',
   welcomeOnly: '신규 환영만',
   empty: '조건에 맞는 길드가 없어요.',
   more: '더 보기',
@@ -83,6 +84,7 @@ const ko = {
   blockCareers: (p: { n: number }) => `커리어를 ${p.n}개 끝내면 길드를 만들 수 있어요.`,
   blockJoined: '이미 길드에 들어가 있어요.',
   blockCooldown: '탈퇴한 지 얼마 안 돼 아직 만들 수 없어요.',
+  blockCooldownUntil: (p: { at: string }) => `탈퇴한 지 얼마 안 돼 ${p.at}부터 만들 수 있어요.`,
 
   roleLeader: '길드장',
   roleOfficer: '부길드장',
@@ -175,6 +177,9 @@ const ko = {
   missionMine: (p: { n: number; cap: number }) => `내 기여 ${p.n} / ${p.cap}`,
   missionCapNote: '한 사람이 채울 수 있는 몫은 정해져 있어요. 여럿이 함께 채워야 3단계까지 가요.',
   missionNotYet: '그 주가 시작하기 전에 가입해 3일이 지난 길드원의 기록만 들어가요.',
+  // T-11-860i 오픈 첫 주 예외(밸런스 guildLaunchWeek · guildLaunchJoinBy).
+  missionLaunch: (p: { at: string }) =>
+    `오픈 첫 주는 ${p.at} 전에 가입한 길드원의 기록이 들어가요. 그 주에 다른 길드에서 옮겨 온 길드원은 빠져요.`,
   missionRewardsToggle: '단계 보상과 규칙 보기',
   missionEnds: (p: { at: string }) => `${p.at}에 마감해요`,
   missionRewardOf: (p: { stage: number; items: string }) => `${p.stage}단계 보상: ${p.items}`,

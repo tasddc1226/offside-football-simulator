@@ -1,7 +1,8 @@
-/** Cosmetic wire values only. Keep codes/options stable; no game state or RNG dependencies. */
+/** Cosmetic wire values only. Keep codes/options stable; no game state or RNG dependencies.
+ * T-11-867 피부 6 · 7, 머리색 13 · 14(자연색)를 뒤에 더했다. 옛 앱은 모르는 값을 버리고 커리어 ID 기본 모습으로 그린다. */
 export const APPEARANCE_OPTIONS = {
-  s: 6,
-  h: 13,
+  s: 8,
+  h: 15,
   d: 3,
   y: 15,
   e: 3,

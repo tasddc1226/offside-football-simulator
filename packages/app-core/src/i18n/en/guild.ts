@@ -22,7 +22,7 @@ export const guild: Translation<GuildMsgs> = {
   tabInfo: 'Info',
   findIntro: (p) =>
     `Up to ${p.max} owners chat together and earn weekly mission rewards as a team.`,
-  emptyAllLangs: 'Show all languages',
+  emptyAllLangs: 'Clear filters',
   invite: 'Invite',
   emblemChange: 'Change emblem',
   emblemDone: 'Done',
@@ -35,6 +35,7 @@ export const guild: Translation<GuildMsgs> = {
   search: 'Search',
   langAll: 'All languages',
   langLabel: 'Language',
+  langSheetTitle: 'Guild language',
   welcomeOnly: 'New owners welcome',
   empty: 'No guilds match.',
   more: 'Show more',
@@ -83,6 +84,7 @@ export const guild: Translation<GuildMsgs> = {
   blockCareers: (p) => `Finish ${p.n} careers to create a guild.`,
   blockJoined: "You're already in a guild.",
   blockCooldown: "You left a guild recently, so you can't create one yet.",
+  blockCooldownUntil: (p) => `You left a guild recently. You can create one from ${p.at}.`,
 
   roleLeader: 'Leader',
   roleOfficer: 'Officer',
@@ -173,6 +175,8 @@ export const guild: Translation<GuildMsgs> = {
   missionCapNote: 'Each member can only fill part of the goal. Stage 3 takes several members.',
   missionNotYet:
     'Only records from members who joined before the week started and 3+ days ago count.',
+  missionLaunch: (p: { at: string }) =>
+    `In the launch week, records from members who joined before ${p.at} count. Members who moved from another guild that week don't count.`,
   missionRewardsToggle: 'See stage rewards and rules',
   missionEnds: (p) => `Ends ${p.at}`,
   missionRewardOf: (p) => `Stage ${p.stage} reward: ${p.items}`,

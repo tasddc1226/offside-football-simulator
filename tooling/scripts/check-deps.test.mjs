@@ -25,7 +25,7 @@ describe('findDependencyViolations', () => {
       '@offside/admin': ['@offside/contracts'],
       '@offside/web': ['@offside/contracts', '@offside/game', '@offside/app-core'],
       '@offside/mobile': ['@offside/contracts', '@offside/game', '@offside/app-core'],
-      '@offside/api': ['@offside/contracts'],
+      '@offside/api': ['@offside/contracts', '@offside/game'],
       '@offside/agents': [],
       '@offside/app-core': ['@offside/contracts', '@offside/game'],
       '@offside/game': ['@offside/contracts'],

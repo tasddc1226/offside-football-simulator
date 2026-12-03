@@ -9,7 +9,16 @@ import { recordPhaseOvr, takeSeasonGrowth } from './growth.js';
 const fresh = (seed = 11): GameState => {
   setActiveRng(createRng(seed));
   return g.newGame(
-    { name: 'T', number: 9, pos: 'FW', foot: '오른발', type: 'poacher', trait: 'late' },
+    {
+      name: 'T',
+      number: 9,
+      pos: 'FW',
+      foot: '오른발',
+      type: 'poacher',
+      trait: 'late',
+      // T-11-867 기본 외형(look.base)이 커리어 ID로 정해지므로 고정 ID를 준다.
+      cid: '00000000-0000-4000-8000-00000000960b',
+    },
     seed,
   );
 };

@@ -16,6 +16,16 @@ describe('verified store metadata', () => {
       storefront: 'KOR',
     });
   });
+  it('T-11-866 keeps a Google alpha-2 region code as the storefront without inventing money', () => {
+    expect(verifiedPurchaseMetadata({ storefront: 'KR' })).toEqual({
+      purchasedAt: null,
+      priceMilliunits: null,
+      currency: null,
+      storefront: 'KR',
+    });
+    for (const storefront of ['kr', 'K', 'KORE', 'K1', 42])
+      expect(verifiedPurchaseMetadata({ storefront }).storefront).toBeNull();
+  });
   it('does not invent money or timestamps for legacy, Google, or malformed fields', () => {
     for (const input of [
       {},

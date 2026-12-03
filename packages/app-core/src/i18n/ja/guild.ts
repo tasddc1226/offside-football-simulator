@@ -21,7 +21,7 @@ export const guild: Translation<GuildMsgs> = {
   tabManage: '管理',
   tabInfo: '情報',
   findIntro: (p) => `最大${p.max}人で話し、毎週のミッション報酬を一緒に受け取ります。`,
-  emptyAllLangs: 'すべての言語で見る',
+  emptyAllLangs: '条件をクリアして見る',
   invite: '招待',
   emblemChange: 'エンブレムを変更',
   emblemDone: '完了',
@@ -34,6 +34,7 @@ export const guild: Translation<GuildMsgs> = {
   search: '探す',
   langAll: 'すべての言語',
   langLabel: '言語',
+  langSheetTitle: 'ギルドの言語',
   welcomeOnly: '初心者歓迎のみ',
   empty: '条件に合うギルドがありません。',
   more: 'もっと見る',
@@ -82,6 +83,7 @@ export const guild: Translation<GuildMsgs> = {
   blockCareers: (p) => `キャリアを${p.n}回終えるとギルドを作れます。`,
   blockJoined: 'すでにギルドに参加しています。',
   blockCooldown: '脱退して間もないため、まだ作れません。',
+  blockCooldownUntil: (p) => `脱退して間もないため、${p.at}から作れます。`,
 
   roleLeader: 'ギルド長',
   roleOfficer: '副ギルド長',
@@ -171,6 +173,8 @@ export const guild: Translation<GuildMsgs> = {
   missionMine: (p) => `自分の貢献 ${p.n} / ${p.cap}`,
   missionCapNote: '1人で埋められる分は決まっています。3段階までは何人かで一緒に進めます。',
   missionNotYet: 'その週が始まる前に加入し、3日以上たったメンバーの記録だけが入ります。',
+  missionLaunch: (p: { at: string }) =>
+    `開始週は${p.at}より前に加入したメンバーの記録が入ります。その週にほかのギルドから移ってきたメンバーは含みません。`,
   missionRewardsToggle: '段階報酬とルールを見る',
   missionEnds: (p) => `${p.at}に締め切ります`,
   missionRewardOf: (p) => `${p.stage}段階の報酬: ${p.items}`,

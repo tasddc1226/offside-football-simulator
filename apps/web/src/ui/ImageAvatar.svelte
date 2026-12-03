@@ -1,9 +1,9 @@
 <script lang="ts">
   // T-11-270 겹쳐 그리기 계획을 한 번 합성한 캔버스(avatarComposite)를 옮겨 그린다. 크기 · 아래 가운데 정렬은 예전 svg와 같다.
-  import { avatarImagePlan } from '@offside/game/avatar-image';
+  import { avatarImagePlan, type AvatarCrop } from '@offside/game/avatar-image';
   import type { AvatarSpec } from '@offside/game/avatar';
   import { AVATAR_PX, composeAvatar } from './avatarComposite';
-  const { spec, portrait=false, onload, onerror }: { spec: AvatarSpec; portrait?: boolean; onload?: (()=>void) | undefined; onerror?: (()=>void) | undefined } = $props();
+  const { spec, portrait=false, onload, onerror }: { spec: AvatarSpec; portrait?: AvatarCrop; onload?: (()=>void) | undefined; onerror?: (()=>void) | undefined } = $props();
   const plan=$derived(avatarImagePlan(spec,portrait));
   let canvas: HTMLCanvasElement;
   let ready=$state(false);
