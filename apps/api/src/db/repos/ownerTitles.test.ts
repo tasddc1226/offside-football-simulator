@@ -540,7 +540,7 @@ describe('Permanent owner titles', () => {
     expect(hall.find((t) => t.id === 'owner-cup-regular')?.earnedAt).toBe(nextDay);
   });
 
-  describe('T-11-878 원정 투어 칭호', () => {
+  describe('T-11-879 원정 투어 칭호', () => {
     // 2026-12-03(목) 12:00 KST. 이번 주는 2026-11-30, 끝난 주는 2026-11-23.
     const THU = '2026-12-03T03:00:00.000Z';
     const DONE = '2026-11-23';

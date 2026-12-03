@@ -37,7 +37,7 @@ export async function titleMetricsOf(db: Db, profileId: string, now: string): Pr
 }
 
 /**
- * T-11-878 원정 투어 칭호의 재료. 끝난 주만 센다(week는 한국 월요일 날짜라 이번 주보다 작은 주가 끝난 주다) — 진행 중인 주는
+ * T-11-879 원정 투어 칭호의 재료. 끝난 주만 센다(week는 한국 월요일 날짜라 이번 주보다 작은 주가 끝난 주다) — 진행 중인 주는
  * 순위가 바뀌므로 세지 않는다. 완주는 본선을 모두 이긴 주, 시상대는 순위표와 같은 규칙(tourAheadSql) · 같은 대상(점수가 있는
  * 구단)으로 3위 안인 주다. 내 주는 기본 키(profile_id, week)로 주마다 한 줄, 순위는 tour_progress_rank_idx에서 내 점수 이상인
  * 줄만 읽다가 앞선 구단이 TITLE_TOUR_PODIUM곳이 되면 멈춘다(주마다 같은 점수 줄 + 3줄 안쪽).
@@ -230,7 +230,7 @@ export async function permanentTitlesOf(db: Db, profileId: string, now: string) 
     .select()
     .from(ownerTitleProgress)
     .where(eq(ownerTitleProgress.profileId, profileId));
-  // T-11-878 투어 주가 바뀐 뒤(한국 월요일 0시) 처음 열면 다시 센다 — 막 끝난 주의 완주 · 순위 칭호가 하루를 기다리지 않는다.
+  // T-11-879 투어 주가 바뀐 뒤(한국 월요일 0시) 처음 열면 다시 센다 — 막 끝난 주의 완주 · 순위 칭호가 하루를 기다리지 않는다.
   const stale =
     !progress ||
     progress.criteriaVersion !== TITLE_CRITERIA_VERSION ||

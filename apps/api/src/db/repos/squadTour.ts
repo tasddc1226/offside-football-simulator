@@ -63,7 +63,7 @@ export async function tourRankOf(db: Db, me: TourProgressRow | undefined): Promi
 
 /**
  * 순위 규칙 한 곳: 같은 주에서 o가 me보다 앞선다(점수 → 그 점수까지 쓴 도전 수 → 먼저 이른 시각). 참여 기록의 주별 순위와
- * 영구 칭호(T-11-878 ownerTitles)가 같이 쓴다. 인자는 코드에 적은 표 이름 · 별칭만 받는다.
+ * 영구 칭호(T-11-879 ownerTitles)가 같이 쓴다. 인자는 코드에 적은 표 이름 · 별칭만 받는다.
  */
 export const tourAheadSql = (o: string, me: string) =>
   `(${o}.score > ${me}.score
