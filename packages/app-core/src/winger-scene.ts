@@ -13,7 +13,12 @@ import type { SheetController } from './sheet-controller';
 
 import type { WingerAction } from './funnelEvents';
 
-export async function playWingerScene(s: GameState, sheet: SheetController, save: () => void, observe?: (action: WingerAction) => void) {
+export async function playWingerScene(
+  s: GameState,
+  sheet: SheetController,
+  save: () => void,
+  observe?: (action: WingerAction) => void,
+) {
   const path = s.wingerPath!;
   const followup = s.career.length === 1;
   function choose<T extends string>(
