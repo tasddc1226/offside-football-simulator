@@ -11,6 +11,7 @@ import { roleSpec } from './roles.ts';
 import { chatClient } from './chat.ts';
 import { threadReply } from './reply.ts';
 import { openSupportCases } from './supportCase.ts';
+import { wakeIncident } from './orcaWake.ts';
 
 export type Task = {
   eventId: string;
@@ -250,7 +251,7 @@ export class AgentThread extends DurableObject<Env> {
     // T-11-400 문의 정리가 남긴 작업 후보는 정리 글이 올라간 뒤 스레드 · 카드 · 시작 카드로 만든다.
     if (task.kind === 'support') await openSupportCases(env, task.eventId, task.channel, threadTs);
     // 경보 첫 정리(Haiku)가 사건이라고 보면 같은 스레드에서 Opus로 다시 본다.
-    if (task.kind === 'alert' && isIncident(reply))
+    if (task.kind === 'alert' && isIncident(reply)) {
       await threadOf(env, 'ops', task.channel, threadTs).enqueue({
         eventId: `incident:${threadTs}`,
         kind: 'incident',
@@ -260,6 +261,12 @@ export class AgentThread extends DurableObject<Env> {
         sourceTs: '',
         text: task.text,
       });
+      await wakeIncident(env, 'alert', {
+        id: `incident:${threadTs}`,
+        channel: task.channel,
+        ts: threadTs,
+      });
+    }
     // 사건은 카드를 연다(담당 @ops, 조사). 경보 스레드에서 넘어온 사건도 같다.
     if (task.kind === 'incident')
       await cardOf(env, task.channel, threadTs).open({
