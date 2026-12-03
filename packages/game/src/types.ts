@@ -414,6 +414,9 @@ export interface GameState {
    * (bal · cs를 그대로), 화면이 부르는 라이벌 이름 · 결정적 장면 난수를 커리어 ID 대신 그날 시드로 정한다. 일반 커리어엔 없다.
    */
   daily?: { day: string; seed: number };
+  /** Only new careers in the internal high-school winger playtest enroll. */
+  wingerGroup?: 'trial' | 'control';
+  wingerPath?: import('./winger-path.js').WingerPath;
   /** T-11-191 선수 자금으로 산 꾸미기(없으면 커리어 ID로 정한 기본 모습). 옛 세이브엔 없다. */
   look?: LookState;
   v: typeof SAVE_VERSION;

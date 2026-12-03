@@ -108,7 +108,12 @@ import { type PhaseReport, type SheetButton, type TickerRow } from './sheets.js'
 
 import { compGameViews, natViews, tourView } from './game-report.js';
 
+import type { WingerAction } from './funnelEvents.js';
+import { eligibleWinger, wingerSceneDue, wingerGroup } from '@offside/game/winger-path';
+
 export interface GameHost {
+  wingerPlaytest?: boolean | 'sample';
+  observeWinger?(action: WingerAction): void;
   state: AppState;
   sheet: SheetController;
   /** 진행 중 세이브(state.G)를 저장한다. */
@@ -187,6 +192,20 @@ export function createGameActions(host: GameHost) {
     try {
       const s = appState.G,
         ph = s.phase;
+      if (host.wingerPlaytest && wingerSceneDue(s)) {
+        // If the optional UI chunk is offline, the normal season must still advance.
+        const scene = await import('./winger-scene.js').catch(() => null);
+        if (
+          scene &&
+          !(await scene.playWingerScene(
+            s,
+            sheet,
+            host.save,
+            s.wingerGroup === 'trial' ? host.observeWinger : undefined,
+          ))
+        )
+          return;
+      }
       // T-11-865 오늘의 커리어는 구간을 입력(dailyStep)으로 진행한다. 결정적 장면 · 옛 구단 원정 장면은 아직 데일리 판에 열지 않는다.
       const daily = isDailyRun(s);
       const km = ph > 0 ? await import('./keyMoments.js') : null;
@@ -361,6 +380,8 @@ export function createGameActions(host: GameHost) {
       host.save();
       an().play(s);
       an().firstSeason(s);
+      if (!daily && s.career.length === 1 && s.wingerGroup)
+        host.observeWinger?.(s.wingerGroup === 'trial' ? 'trial_finish' : 'control_finish');
       const steps = [
         L.endTable,
         ...(res.tours.length ? [L.endTours] : []),
@@ -1114,6 +1135,14 @@ export function createGameActions(host: GameHost) {
       presetAttrs,
       presetPotential,
     );
+    if (host.wingerPlaytest && eligibleWinger(appState.G)) {
+      const group = host.wingerPlaytest === 'sample' ? wingerGroup(appState.G.cid) : 'trial';
+      if (group === 'trial') appState.G.wingerPath = { next: 0 };
+      if (group && host.wingerPlaytest === 'sample') {
+        appState.G.wingerGroup = group;
+        host.observeWinger?.(group === 'trial' ? 'trial_start' : 'control_start');
+      }
+    }
     // T-11-545 미리보기에 쓴 ID는 이 선수에게 주었으니 다음 선수는 새 ID를 받는다.
     appState.C.cid = undefined;
     host.save();

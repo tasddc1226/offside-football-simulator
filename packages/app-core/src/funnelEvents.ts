@@ -88,7 +88,23 @@ export type TeamFailReason = (typeof TEAM_FAIL_REASONS)[number];
 /** 서버 답을 받지 못한 실패의 클라이언트 코드(api/transport의 failure 코드). */
 const NO_ANSWER_CODES: readonly unknown[] = ['NETWORK_ERROR', 'INVALID_RESPONSE'];
 
+const wingerActions = [
+  'trial_start',
+  'control_start',
+  'direction',
+  'opportunity',
+  'redraw',
+  'trial_move',
+  'skip',
+  'drill',
+  'keep',
+  'trial_finish',
+  'control_finish',
+] as const;
+export type WingerAction = (typeof wingerActions)[number];
+
 export type FunnelEvent =
+  | { kind: 'winger'; action: WingerAction }
   | {
       kind: 'login';
       outcome: LoginOutcome;
@@ -145,6 +161,10 @@ export function funnelParams(
   e: FunnelEvent,
 ): { name: string; params: Record<string, string>; once?: string } | null {
   switch (e.kind) {
+    case 'winger':
+      return wingerActions.includes(e.action)
+        ? { name: 'winger_' + e.action, params: { exp_id: 'winger_v1' } }
+        : null;
     case 'login': {
       if (!(LOGIN_PLACES as readonly unknown[]).includes(e.place)) return null;
       if (e.provider !== 'google' && e.provider !== 'apple') return null;
