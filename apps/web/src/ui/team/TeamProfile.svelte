@@ -23,7 +23,7 @@
   import NameReports from '../NameReports.svelte';
   import TeamLines from './TeamLines.svelte';
   import TeamSynergy from './TeamSynergy.svelte';
-  import { synergyFocus } from '@offside/app-core/teamOwner';
+  import { profileLines, synergyFocus } from '@offside/app-core/teamOwner';
   import { coachLineBonus, coachSummary } from '@offside/app-core/managerCard';
   import { managerText as MG } from '@offside/app-core/i18n/ko/manager';
   import TeamPitch from './TeamPitch.svelte';
@@ -220,7 +220,7 @@
           <span class="muted fs-sm">{coachSummary(team.coach, team.formation, localNames)}</span>
         </div>
       {/if}
-      <TeamLines lines={team.lines} coach={coachBonus} />
+      <TeamLines lines={profileLines(team)} coach={coachBonus} />
       {#if team.synergy}<div class="tp-syn" data-team-profile-synergy><TeamSynergy synergy={team.synergy} season={team.season} bind:focus={synFocus} /></div>{/if}
       <div class="tp-social">
         <button class="tp-like" aria-pressed={liked} disabled={mine || liking || closed} onclick={toggleLike} data-act="team-like" aria-label={L.profLikeAria({ n: team.likes })}>

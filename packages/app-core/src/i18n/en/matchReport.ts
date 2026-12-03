@@ -23,8 +23,7 @@ export const matchReport: Translation<MatchReportMsgs> = {
   dDefDown: (p) => `Your wall was ${p.n} weaker than their attack and gave up many chances.`,
   oddsLine: (p) => `Before kickoff: win ${p.win}% · draw ${p.draw}% · loss ${p.loss}%`,
   rareWin: (p) => `You won a match you had a ${p.p}% chance to win.`,
-  rareLoss: (p) =>
-    `You had a ${p.p}% chance to lose this one. A result like this happens about once every ${p.n} matches.`,
+  rareLoss: 'The forecast was on your side. Some days go like this.',
   fix: (p) => `Change ${p.pos}`,
   fixAria: (p) => `Pick a player for the ${p.pos} slot`,
   streakTitle: (p) => `${p.n} losses in a row`,

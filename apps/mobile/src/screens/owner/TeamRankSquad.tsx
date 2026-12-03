@@ -8,6 +8,7 @@ import { fetchTeamScout, type TeamProfile } from '@offside/app-core/api/team';
 import { teamMatchText as L } from '@offside/app-core/i18n/ko/teamMatch';
 import { managerText as MG } from '@offside/app-core/i18n/ko/manager';
 import { coachLineBonus, coachSummary } from '@offside/app-core/managerCard';
+import { profileLines } from '@offside/app-core/teamOwner';
 import { localCareerNames } from '@offside/game/hof-store';
 import { LoadState, type LoadStatus } from '../../components/LoadState';
 import { PlayerPeek, pitchPeekOrigin, type PeekOrigin } from '../../components/PlayerPeek';
@@ -170,7 +171,7 @@ export function TeamRankSquad({ opponentId, myId }: { opponentId: string; myId: 
               </View>
             ) : null}
             <TeamLines
-              lines={team.lines}
+              lines={profileLines(team)}
               coach={
                 team.coach
                   ? coachLineBonus(team.coach, team.formation, team.synergy ?? null, team.season)
