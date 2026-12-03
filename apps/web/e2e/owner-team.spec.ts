@@ -400,7 +400,8 @@ test('팀을 만들고(자동 배치) 다른 구단주와 경기한다', async (
     '오늘 9경기 남았어요',
   );
   await expectNoA11yViolations(page);
-  await expect(report.locator('[data-act="team-report-fix"]')).toContainText(' 바꾸기');
+  // T-11-877a 밀린 줄의 자리에 넣을 더 나은 대기 카드가 없으면(가진 선수가 모두 선발) '바꾸기' 버튼을 내지 않는다.
+  await expect(report.locator('[data-act="team-report-fix"]')).toHaveCount(0);
   await result.locator('[data-act="team-replay"]').click();
   await expect(live.locator('[data-live-line="kickoff"]')).toContainText('킥오프');
   await live.locator('[data-act="live-skip"]').click();
