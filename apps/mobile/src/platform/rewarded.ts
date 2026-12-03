@@ -106,29 +106,48 @@ export function failReason(error: unknown): RewardFailReason {
 /** 보상형 광고 하나를 띄우는 데 필요한 것 — 바로 만든 광고와 미리 불러 둔 광고가 같이 쓴다. */
 type Playable = Pick<RewardedAd, 'show' | 'addAdEventListener'>;
 
+/**
+ * T-11-877b 광고가 열렸다 닫혔는데 보상 신호가 아직 없으면 이만큼 기다렸다가 판정한다. iOS는 보상 신호와 닫힘 신호가 따로 와서,
+ * 닫힘이 먼저 오면 끝까지 본 사람이 '끝까지 보지 않음'으로 끝났다. 건너뛴 사람의 안내는 이만큼 늦어진다.
+ */
+export const EARN_GRACE_MS = 800;
+
 /** 띄우고 닫힐 때까지 기다린다. loaded가 있으면 LOADED를 기다렸다가 띄우고(바로 만든 광고), 없으면 바로 띄운다. */
 function play(ad: Playable, load?: () => boolean): Promise<Watched> {
   return new Promise((resolve) => {
     let earned = false;
     let shown = false;
+    let settled = false;
     let reason: RewardFailReason = 'other';
+    let grace: ReturnType<typeof setTimeout> | undefined;
     const offs = [
       ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
         earned = true;
+        // 닫힌 뒤 기다리던 중에 온 보상 신호면 바로 끝낸다.
+        if (grace) done();
       }),
       ad.addAdEventListener(AdEventType.OPENED, () => {
         shown = true;
       }),
-      ad.addAdEventListener(AdEventType.CLOSED, () => done()),
+      ad.addAdEventListener(AdEventType.CLOSED, () => {
+        if (earned || !shown) return done();
+        grace ??= setTimeout(done, EARN_GRACE_MS);
+      }),
       ad.addAdEventListener(AdEventType.ERROR, (error) => {
+        // 닫힘 뒤 보상 신호를 기다리는 중이면 그 판정에 맡긴다.
+        if (grace) return;
         reason = failReason(error);
         done();
       }),
     ];
     // 불러오기가 끝나지 않으면(네트워크) 20초에서 끊는다. 보여 주는 중이면 닫힐 때 끝난다.
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // 한 번만 판정한다(보상은 claimReward가 이 결과로 한 번 준다). 끝난 뒤에는 리스너가 없어 늦은 신호가 다시 주지 못한다.
     function done() {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
+      clearTimeout(grace);
       offs.forEach((off) => off());
       if (earned) resolve({ result: 'earned' });
       else if (shown) resolve({ result: 'closed' });

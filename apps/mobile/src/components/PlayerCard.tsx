@@ -287,6 +287,13 @@ function EnhanceFxArt({ level, uid, shield }: { level: number; uid: string; shie
           <Stop offset="0" stopColor="#ff6a2b" stopOpacity={0.75} />
           <Stop offset="1" stopColor="#ff6a2b" stopOpacity={0} />
         </RadialGradient>
+        {level === 4 ? (
+          <LinearGradient id={`${uid}var`} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#7cf8ff" stopOpacity={0} />
+            <Stop offset="0.5" stopColor="#7cf8ff" stopOpacity={0.42} />
+            <Stop offset="1" stopColor="#7cf8ff" stopOpacity={0} />
+          </LinearGradient>
+        ) : null}
       </Defs>
       <G clipPath={`url(#${uid}clip)`}>
         {level === 1 ? (
@@ -310,7 +317,8 @@ function EnhanceFxArt({ level, uid, shield }: { level: number; uid: string; shie
               strokeOpacity={0.3}
               strokeWidth={0.6}
             />
-            <Path d="M70 0V174" stroke="#7cf8ff" strokeWidth={1.4} />
+            {/* T-11-877a 판독 라인: 멈춘 굵은 줄이 그림 오류처럼 보여 양끝이 흐린 빛 띠로 그린다(움직이지 않는다). */}
+            <Rect x={61} y={0} width={18} height={174} fill={`url(#${uid}var)`} />
           </>
         ) : null}
         {level === 5 || level === 10 ? (

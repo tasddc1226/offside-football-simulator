@@ -51,6 +51,18 @@ export function coachLineBonus(
   return managerLines(card, formation, coachSynergyIds(synergy, season));
 }
 
+/** 줄 힘에 감독 보정을 더한 값(반올림 전) — 팀 화면 숫자와 공유 카드가 같은 값을 쓴다(T-11-877a). */
+export const coachedLines = <T extends SynergyLines>(lines: T, coach: SynergyLines | null): T =>
+  coach
+    ? {
+        ...lines,
+        atk: lines.atk + coach.atk,
+        mid: lines.mid + coach.mid,
+        def: lines.def + coach.def,
+        gk: lines.gk + coach.gk,
+      }
+    : lines;
+
 const coachSynergyIds = (synergy: TeamSynergy | null, season: number) =>
   synergy && synergyApplies(season)
     ? synergy.active.filter((a) => a.kind !== 'badge').map((a) => a.id)

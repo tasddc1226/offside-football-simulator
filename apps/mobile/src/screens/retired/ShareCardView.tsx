@@ -86,7 +86,14 @@ function T({
   );
 }
 
-export function ShareCardView({ c }: { c: ShareCardData }) {
+/** onFrameReady: 결번 액자 그림이 화면에 올라오면 부른다(액자는 그림이라 늦게 뜰 수 있다 — 찍기 전에 기다린다). */
+export function ShareCardView({
+  c,
+  onFrameReady,
+}: {
+  c: ShareCardData;
+  onFrameReady?: () => void;
+}) {
   const sy = statsTop(c);
   const row = clubRowLayout(c.clubs.length);
   const rowX = MID - (row.slot * c.clubs.length) / 2;
@@ -150,7 +157,12 @@ export function ShareCardView({ c }: { c: ShareCardData }) {
       </T>
       {c.jersey ? (
         <View style={{ position: 'absolute', left: MID + 215 - 99, top: 300 }}>
-          <RnFrame clubId={c.jersey.clubId} number={c.jersey.number} width={198} />
+          <RnFrame
+            clubId={c.jersey.clubId}
+            number={c.jersey.number}
+            width={198}
+            onReady={onFrameReady}
+          />
         </View>
       ) : null}
 

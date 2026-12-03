@@ -250,6 +250,25 @@ export const draftLines = (
   season: number,
 ): LineStrength => lineStrength(slotCodes, ratings, synergyApplies(season) ? synergy : null);
 
+/**
+ * T-11-877a 팀 프로필 줄 힘(반올림 전). 서버가 반올림해 보낸 `lines`에 감독 보정을 더해 다시 반올림하면 내 팀 · 경기 값과 1이
+ * 어긋날 수 있어, 응답의 자리 실력 · 시너지로 서버 linesOf와 같은 값을 다시 만든다. 시너지가 없는 옛 응답은 `lines` 그대로.
+ */
+export const profileLines = (team: {
+  slots: readonly { slot: DetailPos; rating: number }[];
+  synergy?: TeamSynergy | undefined;
+  season: number;
+  lines: LineStrength;
+}): LineStrength =>
+  team.synergy
+    ? draftLines(
+        team.slots.map((s) => s.slot),
+        team.slots.map((s) => s.rating),
+        team.synergy,
+        team.season,
+      )
+    : team.lines;
+
 const SYN_LABEL = { atk: 'lineAtk', mid: 'lineMid', def: 'lineDef', gk: 'lineGk' } as const;
 /** 시너지 효과 표기 — '공격 +2 · 중원 +0.5'. 효과가 비면(배지) '경기 효과 없음'. */
 export const synergyEffectText = (effect: Partial<SynergyLines>): string =>

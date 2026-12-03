@@ -3,7 +3,13 @@ import type { TeamMatch } from './api/team.js';
 import { FORMATIONS, YOUTH_OVR, presetLayout } from '@offside/contracts/owner-team';
 import { decisiveLine, weakestLine } from '@offside/contracts/owner-team';
 import type { MatchGame } from '@offside/game/engine';
-import { fixSlot, matchOddsView, seasonReportView, teamMatchReport } from './matchReport.js';
+import {
+  fixSlot,
+  hasBetterBench,
+  matchOddsView,
+  seasonReportView,
+  teamMatchReport,
+} from './matchReport.js';
 import { momentGoalSummary, pickedChoice, pickedPct } from './teamMoments.js';
 import type { TeamMoment } from './api/team.js';
 import { growthDirectionNote, ratingBreakdown } from './ratingReport.js';
@@ -85,6 +91,27 @@ describe('T-11-379 고칠 곳', () => {
     r2[cb] = null; // 빈 자리 = 유스
     expect(fixSlot(slots, r2, 'def', YOUTH_OVR)).toBe(cb);
     expect(FORMATIONS['4-3-3']).toHaveLength(11);
+  });
+
+  it("T-11-877a 더 나은 대기 카드가 있을 때만 '바꾸기'를 낸다", () => {
+    const card = (careerId: string, peak: number) => ({
+      careerId,
+      pos: 'FW' as const,
+      dpos: 'ST' as const,
+      peak,
+      roles: null,
+    });
+    const starter = card('a', 90);
+    const lineup = ['a', null];
+    // 대기 선수가 없거나 더 낮으면 버튼이 없다(선발 자신은 대기가 아니다).
+    expect(hasBetterBench('ST', 90, lineup, [starter], YOUTH_OVR)).toBe(false);
+    expect(hasBetterBench('ST', 90, lineup, [starter, card('b', 90)], YOUTH_OVR)).toBe(false);
+    expect(hasBetterBench('ST', 90, lineup, [starter, card('c', 91)], YOUTH_OVR)).toBe(true);
+    // 빈 자리는 유스 선수보다 나은 대기 카드가 있으면 낸다.
+    expect(hasBetterBench('ST', null, lineup, [starter], YOUTH_OVR)).toBe(false);
+    expect(hasBetterBench('ST', null, lineup, [starter, card('d', YOUTH_OVR + 1)], YOUTH_OVR)).toBe(
+      true,
+    );
   });
 });
 
@@ -201,11 +228,14 @@ describe('T-11-760 결과 화면의 경기 전 예상', () => {
     // 흐에 사례: 기대 득점 4.5 : 1.9, 2 : 3 패배.
     const loss = matchOddsView(match(side(2, 4.5, even), side(3, 1.9, even)))!;
     expect(loss.win).toBeGreaterThanOrEqual(75);
-    expect(loss.rare).toBe(
-      `질 확률이 ${loss.loss}%였던 경기예요. 이런 결과는 ${Math.round(100 / loss.loss)}경기에 1번쯤 나와요.`,
-    );
+    // T-11-877a 진 사람에게 확률을 되짚지 않는다(숫자 없는 한 줄, 굵게 강조하지 않음).
+    expect(loss.rare).toBe('예상은 앞섰어요. 이런 날도 있어요.');
+    expect(loss.rareLoss).toBe(true);
     const upset = matchOddsView(match(side(1, 1.9, even), side(0, 4.5, even)))!;
     expect(upset.rare).toBe(`이길 확률이 ${upset.win}%였던 경기를 잡았어요.`);
+    expect(upset.rareLoss).toBe(false);
+    // 무승부가 대부분인 저득점 예상: 패배 확률이 낮아도 예상에서 앞선 것이 아니면 말하지 않는다.
+    expect(matchOddsView(match(side(0, 0.2, even), side(1, 0.3, even)))!.rare).toBeNull();
     expect(matchOddsView(match(side(2, 4.5, even), side(2, 1.9, even)))!.rare).toBeNull();
     expect(matchOddsView(match(side(0, 2.2, even), side(1, 1.5, even)))!.rare).toBeNull();
   });
