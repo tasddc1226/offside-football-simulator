@@ -86,6 +86,49 @@ curl -sS -X POST -H "Authorization: Bearer $AGENTS_READ_TOKEN" \
 - **새 이름 점검(에이전트 Worker).** 매일 08:50 KST 정기 작업에서 `apps/agents/src/nameCheck.ts`가 운영 API `GET /v1/internal/agents/names`(`AGENTS_READ_TOKEN`)로 마지막 점검 뒤에 새로 정하거나 바뀐 닉네임 · 구단 이름 · 감독 이름을 읽어 Haiku로 분류하고, 의심되는 이름만 `#agent-desk`에 올린다. 가리거나 바꾸지 않는다(처리는 운영 도구). 새 이름이 없으면 모델을 부르지 않고, 한 번에 읽는 이름은 프로필 · 구단 행 200개(이름 최대 400개)까지이며 넘치면 다음 점검이 이어 본다. 이름 시각은 `profiles.nickname_set_at` · `owner_teams.name_changed_at`이고 이 기능 전 이름은 null이라 점검하지 않는다.
 - **점검:** `POST /internal/run?job=name-check&dry=1`(`AGENTS_READ_TOKEN`)은 읽기만 하고 읽은 이름 수를 돌려준다(모델 · 글 · 커서 없음). `dry` 없이 부르면 실제로 점검하고 커서를 옮긴다.
 
+## 바로 알릴 것을 외부 웹훅으로 보내기 (T-11-875)
+
+운영자가 디스코드를 바로 보지 못할 때를 위해, 눌러야 하는 카드와 사건이 새로 생기면 에이전트 Worker가 외부 웹훅 하나를 부른다(`apps/agents/src/orcaWake.ts`). 받는 쪽은 Orca 봇의 웹훅 자동화다. 디스코드 글과 승인 절차는 그대로다.
+
+- **켜기:** 비밀값 `ORCA_WEBHOOK_URL`에 웹훅 주소를 넣는다. 배포 없이 바로 적용된다. 주소가 곧 인증이라 채팅 · 파일 · PR에 옮기지 않는다.
+
+  ```bash
+  pnpm --filter @offside/agents exec wrangler secret put ORCA_WEBHOOK_URL
+  ```
+
+- **끄기:** 비밀값을 지운다. 값이 없으면 아무것도 부르지 않는다.
+
+  ```bash
+  pnpm --filter @offside/agents exec wrangler secret delete ORCA_WEBHOOK_URL
+  ```
+
+- **보내는 것**
+  - 새 승인 카드(`kind: approval`): 머지(`merge`) · 운영 배포(`deploy`) · 작업 시작(`start`) · 스토어 리뷰 답글(`review_reply`) · 고객 문의 답장(`support_reply`).
+  - 새 사건(`kind: incident`): 서버 상태 감시가 연 사건(`watch`, 6시간에 한 번)과 경보 첫 정리가 사건으로 판정한 것(`alert`, 첫 줄 `사건:`).
+- **보내지 않는 것:** 버튼을 눌러 카드가 고쳐질 때, "승인 대기 N건" 묶음, 사건이 아닌 경보와 복구 안내(✅), 새 신고 알림, 아침 목록 · 주간 회고.
+- **본문(JSON, POST)**
+
+  ```json
+  {
+    "v": 1,
+    "source": "offside-agents",
+    "kind": "approval",
+    "sub": "merge",
+    "role": "dev",
+    "title": "머지 승인 PR #1234",
+    "url": "https://discord.com/channels/<서버>/<채널>/<메시지>",
+    "id": "approval:<메시지 ID>",
+    "at": "2026-12-03T01:00:00.000Z"
+  }
+  ```
+
+  - `title`은 정해진 종류 이름에 PR 번호나 커밋 앞 7자만 붙인다. 작업 이름 · 리뷰 · 문의 · 경보 원문은 유저 글이 섞일 수 있어 넣지 않는다. 메일 주소 · 프로필 ID · 토큰도 없다.
+  - `url`은 승인 카드 글이나 사건 스레드다. 서버 상태 감시 사건은 조사 글이 몇 분 뒤에 올라오므로 `#agent-desk` 채널 링크다.
+  - `id`는 같은 건에 늘 같다(`approval:<카드 메시지 ID>` · `incident:<경보 스레드 ID>` · `incident:watch:<연 시각>`). 받는 쪽에서 중복을 거를 때 쓴다.
+
+- **한 번만 · 상한:** 같은 `id`는 한 번만 보낸다. 한 시간에 사건 3건 · 전체 20건까지만 보내고 넘는 것은 버린다(디스코드에는 그대로 올라온다).
+- **실패해도 그대로:** 디스코드 글을 올린 뒤에 부르고 3초 안에 답이 없으면 끊는다. 실패한 건은 다시 보내지 않는다(아침 요약이 다룬다). 로그에는 종류와 응답 코드만 남고 주소는 남지 않는다.
+
 ## 비용
 
 브리지 객체는 웹소켓을 붙잡고 있어서 늘 깨어 있다(128MB 기준 한 달 약 33만 GB-초). 유료 플랜에 포함된 40만 GB-초 안이지만 다른 객체와 합쳐 넘으면 넘은 만큼 나온다. 디스코드 자체는 무료이고 메시지 보관 기한이 없다.
