@@ -58,7 +58,7 @@
   import { cupPresetOf, loadPreset, presetOf, presetSummary, withSeasonCupPreset, type TeamPreset } from '@offside/app-core/teamPresets';
   import { friendsUi } from '../friendInvite.svelte.js';
   import { shellText as S } from '@offside/app-core/i18n/ko/shell';
-  import { fixSlot, slotName } from '@offside/app-core/matchReport';
+  import { fixSlot, hasBetterBench, slotName } from '@offside/app-core/matchReport';
   import type { ReportLine } from '@offside/contracts/owner-team';
   import { cupText as CT } from '@offside/app-core/i18n/ko/cup';
   import { cardSeasonBadge } from '@offside/app-core/format';
@@ -479,7 +479,8 @@
   function reportFix(line: ReportLine): { pos: string; go: () => void } | null {
     if (!editable || season !== current) return null;
     const i = fixSlot(slotCodes, ratings, line, YOUTH_OVR);
-    if (i === null) return null;
+    // T-11-877a 그 자리에 더 나은 대기 카드가 없으면 버튼 없이 리포트만 보인다.
+    if (i === null || !hasBetterBench(slotCodes[i]!, ratings[i] ?? null, slots, players, YOUTH_OVR)) return null;
     return { pos: slotName(slotCodes[i]!), go: () => ((focusSlot = i), switchView('team')) };
   }
   /** 탭을 바꾸면 맨 위에서 시작하고, 보고 있는 탭을 다시 누르면 맨 위로 부드럽게 올린다(게임 화면 탭과 같다). */

@@ -12,7 +12,7 @@
   import { enhanceButtonText } from '@offside/app-core/cardEnhance';
   import { takeLockerFocus } from './lockerFocus.js';
   import { synergyApplies, type TeamSynergy as Synergy } from '@offside/contracts/owner-team';
-  import { coachLineBonus } from '@offside/app-core/managerCard';
+  import { coachLineBonus, coachedLines } from '@offside/app-core/managerCard';
   import TeamLines from './TeamLines.svelte';
   import TeamSynergy from './TeamSynergy.svelte';
   import TeamPitch from './TeamPitch.svelte';
@@ -91,7 +91,7 @@
     selectedSlot = null;
     shareData = { name: teamName || L.myTeam, manager: managerName, seasonName, formation,
       logo: teamLogo ? { ...teamLogo } : null,
-      layout: positions.map((p) => ({ ...p })), cells: cells.map((c) => ({ ...c })), lines: { ...lines }, draft: dirty, lounge: !!team && !dirty };
+      layout: positions.map((p) => ({ ...p })), cells: cells.map((c) => ({ ...c })), lines: coachedLines(lines, coachBonus), draft: dirty, lounge: !!team && !dirty };
   }
   function moveSlot(i: number, x: number, y: number) {
     const next = positions.map((p) => ({ ...p }));

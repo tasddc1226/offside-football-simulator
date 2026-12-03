@@ -7,6 +7,7 @@ import { type Env } from './env.ts';
 import { b64u, pemDer, serviceAccountToken } from './google.ts';
 import { ledger } from './ledger.ts';
 import { chatClient } from './chat.ts';
+import { wakeApproval } from './orcaWake.ts';
 import { threadOf, type Task } from './thread.ts';
 
 export type Store = 'ios' | 'android';
@@ -460,6 +461,7 @@ export function reviewTools(env: Env, task: Task, api: StoreApi = storeApi(env))
             label: '리뷰 답글',
             at: Date.now(),
           });
+        if (posted.ts) await wakeApproval(env, 'review_reply', 'plan', posted.ts);
         return `${STORE_LABEL[store]} ${review.rating}점 리뷰에 답글 승인 카드를 올렸어요.`;
       },
     },
