@@ -1,6 +1,6 @@
 // T-11-068 광고 동의(UMP). EEA·영국·스위스는 AdMob 'OFFSIDE 유럽 동의' 메시지를 처음 광고를 요청할 때 한 번 띄운다.
-// 배너(AdSlot)와 보상형 광고(T-11-079 rewardedPeek)가 같이 쓴다. 확인은 앱 실행마다 한 번, 대상 지역이 아니면 창 없이 끝난다.
-// 확인에 실패하면 광고를 요청하지 않는다.
+// 배너(AdSlot)와 보상형 광고(T-11-079 rewardedPeek)가 같이 쓴다. 확인은 성공하면 앱 실행마다 한 번, 대상 지역이 아니면 창 없이 끝난다.
+// 확인에 실패하면 광고를 요청하지 않는다(다음 요청 때 다시 확인한다, T-11-877b).
 // T-11-143 운영자 기기는 실제 광고 대신 테스트 광고를 받는다(무효 트래픽 방지). 앱을 지웠다 깔면 ID가 바뀔 수 있다.
 // ID는 기기 로그의 "<Google> To get test ads on this device" 줄에서 찾는다(해시값이라 비밀값 아님).
 // T-11-478 동의 뒤 SDK를 초기화하고 광고를 요청한다. 미디에이션 어댑터(Meta · Liftoff · Pangle)는 초기화 때 준비되므로,
@@ -22,9 +22,20 @@ let nonPersonalizedOnly = true;
 /** askConsent가 끝난 뒤 광고를 만들 때 부른다. */
 export const adRequestOptions = () => ({ requestNonPersonalizedAdsOnly: nonPersonalizedOnly });
 
+// T-11-877b 오류로 끝난 확인(네트워크 등)은 기억하지 않는다. 한 번 실패하면 앱을 다시 켤 때까지 모든 보상 광고가 동의 실패로
+// 끝났다. 진행 중인 확인은 같이 기다리고, 오류로 끝나면 다음 요청이 다시 확인한다. 답을 받은 결과(요청 가능 · 동의하지 않아
+// 요청 불가)는 앱 실행 동안 기억해 동의 창을 다시 띄우지 않는다.
 let consent: Promise<boolean> | undefined;
-export const askConsent = () =>
-  (consent ??= askTracking()
+export const askConsent = () => {
+  const asked: Promise<boolean> = (consent ??= gather().catch(() => {
+    if (consent === asked) consent = undefined;
+    return false;
+  }));
+  return asked;
+};
+
+const gather = () =>
+  askTracking()
     .then(() => mobileAds().setRequestConfiguration({ testDeviceIdentifiers: TEST_DEVICES }))
     .then(() => AdsConsent.gatherConsent())
     .then(async (info) => {
@@ -42,5 +53,4 @@ export const askConsent = () =>
         new Promise((resolve) => setTimeout(resolve, INIT_WAIT_MS)),
       ]);
       return true;
-    })
-    .catch(() => false));
+    });
