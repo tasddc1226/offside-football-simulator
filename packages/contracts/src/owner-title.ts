@@ -120,6 +120,8 @@ export const TITLE_CATEGORIES = [
 export type TitleCategory = (typeof TITLE_CATEGORIES)[number];
 /** T-11-556 구단주 팀 디비전 칭호의 기준(team-division TEAM_DIVISION_KEYS index — elite2 · master). */
 export const TITLE_DIVISION = { elite: 5, master: 7 } as const;
+/** T-11-878 원정 투어 시상대 칭호의 기준: 끝난 주의 주간 순위가 이 안이면 센다. */
+export const TITLE_TOUR_PODIUM = 3;
 
 type PermanentTitleDef = {
   id: string;
@@ -431,6 +433,25 @@ export const PERMANENT_TITLES = def([
     category: 'team',
     related: 'division',
   },
+  // T-11-878 원정 투어 — 끝난 주만 센다(tour_progress). 완주는 본선을 모두 이긴 주, 시상대는 주간 순위 3위 안으로 마친 주.
+  {
+    id: 'owner-tour-clear',
+    metric: 'tourClears',
+    target: 1,
+    symbol: 'globe',
+    grade: 'skilled',
+    category: 'team',
+    related: 'tour',
+  },
+  {
+    id: 'owner-tour-podium',
+    metric: 'tourPodiums',
+    target: 1,
+    symbol: 'trophy',
+    grade: 'honor',
+    category: 'team',
+    related: 'tour',
+  },
   // T-11-373 카드 강화 — 시도 기록(card_enhance_log)으로 센다. enhanceSpent는 억 단위.
   {
     id: 'owner-enh-tries',
@@ -563,8 +584,8 @@ export const PERMANENT_TITLES = def([
 export type PermanentTitle = (typeof PERMANENT_TITLES)[number];
 export type PermanentTitleId = PermanentTitle['id'];
 export type TitleMetric = PermanentTitle['metric'];
-/** T-11-648 6: 감독 칭호. T-11-373 5: 카드 강화 칭호. T-11-556 4: 단계 · 새 칭호. 명예관을 열면 이전 버전 진행도를 한 번 다시 센다(받은 칭호는 그대로). */
-export const TITLE_CRITERIA_VERSION = 6;
+/** T-11-878 7: 원정 투어 칭호. T-11-648 6: 감독 칭호. T-11-373 5: 카드 강화 칭호. T-11-556 4: 단계 · 새 칭호. 명예관을 열면 이전 버전 진행도를 한 번 다시 센다(받은 칭호는 그대로). */
+export const TITLE_CRITERIA_VERSION = 7;
 export const permanentTitleOf = (id: string | null | undefined) =>
   PERMANENT_TITLES.find((t) => t.id === id);
 export const isOwnerTitle = (id: string): boolean =>
