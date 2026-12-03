@@ -6,7 +6,6 @@ import { RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import {
   CHAT_REJECT_TEXT,
   EMPTY_CHAT,
@@ -37,18 +36,17 @@ import { guildCan, type GuildEmblem, type GuildRole } from '@offside/contracts/g
 import { trackFunnel } from '../../analytics';
 import { ChatShareCard } from '../../components/ChatShareCard';
 import { OwnerAvatar } from '../../components/OwnerAvatar';
-import { TeamLogo } from '../../components/TeamLogo';
 import { toast } from '../../game/host';
-import { go, goBack, goMarketListing } from '../../game/nav';
+import { go, goMarketListing } from '../../game/nav';
 import { appState } from '../../store';
 import { useColors } from '../../theme/useColors';
 import { Btn, Pill, Row, Txt } from '../../ui';
 import { PopSheet } from '../../ui/PopSheet';
-import { Press } from '../../ui/Press';
 import { Skeleton } from '../../ui/Skeleton';
 import { TabOpt, TextBox } from '../board/parts';
 import { ChatInput, useKeyboardUp, type InputHandle } from '../chat/ChatInput';
 import { MoreButton } from './GuildTabs';
+import { GuildTop, OnlineDot } from './GuildTop';
 
 type Done = { ok: true } | { ok: false; error: { message: string } };
 
@@ -162,52 +160,40 @@ export function GuildChat({
           paddingBottom: keyboardUp ? 0 : insets.bottom,
         }}
       >
-        <Row gap={8} wrap={false} style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
-          <Press
-            testID="guild-back"
-            accessibilityLabel={L.back}
-            onPress={() => goBack(() => go('owner'))}
-            style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
-              <Path
-                d="m14 5-7 7 7 7"
-                stroke={c.ink}
-                strokeWidth={2}
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
-          </Press>
-          <TeamLogo logo={emblem} name={name} size={32} decorative />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt v="h3" accessibilityRole="header" numberOfLines={1}>
-              {name}
-            </Txt>
-            <Txt v="xs" tone="muted" testID="guild-chat-status">
-              {view.status === 'open'
-                ? `● ${L.online({ n: view.online })}`
-                : view.status === 'retrying'
-                  ? L.retrying
-                  : closed
-                    ? L.chatClosed
-                    : L.connecting}
-            </Txt>
-          </View>
-          {mod && view.status === 'open' ? (
-            <Btn
-              sm
-              testID="guild-notice-edit"
-              onPress={() => {
-                setNoticeDraft(view.notice?.body ?? '');
-                setNoticeOpen(true);
-              }}
-            >
-              {L.noticeEdit}
-            </Btn>
-          ) : null}
-        </Row>
+        <GuildTop
+          name={name}
+          emblem={emblem}
+          subTestID="guild-chat-status"
+          sub={
+            view.status === 'open' ? (
+              <>
+                <OnlineDot />
+                <Txt v="xs" tone="muted">
+                  {L.online({ n: view.online })}
+                </Txt>
+              </>
+            ) : closed ? null : (
+              // 닫히면 본문에만 알린다(머리 줄에 같은 문구를 두 번 쓰지 않는다).
+              <Txt v="xs" tone="muted">
+                {view.status === 'retrying' ? L.retrying : L.connecting}
+              </Txt>
+            )
+          }
+          action={
+            mod && view.status === 'open' ? (
+              <Btn
+                sm
+                testID="guild-notice-edit"
+                onPress={() => {
+                  setNoticeDraft(view.notice?.body ?? '');
+                  setNoticeOpen(true);
+                }}
+              >
+                {L.noticeEdit}
+              </Btn>
+            ) : null
+          }
+        />
         {top}
         {closed ? (
           <Txt tone="muted" style={{ padding: 16 }} testID="guild-chat-closed">

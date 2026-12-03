@@ -1,3 +1,4 @@
+import { guildLaunchRule } from '@offside/contracts/guild';
 import {
   BalancePatchSchema,
   resolveBalance,
@@ -51,6 +52,9 @@ export const onboardingOpenFrom = (row: Row | undefined) =>
 /** T-11-860 길드를 받는가(밸런스 guildOpen). */
 export const guildOpenFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).guildOpen >= 1;
+/** T-11-860i 길드 오픈 첫 주 예외(밸런스 guildLaunchWeek · guildLaunchJoinBy, 없으면 null). */
+export const guildLaunchFrom = (row: Row | undefined) =>
+  guildLaunchRule(resolveBalance(row && toVersion(row).values));
 /** T-11-860e 길드 주간 보상 상한. */
 export const guildRewardCapsFrom = (row: Row | undefined) => {
   const b = resolveBalance(row && toVersion(row).values);

@@ -466,6 +466,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '원정 투어 열기',
     desc: '1이면 원정 투어 도전과 주간 순위를 받는다. 0이면 닫는다(쌓인 진행 · 순위는 그대로 남는다)',
   },
+  dailyOpen: {
+    group: 'team',
+    label: '오늘의 커리어 열기',
+    desc: '1이면 매일 0시(한국 시각) 데일리 시드 챌린지를 발행하고 도전 · 결과를 받는다. 0이면 닫는다(쌓인 기록은 그대로 남는다)',
+  },
   guildOpen: {
     group: 'team',
     label: '길드 열기', // i18n-ignore 운영 도구 설명
@@ -485,6 +490,16 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'team',
     label: '길드 추천 카드 실험', // i18n-ignore 운영 도구 설명
     desc: '1이면 가입 3일 안 로그인 구단주를 프로필 해시로 반씩 나눠 A군 홈에만 길드 추천 카드를 보인다(B군은 계측만). 2주 뒤 0으로 끈다', // i18n-ignore 운영 도구 설명
+  },
+  guildLaunchWeek: {
+    group: 'team',
+    label: '길드 오픈 첫 주', // i18n-ignore 운영 도구 설명
+    desc: '오픈 첫 주의 월요일 날짜(한국 시간, 예: 20261208). 길드 오픈 첫 주 가입 마감과 함께 넣어야 켜진다. 0이면 예외 없음', // i18n-ignore 운영 도구 설명
+  },
+  guildLaunchJoinBy: {
+    group: 'team',
+    label: '길드 오픈 첫 주 가입 마감', // i18n-ignore 운영 도구 설명
+    desc: '이 시각(한국 시간 YYYYMMDDHH, 예: 2026121004) 전에 가입한 길드원은 첫 주 기여를 그 주 시작 전 가입 · 3일 규칙 없이 인정한다. 그 주에 다른 길드에서 나왔거나 내보내진 사람은 빼고, 보상은 한 사람 한 번이다. 0이면 예외 없음', // i18n-ignore 운영 도구 설명
   },
   enhanceCostScale: {
     group: 'team',

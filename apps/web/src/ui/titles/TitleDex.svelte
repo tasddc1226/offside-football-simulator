@@ -4,6 +4,7 @@
   import { TITLES, TITLE_CATS, RARITY_LABEL, mainTitle, titleById, type TitleDef } from '@offside/game/titles';
   import type { GameState } from '@offside/game/types';
   import { save } from '../helpers.js';
+  import { chooseTitle } from '@offside/app-core/playerActions';
   import TitleTag from './TitleTag.svelte';
   import { titleText as L } from '@offside/app-core/i18n/ko/title';
 
@@ -23,8 +24,7 @@
   );
 
   function pick(id: string) {
-    if (s.titleSel === id) delete s.titleSel;
-    else s.titleSel = id;
+    chooseTitle(s, id);
     save();
   }
 </script>

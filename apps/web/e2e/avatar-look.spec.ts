@@ -30,7 +30,8 @@ test('도트 선수를 눌러 꾸미기를 열고, 미리보기 뒤 사서 모�
   );
   await expect(dialog).toContainText('선수 자금 97억');
   const look = await page.evaluate(() => JSON.parse(localStorage.getItem('ft_save')!).look);
-  expect(look).toEqual({ owned: ['style'], pick: { style: 8 } });
+  // T-11-867 새 선수는 기본 외형(base)을 굳혀 둔다(산 것으로 치지 않는다).
+  expect(look).toEqual({ owned: ['style'], pick: { style: 8 }, base: expect.any(Object) });
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
@@ -66,7 +67,12 @@ test('기록 아이템은 칭호를 얻어야 사고, 산 뒤에는 입고 벗�
   await expect(dialog).toContainText('선수 자금 95억');
   await expect(dialog.locator('[data-look-rec="scorer-boots"]')).toContainText('입는 중');
   const look = await page.evaluate(() => JSON.parse(localStorage.getItem('ft_save')!).look);
-  expect(look).toEqual({ owned: [], pick: { boots: 10 }, rec: ['scorer-boots'] });
+  expect(look).toEqual({
+    owned: [],
+    pick: { boots: 10 },
+    rec: ['scorer-boots'],
+    base: expect.any(Object),
+  });
   // 벗으면 기본 축구화로 돌아간다(자금은 그대로).
   await dialog.locator('[data-look-rec="scorer-boots"]').click();
   await expect(dialog.locator('[data-look-rec="scorer-boots"]')).toContainText('입기');

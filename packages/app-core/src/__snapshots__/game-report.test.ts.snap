@@ -40,7 +40,7 @@ exports[`report conversion parity (R6) > FW advance keeps state/RNG/report and s
   "rng": {
     "seed": 2264001599,
   },
-  "stateHash": "9998bc065befc8ae5c94408271eb72247655d039d30d20efcb8c7723a1d8adf3",
+  "stateHash": "3a3936b04dc30f13cf86251dbf0b3f8b04961249269ae2be074d261503e04039",
 }
 `;
 
@@ -84,7 +84,7 @@ exports[`report conversion parity (R6) > GK advance keeps state/RNG/report and s
   "rng": {
     "seed": 2264001599,
   },
-  "stateHash": "7d64d06e5362413d44edb4728d9b7101c60734e33babe5db7e2a11f4e65660db",
+  "stateHash": "f6ca61b383c7acaee43d9b3405663ee27f772d7fa32ab7d50d8fb4bbce448905",
 }
 `;
 

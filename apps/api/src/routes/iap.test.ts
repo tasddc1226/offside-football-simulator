@@ -528,6 +528,7 @@ describe('T-11-174 인앱 상품 구매 확인', () => {
         acknowledgementState: 0,
         purchaseType: 0,
         obfuscatedExternalAccountId: accountOf(me.profileId),
+        regionCode: 'JP',
       };
       const calls: string[] = [];
       vi.stubGlobal(
@@ -557,6 +558,10 @@ describe('T-11-174 인앱 상품 구매 확인', () => {
         store: 'google',
         transactionId: 'tok-1',
         test: true,
+        // T-11-866 결제 국가는 Google regionCode 그대로, 가격 · 통화는 지어내지 않는다.
+        storefront: 'JP',
+        priceMilliunits: null,
+        currency: null,
       });
 
       purchase = { purchaseState: 2, obfuscatedExternalAccountId: accountOf(me.profileId) };

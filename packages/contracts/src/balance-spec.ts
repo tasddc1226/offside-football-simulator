@@ -594,6 +594,13 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-865 데일리 시드 챌린지(오늘의 커리어). 화면 · 0시 확정이 나가기 전에는 닫아 둔다. 1이면 그날 챌린지를 발행하고 도전을 받는다.
+  dailyOpen: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
   // T-11-860 길드(구단주 모임 · 길드 채팅). 화면이 나가기 전에는 닫아 둔다. 1이면 목록 · 만들기 · 가입 · 채팅을 받는다.
   guildOpen: {
     def: 0,
@@ -619,6 +626,20 @@ export const BALANCE_SPEC = {
     def: 0,
     min: 0,
     max: 1,
+    step: 1,
+  },
+  // T-11-860i 길드 오픈 첫 주 예외. 첫 주 월요일 KST 날짜(YYYYMMDD)와 가입 마감 KST 시각(YYYYMMDDHH). 둘 다 있어야 켜진다.
+  // 그 주에는 마감 전에 가입한 길드원의 기여를 '그 주 시작 전 가입 · 3일' 규칙 없이 인정한다(contracts/guild guildLaunchRule).
+  guildLaunchWeek: {
+    def: 0,
+    min: 0,
+    max: 20991231,
+    step: 1,
+  },
+  guildLaunchJoinBy: {
+    def: 0,
+    min: 0,
+    max: 2099123123,
     step: 1,
   },
   enhanceCostScale: {

@@ -20,6 +20,15 @@
   import { consentHere } from './consentPlace.js';
   import { coach } from './coach.svelte.js';
   import type { Component } from 'svelte';
+  import { leaveDailyNow } from '@offside/app-core/dailyHook';
+  import { loadGame } from './boot.js';
+
+  // T-11-865 오늘의 커리어 판은 게임 · 결과 화면에서만 열려 있다. 다른 화면으로 가면 판에서 나와 일반 커리어를 다시 불러온다
+  // (그리기 전에 바꿔 홈이 데일리 선수를 잠깐 보이지 않게).
+  $effect.pre(() => {
+    const sc = appState.screen;
+    if (sc !== 'game' && sc !== 'dailyResult') untrack(() => leaveDailyNow() && loadGame());
+  });
 
   // T-10-119 화면 전환 방향. 선수 생성은 1·2단계를 다른 화면으로 친다(상태는 appState에 있어 다시 그려도 된다).
   // 뒤로·앞으로 가기면 그 방향(브라우저가 이미 넘김 효과를 보였으면 없이), 게임·선수 상세 등에서 하단 메뉴 화면으로 나오면 뒤로, 그 밖(하단 메뉴끼리 포함)은 앞으로.
@@ -122,6 +131,11 @@
   $effect(() => {
     if (appState.screen === 'board' && !Board) void import('./Board.svelte').then((m) => (Board = m.default));
   });
+  // T-11-865 오늘의 커리어 소개 · 결과(한 청크, 처음 열 때 불러온다).
+  let Daily = $state<Component<Record<string, never>> | null>(null);
+  $effect(() => {
+    if (appState.screen.startsWith('daily') && !Daily) void import('./daily/DailyScreen.svelte').then((m) => (Daily = m.default));
+  });
   // T-10-076: 영구결번 알림 — 첫 소식이 올 때 불러온다.
   let RnAlert = $state<Component<Record<string, never>> | null>(null);
   $effect(() => {
@@ -151,6 +165,8 @@
       {#if OwnerHonors}<OwnerHonors />{:else}{@render waiting()}{/if}
     {:else if appState.screen === 'board'}
       {#if Board}{#key appState.board}<Board />{/key}{:else}{@render waiting()}{/if}
+    {:else if appState.screen.startsWith('daily')}
+      {#if Daily}<Daily />{:else}{@render waiting()}{/if}
     {:else}
       {#if Game}<Game />{:else}{@render waiting()}{/if}
     {/if}

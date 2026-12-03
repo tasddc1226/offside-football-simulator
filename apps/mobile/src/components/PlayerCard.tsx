@@ -508,6 +508,45 @@ function EnhanceBadge({
   );
 }
 
+// T-11-868 작은 카드 위 줄(국기 · 등번호)은 시즌 뱃지 아래에서 시작하고(TOP), 그 아래에 그림을 둔다(머리 · 어깨 자르기는 24:21).
+// TOP + TAGS_H + ART_H가 작은 카드 첫 줄 높이(34) 안에 들어야 이름과 겹치지 않는다.
+const CARD_TAGS_TOP = 6;
+const CARD_TAGS_H = 10;
+const CARD_ART_W = 20;
+const CARD_ART_H = 17.5;
+
+/** 작은 카드 위 줄의 등번호(큰 카드는 그림 오른쪽 아래에 그대로 둔다). */
+function CardNumberTag({
+  number,
+  tone,
+  compact,
+}: {
+  number: number;
+  tone: { ink: string; light: string };
+  compact: boolean;
+}) {
+  const z = useZ();
+  return (
+    <Text
+      accessible={false}
+      maxFontSizeMultiplier={1}
+      style={{
+        paddingHorizontal: z(2),
+        borderRadius: z(2),
+        overflow: 'hidden',
+        color: tone.light,
+        backgroundColor: tone.ink,
+        fontSize: z(compact ? 7 : 10),
+        lineHeight: z(compact ? 9 : 12),
+        fontFamily: DISPLAY[700],
+        includeFontPadding: false,
+      }}
+    >
+      {number}
+    </Text>
+  );
+}
+
 /** T-11-188 잠긴 선수 자물쇠(웹 PlayerCard .card-lock). */
 function LockBadge({ compact }: { compact: boolean }) {
   const z = useZ();
@@ -885,27 +924,54 @@ function CardBody({
         </View>
         <View
           style={{
-            marginTop: z(compact ? 4 : 9),
-            alignItems: 'center',
+            marginTop: z(compact ? 0 : 9),
+            alignItems: compact ? 'flex-end' : 'center',
             flex: compact ? undefined : 1,
             minWidth: 0,
           }}
         >
+          {compact ? (
+            // T-11-868 작은 카드는 국기 · 등번호를 그림 위 한 줄에 둔다(그림 · OVR 글자와 겹치지 않게, 웹 .card-tags).
+            <View
+              testID="card-tags"
+              style={{
+                marginTop: z(CARD_TAGS_TOP),
+                height: z(CARD_TAGS_H),
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: z(2),
+              }}
+            >
+              {country ? (
+                <Text
+                  accessibilityLabel={L.nationAria({ name: tn(country.ko) })}
+                  maxFontSizeMultiplier={1}
+                  style={{ fontSize: z(10), lineHeight: z(CARD_TAGS_H), includeFontPadding: false }}
+                >
+                  {flagOf(country.code)}
+                </Text>
+              ) : null}
+              {portrait && cell.number != null && cw >= 58 ? (
+                <CardNumberTag number={cell.number} tone={tone} compact />
+              ) : null}
+            </View>
+          ) : null}
           {portrait ? (
             <View
               style={{
-                width: z(compact ? 27 : Math.min(76, Math.max(32, cw - 56))),
-                height: z(compact ? 24 : 48),
+                width: z(compact ? CARD_ART_W : Math.min(76, Math.max(32, cw - 56))),
+                height: z(compact ? CARD_ART_H : 48),
                 alignItems: 'center',
                 justifyContent: 'flex-end',
               }}
             >
               <PixelAvatar
                 spec={portrait}
-                width={z(compact ? 27 : Math.min(54, Math.max(32, cw - 56)))}
-                portrait
+                width={z(compact ? CARD_ART_W : Math.min(54, Math.max(32, cw - 56)))}
+                // T-11-868 카드 그림은 높이 48 이하라 머리 · 어깨만 크게 자른다(웹 compact와 같은 기준).
+                portrait="bust"
               />
-              {cell.number != null ? (
+              {cell.number != null && !compact ? (
                 <Text
                   accessible={false}
                   maxFontSizeMultiplier={1}
@@ -974,22 +1040,6 @@ function CardBody({
           ) : null}
         </View>
       </View>
-      {compact && country ? (
-        <Text
-          accessibilityLabel={L.nationAria({ name: tn(country.ko) })}
-          maxFontSizeMultiplier={1.1}
-          style={{
-            position: 'absolute',
-            top: z(11),
-            right: z(5),
-            fontSize: z(11),
-            lineHeight: z(13),
-            includeFontPadding: false,
-          }}
-        >
-          {flagOf(country.code)}
-        </Text>
-      ) : null}
       {!cell.youth && cell.season !== undefined ? (
         <SeasonBadge season={cell.season} compact={compact} />
       ) : null}
