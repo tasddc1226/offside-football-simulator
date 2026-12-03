@@ -81,6 +81,24 @@ describe('시즌 1 개막 · 웹/앱 공용 생성 경계', () => {
     expect(restored.rng).toEqual(before.rng);
   });
 
+  it.each([
+    [true, 'LW', true],
+    [true, 'RW', true],
+    [false, 'LW', false],
+    [true, 'ST', false],
+  ] as const)(
+    'enrolls a new winger only in a playtest build (%s, %s)',
+    (enabled, role, enrolled) => {
+      vi.setSystemTime(new Date('2026-12-03T00:00:00Z'));
+      const h = harness();
+      h.host.wingerPlaytest = enabled;
+      h.state.C.pos = 'FW';
+      h.state.C.dpos = role;
+      h.actions.startCareer('T', 7);
+      expect(Boolean(h.state.G!.wingerPath)).toBe(enrolled);
+    },
+  );
+
   it('개막 시각부터 선택한 세부 포지션과 45세 규칙이 함께 저장·복원된다', () => {
     vi.setSystemTime(new Date(OPEN));
     const h = harness();
