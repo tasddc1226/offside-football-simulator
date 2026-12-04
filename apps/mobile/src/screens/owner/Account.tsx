@@ -4,7 +4,7 @@
 // 앱은 세션 쿠키 대신 기기 보안 저장소의 세션 토큰을 쓴다 — 로그아웃·탈퇴 뒤에는 토큰도 지운다.
 import { FONT } from '@offside/app-core/design-tokens';
 import { useEffect } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { useSnapshot } from 'valtio';
 import {
   confirmProfileDeletion,
@@ -19,8 +19,8 @@ import { closeSheet, ensureAccount, refreshAccount, showSheet, toast } from '../
 import { appleReauthCode } from '../../platform/auth';
 import { setSessionToken } from '../../platform/session';
 import { rem } from '../../theme/type';
-import { Btn, Row, Txt } from '../../ui';
-import { LinkBtn } from '../settings/parts';
+import { Btn, Txt } from '../../ui';
+import { AccountManagement } from './AccountManagement';
 import { accountText as L } from '@offside/app-core/i18n/ko/account';
 
 const set = (v: typeof accountCache.value) => {
@@ -98,13 +98,6 @@ async function doDeleteFlow() {
   set(null);
   toast(L.deleteDone);
 }
-function askDelete() {
-  Alert.alert(L.deleteAccount, L.deleteBody, [
-    { text: L.cancel, style: 'cancel' },
-    { text: L.deleteConfirm, style: 'destructive', onPress: () => void doDeleteFlow() },
-  ]);
-}
-
 /** 관리자 계정(구단주 화면이 확인한다)은 댓글 닉네임이 '운영자'로 고정돼 바꾸는 칸이 없다. */
 export function Account() {
   const cache = useSnapshot(accountCache);
@@ -173,21 +166,12 @@ export function Account() {
           {L.logout}
         </Btn>
       </View>
-      <Row gap={6} wrap={false} style={{ justifyContent: 'flex-end' }}>
-        {profile.linked.google ? (
-          <>
-            <LinkBtn onPress={askUnlink} testID="account-unlink">
-              {L.unlinkGoogle}
-            </LinkBtn>
-            <Txt tone="muted" accessible={false} style={{ fontSize: rem(FONT.caption) }}>
-              ·
-            </Txt>
-          </>
-        ) : null}
-        <LinkBtn bad onPress={askDelete} testID="account-delete">
-          {L.deleteAccount}
-        </LinkBtn>
-      </Row>
+      <AccountManagement
+        key={profile.id}
+        google={!!profile.linked.google}
+        unlink={askUnlink}
+        remove={doDeleteFlow}
+      />
     </View>
   );
 }

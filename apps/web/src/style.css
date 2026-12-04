@@ -4231,15 +4231,6 @@ th.n {
   margin-top: 12px;
   font-size: var(--fs-caption);
 }
-.account-more {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  font-size: var(--fs-caption);
-  color: var(--muted);
-}
 .link-btn {
   position: relative;
   border: 0;
