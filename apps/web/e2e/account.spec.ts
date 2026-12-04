@@ -48,7 +48,7 @@ test('/settings?google=linked: 토스트 표시 후 URL 정리', async ({ page }
 
   await page.locator('[data-act="settings"]').click();
   const account = page.locator('#account-slot');
-  await expect(account).toContainText('연동 해제');
+  await expect(account.getByRole('button', { name: '계정 관리' })).toBeVisible();
   await expect(account).toContainText('te***@gmail.com');
 });
 
