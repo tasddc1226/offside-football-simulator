@@ -22,6 +22,8 @@ export const fairness: Translation<FairnessMsgs> = {
   colPre: '季前賽開始',
   atLeastOne: (p) =>
     `3 名候選中出現至少 1 名${p.grade}級的機率：賽季中${p.season}，季前賽${p.pre}。`,
+  rerollStreak: (p) =>
+    `每次重抽的機率都一樣，和之前的結果無關。賽季中開始時，平均約每 ${p.every} 次會出現 1 名 S 級候選；連續 ${p.streak} 次都沒有 S 級候選的機率也有 ${p.miss}。`,
   premium: (p) =>
     `使用高級球探券挑選時，3 名候選中保證 1 名 A 級以上。所有候選出現 S 的機率是一般的${p.mult}倍，賽季中${p.season}，季前賽${p.pre}。其餘候選的 A～D 維持上表比例。`,
   premiumPity: (p) =>

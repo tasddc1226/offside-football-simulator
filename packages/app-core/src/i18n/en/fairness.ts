@@ -25,6 +25,8 @@ export const fairness: Translation<FairnessMsgs> = {
   colPre: 'Preseason start',
   atLeastOne: (p) =>
     `The chance that at least 1 of 3 candidates is grade ${p.grade} is ${p.season} mid-season and ${p.pre} in preseason.`,
+  rerollStreak: (p) =>
+    `Every redraw has the same odds, no matter what came before. Mid-season, an S candidate shows up about once every ${p.every} draws on average, and the chance of no S candidate in ${p.streak} draws in a row is ${p.miss}.`,
   premium: (p) =>
     `With a premium scout ticket, 1 of the 3 candidates is guaranteed grade A or higher. Every candidate's chance of S is ${p.mult} times the normal chance: ${p.season} mid-season and ${p.pre} in preseason. The other candidates keep the A–D ratios in the table above.`,
   premiumPity: (p) =>
