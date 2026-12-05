@@ -97,6 +97,7 @@ export const create: Translation<CreateMsgs> = {
   potentialLocked: 'Potential hidden',
   potentialAd: 'Watch an ad to scout all 3 candidates',
   potentialFree: 'Scout all 3 candidates',
+  potentialMember: 'Club Membership lets you see it without club funds.',
   potentialShort: 'See potential',
   potentialBusy: 'Loading an ad…',
   potentialWatch:

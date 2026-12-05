@@ -41,6 +41,9 @@ const ko = {
   draftRestoredApp: '저장 전 편성을 복원했어요. 편성 저장을 누르면 팀에 반영돼요.',
   draftRevertApp: '저장된 팀으로 되돌리기',
   savedPartial: '저장했어요. 그 뒤에 바꾼 내용은 아직 저장 전이에요.',
+  prefilledNote: '가진 선수로 선발을 채우고 이름을 넣어 뒀어요. 그대로 저장해도 되고 바꿔도 돼요.',
+  prefilledNameNote: '팀 이름과 감독 이름을 넣어 뒀어요. 그대로 저장해도 되고 바꿔도 돼요.',
+  prefilledSlotsNote: '가진 선수로 선발을 채워 뒀어요. 팀 이름을 정하고 저장해요.',
   toastCreated: '팀을 만들었어요',
   toastSavedWeb: '변경 사항을 저장했어요',
   toastSavedApp: '편성을 저장했어요',
@@ -243,6 +246,18 @@ const ko = {
   patV: '줄무늬',
   patSash: '사선',
   patHalf: '반반',
+  /** T-11-860 엠블럼 색 이름(contracts TEAM_LOGO_COLORS 순서, 스크린 리더용). */
+  logoColorName: (p: { i: number }) =>
+    [
+      '초록 · 금색',
+      '파랑 · 흰색',
+      '빨강 · 흰색',
+      '검정 · 금색',
+      '아이보리 · 초록',
+      '보라 · 금색',
+      '하늘색 · 남색',
+      '주황 · 남색',
+    ][p.i] ?? '',
   textLabel: '글자 · 최대 3자',
   bgLabel: '바탕',
   fgLabel: '글자색',

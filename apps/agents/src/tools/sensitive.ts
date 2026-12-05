@@ -22,6 +22,8 @@ export const SENSITIVE_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   iap_purchases: ['transaction_id'],
   iap_ad_free_purchases: ['transaction_id'],
   iap_refund_markers: ['transaction_id'],
+  iap_refund_events: ['transaction_id'],
+  ad_free_entitlements: ['transaction_id'],
   season_passes: ['transaction_id'],
   starter_packs: ['transaction_id'],
   store_purchase_ledger: ['transaction_id'],
@@ -34,6 +36,8 @@ export const SENSITIVE_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   report_feed: ['label'],
   // T-11-802 의견 보내기: 방침에 '운영자만 봅니다'라고 적었으니 원문과 원문 해시는 에이전트가 읽지 않는다(건수 · 종류 집계는 된다).
   user_voices: ['body', 'body_key'],
+  // T-11-860 길드 초대 코드(알면 초대 전용 길드에 들어간다).
+  guilds: ['code'],
 };
 
 /**

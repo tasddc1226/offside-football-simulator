@@ -20,6 +20,8 @@ export type IapVerdict =
       test: boolean;
       metadata: VerifiedPurchaseMetadata;
       accountMatched: boolean;
+      /** 거래에 붙은 구단주 표시(Apple appAccountToken · Google obfuscatedExternalAccountId). 없으면 undefined. */
+      marker?: string;
       inherited?: boolean;
       /** 아이템을 준 뒤 스토어에 알릴 일(Google 승인). 없으면 undefined. */
       after?: () => Promise<void>;
@@ -46,7 +48,14 @@ export async function verifyIapClaim(
   env: Bindings,
   input: Pick<IapClaimBody, 'store' | 'token'> & { productId: string },
   account: string,
-  opts: { nowS: number; fetcher?: typeof fetch; appleRoot?: string; allowUnbound?: boolean },
+  opts: {
+    nowS: number;
+    fetcher?: typeof fetch;
+    appleRoot?: string;
+    allowUnbound?: boolean;
+    /** T-11-849 광고 제거 계정 권한: 구단주 표시가 달라도(게스트 때 산 거래 등) 통과시키고 먼저 묶은 구단주가 갖는다. */
+    anyAccount?: boolean;
+  },
 ): Promise<IapVerdict> {
   if (input.store === 'apple') {
     const tx = await verifyAppleTransaction(input.token, opts.appleRoot ?? APPLE_ROOT_G3_SHA256);
@@ -61,6 +70,7 @@ export async function verifyIapClaim(
       return { ok: false, reason: 'INVALID' };
     if (
       !(input.productId === REMOVE_ADS_PRODUCT_ID && tx.inAppOwnershipType === 'FAMILY_SHARED') &&
+      !opts.anyAccount &&
       !(opts.allowUnbound && !tx.appAccountToken) &&
       tx.appAccountToken?.toLowerCase() !== account.toLowerCase()
     )
@@ -83,6 +93,7 @@ export async function verifyIapClaim(
         ? { inherited: true }
         : {}),
       accountMatched: tx.appAccountToken?.toLowerCase() === account.toLowerCase(),
+      ...(tx.appAccountToken ? { marker: tx.appAccountToken.toLowerCase() } : {}),
     };
   }
   const sa = env.GOOGLE_PLAY_SA_JSON;
@@ -92,6 +103,7 @@ export async function verifyIapClaim(
   if (p.purchaseState === 2) return { ok: false, reason: 'PENDING' };
   if (p.purchaseState !== 0) return { ok: false, reason: 'INVALID' };
   if (
+    !opts.anyAccount &&
     !(opts.allowUnbound && !p.obfuscatedExternalAccountId) &&
     p.obfuscatedExternalAccountId !== account
   )
@@ -103,12 +115,17 @@ export async function verifyIapClaim(
     quantity: quantityOf(p.quantity),
     test: p.purchaseType === 0,
     accountMatched: p.obfuscatedExternalAccountId === account,
+    ...(p.obfuscatedExternalAccountId
+      ? { marker: p.obfuscatedExternalAccountId.toLowerCase() }
+      : {}),
     // products.get has no verified price/currency. Never use the catalogue display price.
+    // T-11-866 결제 국가(regionCode, alpha-2)는 Google이 준 값 그대로 storefront에 남긴다(Apple은 alpha-3).
     metadata: verifiedPurchaseMetadata({
       purchaseDate:
         p.purchaseTimeMillis && /^[0-9]+$/.test(p.purchaseTimeMillis)
           ? Number(p.purchaseTimeMillis)
           : undefined,
+      storefront: p.regionCode,
     }),
     ...(p.acknowledgementState === 0
       ? { after: () => acknowledgeGooglePurchase(sa, input.productId, input.token, opts) }

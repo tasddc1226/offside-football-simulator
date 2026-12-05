@@ -20,6 +20,16 @@ export function fnv1a(text: string): number {
   return h >>> 0;
 }
 
+/** murmur3 fmix32. 해시 비트를 고르게 섞는다(웹 · 앱 같은 값). */
+export function mix32(h: number): number {
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
 /** 참여 여부 칸(0~9999). 군과 다른 해시라 비율을 바꿔도 군이 따라 바뀌지 않는다. */
 export const retireBucket = (profileId: string): number =>
   fnv1a(`${RETIRE_EXP_ID}:in:${profileId}`) % 10_000;
@@ -42,6 +52,23 @@ export function retireArm(
   if (!profileId || typeof share !== 'number' || !Number.isFinite(share) || share <= 0) return null;
   const cut = Math.round(Math.min(share, 0.5) * 2 * 10_000);
   return retireBucket(profileId) < cut ? retireArmOf(profileId) : null;
+}
+
+/**
+ * retireArm과 같은 규칙을 실험 이름(expId)으로 쓴다(군 비트만 다르다, 아래 주석). 이름이 다르면 참여 칸 · 군 해시가 따로 섞여, 한 실험의 군이
+ * 다른 실험의 군을 따라가지 않는다(T-11-856 은퇴 화면 '다음 판').
+ */
+export function expArm(
+  expId: string,
+  profileId: string | null | undefined,
+  share: number | null | undefined,
+): RetireArm | null {
+  if (!profileId || typeof share !== 'number' || !Number.isFinite(share) || share <= 0) return null;
+  const cut = Math.round(Math.min(share, 0.5) * 2 * 10_000);
+  if (mix32(fnv1a(`${expId}:in:${profileId}`)) % 10_000 >= cut) return null;
+  // FNV-1a만 쓰면 끝 글자만 다른 ID · 실험 이름끼리 아래 비트가 거의 같이 움직여(맨 아래 비트는 글자 코드 홀짝만 따른다)
+  // 실험 이름이 달라도 군이 같게 나온다(retireArmOf가 그렇다). 새 실험은 섞기(murmur3 fmix32)를 거친다.
+  return mix32(fnv1a(`${expId}:arm:${profileId}`)) % 2 === 0 ? 'treatment' : 'control';
 }
 
 /**

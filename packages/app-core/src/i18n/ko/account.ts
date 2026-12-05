@@ -34,7 +34,10 @@ const ko = {
   deleteAccount: '계정 삭제',
   deleteBody:
     '계정과 서버에 저장된 선수 기록·팀·댓글·채팅을 삭제할까요? 되돌릴 수 없어요. 결제 기록은 법에 따라 5년간 보관해요. 이 기기의 게임 진행은 남아요.',
-  deleteConfirm: '삭제',
+  manageAccount: '계정 관리',
+  deleteInstruction: '삭제하려면 ‘삭제’를 입력해 주세요.',
+  deleteWord: '삭제',
+  deleteConfirm: '계정 영구 삭제',
   // T-11-441 삭제 결과
   deleteDone: '계정을 삭제했어요. 이 기기의 게임 진행은 그대로 남아요.',
   deleteFail: '계정을 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
@@ -46,6 +49,7 @@ const ko = {
   // 로그인 버튼 · auth.ts
   loginGoogle: '구글로 로그인',
   loginApple: 'Apple로 로그인',
+  googleNotFinished: '구글 로그인 창이 닫혔어요. 다시 눌러 로그인해 주세요.',
   googleFinishFail: '구글 로그인을 마치지 못했어요. 다시 시도해 주세요.',
   appleStartFail: 'Apple 로그인을 시작하지 못했어요.',
   appleFinishFail: 'Apple 로그인을 마치지 못했어요. 다시 시도해 주세요.',

@@ -25,7 +25,7 @@ export const fairness: Translation<FairnessMsgs> = {
   premium: (p) =>
     `使用高級球探券挑選時，3 名候選中保證 1 名 A 級以上。所有候選出現 S 的機率是一般的${p.mult}倍，賽季中${p.season}，季前賽${p.pre}。其餘候選的 A～D 維持上表比例。`,
   premiumPity: (p) =>
-    `保底：連續使用${p.sure - 1}張高級球探券都沒出現 S 候選時，第${p.sure}張的保證候選必定為 S。途中出現 S 候選就重新計算。每累計第${p.elite}張，保證候選的潛力必定為最高值（96）。剩餘張數可在候選選擇畫面查看。`,
+    `保底：連續使用${p.sure - 1}張高級球探券都沒出現 S 候選時，第${p.sure}張的保證候選必定為 S。途中出現 S 候選就重新計算。${p.floor ? `必得 S 候選的潛力為 ${p.floor} 以上。` : ''}每累計第${p.elite}張，保證候選的潛力必定為最高值（96）。剩餘張數可在候選選擇畫面查看。`,
   rerollMileage: (p) =>
     `重抽券不會改變候選的潛力機率。但每使用${p.need}張重抽券可獲得 1 張高級球探券。透過廣告重抽不計入。`,
   boostSureNote:
@@ -42,6 +42,8 @@ export const fairness: Translation<FairnessMsgs> = {
   enhanceColCost: '費用',
   enhanceNote:
     '失敗時下降一階，但卡片不會損毀。+0 時不會下降，也沒有保底。最高 OVR 90~94 的卡片成功機率為 0.9 倍，95 以上為 0.8 倍，減少的部分轉為維持。傳奇分數不影響機率。',
+  enhanceRookie: (p) =>
+    `已登入的老闆在建立第一支球隊後 ${p.days} 天內，+1~+4 的嘗試費用折抵 ${p.off}%。機率不變。`,
   enhanceClosed: '卡片強化目前暫停中。重新開放後將套用此表的數值。',
   hiddenTitle: '隱藏的內容與理由',
   hiddenPotTerm: '真實潛力',

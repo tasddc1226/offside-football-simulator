@@ -51,6 +51,7 @@ jobs:
       VITE_APPLE_PROVIDER_TOKEN: ${{ vars.VITE_APPLE_PROVIDER_TOKEN }}
       ACQUISITION_ENABLED: ${{ vars.ACQUISITION_ENABLED || '0' }}
       APPLE_PROVIDER_TOKEN: ${{ vars.APPLE_PROVIDER_TOKEN }}
+      VITE_WINGER_PLAYTEST: sample
       VITE_PUBLIC_SITE_URL: https://offside-lab.com
       VITE_ENABLE_SEARCH_INDEXING: 'true'
       # Empty until the consent notice and GA4 console setup are approved for release.
@@ -394,6 +395,7 @@ jobs:
         # bash explicitly enables pipefail, so tee cannot hide an EAS export/upload failure.
         shell: bash
         env:
+          EXPO_PUBLIC_WINGER_PLAYTEST: sample
           EXPO_PUBLIC_API_URL: https://api.offside-lab.com
           EXPO_PUBLIC_WEB_ORIGIN: https://offside-lab.com
         run: |

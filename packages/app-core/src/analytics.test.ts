@@ -169,8 +169,9 @@ describe('career boundaries', () => {
     s.retired = true;
     h.tracker.retire(s);
     const next = { ...career('second'), pos: 'GK' };
-    h.tracker.start(next, s);
+    h.tracker.start(next, s, 'retire_quick');
     expect(h.events.at(-1)?.params).toMatchObject({
+      start_via: 'retire_quick',
       start_context: 'after_retirement',
       position_changed: 'true',
       trait_changed: 'false',
@@ -178,6 +179,7 @@ describe('career boundaries', () => {
     h.tracker.replace();
     h.tracker.start(career('third'), null);
     expect(h.events.at(-1)?.params).toMatchObject({
+      start_via: 'other',
       start_context: 'replace_active',
       position_changed: 'unknown',
       trait_changed: 'unknown',
@@ -344,4 +346,42 @@ it('retains in-memory dedupe if storage is readable but ledger writes fail', () 
   t.start(career(), null);
   t.start(career(), null);
   expect(h.events.map((e) => e.name)).toEqual(['career_start']);
+});
+
+describe('winger first-season cohorts', () => {
+  it.each([
+    ['trial', 7 * 86400000, true],
+    ['control', 7 * 86400000 + 1, false],
+  ] as const)(
+    'keeps the original %s assignment through resume and the 168-hour boundary',
+    (group, elapsed, withinWindow) => {
+      const h = setup();
+      const s = { ...career(), wingerGroup: group };
+      const start = h.io.now();
+      const key = group + '_' + new Date(start).toISOString().slice(0, 10);
+      h.tracker.start(s, null);
+      h.tracker.start(s, null);
+      h.io.now = () => start + elapsed;
+      const resumed = createTracker(h.io);
+      s.career.push({});
+      resumed.firstSeason(s);
+      resumed.firstSeason(s);
+      expect(h.events.map((e) => [e.name, e.params.winger_cohort])).toEqual([
+        ['career_start', key],
+        ['first_season_complete', withinWindow ? key : undefined],
+      ]);
+    },
+  );
+  it('ignores unobserved starts and enrolls a second career independently', () => {
+    const h = setup();
+    const first = { ...career('one'), wingerGroup: 'trial' as const };
+    h.deny();
+    h.tracker.start(first, null);
+    h.grant();
+    first.career.push({});
+    h.tracker.firstSeason(first);
+    h.tracker.start({ ...career('two'), wingerGroup: 'control' }, first);
+    expect(h.events[0]?.params.winger_cohort).toBeUndefined();
+    expect(h.events[1]?.params.winger_cohort).toMatch(/^control_/);
+  });
 });

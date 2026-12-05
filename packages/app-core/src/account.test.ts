@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountLabel, isMember, runProfileDeletion } from './account.js';
+import { accountLabel, clubMemberNow, isMember, runProfileDeletion } from './account.js';
 
 const linked = (google: boolean, apple: boolean) => ({ google, apple, toss: false });
 
@@ -66,5 +66,20 @@ describe('runProfileDeletion (T-11-441)', () => {
       confirm: async () => err,
     });
     expect(ok).toBe(false);
+  });
+});
+
+describe('clubMemberNow (T-11-848)', () => {
+  const now = '2026-11-29T12:00:00.000Z';
+  it('계정을 모르거나 받지 못했거나 게스트면 멤버가 아니다', () => {
+    expect(clubMemberNow(undefined, now)).toBe(false);
+    expect(clubMemberNow(null, now)).toBe(false);
+    expect(clubMemberNow('error', now)).toBe(false);
+    expect(clubMemberNow({}, now)).toBe(false);
+    expect(clubMemberNow({ memberUntil: null }, now)).toBe(false);
+  });
+  it('끝이 지나면 멤버가 아니고, 남았으면 멤버다', () => {
+    expect(clubMemberNow({ memberUntil: '2026-11-29T11:59:59.000Z' }, now)).toBe(false);
+    expect(clubMemberNow({ memberUntil: '2026-11-29T12:00:01.000Z' }, now)).toBe(true);
   });
 });

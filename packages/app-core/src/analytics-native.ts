@@ -12,6 +12,7 @@ import { COMMERCE_EVENT, commerceParams, type CommerceObservation } from './comm
 import { createOfferHint } from './offerHint.js';
 import { funnelParams, type FunnelEvent } from './funnelEvents.js';
 import { createRetireExpMetrics } from './retireExpMetrics.js';
+import { createRetireNextMetrics } from './retireNext.js';
 import { shareEventParams, type ShareOutcome } from './shareMeasurement.js';
 import type { Progress } from './player-metrics.js';
 
@@ -159,6 +160,7 @@ export function createNativeAnalytics(io: IO) {
       ready = true;
       pageView();
       retireExp.ready();
+      retireNext.ready();
     });
   }
   // T-11-669 동의했고 SDK가 준비됐을 때만 기록 · 전송한다. 동의를 거두면 기록을 지운다(setConsent).
@@ -172,6 +174,11 @@ export function createNativeAnalytics(io: IO) {
     needAccount: () => io.retireNeedAccount?.(),
   });
   const offerHint = createOfferHint({ allowed: () => allowed() && screen !== 'admin', send });
+  // T-11-856 은퇴 화면 '다음 판' 실험. 노출은 SDK가 준비될 때까지 들고 있다가 보낸다.
+  const retireNext = createRetireNextMetrics({
+    allowed: () => allowed() && screen !== 'admin',
+    send,
+  });
   const makeTracker = (id: string | null) =>
     createTracker({ allowed, read: io.readLedger, write: io.writeLedger, now: io.now, send }, id);
   return {
@@ -329,11 +336,12 @@ export function createNativeAnalytics(io: IO) {
       }
     },
     retireExp,
+    retireNext,
     analytics: {
       /** 리그 반기 구간 완료. 앱은 은퇴 화면 실험의 '다음 유효 플레이'에만 쓴다(웹 play_complete는 따로). */
       complete: (p: Progress) => retireExp.complete(p),
       replace: () => tracker?.replace(),
-      start: (s: Career, previous: Career | null) => tracker?.start(s, previous),
+      start: (s: Career, previous: Career | null, via?: string) => tracker?.start(s, previous, via),
       play: (s: Career, firstAction = false) => tracker?.play(s, firstAction),
       firstSeason: (s: Career) => tracker?.firstSeason(s),
       retire: (s: Career) => tracker?.retire(s),

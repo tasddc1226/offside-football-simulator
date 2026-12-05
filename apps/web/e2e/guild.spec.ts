@@ -1,0 +1,352 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { API, fail, ok } from './helpers.js';
+
+// T-11-860 길드 — 내 구단 화면 칸 → 찾기 · 가입 → 내 길드(채팅 · 길드원 · 관리). 서버는 page.route로 흉내 낸다.
+// 입구는 내 팀 응답의 guildOpen이 켜졌을 때만 보이고, 각 API는 그 탭을 열 때만 한 번 부른다.
+
+const NOW = '2026-12-07T03:00:00Z';
+const GID = 'gld_00000000-0000-4000-8000-000000000001';
+const EMBLEM = { shape: 's', pattern: 'plain', text: 'FC', bg: '#1c4a35', fg: '#f0b437' };
+const card = {
+  id: GID,
+  name: '새벽축구회',
+  emblem: EMBLEM,
+  intro: '매일 저녁 한 판',
+  lang: 'ko',
+  joinMode: 'open',
+  welcomeNew: true,
+  members: 2,
+  max: 20,
+  active: 2,
+};
+const KEY_ME = 'aaaaaaaaaaaaaaaa';
+const KEY_LEADER = 'bbbbbbbbbbbbbbbb';
+const member = (key: string, name: string, role: string, ovr: number | null) => ({
+  key,
+  name,
+  role,
+  joinedAt: '2026-12-01T00:00:00.000Z',
+  active: true,
+  tier: null,
+  team:
+    ovr === null ? null : { id: `t_${key}`, name: `${name} FC`, logo: null, ovr, rating: ovr * 10 },
+  profileTeamId: ovr === null ? null : `t_${key}`,
+});
+
+async function stub(page: Page, opts: { open?: boolean; joined?: boolean } = {}) {
+  const s = {
+    me: 0,
+    list: 0,
+    page: 0,
+    joins: 0,
+    tickets: 0,
+    claims: 0,
+    reports: [] as unknown[],
+  };
+  let joined = opts.joined ?? false;
+  let claimed = false;
+  await page.clock.setFixedTime(new Date(NOW));
+  // 제휴 팝업(게재 기간이 NOW를 덮는다)이 내 구단 버튼을 가리지 않게 오늘 하루 숨긴다.
+  await page.addInitScript(() => localStorage.setItem('ft_partner_amachuggu_hide', '2026-12-07'));
+  await page.route(`${API}/v1/profile`, (r) =>
+    r.fulfill(
+      ok({
+        id: 'u1',
+        linked: { google: true, toss: false },
+        nickname: '길드구단주',
+        createdAt: '2026-01-01T00:00:00Z',
+      }),
+    ),
+  );
+  await page.route(`${API}/v1/boards/viewer`, (r) =>
+    r.fulfill(ok({ admin: false, google: true, nickname: '길드구단주' })),
+  );
+  await page.route(`${API}/v1/market/funds`, (r) =>
+    r.fulfill(ok({ balance: 10_000, clubValue: 70_000 })),
+  );
+  await page.route(`${API}/v1/careers/mine**`, (r) => r.fulfill(ok({ linked: true, entries: [] })));
+  await page.route(
+    (u) => u.href.startsWith(API) && u.pathname === '/v1/owner-team',
+    (r) =>
+      r.fulfill(
+        ok({
+          season: 2,
+          current: 2,
+          seasons: [{ id: 2, name: '시즌 2' }],
+          team: null,
+          players: [],
+          lastManager: null,
+          matchesLeft: 10,
+          matchesPerDay: 10,
+          guildOpen: opts.open ?? true,
+        }),
+      ),
+  );
+  await page.route(`${API}/v1/guilds/me`, (r) => {
+    s.me++;
+    return r.fulfill(
+      ok({
+        open: true,
+        owner: true,
+        guild: joined
+          ? { ...card, role: 'member', key: KEY_ME, code: 'ABC234', renameAt: null }
+          : null,
+        applications: [],
+        pending: [],
+        cooldownUntil: null,
+        createBlock: joined ? 'joined' : 'careers',
+        mission: joined
+          ? {
+              week: '2026-12-07',
+              mission: 'retire',
+              progress: 4,
+              targets: [4, 9, 15],
+              stage: 1,
+              mine: 2,
+              cap: 3,
+              counts: false,
+              endsAt: '2026-12-13T19:00:00.000Z',
+            }
+          : null,
+        reward:
+          joined && !claimed
+            ? {
+                week: '2026-11-30',
+                mission: 'seasons',
+                stage: 2,
+                contribution: 12,
+                scout: 1,
+                reroll: 1,
+                until: '2026-12-13T19:00:00.000Z',
+              }
+            : null,
+      }),
+    );
+  });
+  await page.route(`${API}/v1/guilds/missions/2026-11-30/claim`, (r) => {
+    s.claims++;
+    claimed = true;
+    return r.fulfill(ok({ scout: 1, reroll: 1 }));
+  });
+  await page.route(
+    (u) => u.href.startsWith(API) && u.pathname === '/v1/guilds',
+    (r) => {
+      s.list++;
+      return r.fulfill(ok({ open: true, items: [card], more: false }));
+    },
+  );
+  await page.route(`${API}/v1/guilds/${GID}/join`, (r) => {
+    s.joins++;
+    joined = true;
+    return r.fulfill(ok({ state: 'joined', id: GID }));
+  });
+  await page.route(`${API}/v1/guilds/${GID}`, (r) => {
+    s.page++;
+    return r.fulfill(
+      ok({
+        guild: { ...card, createdAt: '2026-12-01T00:00:00.000Z' },
+        members: [
+          member(KEY_LEADER, '길드장', 'leader', 80),
+          member(KEY_ME, '길드구단주', 'member', 85),
+          member('cccccccccccccccc', '새내기', 'member', null),
+        ],
+      }),
+    );
+  });
+  await page.route(`${API}/v1/guilds/${GID}/report`, (r) => {
+    s.reports.push(r.request().url());
+    return r.fulfill(fail(403, 'FORBIDDEN', '내 길드는 신고할 수 없어요.'));
+  });
+  await page.route(`${API}/v1/guilds/chat/ticket`, (r) => {
+    s.tickets++;
+    return r.fulfill(
+      ok({
+        ticket: 'tk_1',
+        guildId: GID,
+        reason: null,
+        author: KEY_ME,
+        nickname: '길드구단주',
+        admin: false,
+        mutedUntil: null,
+        blocked: [],
+        reported: [],
+      }),
+    );
+  });
+  await page.route(`${API}/v1/guilds/chat/messages/*/report`, (r) => {
+    s.reports.push(r.request().postDataJSON());
+    return r.fulfill({ status: 204, body: '' });
+  });
+  const sent: string[] = [];
+  let guildSockets = 0;
+  await page.routeWebSocket(`${API.replace('http', 'ws')}/v1/chat/ws*`, (ws) => {
+    if (!ws.url().includes('guild=')) {
+      ws.send(JSON.stringify({ t: 'hello', messages: [], online: 1, write: false }));
+      return;
+    }
+    guildSockets++;
+    const msg = (id: string, author: string, nickname: string, body: string, extra = {}) => ({
+      id,
+      author,
+      nickname,
+      body,
+      at: Date.parse(NOW),
+      admin: false,
+      ...extra,
+    });
+    ws.send(
+      JSON.stringify({
+        t: 'hello',
+        messages: [
+          msg('m1', 'system', '', '', { system: { kind: 'join', name: '길드구단주' } }),
+          msg('m2', KEY_LEADER, '길드장', '어서 와요'),
+        ],
+        online: 2,
+        write: true,
+        notice: { body: '토요일 저녁 9시 모여요', nickname: '길드장', at: Date.parse(NOW) },
+      }),
+    );
+    ws.onMessage((m) => {
+      const e = JSON.parse(String(m)) as { t: string; body?: string };
+      if (e.t !== 'send') return;
+      sent.push(e.body!);
+      ws.send(JSON.stringify({ t: 'msg', m: msg('m3', KEY_ME, '길드구단주', e.body!) }));
+    });
+  });
+  return { s, sent, sockets: () => guildSockets };
+}
+
+test('길드: 내 구단 칸 → 찾기 · 가입 → 채팅 · 길드원 순위, API는 탭을 열 때 한 번씩만', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { s, sent, sockets } = await stub(page);
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await expect(page.locator('[data-owner-guild]')).toBeVisible();
+  // 칸을 누르기 전에는 길드 API를 부르지 않는다.
+  expect(s.me).toBe(0);
+  expect(s.list).toBe(0);
+
+  await page.locator('[data-act="guild"]').click();
+  const root = page.locator('[data-guild]');
+  await expect(root.locator(`[data-guild-card="${GID}"]`)).toContainText('새벽축구회');
+  await expect(root.locator(`[data-guild-card="${GID}"]`)).toContainText('2/20명');
+  await expect(root.locator('[data-guild-intro-line]')).toContainText(
+    '길드 리그를 준비하고 있어요',
+  );
+  expect(s.me).toBe(1);
+  expect(s.list).toBe(1);
+  // 만들기 탭: 자격이 없으면 이유만 보인다.
+  await root.locator('[data-guild-tab="create"]').click();
+  await expect(root.locator('[data-guild-create-block="careers"]')).toContainText('3개');
+  await root.locator('[data-guild-tab="find"]').click();
+  // 같은 조건은 메모에서 와서 다시 부르지 않는다.
+  await expect(root.locator(`[data-guild-card="${GID}"]`)).toBeVisible();
+  expect(s.list).toBe(1);
+  const axe = await new AxeBuilder({ page }).include('[data-guild]').analyze();
+  expect(axe.violations).toEqual([]);
+
+  await root.locator('[data-act="guild-join"]').click();
+  // 들어가면 채팅 탭이 라운지처럼 화면 전체로 열린다.
+  await expect(root.locator('[data-guild-chat]')).toBeVisible();
+  expect(s.joins).toBe(1);
+
+  // 채팅: 공지 · 알림 줄 · 메시지가 보이고 보내면 소켓으로 간다.
+  const chat = root.locator('[data-guild-chat]');
+  await expect(chat).toHaveAttribute('data-status', 'open');
+  await expect(chat.locator('[data-guild-notice]')).toContainText('토요일 저녁 9시 모여요');
+  await expect(chat.locator('[data-guild-sys="join"]')).toHaveText(
+    '길드구단주님이 길드에 들어왔어요',
+  );
+  await chat.locator('[data-guild-chat-input]').fill('안녕하세요');
+  await chat.locator('[data-act="guild-chat-send"]').click();
+  await expect(chat.locator('[data-chat-msg="m3"]')).toContainText('안녕하세요');
+  expect(sent).toEqual(['안녕하세요']);
+  // 남의 줄 신고(UGC).
+  await chat.locator('[data-chat-msg="m2"] [data-act="guild-chat-more"]').click();
+  // 사유를 골라도 바로 신고되지 않고 '신고하기'를 눌러야 간다.
+  await page.locator('[data-guild-chat-sheet] [data-report-reason="spam"]').click();
+  expect(s.reports).toEqual([]);
+  await page.locator('[data-guild-chat-sheet] [data-act="guild-chat-report"]').click();
+  await expect(chat.locator('[data-chat-msg="m2"]')).toHaveCount(0);
+  expect(s.reports).toEqual([{ reason: 'spam' }]);
+  expect(s.page).toBe(0);
+  const axeChat = await new AxeBuilder({ page }).include('[data-guild]').analyze();
+  expect(axeChat.violations).toEqual([]);
+
+  // 길드원 탭: 팀이 있는 사람만 순위, 없으면 순위 없이 아래.
+  await root.locator('[data-guild-tab="members"]').click();
+  const rows = root.locator('[data-guild-member]');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toHaveAttribute('data-guild-member', KEY_ME);
+  await expect(rows.nth(0)).toHaveAttribute('data-rank', '1');
+  await expect(rows.nth(2)).toHaveAttribute('data-rank', '');
+  await expect(rows.nth(2)).toContainText('이번 시즌 팀 없음');
+  // 내 줄에는 관리 메뉴가 없다.
+  await expect(rows.nth(0).locator('[data-act="guild-member-menu"]')).toHaveCount(0);
+  await root.locator('[data-guild-sort="joined"]').click();
+  await root.locator('[data-guild-tab="chat"]').click();
+  await root.locator('[data-guild-tab="members"]').click();
+  await expect(rows).toHaveCount(3);
+  // 길드원 카드는 한 번만, 채팅 소켓은 탭을 다시 열 때만 새로 붙는다.
+  expect(s.page).toBe(1);
+  expect(sockets()).toBe(2);
+  expect(s.tickets).toBe(2);
+
+  // 관리 탭: 초대 코드.
+  await root.locator('[data-guild-tab="manage"]').click();
+  await expect(root.locator('[data-guild-code-value]')).toHaveText('ABC234');
+  await expect(root.locator('[data-guild-edit]')).toHaveCount(0);
+  await expect(root.locator('[data-guild-pending]')).toHaveCount(0);
+});
+
+test('길드: guildOpen이 꺼져 있으면 입구가 없다', async ({ page }) => {
+  const { s } = await stub(page, { open: false });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await expect(page.locator('[data-owner-tiles]')).toBeVisible();
+  await expect(page.locator('[data-owner-guild]')).toHaveCount(0);
+  expect(s.me).toBe(0);
+});
+
+test('길드: 주간 미션 진행과 지난주 보상 받기(T-11-860e)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { s } = await stub(page, { joined: true });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  const root = page.locator('[data-guild]');
+  // 지난주 보상은 채팅 탭에서는 띠 대신 미션 탭 배지로 알리고(T-11-860h), 미션 탭 맨 위에만 띠로 보인다.
+  const reward = root.locator('[data-guild-reward="2026-11-30"]');
+  await expect(root.locator('[data-guild-tab="mission"] [data-guild-tab-badge]')).toBeVisible();
+  await expect(reward).toHaveCount(0);
+  await expect(root.locator('[data-guild-mission]')).toHaveCount(0);
+  // 탭을 바꿔도 화면 틀이 같아 탭 줄 자리가 그대로다(T-11-860h).
+  const tabY = async () => (await root.locator('[role="tablist"]').boundingBox())!.y;
+  const chatY = await tabY();
+
+  await root.locator('[data-guild-tab="mission"]').click();
+  expect(Math.abs((await tabY()) - chatY)).toBeLessThan(2);
+  await expect(reward).toContainText('지난주 길드 미션 2단계를 채웠어요');
+  await expect(reward).toContainText('프리미엄 스카우트권 1장 · 리롤권 1장');
+  const mission = page.locator('[data-guild] [data-guild-mission="retire"]');
+  await expect(mission).toContainText('은퇴 모으기');
+  await expect(mission).toContainText('1단계 달성');
+  await expect(mission.locator('[data-guild-mission-progress]')).toHaveText('4 / 15');
+  await expect(mission).toContainText('내 기여 2 / 3');
+  await expect(mission.locator('[data-guild-mission-not-yet]')).toBeVisible();
+  const axe = await new AxeBuilder({ page }).include('[data-guild]').analyze();
+  expect(axe.violations).toEqual([]);
+  expect(s.me).toBe(1);
+
+  const reward2 = page.locator('[data-guild] [data-guild-reward="2026-11-30"]');
+  await reward2.locator('[data-act="guild-claim"]').click();
+  await expect(reward2).toHaveCount(0);
+  expect(s.claims).toBe(1);
+  expect(s.me).toBe(2);
+  await expect(mission).toBeVisible();
+});

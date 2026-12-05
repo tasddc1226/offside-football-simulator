@@ -38,6 +38,10 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   draftRestoredApp: 'Restored an unsaved lineup. Tap Save lineup to apply it to your team.',
   draftRevertApp: 'Revert to saved team',
   savedPartial: 'Saved. Changes you made after that are not saved yet.',
+  prefilledNote:
+    'We filled your lineup with your players and added names. Save as is or change anything.',
+  prefilledNameNote: 'We added a team name and manager name. Save as is or change them.',
+  prefilledSlotsNote: 'We filled your lineup with your players. Pick a team name and save.',
   toastCreated: 'Team created',
   toastSavedWeb: 'Changes saved',
   toastSavedApp: 'Lineup saved',
@@ -220,6 +224,18 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   patV: 'Stripes',
   patSash: 'Sash',
   patHalf: 'Halves',
+  /** T-11-860 엠블럼 색 이름(contracts TEAM_LOGO_COLORS 순서, 스크린 리더용). */
+  logoColorName: (p) =>
+    [
+      'Green and gold',
+      'Blue and white',
+      'Red and white',
+      'Black and gold',
+      'Ivory and green',
+      'Purple and gold',
+      'Sky blue and navy',
+      'Orange and navy',
+    ][p.i] ?? '',
   textLabel: 'Text · up to 3 characters',
   bgLabel: 'Background',
   fgLabel: 'Text color',

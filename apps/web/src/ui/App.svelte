@@ -20,6 +20,15 @@
   import { consentHere } from './consentPlace.js';
   import { coach } from './coach.svelte.js';
   import type { Component } from 'svelte';
+  import { leaveDailyNow } from '@offside/app-core/dailyHook';
+  import { loadGame } from './boot.js';
+
+  // T-11-865 오늘의 커리어 판은 게임 · 결과 화면에서만 열려 있다. 다른 화면으로 가면 판에서 나와 일반 커리어를 다시 불러온다
+  // (그리기 전에 바꿔 홈이 데일리 선수를 잠깐 보이지 않게).
+  $effect.pre(() => {
+    const sc = appState.screen;
+    if (sc !== 'game' && sc !== 'dailyResult') untrack(() => leaveDailyNow() && loadGame());
+  });
 
   // T-10-119 화면 전환 방향. 선수 생성은 1·2단계를 다른 화면으로 친다(상태는 appState에 있어 다시 그려도 된다).
   // 뒤로·앞으로 가기면 그 방향(브라우저가 이미 넘김 효과를 보였으면 없이), 게임·선수 상세 등에서 하단 메뉴 화면으로 나오면 뒤로, 그 밖(하단 메뉴끼리 포함)은 앞으로.
@@ -78,114 +87,54 @@
     if (enabled() && !AnalyticsConsent) void import('./AnalyticsConsent.svelte').then((m) => (AnalyticsConsent = m.default)).catch(() => {});
   });
 
-  // T-10-096: 선수 생성(국적 목록·체격 입력)은 새 커리어를 누를 때만 쓰니 처음 열 때 불러온다.
-  let Create = $state<Component<Record<string, never>> | null>(null);
+  // 처음 열 때 받는 화면(속성 없는 것, T-10-009 · T-10-058 · T-10-077 · T-10-090 · T-10-096 · T-11-015 · T-11-080 · T-11-145 · T-11-310 ·
+  // T-11-418 · T-11-826 · T-11-860 등). 한 번 받은 화면은 기억해 다시 열 때 바로 그린다. 화면마다 상태 · effect를 따로 두면
+  // 첫 화면 번들이 화면 수만큼 커져 표 하나로 모았다(T-11-860e).
+  const LAZY: Partial<Record<string, () => Promise<{ default: Component<Record<string, never>> }>>> = {
+    create: () => import('./Create.svelte'),
+    settings: () => import('./Settings.svelte'),
+    owner: () => import('./Owner.svelte'),
+    players: () => import('./owner/OwnerPlayers.svelte'),
+    tour: () => import('./owner/SquadTour.svelte'),
+    guild: () => import('./guild/Guild.svelte'),
+    team: () => import('./team/Team.svelte'),
+    market: () => import('./Market.svelte'),
+    funds: () => import('./FundsHistory.svelte'),
+    shop: () => import('./Shop.svelte'),
+    manager: () => import('./Manager.svelte'),
+    cup: () => import('./Cup.svelte'),
+    league: () => import('./League.svelte'),
+    hof: () => import('./Hof.svelte'),
+    dex: () => import('./EventDex.svelte'),
+    chat: () => import('./Chat.svelte'),
+    firsts: () => import('./firsts/Firsts.svelte'),
+    admin: () => import('./Admin.svelte'),
+    shared: () => import('./SharedCareer.svelte'),
+    retired: () => import('./Retired.svelte'),
+    legend: () => import('./Legend.svelte'),
+  };
+  let loaded = $state.raw<Partial<Record<string, Component<Record<string, never>>>>>({});
   $effect(() => {
-    if (appState.screen === 'create' && !Create) void import('./Create.svelte').then((m) => (Create = m.default));
+    const s = appState.screen;
+    const load = LAZY[s];
+    if (load && !loaded[s]) void load().then((m) => (loaded = { ...loaded, [s]: m.default }));
   });
-  // T-10-009: 설정(클럽 편집)은 자주 안 여는 화면이라 메인 번들에서 떼어 처음 열 때 불러온다.
-  let Settings = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'settings' && !Settings) void import('./Settings.svelte').then((m) => (Settings = m.default));
-  });
-  // T-10-058: 구단주(계정·내 선수)도 같은 방식. 구단 꾸미기는 설정 화면에 있다(T-10-102).
-  let Owner = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'owner' && !Owner) void import('./Owner.svelte').then((m) => (Owner = m.default));
-  });
-  let OwnerPlayers = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'players' && !OwnerPlayers) void import('./owner/OwnerPlayers.svelte').then((m) => (OwnerPlayers = m.default));
-  });
-  // T-11-826 원정 투어 화면도 처음 열 때 불러온다.
-  let SquadTour = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'tour' && !SquadTour) void import('./owner/SquadTour.svelte').then((m) => (SquadTour = m.default));
-  });
+  const Lazy = $derived(loaded[appState.screen]);
   let OwnerHonors = $state<Component<{ visitTeam?: string | null }> | null>(null);
   $effect(() => {
     if ((appState.screen === 'honors' || appState.screen === 'recap') && !OwnerHonors) void import('./owner/OwnerHonors.svelte').then((m) => (OwnerHonors = m.default));
   });
-  // T-10-092: 구단주 팀(편성·팀 경기)도 처음 열 때 불러온다.
-  let Team = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'team' && !Team) void import('./team/Team.svelte').then((m) => (Team = m.default));
-  });
-  // T-11-080: 이적시장도 처음 열 때 불러온다.
-  let Market = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'market' && !Market) void import('./Market.svelte').then((m) => (Market = m.default));
-  });
-  // 구단 자금 내역도 처음 열 때 불러온다.
-  let FundsHistory = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'funds' && !FundsHistory) void import('./FundsHistory.svelte').then((m) => (FundsHistory = m.default));
-  });
-  // T-11-567 상점도 처음 열 때 불러온다.
-  let Shop = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'shop' && !Shop) void import('./Shop.svelte').then((m) => (Shop = m.default));
-  });
-  // T-11-310: 감독 커리어도 처음 열 때 불러온다(감독 엔진 포함).
-  let Manager = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'manager' && !Manager) void import('./Manager.svelte').then((m) => (Manager = m.default));
-  });
   // T-11-128: 시즌 결산도 처음 열 때 불러온다.
 
-  // T-11-145: 오프사이드 컵도 처음 열 때 불러온다.
-  let Cup = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'cup' && !Cup) void import('./Cup.svelte').then((m) => (Cup = m.default));
-  });
-  // T-11-418: 오프사이드 리그도 처음 열 때 불러온다.
-  let League = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'league' && !League) void import('./League.svelte').then((m) => (League = m.default));
-  });
-  // T-10-090: 기록실(전체 명예의 전당·영구결번 벽)도 처음 열 때 불러온다. 홈의 TOP 3는 그대로 첫 화면에 있다.
-  let Hof = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'hof' && !Hof) void import('./Hof.svelte').then((m) => (Hof = m.default));
-  });
-  // T-10-012: 확률 도감도 처음 열 때 불러온다(확률 분석 코드 포함).
-  let Dex = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'dex' && !Dex) void import('./EventDex.svelte').then((m) => (Dex = m.default));
-  });
   // T-10-011: 소식(게시판)도 같은 방식으로 처음 열 때 불러온다.
   let Board = $state<Component<Record<string, never>> | null>(null);
   $effect(() => {
     if (appState.screen === 'board' && !Board) void import('./Board.svelte').then((m) => (Board = m.default));
   });
-  // T-11-015: 라운지 채팅.
-  let Chat = $state<Component<Record<string, never>> | null>(null);
+  // T-11-865 오늘의 커리어 소개 · 결과(한 청크, 처음 열 때 불러온다).
+  let Daily = $state<Component<Record<string, never>> | null>(null);
   $effect(() => {
-    if (appState.screen === 'chat' && !Chat) void import('./Chat.svelte').then((m) => (Chat = m.default));
-  });
-  // T-10-027: 서버 최초 기록.
-  let Firsts = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'firsts' && !Firsts) void import('./firsts/Firsts.svelte').then((m) => (Firsts = m.default));
-  });
-  // T-10-016: 운영 도구(관리자 전용).
-  let Admin = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'admin' && !Admin) void import('./Admin.svelte').then((m) => (Admin = m.default));
-  });
-  // T-10-029: 공유 링크로 들어온 은퇴 커리어(보기 전용).
-  let Shared = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'shared' && !Shared) void import('./SharedCareer.svelte').then((m) => (Shared = m.default));
-  });
-  // T-10-077: 은퇴 직후 화면·은퇴 상세도 은퇴 리포트(크레딧 연출)가 커서 처음 열 때 불러온다.
-  let Retired = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'retired' && !Retired) void import('./Retired.svelte').then((m) => (Retired = m.default));
-  });
-  let Legend = $state<Component<Record<string, never>> | null>(null);
-  $effect(() => {
-    if (appState.screen === 'legend' && !Legend) void import('./Legend.svelte').then((m) => (Legend = m.default));
+    if (appState.screen.startsWith('daily') && !Daily) void import('./daily/DailyScreen.svelte').then((m) => (Daily = m.default));
   });
   // T-10-076: 영구결번 알림 — 첫 소식이 올 때 불러온다.
   let RnAlert = $state<Component<Record<string, never>> | null>(null);
@@ -208,52 +157,16 @@
   <main in:screenIn={{ dir: enter.dir }}>
     {#if appState.screen === 'home'}
       <Home />
-    {:else if appState.screen === 'create'}
-      {#if Create}<Create />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'retired'}
-      {#if Retired}<Retired />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'legend'}
-      {#if Legend}<Legend />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'hof'}
-      {#if Hof}<Hof />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'settings'}
-      {#if Settings}<Settings />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'owner'}
-      {#if Owner}<Owner />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'players'}
-      {#if OwnerPlayers}<OwnerPlayers />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'tour'}
-      {#if SquadTour}<SquadTour />{:else}{@render waiting()}{/if}
+    {:else if appState.screen in LAZY}
+      {#if Lazy}<Lazy />{:else}{@render waiting()}{/if}
     {:else if appState.screen === 'honors'}
       {#if OwnerHonors}{#key appState.honorsVisit}<OwnerHonors visitTeam={appState.honorsVisit} />{/key}{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'team'}
-      {#if Team}<Team />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'market'}
-      {#if Market}<Market />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'funds'}
-      {#if FundsHistory}<FundsHistory />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'shop'}
-      {#if Shop}<Shop />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'manager'}
-      {#if Manager}<Manager />{:else}{@render waiting()}{/if}
     {:else if appState.screen === 'recap'}
       {#if OwnerHonors}<OwnerHonors />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'cup'}
-      {#if Cup}<Cup />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'league'}
-      {#if League}<League />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'dex'}
-      {#if Dex}<Dex />{:else}{@render waiting()}{/if}
     {:else if appState.screen === 'board'}
       {#if Board}{#key appState.board}<Board />{/key}{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'chat'}
-      {#if Chat}<Chat />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'firsts'}
-      {#if Firsts}<Firsts />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'shared'}
-      {#if Shared}<Shared />{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'admin'}
-      {#if Admin}<Admin />{:else}{@render waiting()}{/if}
+    {:else if appState.screen.startsWith('daily')}
+      {#if Daily}<Daily />{:else}{@render waiting()}{/if}
     {:else}
       {#if Game}<Game />{:else}{@render waiting()}{/if}
     {/if}

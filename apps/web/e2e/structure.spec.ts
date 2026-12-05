@@ -146,6 +146,8 @@ const HOME_REQUESTS = [
   'GET /v1/club-strength',
   // T-11-145 홈 컵 배너 — 대회가 없거나 끝났으면 그리지 않는다.
   'GET /v1/cups/home',
+  // T-11-865b 홈 오늘의 커리어 칸 — 공개 today 한 번(엣지 캐시 · 메모).
+  'GET /v1/daily/today',
   'GET /v1/firsts',
   // T-11-418 홈 리그 배너 — 리그를 여는 시즌이 없거나 끝났으면 그리지 않는다.
   'GET /v1/leagues/current',

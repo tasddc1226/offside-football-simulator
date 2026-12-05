@@ -474,6 +474,8 @@ function nextStep(l: FirstLadder, top: number): number | null {
 
 const LADDERS = SPECS.filter(isLadder);
 const LADDER_ID = new Map(LADDERS.map((l) => [l.key, l]));
+export const LEGEND_THRESHOLDS = stepsUpTo(LADDER_ID.get('legend')!, Infinity);
+
 /** 단계 id → (단계, 값). 단계 id가 아니면 null. */
 function parseLadderId(id: string): { l: FirstLadder; v: number } | null {
   const m = /^([a-z_]+?)(\d+)$/.exec(id);
@@ -510,6 +512,14 @@ export function firstsCatalog(achieved: Iterable<string>, season?: number): Firs
     if (next !== null) vals.add(next);
     return [...vals].sort((a, b) => a - b).map((v) => toDef(x, v));
   });
+}
+
+// Resolve only the requested slot, using the same ladder and single-record rules as uploads.
+export function firstRule(id: string): FirstDef['at'] | undefined {
+  const ladder = parseLadderId(id);
+  if (ladder && stepsUpTo(ladder.l, ladder.v).includes(ladder.v)) return ladder.l.at(ladder.v);
+  const fixed = SPECS.find((s): s is FirstDef => !isLadder(s) && s.id === id);
+  return fixed?.at;
 }
 
 /** 한 커리어가 채운 기록과 그 시각. */

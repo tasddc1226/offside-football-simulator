@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { COMMENT_REPORT_REASONS, NAME_REPORT_KINDS } from '@offside/contracts/board-limits';
 import { CARD_SPECIAL_KINDS } from '@offside/contracts/card-special';
-import { CHAT_ROOMS } from '@offside/contracts/chat';
+import { CHAT_REPORT_ROOMS } from '@offside/contracts/chat';
+import { GUILD_JOIN_MODES, GUILD_LANGS, GUILD_ROLES } from '@offside/contracts/guild';
 import { LOCALES } from '@offside/contracts/i18n';
 import { VOICE_KINDS, VOICE_PLATFORMS } from '@offside/contracts/voice';
 import {
@@ -434,11 +435,15 @@ export const careers = sqliteTable(
     nameHiddenAt: text('name_hidden_at'),
     // 1이면 공개 순위(명예의 전당·서버 기록·결번·홈 소식)에서 뺀다. 은퇴 때 시즌 신호가 자동 플레이로 판정되면 서버가 켠다.
     hidden: integer('hidden').notNull().default(0),
+    firstsRevision: integer('firsts_revision').notNull().default(0),
     // T-11-030 잠재력 관찰. pot은 비공개 최초 스카우트 평가, potReal은 은퇴 리포트·기록실에 공개하는 은퇴 시점 값.
     pot: integer('pot'),
     potReal: integer('pot_real'),
   },
   (table) => [
+    index('careers_firsts_season_idx')
+      .on(sql`coalesce(${table.serviceSeason}, 0)`)
+      .where(sql`${table.hidden} = 0`),
     index('careers_detail_archive_idx').on(table.detailArchiveKey),
     // T-11-659 profile_id 단일 인덱스는 지웠다. 아래 (profile_id, …) 복합 인덱스들이 같은 조회 · 외래키 삭제를 맡는다.
     index('careers_owner_title_updated_idx').on(table.profileId, table.status, table.updatedAt),
@@ -1089,8 +1094,27 @@ export const balancePatches = sqliteTable(
   (table) => [index('balance_patches_applied_idx').on(table.appliedAt)],
 );
 
+// A replacement job gets a new sequence so stale workers cannot acknowledge it.
+export const firstsRepairs = sqliteTable(
+  'firsts_repairs',
+  {
+    seq: integer('seq').primaryKey({ autoIncrement: true }),
+    // Indexed retirement query, single-career evaluation, or season page.
+    work: integer('work').notNull().default(0),
+    season: integer('season').notNull(),
+    kind: text('kind', { enum: ['first', 'record', 'career', 'legacy'] }).notNull(),
+    id: text('id').notNull(),
+    cursor: integer('cursor').notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex('firsts_repairs_slot_idx').on(t.season, t.kind, t.id),
+    index('firsts_repairs_order_idx').on(t.work, t.seq),
+    index('firsts_repairs_page_idx').on(t.season, t.cursor, t.work, t.seq),
+  ],
+);
+
 /** T-10-027 서버 최초 기록. 기록 id(src/firsts.ts firstsCatalog)마다 가장 먼저 달성한 커리어 한 줄. 커리어가 지워지면
- * 함께 지워지고, 다음 재계산(app_meta 버전) 때 그다음으로 이른 커리어가 채운다.
+ * 함께 지워지고, 해당 시즌·기록의 수리 작업이 다음 달성자를 찾는다.
  * T-11-029 시즌마다 따로 겨룬다 — season은 커리어의 service_season(NULL이면 0, 0 = 프리시즌), 키는 (season, id). */
 export const serverFirsts = sqliteTable(
   'server_firsts',
@@ -1453,8 +1477,10 @@ export const chatReports = sqliteTable(
     createdAt: text('created_at').notNull(),
     /** 운영자가 처리(가리기·기각·정지)한 시각. 처리 전엔 null. */
     resolvedAt: text('resolved_at'),
-    /** T-11-583 메시지가 있는 언어 방. 운영자가 신고를 처리할 때 그 방에서 가린다. */
-    room: text('room', { enum: CHAT_ROOMS }).notNull().default('ko'),
+    /** T-11-583 메시지가 있는 언어 방. 운영자가 신고를 처리할 때 그 방에서 가린다. T-11-860 길드 방이면 'guild'. */
+    room: text('room', { enum: CHAT_REPORT_ROOMS }).notNull().default('ko'),
+    /** T-11-860 길드 방이면 길드 id(그 방에서 가린다). 라운지는 null. */
+    roomRef: text('room_ref'),
   },
   (table) => [
     primaryKey({ columns: [table.messageId, table.profileId] }),
@@ -1932,6 +1958,10 @@ export const ownerAttendanceDays = sqliteTable(
 /**
  * T-11-511 시즌 패스. 구단주 · 시즌마다 한 줄이고, 스토어 거래(store, transaction_id)마다 한 줄이다. claimed = 받은 단계까지,
  * claim_id는 마지막으로 받은 요청(같은 batch의 아이템 지급 조건). 환불되면 refunded_at을 적고 패스를 닫는다.
+ * T-11-855 base_claimed = 환불로 닫힌 줄을 새 거래로 다시 열 때의 claimed(이 거래 전에 받은 단계, 환불 회수에서 뺀다),
+ * revoked_json = 마지막 환불 때 실제로 회수한 장수(Apple 환불 취소 때 그만큼 돌려준다), refund_op = 마지막 환불 · 환불 취소
+ * 요청(같은 batch의 아이템 회수 · 반환 조건), refund_event_ms = 마지막으로 적용한 Apple 환불 · 환불 취소 알림의 서명 시각(늦게
+ * 다시 온 옛 알림을 건너뛴다).
  */
 export const seasonPasses = sqliteTable(
   'season_passes',
@@ -1948,6 +1978,10 @@ export const seasonPasses = sqliteTable(
     purchasedAt: text('purchased_at'),
     createdAt: text('created_at').notNull(),
     refundedAt: text('refunded_at'),
+    baseClaimed: integer('base_claimed').notNull().default(0),
+    revokedJson: text('revoked_json'),
+    refundOp: text('refund_op'),
+    refundEventMs: integer('refund_event_ms'),
   },
   (table) => [
     primaryKey({ columns: [table.profileId, table.season] }),
@@ -1979,6 +2013,8 @@ export const starterPacks = sqliteTable(
     storefront: text('storefront'),
     refundedAt: text('refunded_at'),
     revokedJson: text('revoked_json'),
+    /** T-11-862 환불 · 환불 취소 batch가 남긴 표시. 이 표시가 있을 때만 같은 batch의 회수 · 반환이 돈다(한 번만). */
+    refundOp: text('refund_op'),
   },
   (table) => [
     primaryKey({ columns: [table.store, table.transactionId] }),
@@ -2411,6 +2447,30 @@ export const iapAdFreePurchases = sqliteTable(
   ],
 );
 
+/**
+ * T-11-849 광고 제거(비소모성) 계정 권한. 스토어 기록은 그 스토어 안에서만 복원돼 iPhone ↔ Android로 이어지지 않으므로, 로그인한
+ * 구단주가 앱에서 산 · 복원한 거래를 프로필에 묶는다(거래마다 구단주 하나, 먼저 묶은 쪽). 계정 응답(GET /v1/profile adFree)으로
+ * 다른 기기 · 다른 스토어에서도 광고를 끈다. 환불되면 revoked_at(markPurchaseRefund). iap_ad_free_purchases(동의한 사람만 쌓는
+ * 분석 원장)와 따로 둔다.
+ */
+export const adFreeEntitlements = sqliteTable(
+  'ad_free_entitlements',
+  {
+    store: text('store').notNull(),
+    transactionId: text('transaction_id').notNull(),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    test: integer('test', { mode: 'boolean' }).notNull().default(false),
+    createdAt: text('created_at').notNull(),
+    revokedAt: text('revoked_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.store, t.transactionId] }),
+    index('ad_free_entitlements_profile_idx').on(t.profileId),
+  ],
+);
+
 /** Verified refund arriving before the optional ad-free record. No fabricated purchase row. */
 export const iapRefundMarkers = sqliteTable(
   'iap_refund_markers',
@@ -2418,6 +2478,23 @@ export const iapRefundMarkers = sqliteTable(
     store: text('store').notNull(),
     transactionId: text('transaction_id').notNull(),
     refundedAt: text('refunded_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.store, t.transactionId] })],
+);
+
+/**
+ * T-11-862 Apple 환불(REFUND) · 환불 취소(REFUND_REVERSED) 알림의 순서 표시. 거래마다 마지막으로 받아들인 알림의 서명 시각(event_ms)과
+ * 종류다. 그보다 옛 알림(응답을 잃어 늦게 다시 온 환불 등)은 건너뛰고, 상품별 회수 · 반환 문장은 이 줄이 자기 알림을 가리킬 때만 돈다.
+ * 광고 제거는 원래 거래 id, 다른 상품은 거래 id로 적는다(iap_refund_markers와 같은 키).
+ */
+export const iapRefundEvents = sqliteTable(
+  'iap_refund_events',
+  {
+    store: text('store').notNull(),
+    transactionId: text('transaction_id').notNull(),
+    eventMs: integer('event_ms').notNull(),
+    kind: text('kind').notNull(),
+    updatedAt: text('updated_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.store, t.transactionId] })],
 );
@@ -2720,4 +2797,195 @@ export const tourMatches = sqliteTable(
       .on(t.profileId)
       .where(sql`${t.status} = 'live'`),
   ],
+);
+
+// Only edited retired cards have rows. The latest revision is a backward primary-key seek.
+export const cardPhysiqueEdits = sqliteTable(
+  'card_physique_edits',
+  {
+    careerId: text('career_id').notNull(),
+    revision: integer('revision').notNull(),
+    height: integer('height').notNull(),
+    weight: integer('weight').notNull(),
+    editor: text('editor').notNull(),
+    editedAt: text('edited_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.careerId, t.revision] })],
+);
+
+/**
+ * T-11-865 데일리 시드 챌린지(오늘의 커리어). 하루(한국 날짜) 한 줄. 그날 처음 필요할 때(5분 cron 또는 첫 조회) 그때의 활성 밸런스 ·
+ * 구단 전력표를 굳혀 만들고 바꾸지 않는다(spec_json = { bal, cs }). 선수는 엔진이 seed에서 만든다(@offside/game/daily-player).
+ * engine_rev는 발행 때의 엔진 판 — 그날 서버 판이 바뀌면 확정 때 재현하지 않는다.
+ */
+export const dailyChallenges = sqliteTable('daily_challenges', {
+  day: text('day').primaryKey(),
+  seed: integer('seed').notNull(),
+  engineRev: integer('engine_rev').notNull(),
+  balV: integer('bal_v').notNull(),
+  csV: integer('cs_v').notNull(),
+  specJson: text('spec_json').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+/**
+ * T-11-865 데일리 도전 한 번(프로필 · 날짜마다 한 줄). run_id가 도전권이다. status: started → finished(결과 받음) → 확정 때
+ * verified · rejected · unverifiable. score는 기기가 보낸 레전드 점수(검증 뒤 서버 값). 저널은 R2(journal_key)에 두고, R2가 없는
+ * 곳(staging)에서만 journal_json에 둔다. linked는 시작할 때 로그인 구단주였는가(순위표는 linked만).
+ */
+export const dailyRuns = sqliteTable(
+  'daily_runs',
+  {
+    day: text('day').notNull(),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    runId: text('run_id').notNull(),
+    status: text('status').notNull(),
+    rev: integer('rev').notNull(),
+    score: integer('score'),
+    summaryJson: text('summary_json'),
+    journalKey: text('journal_key'),
+    journalJson: text('journal_json'),
+    linked: integer('linked').notNull().default(0),
+    startedAt: text('started_at').notNull(),
+    finishedAt: text('finished_at'),
+    verifiedAt: text('verified_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.day, t.profileId] }),
+    uniqueIndex('daily_runs_run_idx').on(t.runId),
+    index('daily_runs_board_idx').on(t.day, t.linked, t.status, t.score, t.finishedAt),
+  ],
+);
+
+/**
+ * T-11-865 오늘의 커리어 연속 참여(프로필마다 한 줄, 프로필 표를 넓히지 않는다). 0시 확정 때 그날 결과를 낸 프로필만 갱신한다:
+ * last_day가 전날이면 current + 1, 아니면 1. 보이는 값은 last_day가 어제 · 오늘일 때만 current(끊겼으면 0).
+ */
+export const dailyStreaks = sqliteTable('daily_streaks', {
+  profileId: text('profile_id')
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  current: integer('current').notNull(),
+  best: integer('best').notNull(),
+  lastDay: text('last_day').notNull(),
+});
+
+/**
+ * T-11-860 길드(구단주 모임). 로그인 구단주만 만들고 든다(한 사람 한 길드). name_key는 이름 중복 검사용(공백 지우고 소문자),
+ * code는 초대 코드. member_count는 목록 정렬 · 표시용 사본이다 — 가입 상한 검사는 guild_members 수로 한다. hidden은 이름 신고가
+ * 쌓여 가려진 길드(목록에서 빼고 이름을 '검토 중'으로 그린다, 길드장이 이름을 바꾸면 풀린다). 해산한 길드는 disbanded_at을 채우고
+ * 이름을 GUILD_NAME_HOLD_MS 동안 묶어 둔다. last_active_at은 길드원이 길드 화면을 연 마지막 시각(하루 한 번만 갱신).
+ */
+export const guilds = sqliteTable(
+  'guilds',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    nameKey: text('name_key').notNull(),
+    code: text('code').notNull(),
+    emblemJson: text('emblem_json').notNull(),
+    intro: text('intro').notNull().default(''),
+    lang: text('lang', { enum: GUILD_LANGS }).notNull(),
+    joinMode: text('join_mode', { enum: GUILD_JOIN_MODES }).notNull(),
+    welcomeNew: integer('welcome_new', { mode: 'boolean' }).notNull().default(false),
+    memberCount: integer('member_count').notNull().default(1),
+    hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
+    createdAt: text('created_at').notNull(),
+    renamedAt: text('renamed_at'),
+    lastActiveAt: text('last_active_at').notNull(),
+    disbandedAt: text('disbanded_at'),
+  },
+  (t) => [
+    uniqueIndex('guilds_name_key_unique').on(t.nameKey),
+    uniqueIndex('guilds_code_unique').on(t.code),
+    index('guilds_list_idx').on(t.lang, t.lastActiveAt),
+    index('guilds_active_idx').on(t.lastActiveAt),
+  ],
+);
+
+/** T-11-860 길드원. profile_id가 기본 키라 한 사람은 한 길드에만 든다. seen_at은 길드 화면을 연 마지막 시각(하루 한 번만 갱신). */
+export const guildMembers = sqliteTable(
+  'guild_members',
+  {
+    profileId: text('profile_id')
+      .primaryKey()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    guildId: text('guild_id')
+      .notNull()
+      .references(() => guilds.id, { onDelete: 'cascade' }),
+    role: text('role', { enum: GUILD_ROLES }).notNull(),
+    joinedAt: text('joined_at').notNull(),
+    seenAt: text('seen_at').notNull(),
+  },
+  (t) => [index('guild_members_guild_idx').on(t.guildId, t.role)],
+);
+
+/** T-11-860 가입 신청(가입 방식 apply). 한 사람이 동시에 GUILD_MAX_APPLICATIONS곳까지, expires_at이 지나면 없는 것으로 본다. */
+export const guildApplications = sqliteTable(
+  'guild_applications',
+  {
+    guildId: text('guild_id')
+      .notNull()
+      .references(() => guilds.id, { onDelete: 'cascade' }),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    createdAt: text('created_at').notNull(),
+    expiresAt: text('expires_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.guildId, t.profileId] }),
+    index('guild_applications_profile_idx').on(t.profileId),
+  ],
+);
+
+/**
+ * T-11-860 가입 제한. guild_id가 '*'이면 탈퇴 뒤 모든 길드 가입 쿨다운(24시간), 길드 id면 그 길드에서 추방된 사람의 재가입
+ * 금지(7일). until이 지나면 없는 것으로 본다.
+ */
+export const guildBans = sqliteTable(
+  'guild_bans',
+  {
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    guildId: text('guild_id').notNull(),
+    until: text('until').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.profileId, t.guildId] })],
+);
+
+/**
+ * T-11-860e 길드 주간 미션 마감 결과(주 1회, 월요일 04:00 KST 뒤 5분 cron이 길드마다 한 줄). 진행 중인 주의 집계는 길드 방
+ * Durable Object에만 있고 D1에는 마감값만 남긴다(업로드마다 D1에 쓰지 않는다). week는 그 주 월요일 KST 날짜.
+ */
+export const guildWeeks = sqliteTable(
+  'guild_weeks',
+  {
+    guildId: text('guild_id').notNull(),
+    week: text('week').notNull(),
+    mission: text('mission').notNull(),
+    progress: integer('progress').notNull(),
+    stage: integer('stage').notNull(),
+    members: integer('members').notNull(),
+    closedAt: text('closed_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.guildId, t.week] })],
+);
+
+/** T-11-860e 길드원 주간 기여와 보상 받기(기여 1 이상인 사람만 남긴다). 같은 주 · 같은 사람은 한 줄이라 두 번 받지 못한다. */
+export const guildWeekMembers = sqliteTable(
+  'guild_week_members',
+  {
+    week: text('week').notNull(),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    guildId: text('guild_id').notNull(),
+    contribution: integer('contribution').notNull(),
+    claimedAt: text('claimed_at'),
+  },
+  (t) => [primaryKey({ columns: [t.week, t.profileId] })],
 );

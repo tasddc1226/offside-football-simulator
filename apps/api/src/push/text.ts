@@ -1,3 +1,4 @@
+import { guildPushKo } from '../i18n/ko/guildPush.js';
 import { careerReminderText as reminderKo } from '../i18n/ko/careerReminder.js';
 import { careerReminderText as reminderEn } from '../i18n/en/careerReminder.js';
 import { careerReminderText as reminderJa } from '../i18n/ja/careerReminder.js';
@@ -6,6 +7,10 @@ import { attendanceReminderText as attendanceKo } from '../i18n/ko/attendanceRem
 import { attendanceReminderText as attendanceEn } from '../i18n/en/attendanceReminder.js';
 import { attendanceReminderText as attendanceJa } from '../i18n/ja/attendanceReminder.js';
 import { attendanceReminderText as attendanceZh } from '../i18n/zh/attendanceReminder.js';
+import { opsPushText as opsKo, type OpsPushKey } from '../i18n/ko/opsPush.js';
+import { opsPushText as opsEn } from '../i18n/en/opsPush.js';
+import { opsPushText as opsJa } from '../i18n/ja/opsPush.js';
+import { opsPushText as opsZh } from '../i18n/zh/opsPush.js';
 import { RETIRED_NUMBER_SCOUTS } from '@offside/contracts/cup';
 import { INVITE_REROLLS, INVITE_SCOUTS } from '@offside/contracts/owner-team';
 import { XMAS_INVITE_MULT } from '@offside/contracts/xmas';
@@ -20,6 +25,14 @@ import { TRANSLATED_LOCALES } from '@offside/contracts/i18n';
 // 보낸다(T-11-588, 그 전에는 커리어 독려만). 알림함은 읽을 때 요청 언어로 바꿔 보여 준다. 공지·릴리즈 노트 푸시의 본문(글 제목)은
 // 운영자가 쓴 번역(T-11-146 board_posts.i18n_json)의 제목을 고르고, 없으면 보낼 때의 한국어 제목이다(push/dispatch.ts).
 const EN: Record<string, string> = {
+  // T-11-860e guild weekly mission result (keys: i18n/ko/guildPush.ts).
+  [guildPushKo.weekTitle]: "Your guild's weekly mission results are in",
+  [guildPushKo.weekBody[0]]:
+    "Your guild cleared stage 1 of last week's mission. Claim it from Guild on your club screen.",
+  [guildPushKo.weekBody[1]]:
+    "Your guild cleared stage 2 of last week's mission. Claim it from Guild on your club screen.",
+  [guildPushKo.weekBody[2]]:
+    "Your guild cleared all 3 stages of last week's mission. Claim it from Guild on your club screen.",
   '오프사이드 공지': 'OFFSIDE notice',
   '오프사이드 릴리즈 노트': 'OFFSIDE release notes',
   '오프사이드 알림 테스트': 'OFFSIDE notification test',
@@ -94,6 +107,12 @@ export function pushText(ko: string, lang: Lang): string {
   const attendance = { en: attendanceEn, ja: attendanceJa, zh: attendanceZh }[lang];
   if (ko === attendanceKo.title) return attendance.title;
   if (ko === attendanceKo.body) return attendance.body;
+  // T-11-851 운영자가 한 번 보내는 푸시(i18n/ko/opsPush.ts).
+  const ops = { en: opsEn, ja: opsJa, zh: opsZh }[lang];
+  for (const key of Object.keys(opsKo) as OpsPushKey[]) {
+    if (ko === opsKo[key].title) return ops[key].title;
+    if (ko === opsKo[key].body) return ops[key].body;
+  }
   const T = TABLES[lang];
   const hit = T.exact[ko];
   if (hit) return hit;

@@ -24,6 +24,8 @@ const make = (seed: number, o: { nation?: string; body?: Body; pos?: GameState['
       ...o,
       pos: o.pos ?? 'FW',
       type: TYPES[o.pos ?? 'FW'][0]!.id,
+      // T-11-867 기본 외형(look.base)이 커리어 ID로 정해지므로 고정 ID를 준다.
+      cid: '00000000-0000-4000-8000-00000000a7e1',
     },
     seed,
   );

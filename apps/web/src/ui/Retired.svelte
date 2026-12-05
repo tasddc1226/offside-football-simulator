@@ -2,7 +2,7 @@
   // ui.ts renderRetired() 포트 (398~414줄). 리포트 본문은 LegendReport(T-10-005)로 옮겼다.
   import { onMount, tick, type Component } from 'svelte';
   import { appState } from './state.svelte.js';
-  import { go, goHome, goNew } from './nav.js';
+  import { go, goHome, goNew, goNextRun } from './nav.js';
   import { loadHOF } from '@offside/game/hof-store';
   import { latestBalance } from '@offside/game/balance';
   import { viewFromGame } from './legend.js';
@@ -10,6 +10,8 @@
   import LegendReport from './LegendReport.svelte';
   import OwnHofCards from './OwnHofCards.svelte';
   import ShareBar from './ShareBar.svelte';
+  import ActionBar from './ActionBar.svelte';
+  import { nextRunArm, nextRunExpShare } from '@offside/app-core/retireNext';
   import RetireCohort from './RetireCohort.svelte';
   import { retiredText as L } from '@offside/app-core/i18n/ko/retired';
   import { retirementUploadStatus } from '@offside/app-core/outboxStore';
@@ -25,7 +27,7 @@
     type RetireSceneKind,
   } from '@offside/app-core/retireExperiment';
   import { accountCache, accountFresh, accountGeneration, freshAccount } from './account-state.svelte.js';
-  import { retireExp } from '../analytics/index.js';
+  import { retireExp, retireNext } from '../analytics/index.js';
 
   const v = $derived(viewFromGame(appState.G!));
   // T-11-611 첫 커리어만 끝내고 떠나는 사람이 가장 많다. 첫 은퇴에만 내 구단으로 가는 길을 함께 보여 준다(서버 요청 없이 기기 기록으로 판단).
@@ -47,6 +49,9 @@
     oncta: (cta: RetireCta) => void;
   }> | null>(null);
   let scenes = $state<RetireScene[]>([]);
+  // T-11-856 '다음 판' 실험(기본 꺼짐). 실험군만 아래 고정 줄에 '다음 선수'를 본다. 대조군은 노출만 남긴다.
+  const nextShare = nextRunExpShare(latestBalance());
+  let nextArm = $state<RetireArm | null>(null);
   let alive = true;
   let left = false;
   let interacted = false;
@@ -62,7 +67,7 @@
   }
 
   async function decide() {
-    if (share <= 0 || !cid) return;
+    if ((share <= 0 && nextShare <= 0) || !cid) return;
     // 처음이거나 5분 지난 캐시면 다시 확인이 끝날 때까지(최대 3초) 기다린다. 못 받거나 ID가 없으면 실험 밖(지금 화면, 계측 없음).
     await Promise.race([freshAccount(), new Promise((r) => setTimeout(r, 3000))]);
     const gen = accountGeneration();
@@ -70,6 +75,11 @@
     if (!alive || !accountFresh()) return;
     const p = accountCache.value;
     const id = p && p !== 'error' ? p.id : null;
+    const n = nextRunArm(id, nextShare);
+    if (n) {
+      nextArm = n;
+      retireNext.view({ arm: n, cid, order: firstRetire ? 'first' : 'repeat' });
+    }
     const a = retireArm(id, share);
     if (!a || !id) return;
     const picked = pickScenes(a);
@@ -105,6 +115,7 @@
     document.addEventListener('visibilitychange', onHide);
     return () => {
       alive = false;
+      retireNext.end();
       document.removeEventListener('visibilitychange', onHide);
       if (arm && !left) retireExp.leave(arm, { dwellMs: performance.now() - t0, interacted, via: 'nav' });
       else retireExp.end();
@@ -121,6 +132,10 @@
       appState.teamView = 'team';
       go('team');
     } else go('owner');
+  }
+  function onNext() {
+    retireNext.click('treatment', 'next');
+    goNextRun((cta) => retireNext.click('treatment', cta));
   }
   function onMyClub() {
     if (arm === 'control') retireExp.cta('control', 'legacy_club');
@@ -147,5 +162,11 @@
       <button class="btn btn-block" data-act="home" onclick={goHome}>{L.seeHof}</button>
     {/snippet}
   </LegendReport>
-  {#if v.shareId}<ShareBar id={v.shareId} />{/if}
+  <!-- T-11-856 실험군은 아래 고정 줄에 '다음 선수'. 공유 바가 있으면 홈 버튼 자리에 넣고(공유 버튼은 그대로), 없으면 이 버튼만. -->
+  {#if v.shareId}<ShareBar id={v.shareId} next={nextArm === 'treatment' ? onNext : undefined} />
+  {:else if nextArm === 'treatment'}
+    <ActionBar data-retire-next="bar">
+      <button class="btn btn-primary btn-block" data-act="next-run" onclick={onNext}>{L.nextPlayer}</button>
+    </ActionBar>
+  {/if}
 </div>

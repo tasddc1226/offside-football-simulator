@@ -572,6 +572,13 @@ export const BALANCE_SPEC = {
     max: 500,
     step: 1,
   },
+  // T-11-864a 팀 랭킹 구간(OVR 90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭과 홈 · 팀 화면의 '구간 n위'. 1이면 보인다. 보상은 없다.
+  rankGroupsOpen: { def: 1, min: 0, max: 1, step: 1 },
+  // T-11-839 은퇴 카드 체격 변경권. 기본 0(닫힘)이고 1이면 상품 노출 · 구매 · 편집이 열린다. 닫아도 잔액과 바꾼 체격은 그대로.
+  retiredPhysiqueOpen: { def: 0, min: 0, max: 1, step: 1 },
+  // T-11-850 앱 홈 스타터팩 카드. 0 = 끔, 1 = 정한 기간(starter-pack-rules STARTER_HOME_FROM ~ UNTIL)만, 2 = 기간이 시작된 뒤 계속.
+  // 카드 노출만 정한다. 판매 · 계정당 1회 규칙은 그대로이고 상점 · 은퇴 화면 카드와도 무관하다.
+  starterHomeCard: { def: 1, min: 0, max: 2, step: 1 },
   // T-11-373 카드 강화(card-enhance.ts). 단계별 확률 · 비용 · 강화 OVR의 모양은 contracts 표에 고정하고, 열기 · 시도권 경기 수 ·
   // 비용 · 확률 배율만 연다. 기본은 열림이고, enhanceOpen = 0이면 시도를 닫는다(이미 올린 단계의 효과는 그대로).
   enhanceOpen: {
@@ -580,6 +587,8 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-864b 가입 3일 안 홈 '오늘 할 3가지' 단계 카드. 0이면 끈다(보상 없음).
+  onboardingOpen: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-825 원정 투어(주간 스쿼드 챌린지). 화면이 나가기 전에는 닫아 둔다. 1이면 도전 · 순위를 받는다.
   tourOpen: {
     def: 0,
@@ -592,6 +601,54 @@ export const BALANCE_SPEC = {
     def: 1,
     min: 0,
     max: 1,
+    step: 1,
+  },
+  // T-11-865 데일리 시드 챌린지(오늘의 커리어). 화면 · 0시 확정이 나가기 전에는 닫아 둔다. 1이면 그날 챌린지를 발행하고 도전을 받는다.
+  dailyOpen: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-860 길드(구단주 모임 · 길드 채팅). 화면이 나가기 전에는 닫아 둔다. 1이면 목록 · 만들기 · 가입 · 채팅을 받는다.
+  guildOpen: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-860e 길드 주간 미션 개인 보상 상한(주당 장수). 단계 보상표(1단계 스카우트 1, 2 · 3단계 리롤 1씩)를 이 안에서 준다.
+  guildRewardScout: {
+    def: 1,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  guildRewardReroll: {
+    def: 2,
+    min: 0,
+    max: 2,
+    step: 1,
+  },
+  // T-11-860f 길드 추천 카드 노출 실험(신규 로그인 구단주 반씩, 2주). 1이면 켠다. guildOpen이 꺼져 있으면 무시한다.
+  guildPromo: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-860i 길드 오픈 첫 주 예외. 첫 주 월요일 KST 날짜(YYYYMMDD)와 가입 마감 KST 시각(YYYYMMDDHH). 둘 다 있어야 켜진다.
+  // 그 주에는 마감 전에 가입한 길드원의 기여를 '그 주 시작 전 가입 · 3일' 규칙 없이 인정한다(contracts/guild guildLaunchRule).
+  guildLaunchWeek: {
+    def: 0,
+    min: 0,
+    max: 20991231,
+    step: 1,
+  },
+  guildLaunchJoinBy: {
+    def: 0,
+    min: 0,
+    max: 2099123123,
     step: 1,
   },
   enhanceCostScale: {
@@ -608,6 +665,9 @@ export const BALANCE_SPEC = {
     step: 0.01,
     unit: 'x',
   },
+  // T-11-864c 첫 팀을 만든 뒤 rookieEnhanceDays일 동안 강화 +1~+4 시도 비용에 곱하는 배율(로그인 구단주, 서버가 계산). 0일이면 끔(기본값, 배포 뒤 운영 도구에서 30으로 켠다).
+  rookieEnhanceDays: { def: 0, min: 0, max: 90, step: 1 },
+  rookieEnhanceScale: { def: 0.5, min: 0.1, max: 1, step: 0.05, unit: 'x' },
   teamDivReward3: {
     def: 1,
     min: 0,
@@ -655,6 +715,14 @@ export const BALANCE_SPEC = {
   },
   // T-11-669 은퇴 화면 실험 비율. 게임 엔진은 읽지 않는다. 앱이 서버 최신 값(latestBalance)을 은퇴 화면에서 바로 읽는다.
   retireExpShare: {
+    def: 0,
+    min: 0,
+    max: 0.5,
+    step: 0.05,
+    unit: 'pct',
+  },
+  // T-11-856 은퇴 화면 '다음 판' 실험 비율. 게임 엔진은 읽지 않는다(은퇴 화면이 latestBalance를 바로 읽는다).
+  nextRunExpShare: {
     def: 0,
     min: 0,
     max: 0.5,

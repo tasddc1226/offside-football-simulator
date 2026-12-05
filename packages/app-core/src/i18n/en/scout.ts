@@ -37,7 +37,7 @@ export const scout: Translation<ScoutMsgs> = {
   pitySure: (p) => (p.n <= 1 ? 'Next ticket: S guaranteed' : `S guaranteed in ${p.n}`),
   pityElite: (p) => (p.n <= 1 ? 'Next ticket: elite S guaranteed' : `Elite S in ${p.n}`),
   pityHelp: (p) =>
-    `The S bar fills on your ${p.sure}th ticket without an S candidate. If an S candidate shows up first, it starts over. The elite S bar fills on every ${p.elite}th ticket and never starts over.`,
+    `The S bar fills on your ${p.sure}th ticket without an S candidate. If an S candidate shows up first, it starts over. ${p.floor ? `The guaranteed S candidate's potential is ${p.floor} or higher. ` : ''}The elite S bar fills on every ${p.elite}th ticket and never starts over.`,
   pityTitle: 'Pity',
   gaugeElite: 'Elite S (potential 96)',
   gaugeCount: (p) => `${p.have} / ${p.need}`,
@@ -60,5 +60,5 @@ export const scout: Translation<ScoutMsgs> = {
   fundsDone: (p) => `Premium scout ticket bought. You now have ${p.n}.`,
   fundsFail: "Couldn't buy the premium scout ticket.",
   oddsPity: (p) =>
-    `Pity: after ${p.sure - 1} tickets with no S, the guaranteed candidate on the ${p.sure}th is S. An S candidate along the way starts the count over. On every ${p.elite}th ticket, the guaranteed candidate has top potential (96).`,
+    `Pity: after ${p.sure - 1} tickets with no S, the guaranteed candidate on the ${p.sure}th is S. An S candidate along the way starts the count over. ${p.floor ? `The guaranteed S candidate's potential is ${p.floor} or higher. ` : ''}On every ${p.elite}th ticket, the guaranteed candidate has top potential (96).`,
 };

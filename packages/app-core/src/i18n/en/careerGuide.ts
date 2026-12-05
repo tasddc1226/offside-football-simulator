@@ -8,6 +8,8 @@ export const careerGuide: CareerGuideMsgs = {
     'Your type comes from the focus attributes chosen at creation. Raising attributes does not change your type.',
   focusLabel: 'Suggested focus',
   combosLabel: 'Focus pairs that give this type',
+  exceptionLabel: (p: { slots: string; type: string }) =>
+    `Pairs that give the ${p.type} type instead at ${p.slots}`,
   synergyLabel: 'Team synergies',
   synergyNote:
     'A team synergy turns on in your club team only when both the type and the position in brackets match.',

@@ -51,6 +51,8 @@ import {
   synergyFocus,
   teamEditableIn,
   seasonCupSlots,
+  firstTeamDefaults,
+  firstTeamNote,
 } from '@offside/app-core/teamOwner';
 import { cupText as CT } from '@offside/app-core/i18n/ko/cup';
 import { MARKET_TOAST, marketName, needsOwnerLogin } from '@offside/app-core/market';
@@ -62,11 +64,12 @@ import { TeamSynergy } from '../../components/TeamSynergy';
 import { toast } from '../../game/host';
 import { setCardLock } from '@offside/app-core/api/market';
 import { go } from '../../game/nav';
-import { coachBreakdown, coachLineBonus } from '@offside/app-core/managerCard';
+import { coachBreakdown, coachLineBonus, coachedLines } from '@offside/app-core/managerCard';
 import { accountCache, appState, prefs } from '../../store';
 import { notificationDestination } from '../../platform/notificationDestination';
 import { askPushAfter } from '../../platform/pushAsk';
 import { trackFunnel } from '../../analytics';
+import { teamDoneContext } from '@offside/app-core/funnelEvents';
 import { useColors } from '../../theme/useColors';
 import { BackBar, Btn, Card, Screen, Topbar, Txt, scrollTo } from '../../ui';
 import { BarBelow } from '../../ui/Screen';
@@ -96,6 +99,7 @@ import type { PutOwnerTeamBody } from '@offside/contracts';
 import { readTeamDraft, writeTeamDraft, teamDraftBase, type TeamDraft } from './teamDraft';
 import { TeamResult } from './TeamResult';
 import { TeamDivision } from './TeamDivision';
+import { TeamGroupRank } from './TeamGroupRank';
 import { takeDivisionChange } from '@offside/app-core/teamDivision';
 import { CupLockNotice, useCup } from './TeamCup';
 import { cupLineupBar } from '@offside/app-core/cupLineupBar';
@@ -111,7 +115,7 @@ import {
 } from '@offside/app-core/teamPresets';
 import { cardSeasonBadge } from '@offside/app-core/format';
 import { teamSeasonLabel } from '@offside/app-core/seasonName';
-import { fixSlot, slotName } from '@offside/app-core/matchReport';
+import { fixSlot, hasBetterBench, slotName } from '@offside/app-core/matchReport';
 import type { ReportLine } from '@offside/contracts/owner-team';
 import { seasonOptions } from '../../ui/seasonOptions';
 
@@ -155,6 +159,8 @@ export default function Team() {
   const [current, setCurrent] = useState<number | null>(null);
   // T-11-552 끝나지 않은 컵에 참가 중인 지난 시즌(그 시즌 팀은 컵 명단으로 고친다).
   const [cupSeason, setCupSeason] = useState<number | null>(null);
+  /** T-11-864a 보고 있는 시즌 팀의 구간 순위(팀 응답에 실려 온다). */
+  const [groupRank, setGroupRank] = useState<OwnerTeamResponse['groupRank']>(undefined);
   const [seasons, setSeasons] = useState<OwnerTeamResponse['seasons']>([]);
   const [lastManager, setLastManager] = useState<string | null>(null);
   // T-11-113 개막 뒤 프리시즌 팀은 친선전 전용으로 고칠 수 있다(랭크 경기는 지금 시즌 팀만).
@@ -187,12 +193,16 @@ export default function Team() {
   const [draftKey, setDraftKey] = useState<string | null>(null);
   const [pendingDraft, setPendingDraft] = useState<TeamDraft | null>(null);
   const [restored, setRestored] = useState(false);
+  /** T-11-842 팀이 없어 첫 초안(자동 배치 · 이름)을 미리 채웠다. */
+  const [prefilled, setPrefilled] = useState(false);
   const loadSequence = useRef(0);
   const savingRef = useRef(false);
   const draftNow = useRef<PutOwnerTeamBody | null>(null);
   // T-11-111 당겨서 새로고침이 편집 중인 초안·열려 있는 팀을 덮지 않도록 지금 값을 들고 있는다.
   const dirtyNow = useRef(false);
   const teamNow = useRef<OwnerTeam | null>(null);
+  // T-11-864b 지난 시즌 팀 이름(null = 팀을 만든 적 없음). 첫 팀 저장 계측(first_team)에만 쓴다.
+  const lastTeamNameRef = useRef<string | null | undefined>(undefined);
 
   /** T-11-098 '경기' 탭의 두 칸(랭크 경기 · 친구). 친구 칸은 처음 열 때만 불러온다. */
   const destination = useSnapshot(notificationDestination);
@@ -322,7 +332,9 @@ export default function Team() {
   const reportFix = (line: ReportLine) => {
     if (!editable || season !== current) return null;
     const i = fixSlot(slotCodes, ratings, line, YOUTH_OVR);
-    if (i === null) return null;
+    // T-11-877a 그 자리에 더 나은 대기 카드가 없으면 버튼 없이 리포트만 보인다.
+    if (i === null || !hasBetterBench(slotCodes[i]!, ratings[i] ?? null, slots, players, YOUTH_OVR))
+      return null;
     return {
       pos: slotName(slotCodes[i]!),
       go: () => {
@@ -391,9 +403,17 @@ export default function Team() {
   draftNow.current = draftValue;
   dirtyNow.current = dirty;
   teamNow.current = team;
+  // T-11-842 미리 채운 첫 초안과 같으면 바뀐 것이 없다고 보고 초안을 남기지 않는다(다시 열면 새 선수로 다시 채운다).
+  const autoDefaults = useRef<string | null>(null);
   useEffect(() => {
     if (status !== 'ready' || !editable || !draftKey || pendingDraft) return;
-    writeTeamDraft(draftKey, dirty ? { base: teamDraftBase(team), value: draftValue } : null);
+    const now = JSON.stringify(draftValue);
+    if (prefilled && !team && autoDefaults.current === null) autoDefaults.current = now;
+    const untouched = !team && autoDefaults.current === now;
+    writeTeamDraft(
+      draftKey,
+      dirty && !untouched ? { base: teamDraftBase(team), value: draftValue } : null,
+    );
   }, [
     name,
     manager,
@@ -406,8 +426,10 @@ export default function Team() {
     draftKey,
     pendingDraft,
     team,
+    prefilled,
   ]);
   function applyDraft(value: PutOwnerTeamBody) {
+    setPrefilled(false);
     setName(value.name);
     setManager(value.manager);
     setLogo(value.logo ?? null);
@@ -440,6 +462,7 @@ export default function Team() {
     const r = await fetchOwnerTeam(want);
     if (sequence !== loadSequence.current) return;
     if (silent && !r.ok) return;
+    if (!silent) autoDefaults.current = null;
     if (!r.ok) {
       const login = needsOwnerLogin(r.error);
       setNeedLogin(login);
@@ -450,6 +473,7 @@ export default function Team() {
     setSeason(d.season);
     setCurrent(d.current);
     setCupSeason(d.cupSeason ?? null);
+    setGroupRank(d.groupRank);
     setSeasons(d.seasons);
     setLastManager(d.lastManager);
     setPlayers(d.players);
@@ -470,6 +494,24 @@ export default function Team() {
     if (!d.team && d.season === d.current)
       trackFunnel({ kind: 'team_view', players: d.players.length });
     applyTeam(d.team, d.lastManager);
+    // T-11-842 이번 시즌 팀이 없으면 가진 선수로 선발을 채우고 팀 · 감독 이름을 미리 넣어 둔다(저장 전까지 초안).
+    lastTeamNameRef.current = d.lastTeamName;
+    const account = accountCache.value;
+    const canEdit = teamEditableIn(d.season, d.current, d.cupSeason);
+    if (!d.team && canEdit) {
+      const first = firstTeamDefaults({
+        players: d.players,
+        season: d.season,
+        editable: canEdit,
+        lastManager: d.lastManager,
+        lastTeamName: d.lastTeamName,
+        nickname: account && typeof account === 'object' ? account.nickname : null,
+      });
+      setName(first.name);
+      if (first.manager) setManager(first.manager);
+      setSlots(first.slots);
+      setPrefilled(true);
+    } else setPrefilled(false);
     setDivisionNotice(
       d.team && teamEditableIn(d.season, d.current) && d.season === d.current
         ? (takeDivisionChange(d.season, d.team.division)?.text ?? null)
@@ -552,8 +594,17 @@ export default function Team() {
       }
       const unchanged = JSON.stringify(draftNow.current) === snapshot;
       const created = !team;
-      if (creating)
-        trackFunnel({ kind: 'team_done', starters: body.slots.filter((x) => x !== null).length });
+      if (creating) {
+        const acc = accountCache.value;
+        trackFunnel({
+          kind: 'team_done',
+          starters: body.slots.filter((x) => x !== null).length,
+          ...teamDoneContext(
+            lastTeamNameRef.current,
+            acc && typeof acc === 'object' ? acc.createdAt : null,
+          ),
+        });
+      }
       if (unchanged) {
         applyTeam(r.data.team);
         setRenaming(false);
@@ -796,6 +847,7 @@ export default function Team() {
               notice={divisionNotice}
             />
           ) : null}
+          {team && !legacy ? <TeamGroupRank rank={groupRank} season={season} /> : null}
           {legacy ? (
             <Txt v="sm" tone="muted" testID="team-legacy">
               {preseasonTeamNote()}
@@ -899,6 +951,16 @@ export default function Team() {
             </Btn>
           </Card>
         ) : null}
+        {prefilled &&
+        !team &&
+        editable &&
+        !restored &&
+        !pendingDraft &&
+        firstTeamNote(filled, !!name.trim()) ? (
+          <Txt v="sm" tone="muted" testID="team-prefilled">
+            {firstTeamNote(filled, !!name.trim())}
+          </Txt>
+        ) : null}
         {editable || team ? (
           <>
             {editable && !legacy ? (
@@ -929,7 +991,7 @@ export default function Team() {
                   layout: positions,
                   cells,
                   ovr,
-                  lines,
+                  lines: coachedLines(lines, coachBonus),
                   draft: dirty,
                   season: seasonName,
                   lounge: !!team && !dirty,

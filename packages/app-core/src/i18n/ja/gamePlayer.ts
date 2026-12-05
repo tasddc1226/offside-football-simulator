@@ -31,4 +31,5 @@ export const gamePlayer: Translation<GamePlayerMsgs> = {
   hostTbd: '開催地未定',
   tourLine: (p) => `${p.stage} · ${p.apps}試合 ${p.goals}ゴール`,
   retire: '引退を宣言する',
+  peekMember: 'クラブメンバーシップの特典で、資金なしで見られます。',
 };

@@ -9,7 +9,8 @@ export const membership: Translation<MembershipMsgs> = {
   perkBoost: 'A potential boost ticket every day',
   perkBoostSub: 'Each check-in gives you one extra potential boost ticket.',
   perkAds: 'No ads',
-  perkAdsSub: 'While subscribed, you get ad rewards without watching ads.',
+  perkAdsSub:
+    'While subscribed, the app gives ad rewards without ads, and the web shows player potential scouting and candidate potential without funds.',
   perkBadge: 'Supporter badge',
   perkBadgeSub:
     'A supporter badge appears next to your name on clubs, rankings, friends and comments. It changes at 3, 6 and 9 months in a row.',

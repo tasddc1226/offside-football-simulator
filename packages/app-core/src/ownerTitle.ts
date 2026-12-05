@@ -104,6 +104,8 @@ export function titleLabel(id: string | null | undefined): string | null {
             'owner-seasons': L.titleSeasons,
             'owner-division-elite': L.titleDivisionElite,
             'owner-division-master': L.titleDivisionMaster,
+            'owner-tour-clear': L.titleTourClear,
+            'owner-tour-podium': L.titleTourPodium,
           } satisfies Record<PermanentTitleId, string>
         )[permanent.id]
       : null;
@@ -160,6 +162,8 @@ export function titleCondition(id: string): string | null {
           'owner-seasons': L.conditionSeasons,
           'owner-division-elite': L.conditionDivisionElite,
           'owner-division-master': L.conditionDivisionMaster,
+          'owner-tour-clear': L.conditionTourClear,
+          'owner-tour-podium': L.conditionTourPodium,
         } satisfies Record<PermanentTitleId, string>
       )[t.id]
     : null;
@@ -604,6 +608,35 @@ const TITLE_PIXELS = {
     '#..##..##..#',
     '...#....#...',
   ],
+  // T-11-879 원정 투어 칭호 그림: 지도 핀(완주) · 시상대(주간 3위 안).
+  'owner-tour-clear': [
+    '....####....',
+    '..########..',
+    '.###....###.',
+    '.##..##..##.',
+    '.##..##..##.',
+    '.###....###.',
+    '..########..',
+    '...######...',
+    '....####....',
+    '.....##.....',
+    '............',
+    '..########..',
+  ],
+  'owner-tour-podium': [
+    '.....##.....',
+    '....####....',
+    '.....##.....',
+    '............',
+    '....####....',
+    '....####....',
+    '########....',
+    '########....',
+    '############',
+    '############',
+    '############',
+    '############',
+  ],
 } as const;
 
 /** T-11-556 윗 단계 칭호는 첫 단계 그림을 같이 쓴다. */
@@ -676,6 +709,7 @@ export const titleRelated = (id: string): string | null => {
         cup: L.relatedCup,
         seasons: L.relatedSeasons,
         division: L.relatedDivision,
+        tour: L.relatedTour,
       }[t.related]
     : null;
 };

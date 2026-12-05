@@ -63,7 +63,13 @@ export async function seasonPassesOf(
   ]);
   const view = (season: number, row?: PassRow): SeasonPassSeason => {
     const p = progress.get(season) ?? 0;
-    return { season, owned: !!row, progress: p, tier: passTierOf(p), claimed: row?.claimed ?? 0 };
+    return {
+      season,
+      owned: !!row,
+      progress: p,
+      tier: passTierOf(p, season),
+      claimed: row?.claimed ?? 0,
+    };
   };
   const mine = new Map(rows.map((r) => [r.season, r]));
   return [
@@ -87,7 +93,7 @@ export const passOfTransaction = (db: Db, store: string, transactionId: string) 
 /**
  * 확인한 스토어 거래로 패스를 연다. 같은 거래를 다시 보내면 그 시즌을 그대로 돌려준다. 다른 구단주가 연 거래면 null.
  * 파는 시즌을 이미 가졌으면 다음 시즌 패스가 된다. 환불로 닫힌 시즌을 다시 사면 그 줄을 새 거래로 다시 연다(받은 단계는
- * 그대로라 같은 보상을 두 번 받지 않는다).
+ * 그대로라 같은 보상을 두 번 받지 않는다). 그때 받은 단계를 base_claimed에 남겨, 새 거래를 환불하면 그 뒤 단계만 회수한다(T-11-855).
  */
 export async function openSeasonPass(
   db: Db,
@@ -111,7 +117,8 @@ export async function openSeasonPass(
          VALUES (?, ?, ?, ?, ?, 0, ?, ?)
          ON CONFLICT (profile_id, season) DO UPDATE SET
            store = excluded.store, transaction_id = excluded.transaction_id, test = excluded.test,
-           purchased_at = excluded.purchased_at, created_at = excluded.created_at, refunded_at = NULL
+           purchased_at = excluded.purchased_at, created_at = excluded.created_at, refunded_at = NULL,
+           base_claimed = season_passes.claimed, revoked_json = NULL, refund_op = NULL, refund_event_ms = NULL
          WHERE season_passes.refunded_at IS NOT NULL
          ON CONFLICT DO NOTHING`,
       )
@@ -145,9 +152,9 @@ export async function claimSeasonPass(
       .bind(profileId, season)
       .first<{ claimed: number }>();
     if (!row) return null;
-    const tier = passTierOf((await progressOf(db, profileId, [season])).get(season) ?? 0);
+    const tier = passTierOf((await progressOf(db, profileId, [season])).get(season) ?? 0, season);
     if (tier <= row.claimed) return NONE();
-    const reward = passRewardBetween(row.claimed, tier);
+    const reward = passRewardBetween(row.claimed, tier, season);
     const claimId = crypto.randomUUID();
     const guard = {
       sql: 'EXISTS (SELECT 1 FROM season_passes WHERE profile_id = ? AND season = ? AND claim_id = ?)',
@@ -170,37 +177,142 @@ export async function claimSeasonPass(
   return NONE();
 }
 
+/** 환불 회수 결과. fresh = 이번 호출이 닫았다(같은 거래를 다시 받으면 false). 패스 거래가 아니면 null. */
+export type PassRevoke = { fresh: boolean; profileId: string; test: boolean } | null;
+
+type RefundRow = {
+  profileId: string;
+  season: number;
+  claimed: number;
+  base: number;
+  test: number;
+  refundedAt: string | null;
+  revoked: string | null;
+  eventMs: number | null;
+};
+const refundRow = (db: Db, store: string, transactionId: string) =>
+  db.$client
+    .prepare(
+      `SELECT profile_id AS profileId, season, claimed, base_claimed AS base, test, refunded_at AS refundedAt,
+         revoked_json AS revoked, refund_event_ms AS eventMs
+       FROM season_passes WHERE store = ? AND transaction_id = ?`,
+    )
+    .bind(store, transactionId)
+    .first<RefundRow>();
+
+/** 이 줄에 이미 같은 때거나 더 나중의 Apple 알림을 적용했다(다시 온 옛 알림). */
+const stale = (row: RefundRow, eventMs: number | undefined) =>
+  eventMs !== undefined && row.eventMs !== null && eventMs <= row.eventMs;
+
 /**
- * 스토어가 환불한 패스 거래를 닫는다. 거래마다 한 번만 처리하고, 그 패스로 받은 아이템을 지금 가진 장수 안에서 회수한다
- * (이미 쓴 만큼은 남는다 — 소모성 환불과 같다). 패스 거래가 아니면 false.
+ * 스토어가 환불한 패스 거래를 닫는다. 거래마다 한 번만 처리하고, 이 거래로 받은 아이템(base_claimed 다음 단계부터 claimed까지)을
+ * 지금 가진 장수 안에서 회수한다(이미 쓴 만큼은 남는다 — 소모성 환불과 같다). 닫기 · 실제로 뺀 장수 기록(revoked_json) · 회수가
+ * 한 batch라 중간에 실패하면 아무것도 바뀌지 않고 다음 알림 · 다음 날 cron이 다시 처리한다.
+ * T-11-855: 환불 → 재구매 → 재환불에서 첫 거래 몫(이미 회수함)을 다시 빼지 않는다. eventMs(Apple 알림 서명 시각)를 주면 이미
+ * 적용한 환불 취소보다 옛 환불 알림(재전송)은 건너뛴다.
  */
 export async function revokeSeasonPass(
   db: Db,
   store: string,
   transactionId: string,
   now: string,
-): Promise<boolean> {
+  eventMs?: number,
+): Promise<PassRevoke> {
   const d1 = db.$client;
-  const row = await d1
-    .prepare(
-      `UPDATE season_passes SET refunded_at = ?
-       WHERE store = ? AND transaction_id = ? AND refunded_at IS NULL
-       RETURNING profile_id AS profileId, claimed`,
-    )
-    .bind(now, store, transactionId)
-    .first<{ profileId: string; claimed: number }>();
-  if (!row) return !!(await passOfTransaction(db, store, transactionId));
-  const got = passRewardBetween(0, row.claimed);
-  const take = OWNER_ITEMS.filter((k) => got[k]);
-  if (take.length)
-    await d1.batch(
-      take.map((k) =>
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const row = await refundRow(db, store, transactionId);
+    if (!row) return null;
+    const seen = { fresh: false, profileId: row.profileId, test: !!row.test };
+    if (row.refundedAt || stale(row, eventMs)) return seen;
+    const got = passRewardBetween(Math.min(row.base, row.claimed), row.claimed, row.season);
+    const take = OWNER_ITEMS.filter((k) => (got[k] ?? 0) > 0);
+    // 회수할 장수 = min(받은 장수, 지금 가진 장수). 같은 batch에서 먼저 그 장수를 적고, 이어서 아이템에서 뺀다(revokeStarterPack과 같다).
+    const have = (k: OwnerItem) =>
+      `MIN(${Math.trunc(got[k]!)}, COALESCE((SELECT qty FROM owner_items WHERE profile_id = ?1 AND item = '${k}'), 0))`;
+    const op = crypto.randomUUID();
+    const [closed] = await d1.batch([
+      d1
+        .prepare(
+          `UPDATE season_passes SET refunded_at = ?2, refund_op = ?3, refund_event_ms = COALESCE(?4, refund_event_ms),
+             revoked_json = ${take.length ? `json_object(${take.map((k) => `'${k}', ${have(k)}`).join(', ')})` : 'NULL'}
+           WHERE store = ?5 AND transaction_id = ?6 AND refunded_at IS NULL AND claimed = ?7 AND base_claimed = ?8
+             AND (?4 IS NULL OR refund_event_ms IS NULL OR refund_event_ms < ?4)`,
+        )
+        .bind(row.profileId, now, op, eventMs ?? null, store, transactionId, row.claimed, row.base),
+      ...take.map((k) =>
         d1
           .prepare(
-            `UPDATE owner_items SET qty = qty - MIN(qty, ?), updated_at = ? WHERE profile_id = ? AND item = ?`,
+            `UPDATE owner_items SET qty = qty - MIN(qty, ?), updated_at = ?
+             WHERE profile_id = ? AND item = ?
+               AND EXISTS (SELECT 1 FROM season_passes WHERE store = ? AND transaction_id = ? AND refund_op = ?)`,
           )
-          .bind(got[k]!, now, row.profileId, k),
+          .bind(got[k]!, now, row.profileId, k, store, transactionId, op),
       ),
-    );
-  return true;
+    ]);
+    if (closed?.meta.changes) return { ...seen, fresh: true };
+    // 그사이 단계를 받았거나 같은 알림이 동시에 왔다 — 다시 읽는다.
+  }
+  const last = await refundRow(db, store, transactionId);
+  return last ? { fresh: false, profileId: last.profileId, test: !!last.test } : null;
+}
+
+export type PassReinstate = 'reinstated' | 'open' | 'stale' | 'none';
+
+/**
+ * T-11-855 Apple 환불 취소(REFUND_REVERSED). 그 거래로 닫힌 패스를 다시 열고, 환불 때 실제로 회수한 장수(revoked_json)만 돌려준다.
+ * 받은 단계(claimed)는 그대로라 다시 받게 하지 않는다 — 이미 쓴 아이템까지 새로 주지 않기 위해서다. 다시 여는 UPDATE와 반환이 한
+ * batch이고 반환은 그 UPDATE가 남긴 refund_op가 있을 때만 일어나, 같은 알림을 다시 받거나 동시에 받아도 한 번만 돌려준다.
+ * eventMs(알림 서명 시각)를 적어 두어, 그보다 옛 환불 알림이 늦게 다시 와도 다시 닫지 않는다. 패스가 열려 있으면(환불보다 취소가
+ * 먼저 왔으면) 시각만 적는다(open). 환불 뒤 다른 거래로 다시 산 줄은 거래 id가 바뀌어 none이다.
+ */
+export async function reinstateSeasonPass(
+  db: Db,
+  store: string,
+  transactionId: string,
+  now: string,
+  eventMs: number,
+): Promise<PassReinstate> {
+  const d1 = db.$client;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const row = await refundRow(db, store, transactionId);
+    if (!row) return 'none';
+    if (stale(row, eventMs)) return 'stale';
+    if (!row.refundedAt) {
+      await d1
+        .prepare(
+          `UPDATE season_passes SET refund_event_ms = ?
+           WHERE store = ? AND transaction_id = ? AND refunded_at IS NULL
+             AND (refund_event_ms IS NULL OR refund_event_ms < ?)`,
+        )
+        .bind(eventMs, store, transactionId, eventMs)
+        .run();
+      return 'open';
+    }
+    let back: Partial<Record<OwnerItem, number>> = {};
+    try {
+      back = row.revoked ? (JSON.parse(row.revoked) as Partial<Record<OwnerItem, number>>) : {};
+    } catch {
+      back = {};
+    }
+    const give = OWNER_ITEMS.filter((k) => Math.trunc(Number(back[k])) > 0);
+    const op = crypto.randomUUID();
+    const guard = {
+      sql: 'EXISTS (SELECT 1 FROM season_passes WHERE store = ? AND transaction_id = ? AND refund_op = ?)',
+      params: [store, transactionId, op],
+    };
+    const [moved] = await d1.batch([
+      d1
+        .prepare(
+          `UPDATE season_passes SET refunded_at = NULL, revoked_json = NULL, refund_op = ?, refund_event_ms = ?
+           WHERE store = ? AND transaction_id = ? AND refunded_at = ?
+             AND (refund_event_ms IS NULL OR refund_event_ms < ?)`,
+        )
+        .bind(op, eventMs, store, transactionId, row.refundedAt, eventMs),
+      ...give.map((k) =>
+        grantItemStatement(d1, row.profileId, k, Math.trunc(Number(back[k])), now, guard),
+      ),
+    ]);
+    if (moved?.meta.changes) return 'reinstated';
+  }
+  return 'stale';
 }

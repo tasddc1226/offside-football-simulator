@@ -12,13 +12,18 @@ import { measureOperation } from './measurement.js';
 import { keyMomentsOn } from './keyMomentPref.js';
 import type { Progress } from './player-metrics.js';
 import { marketFeedback, offerFeedback } from './career-feedback.js';
+import { dailyRetired, dailyStepOf, isDailyRun } from './dailyHook.js';
+import { dailyChallengeText as DL } from './i18n/ko/dailyChallenge.js';
 // ───────── 게임 진행 액션 (웹·앱 공용, T-11-002) ─────────
 // 게임 로직을 호출하고, 그 결과를 시트 뷰 모델(sheets.ts)로 바꿔 시트에 띄운다. 상태·시트·저장·업로드·분석은
 // 클라이언트가 host로 넘긴다(웹은 Svelte `$state` 프록시, 앱은 자기 스토어 — 넘긴 객체를 그대로 고친다).
 // 게임 로직 호출 순서(=RNG 소비 순서)는 포팅 전 ui.ts와 동일하게 유지한다.
 import type { SeasonGrowth } from '@offside/contracts';
 import { isHofEligible, SHORT_CAREER_NOTE } from '@offside/contracts/hof-rules';
-import { PHASES, LAST_PHASE, type AttrKey } from '@offside/game/data';
+import { PHASES, LAST_PHASE, attrLabels, posLabel, type AttrKey } from '@offside/game/data';
+import { retiredText as RT } from './i18n/ko/retired.js';
+import { sameDraftOf, type NextCta } from './retireNext.js';
+import { setStartVia, takeStartVia, type StartVia } from './startVia.js';
 import { clamp, createRng, freshSeed, getActiveRng, setActiveRng } from '@offside/game/rng';
 import type { CandidatePotential } from '@offside/game/candidates';
 import {
@@ -103,7 +108,12 @@ import { type PhaseReport, type SheetButton, type TickerRow } from './sheets.js'
 
 import { compGameViews, natViews, tourView } from './game-report.js';
 
+import type { WingerAction } from './funnelEvents.js';
+import { eligibleWinger, wingerSceneDue, wingerGroup } from '@offside/game/winger-path';
+
 export interface GameHost {
+  wingerPlaytest?: boolean | 'sample';
+  observeWinger?(action: WingerAction): void;
   state: AppState;
   sheet: SheetController;
   /** 진행 중 세이브(state.G)를 저장한다. */
@@ -116,7 +126,7 @@ export interface GameHost {
   analytics: {
     complete?(p: Progress): void;
     replace(): void;
-    start(s: GameState, previous: GameState | null): void;
+    start(s: GameState, previous: GameState | null, via?: StartVia): void;
     play(s: GameState, firstAction?: boolean): void;
     firstSeason(s: GameState): void;
     retire(s: GameState): void;
@@ -137,8 +147,31 @@ export interface GameHost {
   };
 }
 
+/** 오늘의 커리어 판은 커리어 분석 · 업로드에 넣지 않는다(카드 · 명예의 전당 · 기록실에 들어가지 않는다). */
+const NO_ANALYTICS: GameHost['analytics'] = {
+  replace() {},
+  start() {},
+  play() {},
+  firstSeason() {},
+  retire() {},
+};
+
+type Step = ReturnType<typeof dailyStepOf>;
+const narrow =
+  <K extends Step['t']>(t: K) =>
+  (r: Step): Extract<Step, { t: K }> => {
+    if (r.t !== t) throw new Error(`daily step ${r.t} != ${t}`);
+    return r as Extract<Step, { t: K }>;
+  };
+const phaseOf = (r: Step) => narrow('phase')(r).r;
+const evOf = (r: Step) => narrow('ev')(r).r;
+const endOf = (r: Step) => narrow('end')(r).r;
+const mktOf = (r: Step) => narrow('mkt')(r).m;
+const optOf = (r: Step) => narrow('opt')(r);
+
 export function createGameActions(host: GameHost) {
   const appState = host.state;
+  const an = () => (isDailyRun(appState.G) ? NO_ANALYTICS : host.analytics);
   const sheet = host.sheet;
   const scouting = createScoutingActions(appState);
 
@@ -159,8 +192,24 @@ export function createGameActions(host: GameHost) {
     try {
       const s = appState.G,
         ph = s.phase;
+      if (host.wingerPlaytest && wingerSceneDue(s)) {
+        // If the optional UI chunk is offline, the normal season must still advance.
+        const scene = await import('./winger-scene.js').catch(() => null);
+        if (
+          scene &&
+          !(await scene.playWingerScene(
+            s,
+            sheet,
+            host.save,
+            s.wingerGroup === 'trial' ? host.observeWinger : undefined,
+          ))
+        )
+          return;
+      }
+      // T-11-865 오늘의 커리어는 구간을 입력(dailyStep)으로 진행한다. 결정적 장면 · 옛 구단 원정 장면은 아직 데일리 판에 열지 않는다.
+      const daily = isDailyRun(s);
       const km = ph > 0 ? await import('./keyMoments.js') : null;
-      const visit = km?.formerAwayFixture(s);
+      const visit = daily ? null : km?.formerAwayFixture(s);
       const reply = visit && km ? await km.askFormerAway(sheet, visit) : null;
       if (visit && !reply) return;
       const before = snapshot(s);
@@ -171,16 +220,18 @@ export function createGameActions(host: GameHost) {
       const pre = JSON.stringify(s);
       const rngPre = getActiveRng().getState().seed;
       // T-11-426 설정에서 끄면 장면을 열지 않는다(결과는 감독에게 맡겼을 때와 같다).
-      const moOn = keyMomentsOn();
+      const moOn = !daily && keyMomentsOn();
       let r: PhaseResult;
       try {
-        r = playPhase(s, moOn ? km?.momentHooks(s) : undefined);
+        r = daily
+          ? phaseOf(dailyStepOf(s, { t: 'phase', tr: s.training, inv: s.invest }))
+          : playPhase(s, moOn ? km?.momentHooks(s) : undefined);
         measureOperation('progress', 'success');
       } catch (error) {
         measureOperation('progress', 'failed', 'progress_blocked');
         throw error;
       }
-      host.analytics.complete?.({ cid: s.cid, year: s.year, phase: ph, matches: r.block?.n ?? 0 });
+      an().complete?.({ cid: s.cid, year: s.year, phase: ph, matches: r.block?.n ?? 0 });
       // The ticker and saved report share the rows for the settled engine result.
       const made = new WeakMap<PhaseResult, { rows: TickerRow[]; extras: string[] }>();
       const lines = (x: PhaseResult) => {
@@ -236,7 +287,8 @@ export function createGameActions(host: GameHost) {
       };
       const settle = (x: PhaseResult) => {
         // 부상 소식은 로그 문장이 아니라 엔진이 알려 주는 신호로 기록한다(언어가 달라도 같다).
-        if (x.block?.injured) s.flags.injuredYear = s.year;
+        // 데일리 판은 입력 밖에서 상태를 바꾸지 않는다(서버 재현과 같아야 한다).
+        if (x.block?.injured && !daily) s.flags.injuredYear = s.year;
         const next: AfterPhase | null = x.ev
           ? { type: 'event', id: x.ev, then: s.phase > LAST_PHASE ? 'seasonEnd' : null }
           : s.phase > LAST_PHASE
@@ -245,10 +297,11 @@ export function createGameActions(host: GameHost) {
         s.pending = visit && reply && km ? km.afterFormerAway(visit, reply, x.block, next) : next;
         host.save();
         // T-11-438 저장은 중계 전에 끝나므로, 중계 도중 앱을 끄면 리포트도 함께 남겨 다음 실행 때 보여 준다(세이브와 따로 둔다).
-        keepPhaseReport(s.cid, reportOf(x, lines(x).rows));
+        // 데일리 판의 리포트는 일반 커리어의 남긴 리포트(한 칸)를 덮지 않는다.
+        if (!daily) keepPhaseReport(s.cid, reportOf(x, lines(x).rows));
       };
       settle(r);
-      host.analytics.play(s, ph === 0 && s.career.length === 0);
+      an().play(s, ph === 0 && s.career.length === 0);
       const first = lines(r);
       const extras = first.extras;
       let games = first.rows;
@@ -288,9 +341,11 @@ export function createGameActions(host: GameHost) {
           L.stepFriendly,
           ...extras,
         ]);
+      // 중계 도중 화면을 떠나 다른 커리어(데일리 판에서 나온 일반 커리어 등)가 열렸으면 이 구간 결과를 그리지 않는다.
+      if (appState.G !== s) return;
       sheet.closeSheet();
       appState.report = reportOf(r, games);
-      clearPhaseReport();
+      if (!daily) clearPhaseReport();
       appState.tab = 'season';
       host.scrollTop(true);
       if (s.pending?.type === 'formerAway') nextPending();
@@ -317,13 +372,16 @@ export function createGameActions(host: GameHost) {
       appState.report = null;
       const growth = takeSeasonGrowth(s); // endSeason이 시즌 끝 값을 다음 시즌으로 넘기기 전에 뜬다.
       const legendBefore = legendScore(s);
-      const res = endSeason(s);
+      const daily = isDailyRun(s);
+      const res = daily ? endOf(dailyStepOf(s, { t: 'end' })) : endSeason(s);
       res.legendBefore = legendBefore;
-      host.uploadSeason(s, res.rec, growth);
+      if (!daily) host.uploadSeason(s, res.rec, growth);
       s.pending = { type: 'market', res, m: null };
       host.save();
-      host.analytics.play(s);
-      host.analytics.firstSeason(s);
+      an().play(s);
+      an().firstSeason(s);
+      if (!daily && s.career.length === 1 && s.wingerGroup)
+        host.observeWinger?.(s.wingerGroup === 'trial' ? 'trial_finish' : 'control_finish');
       const steps = [
         L.endTable,
         ...(res.tours.length ? [L.endTours] : []),
@@ -336,8 +394,9 @@ export function createGameActions(host: GameHost) {
     if (p.type === 'market') {
       if (p.res) return showSeasonEnd(p.res);
       // Old saves may be paused at a forced retirement before the new minimum.
-      if (!p.m || (s.age < MIN_RETIRE_AGE && !p.m.options.length)) {
-        p.m = market(s);
+      const daily = isDailyRun(s);
+      if (!p.m || (!daily && s.age < MIN_RETIRE_AGE && !p.m.options.length)) {
+        p.m = daily ? mktOf(dailyStepOf(s, { t: 'mkt' })) : market(s);
         host.save();
       }
       return showMarket(p.m);
@@ -416,15 +475,19 @@ export function createGameActions(host: GameHost) {
       label = txt(c.label, s);
     // 판정·기록·저장은 한 번에 끝낸다(연출 도중 새로고침해도 결과가 바뀌지 않게). 미니게임이면 탭 결과로 판정한다.
     const settle = (tap?: { roll: number; d: number }) => {
-      const r = resolveChoice(s, p.id, i, tap?.roll);
+      const r = isDailyRun(s)
+        ? evOf(dailyStepOf(s, { t: 'ev', id: p.id, c: i, d: tap?.d }))
+        : resolveChoice(s, p.id, i, tap?.roll);
       // T-10-012: 처음 겪은 스토리·특별 이벤트는 도감에서 열린다 — 결과 시트 안에서 알린다(토스트는 확인 버튼을 가린다).
-      const dexNew = markDexSeen(p.id, appState.G) && isHiddenEvent(ev) ? ev.title : null;
+      // 데일리 판에서 겪은 이벤트는 기기 도감에 넣지 않는다(일반 커리어 기록과 따로 둔다).
+      const dexNew =
+        !isDailyRun(s) && markDexSeen(p.id, appState.G) && isHiddenEvent(ev) ? ev.title : null;
       const entry: EventLogEntry = { k: 'ev', id: p.id, c: i, ok: r.ok, h: s.phase };
       if (tap) entry.mg = Math.min(1000, Math.round(tap.d * 100));
       pushEvLog(s, entry);
       s.pending = p.then === 'seasonEnd' ? { type: 'seasonEnd' } : null;
       host.save();
-      host.analytics.play(s);
+      an().play(s);
       return { ...r, dexNew, timing: tap ? timingNote(tap.d) : null };
     };
     const mg = activeMg(c);
@@ -440,6 +503,7 @@ export function createGameActions(host: GameHost) {
       r = settle();
       if (r.p < 1) await sheet.playJudge(label, r.p, r.roll);
     }
+    if (appState.G !== s) return;
     sheet.showSheet(
       {
         kind: 'eventResult',
@@ -479,7 +543,8 @@ export function createGameActions(host: GameHost) {
     } = res;
     const s = appState.G!;
     // T-10-112 고3 첫 시즌이 끝났다. 다음 커리어는 새 후보를 받는다.
-    const firstScout = s.career.length === 1;
+    // 데일리 판의 첫 시즌은 일반 커리어의 스카우트 시드를 풀지 않는다.
+    const firstScout = !isDailyRun(s) && s.career.length === 1;
     if (firstScout) releaseScoutSeed();
     const [col, colLabel] =
       s.pos === 'GK' || s.pos === 'DF' ? [rec.cs, L.colCs] : [rec.assists, L.colAssists];
@@ -561,6 +626,7 @@ export function createGameActions(host: GameHost) {
   // T-11-720 시즌 결산 보너스 버튼. 앱이 보상형 광고를 줄 수 있고 이 시즌 보너스를 아직 안 받았을 때만 보인다.
   function seasonBonusButton(year: number): SheetButton[] {
     const s = appState.G!;
+    if (isDailyRun(s)) return [];
     const offer = host.reward?.offer('season');
     if (!offer || !canClaimSeasonAdBonus(s, year)) return [];
     host.reward!.prepare?.('season');
@@ -805,7 +871,19 @@ export function createGameActions(host: GameHost) {
     // 계약서의 오래된 콜백·중복 사인은 이미 소비한 시장을 다시 확정할 수 없다.
     if (!G || p?.type !== 'market' || p.m?.options !== options || options[i] !== o) return false;
     if (o.kind === 'renew' && !canAcceptRenewal(G, o)) return false;
-    const r = acceptOption(G, o, options);
+    // T-11-865 데일리 판은 확정 · 훈련 · 시장 다시 열기를 입력 하나(opt)가 한다(엔진 daily.ts apply가 이 함수와 같은 순서다).
+    const daily = isDailyRun(G);
+    const step = daily
+      ? optOf(
+          dailyStepOf(G, {
+            t: 'opt',
+            i,
+            k: o.kind,
+            club: o.kind === 'offer' ? o.clubId : undefined,
+          }),
+        )
+      : null;
+    const r = step ? step.r : acceptOption(G, o, options);
     const logEntry: EventLogEntry = {
       k: isMilOption(o) ? 'mil' : 'mkt',
       id: o.kind,
@@ -817,11 +895,11 @@ export function createGameActions(host: GameHost) {
     if (r) {
       // T-11-798 병역으로 확정되면 지금처럼 휴식으로 시작한다. 시장이 다시 열리면(상무 불합격 · 현역 뒤) 아직 떠나지 않았으니
       // 그대로 두고, 다시 고를 때 정한다.
-      if (!r.reopen) G.training = 'rest';
+      if (!r.reopen && !daily) G.training = 'rest';
       if (r.reopen) {
-        G.pending = { type: 'market', res: null, m: market(G) };
+        G.pending = { type: 'market', res: null, m: step?.reopen ?? market(G) };
         host.save();
-        host.analytics.play(G);
+        an().play(G);
         sheet.showSheet({ kind: 'notice', eyebrow: L.milEyebrow, text: r.text }, [
           { label: L.toMarket, cls: 'btn-primary', fn: nextPending },
         ]);
@@ -829,7 +907,7 @@ export function createGameActions(host: GameHost) {
       }
       G.pending = null;
       host.save();
-      host.analytics.play(G);
+      an().play(G);
       appState.tab = 'season';
       sheet.showSheet(
         {
@@ -854,9 +932,9 @@ export function createGameActions(host: GameHost) {
     }
     G.pending = null;
     // T-11-798 고른 능력치 훈련은 새 시즌에도 이어 간다(개인 코치 · 미디어 활동만 휴식으로).
-    G.training = nextSeasonTraining(G.training);
+    if (!daily) G.training = nextSeasonTraining(G.training);
     host.save();
-    host.analytics.play(G);
+    an().play(G);
     return true;
   }
 
@@ -874,6 +952,7 @@ export function createGameActions(host: GameHost) {
 
   function doRetire() {
     if (!appState.G || appState.G.retired || appState.G.age < MIN_RETIRE_AGE) return;
+    if (isDailyRun(appState.G)) return dailyRetire();
     const entry = retirementEntry(appState.G!, publicNameOf(appState.G!.name) !== null);
     appendLocalHof(entry);
     appState.lastRetired = entry;
@@ -883,12 +962,35 @@ export function createGameActions(host: GameHost) {
     sheet.closeSheet();
     appState.screen = 'retired';
     host.trackPage('retired');
-    host.analytics.retire(appState.G!);
+    an().retire(appState.G!);
     // 은퇴한 뒤의 선수 만들기는 무작위 이름·등번호로 시작한다(은퇴 세이브를 쓴 뒤에 뽑는다).
     saveKey(DRAFT_IDENTITY_KEY, null);
     Object.assign(appState.C, draftIdentity());
     host.scrollTop(false);
     host.retired?.();
+  }
+
+  /**
+   * T-11-865 오늘의 커리어 은퇴: 입력(retire)으로 은퇴하고 결과 화면으로 간다. 이 기기 명예의 전당 · 서버 커리어 · 은퇴 분석에는 넣지
+   * 않는다. 결과 업로드는 결과 화면(dailyRun.ts)이 맡는다.
+   */
+  function dailyRetire() {
+    const G = appState.G!;
+    // 엔진은 이벤트가 걸려 있으면 은퇴를 받지 않는다(서버 재현과 같은 흐름). 미뤄 둔 이벤트부터 연다.
+    if (G.pending?.type === 'event') {
+      sheet.closeSheet();
+      nextPending();
+      return;
+    }
+    const step = dailyStepOf(G, { t: 'retire' });
+    if (step.t !== 'retire') return;
+    G.pending = null;
+    host.save();
+    sheet.closeSheet();
+    dailyRetired(step.entry);
+    appState.screen = 'dailyResult';
+    host.trackPage('dailyResult');
+    host.scrollTop(false);
   }
 
   function confirmNew() {
@@ -924,9 +1026,11 @@ export function createGameActions(host: GameHost) {
       return;
     }
     // T-10-032: 짧은 커리어는 전체 명예의 전당에 오르지 않는다 — 은퇴 전에 미리 알린다.
-    const base = isHofEligible(appState.G!.age)
-      ? L.retireTextHof
-      : L.retireTextShort({ note: SHORT_CAREER_NOTE });
+    const base = isDailyRun(appState.G)
+      ? DL.retireText
+      : isHofEligible(appState.G!.age)
+        ? L.retireTextHof
+        : L.retireTextShort({ note: SHORT_CAREER_NOTE });
     // T-11-733 고른 은퇴 유산이 있으면 은퇴 전에 등급을 알린다.
     const legacy = legacyRetireLine(appState.G!);
     const text = legacy ? `${base} ${legacy}` : base;
@@ -939,6 +1043,71 @@ export function createGameActions(host: GameHost) {
     );
   }
 
+  /**
+   * T-11-856 은퇴 화면 '다음 선수'(실험군). 방금 은퇴한 선수의 조건이 있으면 시트로 '이 조건으로 후보 보기'(후보 카드 단계를
+   * 바로 연다) · '다른 포지션으로'(지금 만들기 단계)를 고르게 하고, 조건이 없으면(옛 커리어) 바로 만들기 단계로 간다.
+   * openCreate는 화면이 만들기로 가는 길(웹은 고르던 입력 기록을 지운 뒤 goNew, 앱은 goNew). 스카우트 시드 규칙은 그대로다.
+   */
+  const draftKey = (c: {
+    pos: string;
+    dpos?: string | null | undefined;
+    focus: readonly string[];
+  }) => `${c.pos}|${c.dpos ?? ''}|${[...c.focus].sort().join(',')}`;
+
+  function nextRunAsk(openCreate: () => void, track: (cta: Exclude<NextCta, 'next'>) => void) {
+    const g = appState.G;
+    if (!g?.retired) return;
+    const same = sameDraftOf(g);
+    const other = () => {
+      appState.candidates = null;
+      appState.createStep = 'pos';
+      openCreate();
+      setStartVia('retire_full');
+    };
+    if (!same) return other();
+    // 후보를 뽑을 때와 같은 규칙으로 세부 포지션을 정한다. 지금 고를 수 없는 시기면 없음, 은퇴 선수에게 없었는데 지금 열려
+    // 있으면 그 포지션의 첫 세부 포지션(만들기 화면이 열리며 기본값으로 바꾸다 주력까지 덮지 않게 미리 넣는다).
+    const dpos = draftCareerRules({ pos: same.pos, dpos: same.dpos }).dpos ?? null;
+    const labels = attrLabels(same.pos);
+    sheet.showSheet(
+      {
+        kind: 'notice',
+        eyebrow: 'Next',
+        title: RT.nextTitle,
+        muted: true,
+        text: RT.nextSameText({
+          pos: posLabel({ pos: same.pos, dpos }),
+          focus: same.focus.map((k) => labels[k]).join('·'),
+        }),
+      },
+      [
+        {
+          label: RT.nextSame,
+          cls: 'btn-primary',
+          fn: () => {
+            track('same');
+            sheet.closeSheet();
+            appState.C.pos = same.pos;
+            appState.C.dpos = dpos;
+            appState.C.focus = [...same.focus];
+            appState.createStep = 'pos';
+            scouting.actions.rollCandidates();
+            openCreate();
+            setStartVia('retire_quick', draftKey({ pos: same.pos, dpos, focus: same.focus }));
+          },
+        },
+        {
+          label: RT.nextOther,
+          fn: () => {
+            track('other_pos');
+            sheet.closeSheet();
+            other();
+          },
+        },
+      ],
+    );
+  }
+
   function startCareer(
     name: string,
     number: number,
@@ -946,7 +1115,7 @@ export function createGameActions(host: GameHost) {
     presetPotential?: CandidatePotential,
   ) {
     const previous = appState.G;
-    if (previous && !previous.retired) host.analytics.replace();
+    if (previous && !previous.retired) an().replace();
     const finalName = name.trim() || randomName();
     const finalNumber = clamp(+number || randomNumber(), 1, 99);
     const seed = freshSeed();
@@ -966,12 +1135,25 @@ export function createGameActions(host: GameHost) {
       presetAttrs,
       presetPotential,
     );
+    if (host.wingerPlaytest && eligibleWinger(appState.G)) {
+      const group = host.wingerPlaytest === 'sample' ? wingerGroup(appState.G.cid) : 'trial';
+      if (group === 'trial') appState.G.wingerPath = { next: 0 };
+      if (group && host.wingerPlaytest === 'sample') {
+        appState.G.wingerGroup = group;
+        host.observeWinger?.(group === 'trial' ? 'trial_start' : 'control_start');
+      }
+    }
     // T-11-545 미리보기에 쓴 ID는 이 선수에게 주었으니 다음 선수는 새 ID를 받는다.
     appState.C.cid = undefined;
     host.save();
     appState.screen = 'game';
     host.trackPage('game');
-    host.analytics.start(appState.G!, previous);
+    // 같은 조건으로 들어왔어도 입력을 바꿔 다시 뽑고 시작했으면 retire_full로 센다.
+    an().start(
+      appState.G!,
+      previous,
+      takeStartVia(draftKey({ ...C, dpos: draftCareerRules(C).dpos ?? null })),
+    );
     saveKey(DRAFT_IDENTITY_KEY, { name: finalName, number: finalNumber });
     appState.tab = 'season';
     appState.candidates = null;
@@ -991,6 +1173,7 @@ export function createGameActions(host: GameHost) {
     doRetire,
     confirmNew,
     retireAsk,
+    nextRunAsk,
     startCareer,
   };
 }

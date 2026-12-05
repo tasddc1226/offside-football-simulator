@@ -43,6 +43,7 @@ import { RenameSheet } from '../rename/RenameSheet';
 import { renameText as RN } from '@offside/app-core/i18n/ko/rename';
 import { playerEditText as PE } from '@offside/app-core/i18n/ko/playerEdit';
 import { firstSeasonEditOpen } from '@offside/game/player-edit';
+import { dailyBand } from '@offside/app-core/dailyClock';
 import { PlayerEditSheet } from './PlayerEditSheet';
 import { avatarLookText as LK } from '@offside/app-core/i18n/ko/avatarLook';
 import { lookSeen, markLookSeen } from '@offside/app-core/lookSeen';
@@ -164,6 +165,32 @@ function TabPanel({
       <Enter kind="translateY" from={8} ms={160} style={{ gap: 14 }}>
         {children}
       </Enter>
+    </View>
+  );
+}
+
+/** T-11-865 오늘의 커리어 판이면 맨 위 띠와 남은 시간(1분마다 다시 그린다, 웹 Game.svelte). */
+function DailyBand({ day }: { day: string }) {
+  const c = useColors();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <View
+      testID="daily-band"
+      accessibilityRole="text"
+      style={{
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+        borderRadius: RADIUS.md,
+        backgroundColor: c.surface2,
+      }}
+    >
+      <Txt v="sm" bold center>
+        {dailyBand(day, now)}
+      </Txt>
     </View>
   );
 }
@@ -343,11 +370,12 @@ export default function Game() {
           }
         >
           <Topbar />
+          {snap.G?.daily ? <DailyBand day={snap.G.daily.day} /> : null}
           {lookOpen ? <AvatarLook close={() => setLookOpen(false)} /> : null}
           {renameOpen && freeEdit ? (
             <PlayerEditSheet close={() => setRenameOpen(false)} />
           ) : renameOpen ? (
-            <RenameSheet careerId={s.cid} name={s.name} close={() => setRenameOpen(false)} />
+            <RenameSheet careerId={s.cid} name={s.name} live close={() => setRenameOpen(false)} />
           ) : null}
           <PitchCard gap={12} style={{ paddingTop: 18, paddingHorizontal: 18, paddingBottom: 16 }}>
             <View style={{ flexDirection: 'row', gap: 12 }}>

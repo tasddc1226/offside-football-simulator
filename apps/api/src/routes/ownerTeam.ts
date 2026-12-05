@@ -68,6 +68,8 @@ import {
   friendlyTeamOf,
   listEligibleCareers,
   listMyTeams,
+  groupRankOf,
+  isRookieIn,
   listOpponentCandidates,
   listMatchesPage,
   listStatsMatches,
@@ -87,7 +89,7 @@ import {
 } from '../db/repos/ownerTeams.js';
 import { membersOf } from '../db/repos/memberships.js';
 import { supporterMap, supportersOf, tenuresOf } from '../db/repos/memberTenure.js';
-import { achievementRankOf } from '../db/repos/ownerAchievements.js';
+import { achievementRankOf, type AchievementRow } from '../db/repos/ownerAchievements.js';
 import { teamCoachOf } from '../db/repos/managers.js';
 import {
   activeBalanceQuery,
@@ -95,7 +97,9 @@ import {
   matchRechargeFrom,
   enhanceOpenFrom,
   tourOpenFrom,
+  guildOpenFrom,
   leagueFatigueFrom,
+  rankGroupsOpenFrom,
 } from '../db/repos/balance.js';
 import { leagueMatches, leagueState, ownerFunds, ownerTeams } from '../db/schema.js';
 import { claimMatchIncomeAd } from '../db/repos/matchIncome.js';
@@ -145,6 +149,19 @@ import { reqLang } from '../lang.js';
 const OPPONENTS_SHOWN = 5;
 /** T-11-262 업적 랭킹 인원 엣지 캐시 TTL(초). */
 const ACH_RANKED_TTL = 300;
+
+function ownerAchievementStanding(c: Context<AppEnv>, db: Db, row: AchievementRow) {
+  // A changed score or tie-break time must be reflected on the owner's next request.
+  const key = [row.season, row.profileId, row.score, row.reachedAt]
+    .map(String)
+    .map(encodeURIComponent)
+    .join('/');
+  return edgeCached(c, `/_private/achievement-standing/${key}`, 60, () =>
+    achievementRankOf(db, row, (load) =>
+      edgeCached(c, EDGE.achRanked(row.season), ACH_RANKED_TTL, load),
+    ),
+  );
+}
 
 const liveNotFound = () => notFoundError('진행 중인 경기를 찾지 못했어요.', 'TEAM_LIVE_NOT_FOUND');
 
@@ -259,6 +276,12 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
     }
     const coach = team ? await coachOf(db, team) : null;
     const fatigue = team && editableSeason ? await fatigueOf(db, team.id, balance) : null;
+    // T-11-864a 지금 시즌 팀의 구간 순위(밸런스 rankGroupsOpen, 이미 읽은 내 팀 목록으로 루키를 가린다). 랭킹 탭은 지금
+    // 시즌으로 열리므로 지난 시즌 팀에는 싣지 않는다.
+    const groupRank =
+      found && found.season === current && rankGroupsOpenFrom(balance)
+        ? await groupRankOf(db, found, isRookieIn(teams, found.season))
+        : null;
     return ok(
       c,
       OwnerTeamResponseSchema,
@@ -284,6 +307,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
           listing: p.listingId ? { id: p.listingId, price: p.listPrice! } : null,
         })),
         lastManager: teams.findLast((t) => t.manager)?.manager ?? null,
+        lastTeamName: teams.findLast((t) => t.name)?.name ?? null,
         ...matchAllowance([...played, ...openLive], now, matchRechargeFrom(balance)),
         matchesPerDay: TEAM_MATCHES_PER_DAY,
         // 급여 예산은 없앴다. OTA 전의 옛 앱이 편성을 막지 않게 닿지 않는 값을 보낸다.
@@ -292,6 +316,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
         enhanceOpen: enhanceOpenFrom(balance),
         // T-11-825 원정 투어 입구를 보일지(같은 밸런스 한 줄).
         tourOpen: tourOpenFrom(balance),
+        guildOpen: guildOpenFrom(balance),
         founder: founder.length > 0,
         member: member.length > 0,
         // T-11-818 연속 구독 단계(연속 기록이 아직 없으면 1단계).
@@ -299,6 +324,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
         // 컵 성적은 최근 대회부터 온다 — 첫 우승이 가장 최근 우승.
         ownerTitle: me.title,
         ...(fatigue ? { fatigue } : {}),
+        ...(groupRank ? { groupRank } : {}),
       },
       200,
       NO_STORE,
@@ -583,11 +609,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
     const db = getDb(c);
     const { groups, row } = await refreshOwnerAchievements(db, me, season, now, false);
     // T-11-489 상위 비율 시즌은 등급이 순위로 정해져 순위를 함께 준다(랭킹 인원은 업적 화면과 같은 엣지 캐시).
-    const standing = achTierByRank(season)
-      ? await achievementRankOf(db, row, (load) =>
-          edgeCached(c, EDGE.achRanked(season), ACH_RANKED_TTL, load),
-        )
-      : {};
+    const standing = achTierByRank(season) ? await ownerAchievementStanding(c, db, row) : {};
     return ok(
       c,
       ClubAchievementNotificationsSchema,
@@ -614,10 +636,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
       now,
       false,
     );
-    // T-11-262 랭킹 인원은 모두에게 같다 — 시즌마다 5분 엣지 캐시(순위는 사람마다 달라 매번 센다).
-    const { rank, ranked } = await achievementRankOf(db, row, (load) =>
-      edgeCached(c, EDGE.achRanked(season), ACH_RANKED_TTL, load),
-    );
+    const { rank, ranked } = await ownerAchievementStanding(c, db, row);
     const lang = reqLang(c);
     return ok(
       c,

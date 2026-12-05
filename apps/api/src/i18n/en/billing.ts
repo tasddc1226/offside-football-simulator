@@ -4,6 +4,7 @@ export const billing: typeof ko = {
     purchase: '💳 New purchase',
     renewal: '🔄 Subscription renewal',
     refund: '↩️ Refund',
+    reversal: '↪️ Refund reversed',
     test: '🧪 Connection test',
   },
   webKinds: {
@@ -30,6 +31,7 @@ export const billing: typeof ko = {
     reroll: 'Reroll tickets',
     boost: 'Potential boost tickets',
     scout: 'Premium scout tickets',
+    physique: 'Physique ticket',
     rename: 'Player rename tickets',
   },
   quantity: (name: string, qty: number) => `${name} × ${qty}`,

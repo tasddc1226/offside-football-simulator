@@ -207,3 +207,43 @@ describe('starter pack resend (T-11-778)', () => {
     expect(f.requestPurchase).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('home card memo (T-11-850)', () => {
+  it('does not ask the server again within maxAgeMs, but shop and fresh calls still do', async () => {
+    await m.syncStarterPack(false, 600_000);
+    await m.syncStarterPack(false, 600_000);
+    expect(f.fetchStarterPack).toHaveBeenCalledTimes(1);
+    await m.syncStarterPack();
+    expect(f.fetchStarterPack).toHaveBeenCalledTimes(2);
+    await m.syncStarterPack(true, 600_000);
+    expect(f.fetchStarterPack).toHaveBeenCalledTimes(3);
+  });
+
+  it('asks again after the session changes', async () => {
+    await m.syncStarterPack(false, 600_000);
+    f.handlers.session();
+    await m.syncStarterPack(false, 600_000);
+    expect(f.fetchStarterPack).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again when the store price did not load', async () => {
+    f.connectStore.mockResolvedValueOnce(false);
+    await m.syncStarterPack(false, 600_000);
+    expect(m.starterPackStore.price).toBeNull();
+    await m.syncStarterPack(false, 600_000);
+    expect(f.fetchStarterPack).toHaveBeenCalledTimes(2);
+    expect(m.starterPackStore.price).toBe('₩3,300');
+  });
+
+  it('drops an answer that arrives after the session changed', async () => {
+    let answer;
+    f.fetchStarterPack.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    const pending = m.syncStarterPack(false, 600_000);
+    f.handlers.session();
+    answer({ ok: true, data: eligible });
+    await pending;
+    expect(m.starterPackStore.pack).toBeNull();
+    await m.syncStarterPack(false, 600_000);
+    expect(f.fetchStarterPack).toHaveBeenCalledTimes(2);
+  });
+});

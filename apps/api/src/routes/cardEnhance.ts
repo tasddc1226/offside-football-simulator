@@ -28,7 +28,7 @@ import {
   attemptEnhanceAuto,
   enhanceAutoByRequestKey,
   enhanceByRequestKey,
-  enhanceRules,
+  enhanceRulesFor,
   enhanceSnapshot,
   type EnhanceAutoRow,
   type EnhanceCardRow,
@@ -215,7 +215,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const careerId = parseWithAppError(CareerIdParamSchema, c.req.param('careerId'));
     const [snap, rules] = await Promise.all([
       enhanceSnapshot(db, me.id, careerId),
-      enhanceRules(db),
+      enhanceRulesFor(db, me.id, nowIso()),
     ]);
     if (!snap.card || snap.card.ownerId !== me.id) throw cardMissing();
     return ok(
@@ -236,7 +236,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const now = nowIso();
     const [snap, rules, done] = await Promise.all([
       enhanceSnapshot(db, me.id, careerId),
-      enhanceRules(db),
+      enhanceRulesFor(db, me.id, now),
       enhanceByRequestKey(db, me.id, requestKey),
     ]);
     const card = snap.card;
@@ -260,7 +260,10 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
       );
     }
     checkEnhanceable(card, rules);
+    // T-11-864c 비용은 늘 서버가 센 값(새 구단주 할인 포함)으로 받는다. 할인을 모르는 옛 화면은 정가를 보내므로 정가도 '본 값'으로
+    // 인정하되, 실제로는 할인한 값만 뺀다(화면 값을 믿지 않는다).
     const cost = enhanceCost(card.level, rules)!;
+    const listCost = enhanceCost(card.level, { costScale: rules.costScale })!;
     // 비용은 구간과 상관없고, 확률만 카드 구간(최고 OVR)의 배율을 받는다.
     const odds = enhanceTierRules(rules, card.tier);
     const rateBp = enhanceRateBp(card.level, odds);
@@ -269,7 +272,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     if (
       input.level !== card.level ||
       input.fails !== card.fails ||
-      input.cost !== cost ||
+      (input.cost !== cost && input.cost !== listCost) ||
       input.rateBp !== rateBp ||
       input.downBp !== downBp
     )
@@ -372,7 +375,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const now = nowIso();
     const [snap, rules, done] = await Promise.all([
       enhanceSnapshot(db, me.id, careerId),
-      enhanceRules(db),
+      enhanceRulesFor(db, me.id, now),
       enhanceAutoByRequestKey(db, me.id, requestKey),
     ]);
     const card = snap.card;

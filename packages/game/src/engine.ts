@@ -19,8 +19,14 @@ import {
 import { ovr, initSubs, legacyOvr, peakProfileOf } from './attributes.js';
 import { clamp, ri, pick, gauss } from './rng.js';
 import { rivalClubs, seasonRivals } from './table.js';
-import { adoptLatestBalance, applyLatestBalance, BAL } from './balance.js';
-import { adoptClubStrength } from './clubStrength.js';
+import {
+  adoptLatestBalance,
+  applyBalance,
+  applyLatestBalance,
+  BAL,
+  type CareerBalance,
+} from './balance.js';
+import { adoptClubStrength, applyClubStrength, type CareerClubStrength } from './clubStrength.js';
 import { latestClubStrength } from './clubStrength.js';
 import type { GameState, Season, LogEntry } from './types.js';
 import { leagueOf, clubsIn } from './player.js';
@@ -29,7 +35,7 @@ import { gTurnText as M } from './i18n/ko/gTurn.js';
 // 진행 중에 만드는 문장은 세이브에 남으므로 유저가 바꾼 이름 없이 원래 이름으로(T-11-647).
 import { tnBase as tn } from './i18n/names.js';
 import { nationOf } from './nation.js';
-import { createLookState, type CreateLook } from './create-look.js';
+import { createLookState, defaultLookV2, type CreateLook } from './create-look.js';
 import { DEFAULT_NATION } from '@offside/contracts/nations';
 import type { Body } from '@offside/contracts/body';
 import { PRESEASON_RETIRE_AT } from '@offside/contracts/service-seasons';
@@ -70,13 +76,17 @@ export function newGame(
     cid?: string | undefined;
     /** T-11-545 만들기에서 무료로 고른 외형. 없으면 커리어 ID로 정하는 기본 모습. */
     look?: CreateLook | undefined;
+    /**
+     * 데일리 시드 챌린지(daily.ts): 그날 고정한 밸런스 · 구단 전력표로 만든다. 없으면 지금처럼 최신 설정을 쓴다 — RNG 소비 순서도 같다.
+     */
+    daily?: { day: string; seed: number; bal: CareerBalance; cs: CareerClubStrength } | undefined;
   } & ({ type: string; focus?: undefined } | { type?: undefined; focus: AttrKey[] }),
   seed: number,
   presetAttrs?: Record<AttrKey, number>,
   presetPotential?: { value: number; scouted: number },
 ): GameState {
   const attrs = {} as Record<AttrKey, number>;
-  const typeId = o.focus ? typeForFocus(o.pos, o.focus) : o.type;
+  const typeId = o.focus ? typeForFocus(o.pos, o.focus, o.dpos) : o.type;
   const focus = o.focus ? [...o.focus] : focusOfType(o.pos, typeId);
   const mod = o.focus ? focusMod(o.pos, o.focus) : TYPES[o.pos].find((t) => t.id === typeId)!.mod;
   const dmod = o.dpos ? DPOS[o.dpos].mod : {};
@@ -86,15 +96,23 @@ export function newGame(
     for (const k of ATTR_KEYS)
       attrs[k] = clamp(POS[o.pos].base[k] + (mod[k] ?? 0) + (dmod[k] ?? 0) + ri(-4, 4), 20, 70);
   }
+  // 데일리 판은 고정 값을 먼저 끼운다(난수는 쓰지 않는다). 일반 커리어는 이 줄이 없던 때와 같다.
+  if (o.daily) {
+    applyBalance(o.daily.bal.values);
+    applyClubStrength(o.daily.cs.values);
+  }
   const club = pick(clubsIn('hs'));
   // 잠재력 추첨은 첫 시즌(newSeason) 전이라 최신 서버 밸런스를 먼저 맞춘다 — RNG는 쓰지 않는다.
-  applyLatestBalance();
+  if (!o.daily) applyLatestBalance();
   // T-11-093 시즌에 만든 선수만 서버 설정(기본 75·6)으로 뽑는다. 프리시즌 선수는 예전 값 그대로.
   const retireAt = o.retireAt !== PRESEASON_RETIRE_AT ? o.retireAt : undefined;
   const potDraw = retireAt ? { mean: BAL.potMean, sd: BAL.potSd } : PRESEASON_POT;
   const drawnPot = clamp(Math.round(potDraw.mean + gauss() * potDraw.sd), 55, 96);
   const drawnScout = clamp(Math.round(drawnPot + gauss() * BAL.potScoutSd), 55, 96);
-  const look = createLookState(o.look);
+  // cid는 crypto.randomUUID()로 만든다 — 시드 RNG(rnd/ri/gauss 등)를 절대 소모하지 않는다.
+  const cid = o.cid && UUID.test(o.cid) ? o.cid : crypto.randomUUID();
+  // T-11-867 기본 외형 v2를 커리어 ID 해시로 뽑아 굳힌다(RNG 미사용). 만들기에서 고른 항목이 이긴다.
+  const look = createLookState(o.look, defaultLookV2(cid));
   const pot = presetPotential ? clamp(Math.round(presetPotential.value), 55, 96) : drawnPot;
   const scouted = presetPotential ? clamp(Math.round(presetPotential.scouted), 55, 96) : drawnScout;
   // sub/season/seasonStartSub은 initSubs()/newSeason() 호출로만 실제 값이 정해진다(둘 다 RNG를
@@ -102,10 +120,14 @@ export function newGame(
   // 만족하는 빈 기본값을 채워 두고, 아래에서 원래 순서 그대로 덮어쓴다 — 캐스팅(타입 우회) 없이도
   // 리터럴이 GameState를 완전히 만족한다.
   const s: GameState = {
-    // cid는 crypto.randomUUID()로 만든다 — 시드 RNG(rnd/ri/gauss 등)를 절대 소모하지 않는다.
     v: SAVE_VERSION,
-    cid: o.cid && UUID.test(o.cid) ? o.cid : crypto.randomUUID(),
+    cid,
     ...(look && { look }),
+    ...(o.daily && {
+      daily: { day: o.daily.day, seed: o.daily.seed },
+      bal: { v: o.daily.bal.v, values: { ...o.daily.bal.values } },
+      cs: { v: o.daily.cs.v, values: { ...o.daily.cs.values } },
+    }),
     halves: 1,
     name: o.name,
     number: o.number,

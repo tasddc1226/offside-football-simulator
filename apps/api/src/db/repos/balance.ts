@@ -1,3 +1,4 @@
+import { guildLaunchRule } from '@offside/contracts/guild';
 import {
   BalancePatchSchema,
   resolveBalance,
@@ -44,6 +45,24 @@ export const enhanceOpenFrom = (row: Row | undefined) =>
 /** T-11-825 원정 투어를 받는가(밸런스 tourOpen). */
 export const tourOpenFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).tourOpen >= 1;
+
+/** T-11-864a 팀 랭킹 구간 · 루키 탭과 구간 순위를 보이는가(밸런스 rankGroupsOpen). */
+export const rankGroupsOpenFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).rankGroupsOpen >= 1;
+/** T-11-864b 가입 3일 안 홈 단계 카드를 보이는가(밸런스 onboardingOpen). */
+export const onboardingOpenFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).onboardingOpen >= 1;
+/** T-11-860 길드를 받는가(밸런스 guildOpen). */
+export const guildOpenFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).guildOpen >= 1;
+/** T-11-860i 길드 오픈 첫 주 예외(밸런스 guildLaunchWeek · guildLaunchJoinBy, 없으면 null). */
+export const guildLaunchFrom = (row: Row | undefined) =>
+  guildLaunchRule(resolveBalance(row && toVersion(row).values));
+/** T-11-860e 길드 주간 보상 상한. */
+export const guildRewardCapsFrom = (row: Row | undefined) => {
+  const b = resolveBalance(row && toVersion(row).values);
+  return { scout: b.guildRewardScout, reroll: b.guildRewardReroll };
+};
 
 /** 랭크 경기 충전 간격(분, 0이면 끔). */
 export const matchRechargeFrom = (row: Row | undefined) =>

@@ -1,0 +1,163 @@
+import { setStorage } from '@offside/game/storage';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Attendance } from '@offside/contracts';
+import { funnelParams, ovrGroupBucket, signupDaysBucket, teamDoneContext } from './funnelEvents';
+import {
+  closeOnboard,
+  markOnboardOld,
+  onboardView,
+  readOnboardLocal,
+  ONBOARD_KEY,
+} from './onboarding';
+
+const T0 = Date.parse('2026-12-01T00:00:00.000Z');
+const H = 3_600_000;
+const att = (onboarding?: Attendance['onboarding']) =>
+  ({
+    kind: 'owner',
+    att: { today: '2026-12-01', checkedIn: false, stamps: 0, streak: 0, bestStreak: 0, onboarding },
+  }) as const;
+const until = new Date(T0 + 72 * H).toISOString();
+
+describe('T-11-864b 첫 3일 안내 카드', () => {
+  let m: Map<string, string>;
+  beforeEach(() => {
+    m = new Map();
+    setStorage({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) });
+  });
+
+  it('가입 3일이 지난 구단주로 확인된 기기는 옛 기기로 적혀, 비로그인이 되어도 카드가 없다(닫기는 그대로)', () => {
+    readOnboardLocal(false, new Date(T0).toISOString());
+    closeOnboard();
+    markOnboardOld();
+    const local = readOnboardLocal(false, new Date(T0 + H).toISOString());
+    expect(local).toEqual({ v: 1, seen: 'old', closed: true });
+    expect(onboardView({ kind: 'guest' }, { v: 1, seen: 'old' }, false, true, T0 + H)).toBeNull();
+  });
+
+  it('구단주는 서버 단계를 따르고 다음 단계 · 남은 날을 정한다', () => {
+    const v = onboardView(
+      att({ until, retire: true, team: false, ranked: false }),
+      null,
+      false,
+      true,
+      T0,
+    );
+    expect(v).toEqual({
+      steps: [
+        { id: 'retire', done: true },
+        { id: 'team', done: false },
+        { id: 'ranked', done: false },
+      ],
+      next: 'team',
+      doneN: 1,
+      daysLeft: 3,
+    });
+    // 기기 은퇴 기록이 있으면 은퇴 단계는 끝난 것으로 본다(업로드가 늦어도).
+    expect(
+      onboardView(att({ until, retire: false, team: false, ranked: false }), null, true, true, T0)
+        ?.next,
+    ).toBe('team');
+    const all = onboardView(
+      att({ until, retire: true, team: true, ranked: true }),
+      null,
+      false,
+      true,
+      T0 + 71 * H,
+    );
+    expect(all).toMatchObject({ next: null, doneN: 3, daysLeft: 1 });
+  });
+
+  it('서버가 onboarding을 빼면(3일 지남 · 밸런스 끔) · 응답이 없으면 · 밸런스가 꺼지면 · 닫으면 보이지 않는다', () => {
+    expect(onboardView(att(undefined), null, false, true, T0)).toBeNull();
+    expect(onboardView(null, null, false, true, T0)).toBeNull();
+    const ob = att({ until, retire: false, team: false, ranked: false });
+    expect(onboardView(ob, null, false, false, T0)).toBeNull();
+    expect(onboardView(ob, null, false, true, T0 + 72 * H)).toBeNull();
+    expect(onboardView(ob, { v: 1, seen: 'old', closed: true }, false, true, T0)).toBeNull();
+  });
+
+  it('비로그인 기기는 처음 본 때부터 3일, 처음 볼 때 기록이 있던 기기는 보이지 않는다', () => {
+    const seen = new Date(T0).toISOString();
+    const local = readOnboardLocal(false, seen);
+    expect(local).toEqual({ v: 1, seen });
+    // 두 번째부터는 적힌 값을 그대로 읽는다.
+    expect(readOnboardLocal(true)).toEqual(local);
+    const g = { kind: 'guest' } as const;
+    expect(onboardView(g, local, false, true, T0 + H)).toMatchObject({
+      next: 'retire',
+      doneN: 0,
+      daysLeft: 3,
+    });
+    expect(onboardView(g, local, true, true, T0 + H)).toMatchObject({ next: 'team', doneN: 1 });
+    expect(onboardView(g, local, false, true, T0 + 72 * H)).toBeNull();
+    m.clear();
+    expect(readOnboardLocal(true)).toEqual({ v: 1, seen: 'old' });
+    expect(onboardView(g, { v: 1, seen: 'old' }, false, true, T0)).toBeNull();
+  });
+
+  it('닫으면 기기에 남는다', () => {
+    readOnboardLocal(false, new Date(T0).toISOString());
+    closeOnboard();
+    expect(JSON.parse(m.get(ONBOARD_KEY)!)).toMatchObject({ closed: true });
+    expect(readOnboardLocal(false).closed).toBe(true);
+  });
+
+  it('GA4: 안내 이벤트 · 팀 생성 가입 경과 · 랭크 경기 OVR 구간', () => {
+    expect(funnelParams({ kind: 'onboard', action: 'view', doneN: 1 })).toEqual({
+      name: 'onboard_view',
+      params: { done_n: '1' },
+      once: 'onboard_view',
+    });
+    expect(funnelParams({ kind: 'onboard', action: 'click', step: 'team' })).toEqual({
+      name: 'onboard_click',
+      params: { step: 'team' },
+    });
+    expect(funnelParams({ kind: 'onboard', action: 'click', step: 'x' as never })).toBeNull();
+    expect(funnelParams({ kind: 'onboard', action: 'close', doneN: 9 })?.params).toEqual({
+      done_n: '3',
+    });
+    expect(funnelParams({ kind: 'onboard', action: 'done' })).toMatchObject({
+      name: 'onboard_done',
+      once: 'onboard_done',
+    });
+
+    expect(teamDoneContext(null, '2026-11-25T00:00:00.000Z', T0)).toEqual({
+      signupDays: 6,
+      firstTeam: true,
+    });
+    expect(teamDoneContext('옛 팀', null, T0)).toEqual({ firstTeam: false });
+    expect(teamDoneContext(undefined, undefined, T0)).toEqual({});
+    expect(
+      funnelParams({ kind: 'team_done', starters: 11, signupDays: 6, firstTeam: true }),
+    ).toEqual({
+      name: 'team_create_done',
+      params: { starters: '11', signup_days: '4_7', first_team: '1' },
+    });
+    expect(funnelParams({ kind: 'team_done', starters: 11 })?.params).toEqual({ starters: '11' });
+    expect([0, 1, 3, 7, 30, 31, -1].map(signupDaysBucket)).toEqual([
+      '0',
+      '1',
+      '2_3',
+      '4_7',
+      '8_30',
+      '31_plus',
+      'other',
+    ]);
+
+    expect([70, 89, 90, 94, 95, 99, 100, 120].map(ovrGroupBucket)).toEqual([
+      'ovr0',
+      'ovr0',
+      'ovr90',
+      'ovr90',
+      'ovr95',
+      'ovr95',
+      'ovr100',
+      'ovr100',
+    ]);
+    expect(funnelParams({ kind: 'rank_match', ovr: 88 })).toEqual({
+      name: 'rank_match_start',
+      params: { ovr_group: 'ovr0' },
+    });
+  });
+});

@@ -1,0 +1,42 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`그날의 선수 (dailyPlayerOf) > 날짜 · 시드만으로 같은 선수가 나오고, 전역 밸런스 · RNG를 건드리지 않으며, 그 선수로 기록 → 재현이 된다 1`] = `
+[
+  "2026-12-01 27d8db11d8bffd93 MF CM maker CV",
+  "2026-12-02 29719ad17186b55f DF CB fullback UY",
+  "2026-12-03 e20c2c3e91968ba6 FW SS target UG",
+  "2026-12-04 8141d9d4f69c1033 MF DM b2b KR",
+  "2026-12-05 9e8cb248065bec56 DF LWB fullback FO",
+  "2026-12-06 58a0b7ca656fd84d GK GK wall KR",
+  "2026-12-07 778231916519ab98 FW ST target TG",
+]
+`;
+
+exports[`데일리 판 기록 → 재현 > 고정 조건 24판을 저널만으로 다시 돌리면 같은 상태가 나온다 1`] = `
+[
+  "0 FW age35 seasons17 ops182 score415 c346368153de6508",
+  "1 MF age35 seasons17 ops181 score364 0d4344e9d7d8d1ba",
+  "2 DF age35 seasons17 ops174 score472 a7a878ebe5679e3f",
+  "3 GK age35 seasons17 ops184 score298 b61113d52e32b486",
+  "4 FW age35 seasons17 ops186 score475 9b2e9604c50ef163",
+  "5 MF age35 seasons17 ops178 score403 d22c87d8dfc9adfe",
+  "6 DF age35 seasons17 ops190 score422 89fe846942623f32",
+  "7 GK age35 seasons17 ops175 score327 4e723215fbcd2b3e",
+  "8 FW age35 seasons17 ops189 score378 ef8b46556d66e4a4",
+  "9 MF age35 seasons17 ops175 score467 08fb82f73b92cfed",
+  "10 DF age35 seasons17 ops171 score382 e62a0bc491baca01",
+  "11 GK age35 seasons17 ops191 score589 b6d91d14d3fd2c5c",
+  "12 FW age35 seasons17 ops181 score777 0cbcdc6b637c4ded",
+  "13 MF age35 seasons17 ops167 score437 52f647dee999bd6f",
+  "14 DF age35 seasons17 ops182 score497 60d0e87250d8defd",
+  "15 GK age35 seasons17 ops176 score1070 688ded9b6634fe9e",
+  "16 FW age35 seasons17 ops177 score388 f00d9a22a7bfda82",
+  "17 MF age35 seasons17 ops181 score347 4f12ea7d976610a4",
+  "18 DF age35 seasons17 ops185 score385 c5b5fea299cf11ed",
+  "19 GK age35 seasons17 ops174 score343 96ad12c4bcc8b6eb",
+  "20 FW age35 seasons17 ops189 score338 85c1f61bfb588eb2",
+  "21 MF age35 seasons17 ops193 score640 b5fc9b766eb83f74",
+  "22 DF age35 seasons17 ops170 score363 d951e41863c4cfe9",
+  "23 GK age35 seasons17 ops189 score288 7269613216661bd5",
+]
+`;

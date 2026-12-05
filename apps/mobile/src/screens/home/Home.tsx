@@ -25,17 +25,22 @@ import { ClubBadge } from '../../ui/ClubBadge';
 import { HeroFigure } from './HeroFigure';
 import { CupChampionPopup } from './CupChampionPopup';
 import { PartnerPopup } from './PartnerPopup';
+import { HomeGuildPromo } from '../guild/HomeGuildPromo';
 import { HomeFirsts } from './HomeFirsts';
 import { HomeGift } from './HomeGift';
+import { HomeStarter } from './HomeStarter';
 import { HomeAttendance } from './HomeAttendance';
 import { HomeXmas } from './HomeXmas';
 import { xmasPhase } from '@offside/contracts/xmas-dates';
+import { HomeTeamRank } from './HomeTeamRank';
 import { HomeEvents } from './HomeEvents';
+import { HomeDaily } from './HomeDaily';
 import { HomeLive } from './HomeLive';
 import { HomeNews } from './HomeNews';
 import { HomeVoice } from './HomeVoice';
 import { HomeTicker } from './HomeTicker';
 import { SeasonGauge } from './SeasonGauge';
+import { HomeOnboarding } from './HomeOnboarding';
 import { Tile } from './Tile';
 import { PushOptInCard } from './PushOptInCard';
 import { ManagerResume } from '../owner/ManagerResume';
@@ -116,12 +121,28 @@ export default function Home() {
     // T-11-338 진행 중인 감독 커리어 이어 하기(기기 세이브가 있을 때만).
     managerResume: <ManagerResume />,
     seasonGauge: <SeasonGauge />,
+    // T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 출석과 같은 메모 조회).
+    onboarding: <HomeOnboarding />,
     // T-11-145 · T-11-418 컵 · 리그 소식은 한 줄 두 칸으로(하나만 있으면 한 칸). 신청은 각 대회 화면에서 한다.
-    cup: <HomeEvents />,
+    // T-11-865 오늘의 커리어(열려 있을 때만 보인다)는 대회 소식 바로 위에 둔다.
+    cup: (
+      <>
+        <HomeDaily />
+        <HomeEvents />
+      </>
+    ),
     league: null,
     // 홈 선물 칸 · 시즌 업적 보상(T-11-386, 받으면 사라진다. T-11-472 구단주 선물은 없앴다).
-    gift: <HomeGift />,
+    // T-11-850 제3기 리그 개막 주말 스타터팩 카드(밸런스 starterHomeCard, 아직 안 산 로그인 구단주만).
+    gift: (
+      <>
+        <HomeGift />
+        <HomeStarter />
+      </>
+    ),
     attendance: <HomeAttendance auto={firstHome} />,
+    // T-11-864a 내 팀 구간 순위 한 줄(출석 조회에 실려 온다, 팀이 없으면 그리지 않는다).
+    teamRank: <HomeTeamRank />,
     // T-10-122 이적 · 서버 최초 기록 전광판은 같은 서버 소식인 라이브 현황 바로 위에 둔다(웹과 같다).
     live: (
       <>
@@ -267,6 +288,8 @@ export default function Home() {
         {order.map((b) => (
           <Fragment key={b}>{blocks[b]}</Fragment>
         ))}
+        {/* T-11-860f 길드 추천 카드 노출 실험(기본 꺼짐, 신규 로그인 구단주 반씩). */}
+        <HomeGuildPromo />
         {/* T-11-290 오프사이드 컵 우승 팝업 — 앱을 켜 홈에 왔을 때 한 번(결승 뒤 일주일, 기기마다 '다시 보지 않기'). 배너와 같은 응답. */}
         <CupChampionPopup />
         {/* T-11-423 아마축구 상호 홈 팝업 — 약정 기간 · 한국어 · 하루 숨김. 컵 우승 팝업과 한 번에 하나만. */}

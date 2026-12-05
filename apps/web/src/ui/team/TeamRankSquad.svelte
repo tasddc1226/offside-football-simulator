@@ -6,6 +6,7 @@
   import { teamMatchText as L } from '@offside/app-core/i18n/ko/teamMatch';
   import { managerText as MG } from '@offside/app-core/i18n/ko/manager';
   import { coachLineBonus, coachSummary } from '@offside/app-core/managerCard';
+  import { profileLines } from '@offside/app-core/teamOwner';
   import { localCareerNames } from '@offside/game/hof-store';
   import LoadState, { type LoadStatus } from '../LoadState.svelte';
   import TeamLines from './TeamLines.svelte';
@@ -79,7 +80,7 @@
           <span class="muted fs-sm">{coachSummary(team.coach, team.formation, localNames)}</span>
         </div>
       {/if}
-      <TeamLines lines={team.lines} coach={coachBonus} />
+      <TeamLines lines={profileLines(team)} coach={coachBonus} />
     {/if}
   </LoadState>
 </div>

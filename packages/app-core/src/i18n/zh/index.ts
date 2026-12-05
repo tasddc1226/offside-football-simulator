@@ -32,6 +32,7 @@ import { cup } from './cup';
 import { cupApp } from './cupApp';
 import { cupPush } from './cupPush';
 import { customNames } from './customNames';
+import { dailyChallenge } from './dailyChallenge';
 import { dex } from './dex';
 import { editFile } from './editFile';
 import { era } from './era';
@@ -62,6 +63,7 @@ import { gameSeason } from './gameSeason';
 import { gameTrophy } from './gameTrophy';
 import { gift } from './gift';
 import { glossary } from './glossary';
+import { guild } from './guild';
 import { hof } from './hof';
 import { hofOwn } from './hofOwn';
 import { hofRn } from './hofRn';
@@ -84,6 +86,7 @@ import { marketChart } from './marketChart';
 import { marketValueChart } from './marketValueChart';
 import { matchReport } from './matchReport';
 import { membership } from './membership';
+import { onboarding } from './onboarding';
 import { owner } from './owner';
 import { ownerConflict } from './ownerConflict';
 import { ownerPlayers } from './ownerPlayers';
@@ -130,6 +133,7 @@ import { teamHome } from './teamHome';
 import { teamLive } from './teamLive';
 import { teamMatch } from './teamMatch';
 import { teamMoments } from './teamMoments';
+import { teamRankGroup } from './teamRankGroup';
 import { teamSynergy } from './teamSynergy';
 import { title } from './title';
 import { titleTag } from './titleTag';
@@ -139,6 +143,7 @@ import { tutorial } from './tutorial';
 import { voice } from './voice';
 import { webPay } from './webPay';
 import { xmas } from './xmas';
+import { wingerPath } from './wingerPath';
 
 export const zh = {
   ...gameEngine,
@@ -173,6 +178,7 @@ export const zh = {
   cupApp,
   cupPush,
   customNames,
+  dailyChallenge,
   dex,
   editFile,
   era,
@@ -203,6 +209,7 @@ export const zh = {
   gameTrophy,
   gift,
   glossary,
+  guild,
   hof,
   hofOwn,
   hofRn,
@@ -225,6 +232,7 @@ export const zh = {
   marketValueChart,
   matchReport,
   membership,
+  onboarding,
   owner,
   ownerConflict,
   ownerPlayers,
@@ -271,6 +279,7 @@ export const zh = {
   teamLive,
   teamMatch,
   teamMoments,
+  teamRankGroup,
   teamSynergy,
   title,
   titleTag,
@@ -280,4 +289,5 @@ export const zh = {
   voice,
   webPay,
   xmas,
+  wingerPath,
 };

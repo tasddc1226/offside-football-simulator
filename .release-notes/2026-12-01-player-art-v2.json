@@ -1,0 +1,34 @@
+{
+  "id": "t-11-869-player-art-v2",
+  "title": "선수 그림을 새로 그렸어요",
+  "items": [
+    "모든 선수 그림을 굵은 선으로 또렷하게 다시 그렸어요. 작은 카드에서도 머리 모양으로 누구인지 알아보기 쉬워요.",
+    "고른 머리 모양 · 색 · 옷 · 소품은 그대로이고 그림만 바뀌어요.",
+    "은퇴한 선수의 꾸미기를 이미 썼어도 한 번 더 바꿀 수 있어요."
+  ],
+  "en": {
+    "title": "Redrawn player art",
+    "items": [
+      "Every player is redrawn with bold, crisp outlines. Hairstyles are easier to tell apart, even on small cards.",
+      "Your chosen hairstyle, colors, outfit and accessories stay the same. Only the drawing changes.",
+      "Retired players get one more look change, even if you already used it."
+    ]
+  },
+  "ja": {
+    "title": "選手のイラストを描き直しました",
+    "items": [
+      "すべての選手を太い線でくっきり描き直しました。小さいカードでも髪型で見分けやすくなりました。",
+      "選んだ髪型・色・服・小物はそのままで、絵だけが変わります。",
+      "引退した選手のカスタマイズをすでに使っていても、もう一度変えられます。"
+    ]
+  },
+  "zh": {
+    "title": "球員圖像重新繪製了",
+    "items": [
+      "所有球員都以粗線條重新繪製得更清楚，小卡片上也更容易從髮型認出是誰。",
+      "選好的髮型・顏色・服裝・配件不變，只有圖像改變。",
+      "退役球員就算已經用過裝扮，也能再改一次。"
+    ]
+  },
+  "availability": "web-app"
+}

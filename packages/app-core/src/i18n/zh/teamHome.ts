@@ -37,6 +37,9 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   draftRestoredApp: '已復原儲存前的陣容。點「儲存陣容」即會套用到球隊。',
   draftRevertApp: '改回已儲存的球隊',
   savedPartial: '已儲存。之後變更的內容尚未儲存。',
+  prefilledNote: '已用你的球員排好先發並填入名稱，可直接儲存，也可以修改。',
+  prefilledNameNote: '已填入球隊名稱與教練名稱，可直接儲存，也可以修改。',
+  prefilledSlotsNote: '已用你的球員排好先發。請決定球隊名稱後儲存。',
   toastCreated: '球隊已建立',
   toastSavedWeb: '變更已儲存',
   toastSavedApp: '陣容已儲存',
@@ -217,6 +220,11 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   patV: '直條紋',
   patSash: '斜紋',
   patHalf: '半邊',
+  /** T-11-860 엠블럼 색 이름(contracts TEAM_LOGO_COLORS 순서, 스크린 리더용). */
+  logoColorName: (p) =>
+    ['綠・金', '藍・白', '紅・白', '黑・金', '象牙白・綠', '紫・金', '天藍・深藍', '橘・深藍'][
+      p.i
+    ] ?? '',
   textLabel: '文字 · 最多 3 字',
   bgLabel: '底色',
   fgLabel: '文字顏色',

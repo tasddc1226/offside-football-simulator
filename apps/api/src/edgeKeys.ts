@@ -1,3 +1,4 @@
+import { dailyDayOf } from '@offside/contracts/daily-challenge';
 import { SERVICE_SEASONS } from '@offside/contracts/service-seasons';
 import { BOARD_KEYS, BOARD_PAGE_LIMIT } from '@offside/contracts/board-limits';
 
@@ -23,6 +24,9 @@ export const EDGE = {
   /** T-11-410 구간 대회 한 개(회차마다 3개). */
   cupById: (id: string) => `/v1/cups/${id}`,
   balance: '/v1/balance',
+  /** T-11-865 오늘의 커리어(그날 챌린지 · 참여 인원). 날짜마다 키가 바뀐다. 밸런스를 활성화하면 지운다. */
+  dailyToday: (day: string) => `/v1/daily/today?day=${day}`,
+  dailyBoard: (day: string) => `/v1/daily/${day}/board`,
   /** T-11-758 강화 실제 결과(표시 확률별 성공 수). 하루에 몇 번만 새로 집계하고 TTL로만 새로 읽는다. */
   enhanceStats: '/v1/card-enhance/stats',
   /** T-11-141 공개 밸런스 이력. */
@@ -54,6 +58,11 @@ export const EDGE = {
   /** T-11-463 시즌 BEST 11(시즌 id를 푼 경로). 자리 주인이 바뀌면 지운다. */
   /** T-11-825 원정 투어 주간 순위(주마다 하나). 이긴 경기가 마감되면 지운다. */
   tourRanking: (week: string) => `/v1/tour/ranking?week=${week}`,
+  /** T-11-860 길드 목록 첫 쪽(언어 · 신규 환영별, 키 10개). 가입 · 탈퇴로 지우지 않고 TTL로만 새로 읽는다. */
+  guildList: (lang: string | null, welcome: boolean) =>
+    `/v1/guilds?lang=${lang ?? ''}&welcome=${welcome ? 1 : 0}`,
+  /** T-11-860 공개 길드 페이지. 길드원 · 역할 · 이름이 바뀌면 지운다. */
+  guild: (id: string) => `/v1/guilds/${id}`,
   best11: (season: number) => `/v1/best11?season=${season}`,
   hofList: (
     limit: number,
@@ -71,8 +80,9 @@ export const EDGE = {
   hofCount: (sort: string, season?: number, pos?: string, dpos?: string) =>
     `/_count/hof?sort=${sort}${season !== undefined ? `&season=${season}` : ''}${pos ? `&pos=${pos}` : ''}${dpos ? `&dpos=${dpos}` : ''}`,
   /** T-10-092 라이브 랭킹(팀 랭킹). TTL로만 새로 읽는다(원작처럼 5분마다 갱신). */
-  teamRank: (season: number, sort: string, page: number, division?: number) =>
-    `/v1/teams?season=${season}&sort=${sort}&page=${page}&form=5&logo=1${sort === 'value' ? '&value-cache=2' : ''}${division !== undefined ? `&division=${division}` : ''}`,
+  teamRank: (season: number, sort: string, page: number, division?: number, group?: string) =>
+    `/v1/teams?season=${season}&sort=${sort}&page=${page}&form=5&logo=1${sort === 'value' ? '&value-cache=2' : ''}${division !== undefined ? `&division=${division}` : ''}${group !== undefined ? `&group=${group}` : ''}`,
+  teamRankTotal: (season: number) => `/_count/team-ranked?season=${season}`,
   /** T-11-375 디비전별 팀 수 · 경계. TTL로만 새로 읽는다(경기마다 지우지 않는다). */
   teamDivisions: (season: number) => `/v1/teams/divisions?season=${season}`,
   /** T-11-262 업적 랭킹에 오른 구단주 수(클럽하우스 순위의 분모). 모두에게 같다. */
@@ -111,7 +121,12 @@ const allBoardLists = () => BOARD_KEYS.map(EDGE.boardFirstPage);
 /** 쓰기 → 지울 엣지 키. */
 export const STALE = {
   cupChanged: () => [EDGE.cupHome, EDGE.cupCurrent],
-  balanceActivated: () => [EDGE.balance, EDGE.balanceHistory],
+  /** T-11-865 오늘의 커리어 열기(dailyOpen)도 밸런스라 오늘 키를 함께 지운다. */
+  balanceActivated: (now = new Date().toISOString()) => [
+    EDGE.balance,
+    EDGE.balanceHistory,
+    EDGE.dailyToday(dailyDayOf(now)),
+  ],
   /** T-11-333 코드 배포 밸런스 패치가 이력에 쌓였다 — 지금 값은 그대로라 이력만 지운다. */
   balancePatched: () => [EDGE.balanceHistory],
   firstsChanged: allFirsts,
@@ -137,6 +152,7 @@ export const STALE = {
   teamSaved: (season: number) => [
     EDGE.cupHome,
     EDGE.cupCurrent,
+    EDGE.teamRankTotal(season),
     EDGE.teamRank(season, 'rating', 1),
     EDGE.teamRank(season, 'ovr', 1),
     EDGE.achRank(season, 1),

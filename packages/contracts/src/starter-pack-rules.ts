@@ -28,3 +28,13 @@ export const STARTER_PACK_PRICE_KRW = 3300;
  * 개발 빌드에서만 보인다). 판매 자체는 서버가 정한다.
  */
 export const STARTER_PACK_LIVE = true;
+
+/**
+ * T-11-850 앱 홈 스타터팩 카드 기간(제3기 리그 개막 주말, 2026-12-06 00:00 ~ 12-07 23:59 KST). 밸런스 `starterHomeCard`가
+ * 1이면 이 기간만, 2면 시작 뒤 계속, 0이면 끈다. 카드는 서버가 살 수 있다고 한(eligible) 로그인 구단주에게만 보인다.
+ */
+export const STARTER_HOME_FROM = '2026-12-05T15:00:00.000Z';
+export const STARTER_HOME_UNTIL = '2026-12-07T15:00:00.000Z';
+/** 지금 홈에 카드를 둘 때인지(mode = 밸런스 starterHomeCard). */
+export const starterHomeOpen = (now: string, mode: number): boolean =>
+  mode >= 1 && now >= STARTER_HOME_FROM && (mode >= 2 || now < STARTER_HOME_UNTIL);

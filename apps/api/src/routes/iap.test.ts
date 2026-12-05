@@ -1,7 +1,7 @@
 import { OwnerItemsResponseSchema, successEnvelope } from '@offside/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { grantIapPurchase, ownerItemsOf, revokeIapPurchase } from '../db/repos/iap.js';
-import { iapPurchases, ownerItems } from '../db/schema.js';
+import { balanceVersions, iapPurchases, ownerItems } from '../db/schema.js';
 import { resetGoogleTokenCache } from '../iap/google.js';
 import { billingAlertId } from '../iap/alerts.js';
 import { syncGoogleVoided } from '../iap/refunds.js';
@@ -100,6 +100,29 @@ describe('T-11-174 인앱 상품 구매 확인', () => {
     ).toBe(503);
     res = ItemsRes.parse(await (await call('GET', '/v1/items', { cookie: tester.cookie })).json());
     expect(res.data.iap?.stores).toEqual(['apple', 'google']);
+  });
+
+  it('gates physique receipts before verification and retries an enabled verified purchase exactly once', async () => {
+    const me = await issueGoogleCookie(ctx);
+    const productId = 'com.offsidelab.app.physique_1';
+    appleTx.current = appleFor(me.profileId, { productId });
+    const body = { store: 'apple', productId, token: 'jws' };
+    expect((await claim(me.cookie, body)).status).toBe(503);
+    expect(await ctx.db.select().from(iapPurchases)).toEqual([]);
+    const now = new Date().toISOString();
+    await ctx.db.insert(balanceVersions).values({
+      version: 1,
+      status: 'active',
+      note: '',
+      valuesJson: JSON.stringify({ retiredPhysiqueOpen: 1 }),
+      createdBy: 'test',
+      createdAt: now,
+      updatedAt: now,
+      activatedAt: now,
+    });
+    for (let i = 0; i < 2; i++)
+      expect(ItemsRes.parse(await (await claim(me.cookie, body)).json()).data.physique).toBe(1);
+    expect(await ctx.db.select().from(iapPurchases)).toHaveLength(1);
   });
 
   it('Apple 거래 하나로 아이템을 한 번만 주고, 다른 계정의 거래 · 다른 상품은 받지 않는다', async () => {
@@ -331,11 +354,67 @@ describe('T-11-174 인앱 상품 구매 확인', () => {
       for (let i = 1; i <= 19; i++) expect((await use()).scoutMode).toBe('normal');
       const sure = await use();
       expect(sure.scoutMode).toBe('sure');
+      // 시즌 2에는 S 확정 하한이 없다.
+      expect(sure.scoutFloor).toBeUndefined();
       expect(sure.pity).toEqual({ used: 20, streak: 0, elites: 0 });
       await ctx.env.DB.prepare('UPDATE scout_pity SET used = 69').run();
       const elite = await use();
       expect(elite.scoutMode).toBe('elite');
       expect(elite.pity).toEqual({ used: 70, streak: 0, elites: 1 });
+    } finally {
+      vi.useRealTimers();
+      applySeasonSchedule([]);
+      forgetSeasonSchedule();
+    }
+  });
+
+  it('T-11-853 시즌 3에는 15장째 S 확정 · 50장째 특급, S 확정 응답에 서버 시즌의 하한 92를 싣는다', async () => {
+    await saveSeasonSchedule(ctx.env.DB, [
+      {
+        id: 1,
+        startsAt: '2026-10-05T15:00:00.000Z',
+        endsAt: '2026-10-30T15:00:00.000Z',
+        retireAt: 45,
+      },
+      {
+        id: 2,
+        startsAt: '2026-10-30T15:00:00.000Z',
+        endsAt: '2026-12-25T15:00:00.000Z',
+        retireAt: 46,
+      },
+      { id: 3, startsAt: '2026-12-25T15:00:00.000Z', endsAt: null, retireAt: 47 },
+    ]);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-26T00:00:00.000Z'));
+    try {
+      const me = await issueGoogleCookie(ctx);
+      await ctx.db.insert(ownerItems).values({
+        profileId: me.profileId,
+        item: 'scout',
+        qty: 100,
+        updatedAt: new Date().toISOString(),
+      });
+      const use = async () =>
+        ItemsRes.parse(
+          await (
+            await call('POST', '/v1/items/scout/use', {
+              cookie: me.cookie,
+              headers: { 'Idempotency-Key': crypto.randomUUID() },
+              body: { hit: false },
+            })
+          ).json(),
+        ).data;
+      for (let i = 1; i <= 14; i++) {
+        const r = await use();
+        expect(r.scoutMode).toBe('normal');
+        expect(r.scoutFloor).toBeUndefined();
+      }
+      const sure = await use();
+      expect(sure).toMatchObject({ scoutMode: 'sure', scoutFloor: 92 });
+      await ctx.env.DB.prepare('UPDATE scout_pity SET used = 49').run();
+      const elite = await use();
+      expect(elite.scoutMode).toBe('elite');
+      expect(elite.scoutFloor).toBeUndefined();
     } finally {
       vi.useRealTimers();
       applySeasonSchedule([]);
@@ -449,6 +528,7 @@ describe('T-11-174 인앱 상품 구매 확인', () => {
         acknowledgementState: 0,
         purchaseType: 0,
         obfuscatedExternalAccountId: accountOf(me.profileId),
+        regionCode: 'JP',
       };
       const calls: string[] = [];
       vi.stubGlobal(
@@ -478,6 +558,10 @@ describe('T-11-174 인앱 상품 구매 확인', () => {
         store: 'google',
         transactionId: 'tok-1',
         test: true,
+        // T-11-866 결제 국가는 Google regionCode 그대로, 가격 · 통화는 지어내지 않는다.
+        storefront: 'JP',
+        priceMilliunits: null,
+        currency: null,
       });
 
       purchase = { purchaseState: 2, obfuscatedExternalAccountId: accountOf(me.profileId) };

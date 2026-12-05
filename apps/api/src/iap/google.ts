@@ -21,6 +21,8 @@ export interface GoogleProductPurchase {
   purchaseType?: number;
   obfuscatedExternalAccountId?: string;
   quantity?: number;
+  /** T-11-866 구매자의 결제 국가(ISO 3166-1 alpha-2, 예: KR). Google이 결제 때 정한 값이다. */
+  regionCode?: string;
 }
 
 type ServiceAccount = { client_email: string; private_key: string };

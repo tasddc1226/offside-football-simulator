@@ -23,6 +23,7 @@ import type {
   TeamDivisionsResponse,
   TeamMomentResponse,
 } from '@offside/contracts';
+import type { TeamRankGroup } from '@offside/contracts/owner-team';
 import { IDEMPOTENCY_KEY_HEADER } from '@offside/contracts/headers';
 import { apiFetch, cachedGet, ownerCachedGet } from './client.js';
 import { withOwnerHint } from './friendPending.js';
@@ -126,9 +127,10 @@ export const fetchTeamRanking = (
   sort: TeamRankSort,
   page: number,
   division?: number,
+  group?: TeamRankGroup,
 ) =>
   cachedGet<TeamRankResponse>(
-    `/v1/teams?${season === undefined ? '' : `season=${season}&`}sort=${sort}&page=${page}${division === undefined ? '' : `&division=${division}`}`,
+    `/v1/teams?${season === undefined ? '' : `season=${season}&`}sort=${sort}&page=${page}${division === undefined ? '' : `&division=${division}`}${group === undefined ? '' : `&group=${group}`}`,
     sort === 'value' ? 60_000 : 300_000,
   );
 /** T-11-375 디비전별 팀 수 · 경계(랭킹 디비전 탭). 서버가 5분마다 새로 센다. */
@@ -141,9 +143,13 @@ export const fetchAchRanking = (season: number | undefined, page: number) =>
     60_000,
   );
 /** T-11-441 '내 순위로': 내 팀이 있는 페이지와 내 순위(me). 누를 때만 부르고, 1분 메모한다. */
-export const fetchMyTeamRank = (season: number | undefined, sort: TeamRankSort) =>
+export const fetchMyTeamRank = (
+  season: number | undefined,
+  sort: TeamRankSort,
+  group?: TeamRankGroup,
+) =>
   cachedGet<TeamRankResponse>(
-    `/v1/teams?${season === undefined ? '' : `season=${season}&`}sort=${sort}&me=1`,
+    `/v1/teams?${season === undefined ? '' : `season=${season}&`}sort=${sort}&me=1${group === undefined ? '' : `&group=${group}`}`,
     60_000,
   );
 /** T-11-441 업적 랭킹의 '내 순위로'. */
@@ -153,7 +159,9 @@ export const fetchMyAchRank = (season: number | undefined) =>
     60_000,
   );
 /** 팀 프로필(좋아요 여부가 사람마다 달라 메모하지 않는다). */
-export const fetchTeamProfile = (id: string) => apiFetch<TeamProfileResponse>(`/v1/teams/${id}`);
+/** T-11-845 cup: 컵 화면에서 열면 그 팀의 컵 명단(프리셋)으로 받는다(컵 명단이 없으면 기본 팀). */
+export const fetchTeamProfile = (id: string, cup = false) =>
+  apiFetch<TeamProfileResponse>(`/v1/teams/${id}${cup ? '?view=cup' : ''}`);
 /** T-11-603 매칭 전 스쿼드 보기(조회수를 올리지 않는다). 탭을 오가도 다시 부르지 않게 메모하고, 경기를 치르면 메모가 비워진다. */
 export const fetchTeamScout = (id: string) =>
   cachedGet<TeamProfileResponse>(`/v1/teams/${id}`, 60_000);

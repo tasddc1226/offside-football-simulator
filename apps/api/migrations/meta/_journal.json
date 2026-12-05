@@ -1233,6 +1233,83 @@
       "when": 1795520595254,
       "tag": "0178_squad_tour",
       "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "6",
+      "when": 1795750491018,
+      "tag": "0179_legend_firsts_repair",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "6",
+      "when": 1795763861759,
+      "tag": "0180_retired_card_physique",
+      "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "6",
+      "when": 1795768236460,
+      "tag": "0181_targeted_firsts_repair",
+      "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "6",
+      "when": 1795961188311,
+      "tag": "0182_ad_free_entitlements",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "6",
+      "when": 1796004089551,
+      "tag": "0183_season_pass_base_claimed",
+      "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "6",
+      "when": 1796006829225,
+      "tag": "0184_iap_refund_reversal",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "6",
+      "when": 1796015575255,
+      "tag": "0186_guilds",
+      "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "6",
+      "when": 1796015638563,
+      "tag": "0187_chat_report_room_ref",
+      "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "6",
+      "when": 1796015692333,
+      "tag": "0188_guild_weeks",
+      "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "6",
+      "when": 1796025302941,
+      "tag": "0189_daily_challenge",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "6",
+      "when": 1796025528316,
+      "tag": "0190_daily_streaks",
+      "breakpoints": true
     }
   ]
 }

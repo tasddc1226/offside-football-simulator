@@ -20,6 +20,7 @@ import type { GameState, HofEntry, LegendSource } from '@offside/game/types';
 import type { CreateLook } from '@offside/game/look';
 import type { Candidate } from '@offside/game/candidates';
 import type { PhaseReport } from './sheets.js';
+import type { TeamRankGroup } from '@offside/contracts/owner-team';
 
 /** 기록실(하단 메뉴 'hof')의 탭. T-11-028 'ach' = 업적 랭킹. T-11-463 'best11' = 시즌 BEST 11. T-11-723 'daily' = 오늘의 랭킹. */
 export type HofTab = 'legends' | 'daily' | 'best11' | 'rn' | 'teams' | 'ach';
@@ -40,11 +41,21 @@ export type HofView = {
   dpos?: DetailPos | null;
   /** T-11-129 팀 랭킹 탭을 열 때의 정렬(홈 구단 가치 TOP 3의 전체 보기). 없으면 레이팅. */
   teamSort?: TeamRankSort;
+  /** T-11-864a 팀 랭킹 구간 · 루키 탭(홈 '구간 n위' 줄에서 열 때). 없으면 전체. */
+  teamGroup?: TeamRankGroup | undefined;
   /** T-11-150 team 팀의 구단주 프로필을 연다(팀 프로필 대신). */
   owner?: boolean;
   /** 팀 프로필을 열면 선발 그라운드까지 내려서 보여 준다(라운지 팀 공유). 한 번 쓰면 지운다. */
   squad?: boolean;
+  /** T-11-845 컵 화면에서 연 팀 프로필은 그 팀의 컵 명단으로 보여 준다. */
+  cup?: boolean;
+  /** T-11-865c 데일리 탭의 칸(오늘의 커리어가 열려 있을 때만 나뉜다). 없으면 '같은 선수'. */
+  dailySeg?: DailySeg;
 };
+/** T-11-865c 데일리 탭 칸: same = 오늘의 커리어(같은 선수 하루 한 판), free = 오늘의 랭킹(각자 커리어, T-11-723). */
+export type DailySeg = 'same' | 'free';
+/** T-11-865c 오늘의 커리어 순위는 기록실 데일리 탭의 '같은 선수' 칸에 있다(홈 칸 · 결과 · 소개 화면의 입구). */
+export const hofDaily = (): HofView => ({ ...hofStart(), tab: 'daily', dailySeg: 'same' });
 /** 기록실을 열 때의 상태. 시즌이 진행 중이면 그 시즌 순위부터 보여 준다. */
 export const hofStart = (): HofView => ({
   tab: 'legends',
@@ -71,6 +82,8 @@ export type Screen =
   | 'players'
   /** T-11-826 원정 투어(구단주 화면의 '원정 투어' 칸으로 연다). 경기에 집중하게 아래 메뉴 없이 연다. */
   | 'tour'
+  /** T-11-860 길드(구단주 화면의 '길드' 칸으로 연다, 밸런스 guildOpen이 켜졌을 때만). */
+  | 'guild'
   /** T-10-092 구단주 팀(구단주 화면에서 연다). */
   | 'team'
   /** T-11-080 이적시장(구단주 화면에서 연다). */
@@ -94,6 +107,10 @@ export type Screen =
   /** T-11-015 라운지 채팅(홈의 채팅 버튼으로 연다). */
   | 'chat'
   | 'admin'
+  /** T-11-865 오늘의 커리어 소개 · 시작(홈의 '오늘의 커리어' 칸으로 연다). 판 자체는 'game' 화면에서 한다. */
+  | 'daily'
+  /** T-11-865 오늘의 커리어 결과(데일리 판 은퇴 직후 · 이미 끝낸 날 소개 화면에서). */
+  | 'dailyResult'
   | 'shared';
 export type Tab = 'season' | 'player' | 'career' | 'trophy';
 

@@ -1,5 +1,5 @@
 // 기록실(하단 메뉴, 웹 Hof.svelte) — 명예의 전당 전체 보기(100명씩 페이지 → 앱은 10명씩)와 영구결번(T-10-076), 라이브 랭킹(팀 랭킹,
-// T-10-092), 구단주 랭킹(T-11-028), 시즌 BEST 11(T-11-463), 오늘의 랭킹(T-11-723)을 탭으로 오간다. 팀 프로필에서는 뒤로 가기(T-11-213 스와이프·Android 뒤로)로 돌아온다.
+// T-10-092), 구단주 랭킹(T-11-028), 시즌 BEST 11(T-11-463), 오늘의 랭킹(T-11-723)을 탭으로 오간다. 데일리 탭은 오늘의 커리어가 열려 있으면 '같은 선수' · '자유 커리어' 두 칸(T-11-865c). 팀 프로필에서는 뒤로 가기(T-11-213 스와이프·Android 뒤로)로 돌아온다.
 import { useSnapshot } from 'valtio';
 import type { HofTab } from '@offside/app-core/state';
 import { AdSlot } from '../../components/AdSlot';
@@ -17,7 +17,7 @@ import RetiredWall from './RetiredWall';
 import { hofText as L } from '@offside/app-core/i18n/ko/hof';
 import { best11Text as B } from '@offside/app-core/i18n/ko/best11';
 import Best11 from './Best11';
-import DailyRank from './DailyRank';
+import DailyTab from './DailyTab';
 import AchievementRanking from './team/AchievementRanking';
 import TeamRanking from './team/TeamRanking';
 
@@ -82,7 +82,7 @@ export default function Hof() {
       {hof.tab === 'rn' ? (
         <RetiredWall />
       ) : hof.tab === 'daily' ? (
-        <DailyRank />
+        <DailyTab />
       ) : hof.tab === 'best11' ? (
         <Best11 />
       ) : hof.tab === 'teams' ? (

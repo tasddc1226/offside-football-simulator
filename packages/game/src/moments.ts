@@ -6,7 +6,7 @@
 // 장면은 화면 설명용이라 세이브에 남지 않는다. 선택은 화면이 구간을 처음 상태에서 다시 진행하며 넘긴다(playPhase의 momentHooks).
 // 엔진(match · comps)은 이 파일의 타입만 쓰고, 장면을 여는 momentHooks는 화면이 구간 진행 때 불러와 넘긴다 — 넘기지 않으면(시뮬레이터 ·
 // 골든) 장면이 없고 결과는 맡겼을 때와 같다. 장면 종류 · 선택지 · 확률 표는 moment-choices.ts에 있고, 엔진은 고른 확률만 받는다.
-import { clamp, createRng, hashStr } from './rng.js';
+import { careerKey, clamp, createRng, hashStr } from './rng.js';
 import type { GameState } from './types.js';
 
 export type MomentKind = 'chance' | 'crisis';
@@ -81,8 +81,9 @@ export interface MomentHooks {
 }
 
 /** 장면 몫 난수(게임 RNG와 따로) — 같은 커리어 · 시즌 · 구간 · 장면이면 같은 수열. */
+// 데일리 판은 모두 같은 장면 난수를 받도록 커리어 ID 대신 그날 시드로 정한다(careerKey).
 const momentRng = (s: GameState, key: string): (() => number) =>
-  createRng(hashStr(`${s.cid}:${s.year}:${s.phase}:${key}`)).next;
+  createRng(hashStr(`${careerKey(s)}:${s.year}:${s.phase}:${key}`)).next;
 
 /** 구간 하나를 진행할 장면 자리. picks는 장면 키 → 고른 선택지(없으면 맡긴다). */
 export function momentHooks(s: GameState, picks: MomentPicks = {}): MomentHooks {

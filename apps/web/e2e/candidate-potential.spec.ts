@@ -108,3 +108,32 @@ test('오늘 상한을 다 쓴 구단주는 내일 다시 볼 수 있다고 본�
   await expect(page.locator('[data-cand-app-hint]')).toHaveCount(0);
   await expect(page.locator('[data-act="candidate-potential-club"]')).toHaveCount(0);
 });
+
+// T-11-848 클럽 멤버는 앱의 광고 자리처럼 구단 자금 없이 후보 잠재력을 본다.
+test('T-11-848 클럽 멤버는 구단 자금 없이 후보 잠재력을 본다', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ft_owner', '1'));
+  await page.route(`${API}/v1/profile`, (r) =>
+    r.fulfill(
+      ok({
+        id: 'u1',
+        linked: { google: true, toss: false, apple: false },
+        googleEmailMasked: 'te***@gmail.com',
+        recoveryCodeIssuedAt: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        nickname: '구단주',
+        memberUntil: '2099-01-01T00:00:00.000Z',
+      }),
+    ),
+  );
+  await openAsOwner(page, { balance: 0, price: 300_000, bought: 0 });
+  await expect(page.locator('[data-cand-member]')).toContainText('클럽 멤버십');
+  await expect(page.locator('[data-act="candidate-potential-club"]')).toHaveCount(0);
+  await expect(page.locator('[data-cand-club-lock]')).toHaveCount(0);
+  await page.locator('[data-act="candidate-potential-member"]').click();
+  await page.locator('[data-cand="0"]').click();
+  await expect(page.locator('[data-cand="0"]')).toContainText(/초기 잠재력 [DCBAS]/);
+  await expect(page.locator('[data-act="candidate-potential-member"]')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('ft_scout_reveal'))).toBe(
+    await page.evaluate(() => localStorage.getItem('ft_scout_seed')),
+  );
+});

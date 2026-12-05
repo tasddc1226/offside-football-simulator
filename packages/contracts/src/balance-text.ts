@@ -441,6 +441,26 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '디비전 보상 최소 경기 수',
     desc: '시즌 마감 디비전 보상을 받으려면 그 시즌 팀이 치른 랭크 경기(건 경기 + 받은 경기) 수가 이만큼 있어야 한다',
   },
+  rankGroupsOpen: {
+    group: 'division',
+    label: '팀 랭킹 구간 · 루키 탭', // i18n-ignore 운영 도구 설명
+    desc: '1이면 팀 랭킹에 OVR 구간(90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭을 보이고 홈 · 팀 화면에 구간 순위를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
+  },
+  retiredPhysiqueOpen: {
+    group: 'team',
+    label: '은퇴 카드 체격 변경권', // i18n-ignore 운영 도구 설명
+    desc: '1이면 체격 변경권을 판매하고 카드 표시 체격을 편집할 수 있다', // i18n-ignore 운영 도구 설명
+  },
+  starterHomeCard: {
+    group: 'team',
+    label: '홈 스타터팩 카드', // i18n-ignore 운영 도구 설명
+    desc: '0이면 끔, 1이면 12/6 00:00 ~ 12/7 23:59(한국 시각)만, 2면 12/6부터 계속 앱 홈에 스타터팩 카드를 보인다. 아직 안 산 로그인 구단주에게만 보인다', // i18n-ignore 운영 도구 설명
+  },
+  onboardingOpen: {
+    group: 'team',
+    label: '첫 3일 안내 카드', // i18n-ignore 운영 도구 설명
+    desc: '1이면 가입 3일 안의 사용자 홈에 "오늘 할 3가지"(선수 은퇴 → 팀 만들기 → 랭크 경기) 단계 카드를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
+  },
   enhanceOpen: {
     group: 'team',
     label: '카드 강화 열기',
@@ -456,6 +476,41 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '크리스마스 이벤트 켜기',
     desc: '1이면 정해진 기간(12/19~1/4)에 크리스마스 이벤트를 연다. 0이면 기간이어도 닫는다(받은 보상 · 칭호는 그대로 남는다)',
   },
+  dailyOpen: {
+    group: 'team',
+    label: '오늘의 커리어 열기',
+    desc: '1이면 매일 0시(한국 시각) 데일리 시드 챌린지를 발행하고 도전 · 결과를 받는다. 0이면 닫는다(쌓인 기록은 그대로 남는다)',
+  },
+  guildOpen: {
+    group: 'team',
+    label: '길드 열기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 길드 목록 · 만들기 · 가입 · 길드 채팅을 받는다. 0이면 닫는다(만든 길드 · 길드원은 그대로 남는다)', // i18n-ignore 운영 도구 설명
+  },
+  guildRewardScout: {
+    group: 'team',
+    label: '길드 주간 보상 스카우트 상한', // i18n-ignore 운영 도구 설명
+    desc: '길드 주간 미션 1단계 이상 달성 때 길드원 한 명이 받는 프리미엄 스카우트권 최대 장수(주당)', // i18n-ignore 운영 도구 설명
+  },
+  guildRewardReroll: {
+    group: 'team',
+    label: '길드 주간 보상 리롤 상한', // i18n-ignore 운영 도구 설명
+    desc: '길드 주간 미션 2 · 3단계 달성 때 길드원 한 명이 받는 선수 후보 리롤권 최대 장수(주당)', // i18n-ignore 운영 도구 설명
+  },
+  guildPromo: {
+    group: 'team',
+    label: '길드 추천 카드 실험', // i18n-ignore 운영 도구 설명
+    desc: '1이면 가입 3일 안 로그인 구단주를 프로필 해시로 반씩 나눠 A군 홈에만 길드 추천 카드를 보인다(B군은 계측만). 2주 뒤 0으로 끈다', // i18n-ignore 운영 도구 설명
+  },
+  guildLaunchWeek: {
+    group: 'team',
+    label: '길드 오픈 첫 주', // i18n-ignore 운영 도구 설명
+    desc: '오픈 첫 주의 월요일 날짜(한국 시간, 예: 20261208). 길드 오픈 첫 주 가입 마감과 함께 넣어야 켜진다. 0이면 예외 없음', // i18n-ignore 운영 도구 설명
+  },
+  guildLaunchJoinBy: {
+    group: 'team',
+    label: '길드 오픈 첫 주 가입 마감', // i18n-ignore 운영 도구 설명
+    desc: '이 시각(한국 시간 YYYYMMDDHH, 예: 2026121004) 전에 가입한 길드원은 첫 주 기여를 그 주 시작 전 가입 · 3일 규칙 없이 인정한다. 그 주에 다른 길드에서 나왔거나 내보내진 사람은 빼고, 보상은 한 사람 한 번이다. 0이면 예외 없음', // i18n-ignore 운영 도구 설명
+  },
   enhanceCostScale: {
     group: 'team',
     label: '카드 강화 비용 배율',
@@ -465,6 +520,16 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'team',
     label: '카드 강화 확률 배율',
     desc: '카드 강화 단계별 성공 확률표(90% · 75% · 60% · 45% · 30%)에 곱하는 배율. 정수 퍼센트로 자르고 100%를 넘지 않는다. 단계별 확정 천장은 그대로다',
+  },
+  rookieEnhanceDays: {
+    group: 'team',
+    label: '새 구단주 강화 할인 기간', // i18n-ignore 운영 도구 설명
+    desc: '첫 팀을 만든 뒤 이 날수 동안 카드 강화 +1~+4 시도 비용을 rookieEnhanceScale배로 받는다(로그인 구단주만, 서버 계산). 0이면 끈다. 판매 · 유료 상품과 섞지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  rookieEnhanceScale: {
+    group: 'team',
+    label: '새 구단주 강화 할인 배율', // i18n-ignore 운영 도구 설명
+    desc: '새 구단주 강화 할인 기간에 +1~+4 시도 비용에 곱하는 배율(0.5 = 반값). 카드 강화 비용 배율과 함께 곱한다', // i18n-ignore 운영 도구 설명
   },
   teamDivReward3: {
     group: 'division',
@@ -509,5 +574,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '은퇴 화면 실험 비율', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
     // i18n-ignore 운영 도구 설명
     desc: '프로필 ID로 고정 배정해 이 비율만큼 실험군(대표 장면 · 내 구단 다음 행동), 같은 비율만큼 대조군(지금 화면)에 넣는다. 0이면 끈다. 나머지와 ID가 없는 사람은 지금 화면이다. 게임 결과는 바꾸지 않는다',
+  },
+  nextRunExpShare: {
+    group: 'experiment',
+    label: '은퇴 화면 다음 판 실험 비율', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
+    // i18n-ignore 운영 도구 설명
+    desc: '프로필 ID로 고정 배정해 이 비율만큼 실험군(아래 고정 다음 선수 버튼 · 같은 조건 후보 바로 보기), 같은 비율만큼 대조군(지금 화면)에 넣는다. 0이면 끈다. 게임 결과는 바꾸지 않는다',
   },
 };

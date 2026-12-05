@@ -1,5 +1,6 @@
 // T-11-083 선수 탭 '잠재력 강화' 카드(웹·앱 공용). 규칙은 game boost.ts, 여기는 화면 문구만 만든다.
 // 잠재력 등급은 은퇴 때 공개하므로 단계(+1~+4)만 보여 준다.
+import { dailyOr, isDailyRun } from './dailyHook.js';
 import {
   BOOST,
   BOOST_MAX,
@@ -85,10 +86,13 @@ export function boostView(
   adOffer: BoostAdOffer = null,
   opts: { club?: boolean; ticket?: boolean } = {},
 ): BoostView {
+  // T-11-865 오늘의 커리어는 선수 자금으로만 강화한다(광고 · 구단 자금 · 강화권 · 확정권 없음).
+  const daily = isDailyRun(s);
+  if (daily) [adOffer, opts] = [null, {}];
   const status = boostStatus(s);
   const extraLeft = status === 'done' ? boostExtraLeft(s) : 0;
   const path = !!adOffer || !!opts.club;
-  const ticketOpen = boostTicketOpen(s);
+  const ticketOpen = !daily && boostTicketOpen(s);
   const free = status === 'short' || extraLeft > 0;
   const b = boostState(s);
   const cost = L2.won({ v: fmtMoney(boostCost(s)) });
@@ -129,7 +133,7 @@ export function boostView(
       : {}),
     free,
     ticketOpen,
-    sureOpen: boostSureOpen(s),
+    sureOpen: !daily && boostSureOpen(s),
     ...(free && adOffer
       ? {
           adButton: (adOffer === 'free' ? L.adButtonFree : L.adButton)({ chance }),
@@ -189,7 +193,8 @@ export interface BoostOutcome {
 
 /** 시도하고 연출에 쓸 결과를 돌려준다. 시도할 수 없으면 null. 저장은 부르는 쪽이 연출 전에 바로 한다. pay는 tryBoost. */
 export function doBoost(s: GameState, pay: BoostPay = 'money'): BoostOutcome | null {
-  const r = tryBoost(s, pay);
+  if (isDailyRun(s) && pay !== 'money') return null;
+  const r = dailyOr(s, { t: 'boost' }, () => tryBoost(s, pay));
   if (!r) return null;
   return {
     ok: r.ok,

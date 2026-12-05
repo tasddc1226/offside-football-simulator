@@ -1,8 +1,10 @@
 // T-11-512 클럽 멤버십(자동 갱신 구독). 스토어 결제가 끝나면 거래를 서버에 보내고(POST /v1/membership/iap), 서버가 구독을 묶은
 // 뒤에만 스토어 거래를 마무리한다. 앱 시작 때는 스토어에 살아 있는 구독이 있을 때만 서버에 다시 보낸다(구독하지 않은 사람은
-// 서버를 부르지 않는다). 혜택 끝 시각은 기기에도 남겨 오프라인이어도 그때까지 광고를 끈다. 스토어에 구독이 없으면 지운다.
+// 서버를 부르지 않는다). 혜택 끝 시각은 기기에도 남겨 오프라인이어도 그때까지 광고를 끈다.
+// T-11-847 혜택은 서버가 정한다: 다른 스토어(iOS↔Android) · 웹 결제로 산 멤버십은 이 기기 스토어에 없으므로, 스토어에 구독이
+// 없다고 지우지 않고 계정 응답(GET /v1/profile의 memberUntil, 앱 시작 때 이미 부른다)의 혜택 끝을 따른다.
 import { Platform } from 'react-native';
-import { proxy } from 'valtio';
+import { proxy, subscribe } from 'valtio';
 import {
   ErrorCode,
   fetchProducts,
@@ -27,6 +29,7 @@ import { toast } from '../game/host';
 import { adFree } from './adFree';
 import { onSessionChanged } from './session';
 import { kv } from './setup';
+import { accountCache } from '../store';
 import { connectStore, onStoreError, onStorePurchase, STORE_SUPPORTED } from './store';
 
 const STORE = Platform.OS === 'ios' ? 'apple' : 'google';
@@ -55,6 +58,33 @@ function remember(until: string | null) {
 }
 remember(kv.getString(UNTIL) ?? null);
 
+/** 서버에서 바로 받은 혜택 끝(거래 확인 · 멤버십 화면)을 남긴 시각. 그보다 먼저 계산된 계정 응답이 늦게 와도 덮지 않게 쓴다. */
+let freshAt = 0;
+const FRESH_MS = 2 * 60_000;
+
+/**
+ * T-11-847 계정 응답의 혜택 끝(서버 기준)을 따른다. 옛 서버라 값이 없으면(undefined) 그대로 둔다. 구단주가 아니면(로그인 해제 ·
+ * 게스트) 혜택이 없다. 같은 값이어도 지금 시각으로 다시 판정해 앱을 켜 둔 채 끝난 혜택을 끈다.
+ */
+export function followAccount(value: (typeof accountCache)['value']) {
+  if (!value || value === 'error') return;
+  if (!value.linked.google && !value.linked.apple) {
+    if (kv.getString(UNTIL)) remember(null);
+    return;
+  }
+  if (value.memberUntil === undefined) return;
+  const local = kv.getString(UNTIL) ?? null;
+  if (value.memberUntil === local) {
+    adFree.member = memberActive(local, new Date().toISOString());
+    return;
+  }
+  // 방금 거래 확인으로 받은 새 기간보다 먼저 계산된 계정 응답이 늦게 오면 옛 끝으로 되돌리지 않는다(다음 계정 응답이 맞춘다).
+  const older = value.memberUntil === null || (!!local && value.memberUntil < local);
+  if (older && Date.now() - freshAt < FRESH_MS) return;
+  remember(value.memberUntil);
+}
+subscribe(accountCache, () => followAccount(accountCache.value));
+
 async function claim(p: Purchase, quiet: boolean) {
   if (!p.purchaseToken) return false;
   const r = await claimMembershipIap({ store: STORE, token: p.purchaseToken });
@@ -63,6 +93,7 @@ async function claim(p: Purchase, quiet: boolean) {
     return false;
   }
   membership.state = r.data;
+  freshAt = Date.now();
   remember(r.data.until);
   await finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
   return true;
@@ -99,6 +130,7 @@ onSessionChanged(() => {
 /** 멤버십 화면이 서버 상태를 받은 뒤 부른다. 서버가 이 스토어에서 가입을 받을 때만 스토어 가격을 묻는다. */
 export async function syncMembershipStore(state: MembershipResponse) {
   membership.state = state;
+  freshAt = Date.now();
   remember(state.until);
   account = state.account ?? null;
   if (!STORE_SUPPORTED || !account || !state.stores.includes(STORE)) {
@@ -188,16 +220,12 @@ export async function restoreMembership() {
 }
 
 /**
- * 앱 시작 때: 스토어에 구독이 살아 있고 아는 혜택 끝이 가까우면 서버에 다시 보내 다음 기간을 받는다. 스토어가 구독이 없다고 하면(만료 · 환불)
- * 기기에 남긴 혜택 끝을 지운다. 스토어에 닿지 못하면 그대로 둔다.
+ * 앱 시작 때: 스토어에 구독이 살아 있고 아는 혜택 끝이 가까우면 서버에 다시 보내 다음 기간을 받는다. 스토어에 구독이 없으면 아무것도
+ * 지우지 않는다(T-11-847): 다른 스토어 · 웹 결제 멤버십일 수 있고, 만료는 혜택 끝 시각이, 환불은 서버 알림 → 계정 응답이 정한다.
  */
 export async function recoverMembership() {
   const p = await liveSubscription();
-  if (p === undefined) return;
-  if (!p) {
-    if (kv.getString(UNTIL)) remember(null);
-    return;
-  }
+  if (!p) return;
   // 아는 혜택 끝이 하루 넘게 남았으면 서버를 부르지 않는다(갱신 무렵에만 다음 기간을 받는다).
   const until = kv.getString(UNTIL);
   if (until && Date.parse(until) - Date.now() > 86_400_000) return;

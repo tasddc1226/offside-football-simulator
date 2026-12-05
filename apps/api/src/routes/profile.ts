@@ -19,7 +19,7 @@ import { profiles, profileAvatars } from '../db/schema.js';
 import { reqLang } from '../lang.js';
 import { avatarText } from '../profile/avatarText.js';
 import { validateAvatarImage } from '../profile/avatar.js';
-import { chatRooms } from '../chat/socket.js';
+import { chatRooms, guildRoom } from '../chat/socket.js';
 import { clientIp, ok, readBody, readJson, nowIso, enforceLimit, conflictError } from './shared.js';
 import { commentIdentity } from '../auth/admin.js';
 import { issueSession, readSessionToken, sessionCookie } from '../auth/session.js';
@@ -34,7 +34,10 @@ import {
 } from '../db/repos/profiles.js';
 import { isAcceptablePublicName, isReservedNickname } from '@offside/contracts/content-filter';
 import { revokeSession } from '../db/repos/sessions.js';
+import { memberUntilStmt } from '../db/repos/memberships.js';
+import { adFreeOfStmt } from '../db/repos/adFreeEntitlements.js';
 import { getDb, type AppEnv } from '../env.js';
+import type { Db } from '../db/client.js';
 import { AppError, parseWithAppError } from '../errors.js';
 import { idempotency } from '../middleware/idempotency.js';
 import { getSessionOrThrow, requireProfile } from '../middleware/requireProfile.js';
@@ -43,6 +46,8 @@ import { executeProfileDeletion, issueDeleteConfirmToken } from '../profile/dele
 import { deleteSnapshots } from '../careerSnapshots.js';
 import { clubLogoStoreOf, deleteClubLogos } from '../db/repos/clubCustom.js';
 import { edgeCached, purgeEdge, waitUntil } from '../edgeCache.js';
+import { membershipOf } from '../db/repos/guilds.js';
+import { postGuildSystem } from './guildChat.js';
 import { revokeAppleAuthorization } from '../auth/apple-revoke.js';
 import { STALE } from '../edgeKeys.js';
 import { issueRecoveryCode } from '../profile/issue-recovery-code.js';
@@ -52,6 +57,15 @@ import { recoverProfile } from '../profile/recover.js';
 const LAST_SEEN_REFRESH_MS = 60 * 60 * 1000;
 /** 한 주소에서 1시간에 새로 만들 수 있는 프로필 수(학교·회사 공유 주소도 넉넉히 지난다). */
 const PROFILE_CREATE_LIMIT = 30;
+
+/** 구단주의 멤버십 끝 · 광고 제거 권한(D1 batch 한 번). */
+async function ownerPerksOf(db: Db, profileId: string) {
+  const [member, adFree] = await db.$client.batch<{ until?: string | null; one?: number }>([
+    memberUntilStmt(db, profileId),
+    adFreeOfStmt(db, profileId),
+  ]);
+  return { memberUntil: member?.results[0]?.until ?? null, adFree: !!adFree?.results[0] };
+}
 
 function buildProfileResponse(record: ProfileRecord, adminEmails: string | undefined): Profile {
   return {
@@ -112,7 +126,12 @@ export function registerProfileRoutes(app: Hono<AppEnv>): void {
       record = { ...record, lastSeenAt: now };
     }
 
-    return ok(c, ProfileSchema, buildProfileResponse(record, c.env.ADMIN_EMAILS));
+    const profile = buildProfileResponse(record, c.env.ADMIN_EMAILS);
+    // T-11-847 구단주만 멤버십 끝을, T-11-849 광고 제거 계정 권한을 같이 싣는다(앱 시작 때 이미 부르는 요청이라 호출이 늘지
+    // 않는다, 인덱스 조회 둘을 한 번에).
+    if (record.googleSub !== null || record.appleSub !== null)
+      Object.assign(profile, await ownerPerksOf(db, record.id));
+    return ok(c, ProfileSchema, profile);
   });
 
   // Public, opaque/versioned image URL: no session resolution and no profile IDs exposed.
@@ -165,7 +184,16 @@ export function registerProfileRoutes(app: Hono<AppEnv>): void {
     if (c.env.CHAT)
       waitUntil(
         c,
-        Promise.all(chatRooms(c.env.CHAT).map((r) => r.updateAvatar(profileId, avatarId))),
+        Promise.all([
+          ...chatRooms(c.env.CHAT).map((r) => r.updateAvatar(profileId, avatarId)),
+          // T-11-860 내 길드 방의 지난 줄도 새 그림으로.
+          membershipOf(db, profileId).then(
+            (g) =>
+              g &&
+              c.env.CHAT &&
+              guildRoom(c.env.CHAT, g.guild.id).updateAvatar(profileId, avatarId),
+          ),
+        ]),
       );
     return ok(c, ProfileSchema, buildProfileResponse({ ...profile, avatarId }, c.env.ADMIN_EMAILS));
   });
@@ -281,6 +309,8 @@ export function registerProfileRoutes(app: Hono<AppEnv>): void {
       .select({ id: profiles.avatarId })
       .from(profiles)
       .where(eq(profiles.id, session.profileId));
+    // T-11-860 지우기 전에 길드를 기억해 두고, 지운 뒤 그 방의 소켓을 닫는다(지운 사람이 계속 쓰지 못하게).
+    const guildBefore = c.env.CHAT ? await membershipOf(db, session.profileId) : null;
     const { careerIds, heldFirsts, hadComments, predictedCupIds } = await executeProfileDeletion(
       db,
       {
@@ -291,14 +321,21 @@ export function registerProfileRoutes(app: Hono<AppEnv>): void {
         now,
       },
     );
-    // 지운 커리어가 가진 최초·서버 기록은 삭제 배치가 재계산 표시를 지웠으니, 목록 캐시만 비우면 다음 공개
-    // 조회부터 조각씩 다시 훑어 채운다. 나머지는 바뀐 공개 캐시만 비운다(명예의 전당 목록은 TTL 1분).
+    // Ledger deletes enqueue their specific slots in the deletion transaction.
     if (previousAvatar?.id) {
       purgeEdge(c, [`/v1/avatars/${previousAvatar.id}`]);
       if (c.env.CHAT)
         waitUntil(
           c,
           Promise.all(chatRooms(c.env.CHAT).map((r) => r.updateAvatar(session.profileId, null))),
+        );
+    }
+    if (guildBefore && c.env.CHAT) {
+      postGuildSystem(c, guildBefore.guild.id, { kind: 'leave', name: null }, session.profileId);
+      if (previousAvatar?.id)
+        waitUntil(
+          c,
+          guildRoom(c.env.CHAT, guildBefore.guild.id).updateAvatar(session.profileId, null),
         );
     }
     // T-11-311 지운 커리어의 R2 은퇴 상세도 지운다(응답 뒤).

@@ -23,6 +23,7 @@ import {
   TEAM_NAME_MAX,
   TEAM_NAME_MIN,
   TEAM_STATS_MATCHES_MAX,
+  TEAM_RANK_GROUPS,
 } from './owner-team.js';
 import { IsoUtcSchema, supporterField } from './primitives.js';
 import { CARD_SPECIAL_KINDS } from './card-special.js';
@@ -253,6 +254,8 @@ export const OwnerTeamResponseSchema = z.strictObject({
   players: z.array(TeamPlayerSchema),
   /** 새 팀을 만들 때 채워 둘 감독 이름(가장 최근 팀의 감독). */
   lastManager: z.string().nullable(),
+  /** T-11-842 지난 시즌 팀 이름(이번 시즌 팀을 처음 만들 때 미리 채운다). 팀을 만든 적이 없으면 null, 구버전 응답에는 없다. */
+  lastTeamName: z.string().nullable().optional(),
   /** 오늘(한국 시각) 남은 경기 수. */
   matchesLeft: z.number().int().min(0),
   matchesPerDay: z.number().int().min(1),
@@ -267,6 +270,8 @@ export const OwnerTeamResponseSchema = z.strictObject({
   enhanceOpen: z.boolean().optional(),
   /** T-11-825 원정 투어가 열려 있는가(밸런스 tourOpen). 구버전 응답에는 없다(닫힘). */
   tourOpen: z.boolean().optional(),
+  /** T-11-860 길드가 열려 있는가(밸런스 guildOpen). 구버전 응답에는 없다(닫힘). */
+  guildOpen: z.boolean().optional(),
   /** T-11-113 창단 멤버(프리시즌에 은퇴 선수를 남긴 구단주). 배포 전 응답엔 없다. */
   founder: z.boolean().optional(),
   /** T-11-512 클럽 멤버십 서포터(구독 중). 배포 전 응답엔 없다. */
@@ -275,6 +280,17 @@ export const OwnerTeamResponseSchema = z.strictObject({
   supporter: supporterField,
   /** T-11-150 내 대표 칭호(구단주 탭 닉네임 옆). 달지 않았으면 null, 배포 전 응답엔 없다. */
   ownerTitle: titleField,
+  /**
+   * T-11-864a 보고 있는 시즌 내 팀의 구간 순위(레이팅순). group은 팀 OVR 구간, rookie는 이번 시즌 처음 팀을 만든 구단주일 때의
+   * 루키 순위. 랭킹에 오르지 않은 팀 · 밸런스 rankGroupsOpen 0 · 옛 응답엔 없다.
+   */
+  groupRank: z
+    .strictObject({
+      group: z.enum(TEAM_RANK_GROUPS),
+      rank: z.number().int().min(1),
+      rookie: z.number().int().min(1).optional(),
+    })
+    .optional(),
   /**
    * T-11-571 리그 체력(운영 도구에서 켰을 때만). rate는 단계마다 깎는 비율, streaks는 직전 리그 경기까지 연속 선발 수
    * (커리어 id → 수, 1 이상만). 다음 리그 경기 단계는 contracts league.ts leagueFatigueSteps로 센다.
@@ -743,6 +759,8 @@ export const TeamRankQuerySchema = z.strictObject({
   division: z.coerce.number().int().min(0).max(TEAM_DIVISION_TOP).optional(),
   /** T-11-441 '내 순위로': 내 팀이 있는 페이지를 돌려주고 me를 붙인다(세션을 보고 엣지 캐시에 담지 않는다). */
   me: z.literal('1').optional(),
+  /** T-11-864a 구간 · 루키 탭(레이팅순만, 디비전 탭보다 앞선다). 밸런스 rankGroupsOpen이 0이면 무시한다. */
+  group: z.enum(TEAM_RANK_GROUPS).optional(),
 });
 
 /** 랭킹 한 줄. 선수가 한 명 이상 있는 팀만 오른다. */
@@ -786,6 +804,8 @@ export const TeamRankResponseSchema = z.strictObject({
     .strictObject({ teamId: TeamIdSchema, rank: z.number().int().min(1) })
     .nullable()
     .optional(),
+  /** T-11-864a 이 응답이 고른 구간 · 루키 탭(없으면 전체). 옛 서버 응답엔 없다. */
+  group: z.enum(TEAM_RANK_GROUPS).optional(),
 });
 export type TeamRankResponse = z.infer<typeof TeamRankResponseSchema>;
 
@@ -968,6 +988,8 @@ export const TeamProfileResponseSchema = z.strictObject({
   liked: z.boolean(),
   mine: z.boolean(),
   friend: FriendStateSchema.nullable().optional(),
+  /** T-11-845 `?view=cup`으로 열었고 그 팀에 컵 명단 프리셋이 있으면 그 이름(선발 · 포메이션 · OVR · 시너지가 컵 명단 것). */
+  cupLineup: z.strictObject({ name: z.string() }).optional(),
 });
 export type TeamProfileResponse = z.infer<typeof TeamProfileResponseSchema>;
 

@@ -57,6 +57,8 @@ function buildCorpus(): Corpus {
         foot: i % 2 ? '오른발' : '왼발',
         type: types[(i * 3) % types.length]!.id,
         trait: TRAITS[(i * 5) % TRAITS.length]!.id,
+        // T-11-867 기본 외형(look.base)이 커리어 ID로 정해지므로 고정 ID를 준다.
+        cid: `00000000-0000-4000-8000-c4a${i.toString(16).padStart(9, '0')}`,
       },
       seed,
     );

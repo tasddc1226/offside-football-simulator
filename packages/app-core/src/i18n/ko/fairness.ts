@@ -27,8 +27,8 @@ const ko = {
     `후보 3명 중 ${p.grade} 등급이 1명 이상 나올 확률은 시즌 중 ${p.season}, 프리시즌 ${p.pre}예요.`,
   premium: (p: { season: string; pre: string; mult: number }) =>
     `프리미엄 스카우트권으로 뽑으면 후보 3명 중 1명은 A 이상이 보장돼요. 모든 후보의 S 확률은 일반의 ${p.mult}배라 시즌 중 ${p.season}, 프리시즌 ${p.pre}예요. 나머지 후보의 A~D는 위 표의 비율을 그대로 따라요.`,
-  premiumPity: (p: { sure: number; elite: number }) =>
-    `천장: 프리미엄 스카우트권을 S 후보 없이 ${p.sure - 1}장 쓰면 ${p.sure}장째 보장 후보는 S로 확정돼요. 중간에 S 후보가 나오면 처음부터 다시 세요. 누적 ${p.elite}장째마다 보장 후보의 잠재력은 최고치(96)로 확정돼요. 남은 장수는 후보 선택 화면에서 볼 수 있어요.`,
+  premiumPity: (p: { sure: number; elite: number; floor?: number }) =>
+    `천장: 프리미엄 스카우트권을 S 후보 없이 ${p.sure - 1}장 쓰면 ${p.sure}장째 보장 후보는 S로 확정돼요. 중간에 S 후보가 나오면 처음부터 다시 세요. ${p.floor ? `S 확정 후보의 잠재력은 ${p.floor} 이상이에요. ` : ''}누적 ${p.elite}장째마다 보장 후보의 잠재력은 최고치(96)로 확정돼요. 남은 장수는 후보 선택 화면에서 볼 수 있어요.`,
   rerollMileage: (p: { need: number }) =>
     `리롤권은 후보의 잠재력 확률을 바꾸지 않아요. 대신 리롤권을 ${p.need}장 쓸 때마다 프리미엄 스카우트권 1장을 받아요. 광고로 다시 뽑기는 세지 않아요.`,
   boostSureNote:
@@ -45,6 +45,8 @@ const ko = {
   enhanceColCost: '비용',
   enhanceNote:
     '실패하면 한 단계 내려가지만 카드는 파괴되지 않아요. +0에서는 내려가지 않고 천장은 없어요. 최고 OVR 90~94 카드는 성공 확률이 0.9배, 95 이상은 0.8배이고, 줄어든 몫은 유지로 가요. 레전드 점수는 확률에 영향을 주지 않아요.',
+  enhanceRookie: (p: { days: number; off: number }) =>
+    `로그인한 구단주는 첫 팀을 만든 뒤 ${p.days}일 동안 +1~+4 시도 비용이 ${p.off}% 할인돼요. 확률은 그대로예요.`,
   enhanceClosed: '지금은 카드 강화를 쉬고 있어요. 다시 열리면 지금 표의 값이 적용돼요.',
   hiddenTitle: '숨겨 둔 것과 이유',
   hiddenPotTerm: '실제 잠재력',

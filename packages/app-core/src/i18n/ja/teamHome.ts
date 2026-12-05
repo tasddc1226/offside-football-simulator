@@ -37,6 +37,11 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   draftRestoredApp: '保存前の編成を復元しました。「編成を保存」を押すとチームに反映されます。',
   draftRevertApp: '保存済みのチームに戻す',
   savedPartial: '保存しました。その後に変えた内容はまだ保存されていません。',
+  prefilledNote:
+    '保有選手で先発を埋め、名前も入れておきました。そのまま保存しても、変えてもかまいません。',
+  prefilledNameNote:
+    'チーム名と監督名を入れておきました。そのまま保存しても、変えてもかまいません。',
+  prefilledSlotsNote: '保有選手で先発を埋めておきました。チーム名を決めて保存しましょう。',
   toastCreated: 'チームを作りました',
   toastSavedWeb: '変更を保存しました',
   toastSavedApp: '編成を保存しました',
@@ -219,6 +224,18 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   patV: 'ストライプ',
   patSash: '斜め',
   patHalf: 'ハーフ',
+  /** T-11-860 엠블럼 색 이름(contracts TEAM_LOGO_COLORS 순서, 스크린 리더용). */
+  logoColorName: (p) =>
+    [
+      '緑・金',
+      '青・白',
+      '赤・白',
+      '黒・金',
+      'アイボリー・緑',
+      '紫・金',
+      '水色・紺',
+      'オレンジ・紺',
+    ][p.i] ?? '',
   textLabel: '文字 · 最大3文字',
   bgLabel: '背景',
   fgLabel: '文字色',

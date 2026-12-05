@@ -23,7 +23,7 @@ export const matchReport: Translation<MatchReportMsgs> = {
   dDefDown: (p) => `防線比對手攻擊弱了${p.n}，讓對手有很多機會。`,
   oddsLine: (p) => `賽前預測 勝 ${p.win}% · 和 ${p.draw}% · 負 ${p.loss}%`,
   rareWin: (p) => `拿下了勝率只有${p.p}%的比賽。`,
-  rareLoss: (p) => `這是一場落敗機率只有${p.p}%的比賽。這樣的結果大約每${p.n}場會出現1次。`,
+  rareLoss: '賽前預測佔上風。也有這樣的日子。',
   fix: (p) => `更換${p.pos}`,
   fixAria: (p) => `選擇放入${p.pos}位置的球員`,
   streakTitle: (p) => `目前${p.n}連敗`,

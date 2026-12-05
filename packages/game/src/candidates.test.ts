@@ -88,7 +88,8 @@ describe('주력 능력치 (T-10-008)', () => {
 
   it('유형 ↔ 주력 변환이 서로 맞물린다', () => {
     for (const pos of ['FW', 'MF', 'DF', 'GK'] as const)
-      for (const t of TYPES[pos]) expect(typeForFocus(pos, focusOfType(pos, t.id))).toBe(t.id);
+      for (const t of TYPES[pos])
+        expect(typeForFocus(pos, focusOfType(pos, t.id), t.only?.[0])).toBe(t.id);
   });
 
   it('newGame에 focus를 넘기면 저장되고 type은 가장 가까운 유형으로 파생된다', () => {
@@ -274,9 +275,50 @@ describe('T-11-196 프리미엄 스카우트', () => {
     }
   });
 
+  it('T-11-853 하한 92를 주면 S 확정 후보는 92 이상, 나머지 두 명과 특급 · 하한 없는 S 확정은 그대로다', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const plain = generateCandidates('DF', ['def', 'phy'], 'CB', seed, 3, 'sure');
+      const floored = generateCandidates('DF', ['def', 'phy'], 'CB', seed, 3, 'sure', 92);
+      const i = floored.findIndex((c) => c.guaranteed);
+      expect(i).toBe(plain.findIndex((c) => c.guaranteed));
+      expect(floored[i]!.pity).toBe('sure');
+      expect(floored[i]!.potential.value).toBeGreaterThanOrEqual(92);
+      expect(floored[i]!.potential.value).toBeGreaterThanOrEqual(plain[i]!.potential.value);
+      seen.add(floored[i]!.potential.value);
+      floored.forEach((c, j) => j !== i && expect(c).toEqual(plain[j]));
+      expect(generateCandidates('DF', ['def', 'phy'], 'CB', seed, 3, 'elite', 92)).toEqual(
+        generateCandidates('DF', ['def', 'phy'], 'CB', seed, 3, 'elite'),
+      );
+    }
+    // 92 · 93 · 94 · 95 · 96이 모두 나온다(위쪽 꼬리만 뽑되 한 값에 몰리지 않는다).
+    expect([...seen].sort()).toEqual([92, 93, 94, 95, 96]);
+  });
+
   it('프리미엄이 아니면 후보가 그대로다(일반 경로 불변)', () => {
     const a = generateCandidates('MF', ['pas', 'dri'], 'CM', 42);
     const b = generateCandidates('MF', ['pas', 'dri'], 'CM', 42, 3, false);
     expect(a).toEqual(b);
+  });
+});
+
+describe('T-11-844 공격수 윙어 유형', () => {
+  it('LW · RW 공격수는 드리블 주력이면 윙어가 되고, 스트라이커는 그대로다', () => {
+    for (const dpos of ['LW', 'RW'] as const) {
+      expect(typeForFocus('FW', ['pac', 'dri'], dpos)).toBe('winger');
+      expect(typeForFocus('FW', ['dri', 'pas'], dpos)).toBe('winger');
+      expect(typeForFocus('FW', ['pac', 'phy'], dpos)).toBe('winger');
+      expect(typeForFocus('FW', ['pac', 'pas'], dpos)).toBe('speed');
+      expect(typeForFocus('FW', ['pac', 'def'], dpos)).toBe('speed');
+      expect(typeForFocus('FW', ['sho', 'dri'], dpos)).toBe('poacher');
+    }
+    for (const dpos of ['ST', 'CF', 'SS', undefined] as const) {
+      expect(typeForFocus('FW', ['pac', 'dri'], dpos)).toBe('speed');
+      expect(typeForFocus('FW', ['dri', 'pas'], dpos)).toBe('speed');
+    }
+  });
+  it('미드필더 윙어는 세부 포지션과 상관없이 그대로다', () => {
+    expect(typeForFocus('MF', ['pac', 'dri'])).toBe('winger');
+    expect(typeForFocus('MF', ['pac', 'dri'], 'CM')).toBe('winger');
   });
 });

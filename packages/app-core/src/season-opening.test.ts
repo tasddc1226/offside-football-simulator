@@ -81,6 +81,46 @@ describe('시즌 1 개막 · 웹/앱 공용 생성 경계', () => {
     expect(restored.rng).toEqual(before.rng);
   });
 
+  it.each([
+    [true, 'LW', true],
+    [true, 'RW', true],
+    [false, 'LW', false],
+    [true, 'ST', false],
+  ] as const)(
+    'enrolls a new winger only in a playtest build (%s, %s)',
+    (enabled, role, enrolled) => {
+      vi.setSystemTime(new Date('2026-12-03T00:00:00Z'));
+      const h = harness();
+      h.host.wingerPlaytest = enabled;
+      h.state.C.pos = 'FW';
+      h.state.C.dpos = role;
+      h.actions.startCareer('T', 7);
+      expect(Boolean(h.state.G!.wingerPath)).toBe(enrolled);
+    },
+  );
+
+  it.each([
+    ['00000000-0000-4000-8000-000000000003', 'trial'],
+    ['00000000-0000-4000-8000-000000000000', 'control'],
+    ['00000000-0000-4000-8000-000000000001', undefined],
+  ] as const)(
+    'persists production enrollment and emits only assigned starts (%s)',
+    (cid, group) => {
+      vi.setSystemTime(new Date('2026-12-03T00:00:00Z'));
+      const h = harness();
+      h.host.wingerPlaytest = 'sample';
+      h.host.observeWinger = vi.fn();
+      h.state.C.pos = 'FW';
+      h.state.C.dpos = 'LW';
+      h.state.C.cid = cid;
+      h.actions.startCareer('T', 7);
+      expect(h.state.G!.wingerGroup).toBe(group);
+      expect(Boolean(h.state.G!.wingerPath)).toBe(group === 'trial');
+      if (group) expect(h.host.observeWinger).toHaveBeenCalledWith(group + '_start');
+      else expect(h.host.observeWinger).not.toHaveBeenCalled();
+    },
+  );
+
   it('개막 시각부터 선택한 세부 포지션과 45세 규칙이 함께 저장·복원된다', () => {
     vi.setSystemTime(new Date(OPEN));
     const h = harness();
@@ -328,6 +368,26 @@ describe('candidate reveal and retirement minimum', () => {
     expect(actions.planPremiumScout()).toEqual({ seed, hit: true });
     actions.premiumScoutCandidates(seed, 'normal');
     expect(gradeOf(state.candidates![sIdx]!.potential.value)).toBe('S');
+  });
+  it('T-11-853 S 확정 하한은 뽑을 때 저장해 다시 열어도 같은 후보가 나온다', () => {
+    const { state, actions } = harness();
+    const dpos = draftCareerRules(state.C).dpos;
+    // 하한이 없으면 92 아래로 나오는 S 확정 시드를 찾는다.
+    let seed = 1;
+    const low = () =>
+      generateCandidates(state.C.pos, state.C.focus, dpos, seed, 3, 'sure').find(
+        (c) => c.guaranteed,
+      )!.potential.value < 92;
+    while (!low()) seed++;
+    actions.premiumScoutCandidates(seed, 'sure', 92);
+    const sure = state.candidates!.find((c) => c.guaranteed)!;
+    expect(sure.pity).toBe('sure');
+    expect(sure.potential.value).toBeGreaterThanOrEqual(92);
+    actions.rollCandidates();
+    expect(state.candidates!.find((c) => c.guaranteed)!.potential.value).toBe(sure.potential.value);
+    // 하한 없이 저장한 시즌 2 확정은 그대로 S 구간 전체에서 뽑는다.
+    actions.premiumScoutCandidates(seed, 'sure');
+    expect(state.candidates!.find((c) => c.guaranteed)!.potential.value).toBeLessThan(92);
   });
   it('does not grant a reveal when saving fails', () => {
     const { state, actions } = harness();

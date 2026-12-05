@@ -1,0 +1,30 @@
+{
+  "id": "t-11-849-ad-free-account",
+  "title": "광고 제거가 구단주 계정으로 이어져요",
+  "items": [
+    "구단주로 로그인한 채 광고 제거를 사거나 복원하면 계정에 묶여요. 아이폰에서 산 광고 제거도 같은 계정으로 로그인한 안드로이드에서 광고가 꺼지고, 반대도 마찬가지예요.",
+    "이미 산 광고 제거는 산 기기에서 로그인한 채 앱을 한 번 열면 계정에 묶여요. 로그인하지 않고 산 구매는 지금처럼 같은 스토어 계정에서만 복원돼요."
+  ],
+  "en": {
+    "title": "Remove ads now carries over with your owner account",
+    "items": [
+      "Buy or restore Remove ads while signed in as an owner and it is tied to your account. Remove ads bought on iPhone now turns off ads on Android signed in to the same account, and the other way around.",
+      "For a purchase you already made, open the app once on the device you bought it on while signed in. A purchase made without signing in still restores only with the same store account."
+    ]
+  },
+  "ja": {
+    "title": "広告削除がオーナーアカウントで引き継がれます",
+    "items": [
+      "オーナーとしてログインしたまま広告削除を購入・復元すると、アカウントにひも付きます。iPhoneで購入した広告削除も、同じアカウントでログインしたAndroidで広告が消え、逆も同じです。",
+      "すでに購入した広告削除は、購入した端末でログインしたままアプリを一度開くとひも付きます。ログインせずに購入した場合は、これまでどおり同じストアアカウントでしか復元できません。"
+    ]
+  },
+  "zh": {
+    "title": "移除廣告可隨球隊老闆帳號延續",
+    "items": [
+      "以球隊老闆身分登入時購買或恢復移除廣告，就會綁定到帳號。在 iPhone 購買的移除廣告，用同一個帳號登入的 Android 也會關閉廣告，反之亦然。",
+      "已購買的移除廣告，在購買的裝置上登入並開啟 App 一次即可綁定。未登入時購買的，仍和現在一樣只能用相同商店帳號恢復。"
+    ]
+  },
+  "availability": "app"
+}

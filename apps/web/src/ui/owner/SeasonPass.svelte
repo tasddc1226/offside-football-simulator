@@ -142,7 +142,7 @@
         <p class="fs-sm muted" data-pass-web-buy>{pass.onSale ? L.webBuy : L.notOnSale}</p>
       {/if}
       <p class="fs-xs muted">{L.rule(PASS_RULE)} {L.midSeason} {L.once}</p>
-      <p class="fs-xs muted">{L.total({ reward: passTotalText() })}</p>
+      <p class="fs-xs muted">{L.total({ reward: passTotalText(current.season) })}</p>
       {#each ahead as s (s.season)}
         <section class="sp-card stack" data-pass-ahead={s.season}>
           <b>{L.aheadTitle({ season: s.season })}</b>

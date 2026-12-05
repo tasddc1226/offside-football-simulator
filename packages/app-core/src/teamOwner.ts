@@ -30,6 +30,11 @@ import {
   TEAM_RULES,
   lineStrength,
   presetLayout,
+  positionedLayout,
+  TEAM_NAME_MIN,
+  TEAM_NAME_MAX,
+  MANAGER_NAME_MIN,
+  MANAGER_NAME_MAX,
   slotRating,
   synergyApplies,
   teamSynergy,
@@ -146,6 +151,48 @@ export function staminaOf(f: LeagueFatigue | null | undefined, careerId: string)
   };
 }
 
+/**
+ * T-11-842 이번 시즌 팀이 없는 구단주가 팀 화면을 열 때의 첫 초안: 가진 선수로 선발을 자동 배치하고(유스 선수보다 나을 때만)
+ * 팀 이름 · 감독 이름을 미리 넣는다. 팀 이름은 지난 팀 이름, 없으면 닉네임 + ' FC'. 감독 이름은 지난 감독 이름, 없으면 닉네임.
+ * 길이가 맞지 않으면 비워 둔다(사용자가 직접 쓴다). 기본 포메이션(4-3-3) 기준이다.
+ */
+export function firstTeamDefaults(input: {
+  players: readonly TeamPlayer[];
+  season: number;
+  editable: boolean;
+  lastManager: string | null | undefined;
+  lastTeamName?: string | null | undefined;
+  nickname: string | null | undefined;
+}): { name: string; manager: string; slots: (string | null)[] } {
+  const fits = (v: string | null | undefined, min: number, max: number) => {
+    const t = v?.trim() ?? '';
+    return t.length >= min && t.length <= max ? t : '';
+  };
+  const nick = input.nickname?.trim() ?? '';
+  const name =
+    fits(input.lastTeamName, TEAM_NAME_MIN, TEAM_NAME_MAX) ||
+    (nick ? fits(`${nick.slice(0, TEAM_NAME_MAX - 3)} FC`, TEAM_NAME_MIN, TEAM_NAME_MAX) : '');
+  const manager =
+    fits(input.lastManager, MANAGER_NAME_MIN, MANAGER_NAME_MAX) ||
+    fits(nick, MANAGER_NAME_MIN, MANAGER_NAME_MAX);
+  const base = presetLayout('4-3-3');
+  const layout = input.editable && input.season > 0 ? positionedLayout(base) : base;
+  return {
+    name,
+    manager,
+    slots: autoFillSlots(
+      layout.map((p) => p.slot),
+      input.players,
+    ),
+  };
+}
+
+/** T-11-842 미리 채운 첫 초안 안내(선발 · 이름 중 채운 것만 말한다). 채운 것이 없으면 null. */
+export function firstTeamNote(filled: number, named: boolean): string | null {
+  if (filled > 0) return named ? TH.prefilledNote : TH.prefilledSlotsNote;
+  return named ? TH.prefilledNameNote : null;
+}
+
 /** 실력이 같으면 먼저 채울 자리(스트라이커·골키퍼·센터백 …). */
 const FILL_ORDER = ['ST', 'GK', 'CB', 'CM', 'AM', 'DM', 'W', 'FB'];
 
@@ -202,6 +249,25 @@ export const draftLines = (
   synergy: TeamSynergy,
   season: number,
 ): LineStrength => lineStrength(slotCodes, ratings, synergyApplies(season) ? synergy : null);
+
+/**
+ * T-11-877a 팀 프로필 줄 힘(반올림 전). 서버가 반올림해 보낸 `lines`에 감독 보정을 더해 다시 반올림하면 내 팀 · 경기 값과 1이
+ * 어긋날 수 있어, 응답의 자리 실력 · 시너지로 서버 linesOf와 같은 값을 다시 만든다. 시너지가 없는 옛 응답은 `lines` 그대로.
+ */
+export const profileLines = (team: {
+  slots: readonly { slot: DetailPos; rating: number }[];
+  synergy?: TeamSynergy | undefined;
+  season: number;
+  lines: LineStrength;
+}): LineStrength =>
+  team.synergy
+    ? draftLines(
+        team.slots.map((s) => s.slot),
+        team.slots.map((s) => s.rating),
+        team.synergy,
+        team.season,
+      )
+    : team.lines;
 
 const SYN_LABEL = { atk: 'lineAtk', mid: 'lineMid', def: 'lineDef', gk: 'lineGk' } as const;
 /** 시너지 효과 표기 — '공격 +2 · 중원 +0.5'. 효과가 비면(배지) '경기 효과 없음'. */

@@ -1,0 +1,87 @@
+// T-11-860 길드(웹 guild/Guild.svelte). 내 구단 화면의 '길드' 칸으로 연다(밸런스 guildOpen이 켜졌을 때만). 열 때 내 길드
+// 상태(/v1/guilds/me, 메모 1분)만 받는다. 길드가 없으면 찾기 · 만들기, 있으면 채팅 · 길드원 · 정보. 찾기 목록 · 길드원 카드 ·
+// 채팅은 그 탭을 열 때만 부른다. 내 길드는 탭마다 화면 전체를 쓰는 같은 틀(GuildHome)이라 이 화면의 Screen · 이전으로 바를 그리지 않는다.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { fetchGuildMe, type GuildMeResponse } from '@offside/app-core/api/guild';
+import { guildText as L } from '@offside/app-core/i18n/ko/guild';
+import { trackFunnel } from '../../analytics';
+import { LoadState } from '../../components/LoadState';
+import { go } from '../../game/nav';
+import { BackBar, Card, Screen, Topbar, Txt } from '../../ui';
+import { LoginButtons } from '../owner/LoginButtons';
+import { GuildCreate, GuildFind } from './GuildFind';
+import { GuildHome, type GuildHomeTab } from './GuildHome';
+import { GuildMission } from './GuildMission';
+import { GuildTabs } from './GuildTabs';
+
+export default function Guild() {
+  const [me, setMe] = useState<GuildMeResponse | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tab, setTab] = useState<'find' | 'create'>('find');
+  const [homeTab, setHomeTab] = useState<GuildHomeTab>('chat');
+  const alive = useRef(true);
+  const load = useCallback(async () => {
+    setFailed(false);
+    const r = await fetchGuildMe();
+    if (!alive.current) return;
+    if (r.ok) {
+      setMe(r.data);
+      if (r.data.open) trackFunnel({ kind: 'guild', action: 'view' });
+    } else setFailed(true);
+  }, []);
+  useEffect(() => {
+    alive.current = true;
+    void load();
+    return () => {
+      alive.current = false;
+    };
+  }, [load]);
+  const reload = () => void load();
+
+  if (me?.open && me.owner && me.guild)
+    return <GuildHome me={me} tab={homeTab} onTab={setHomeTab} onchange={reload} />;
+  return (
+    <Screen footer={<BackBar testID="guild-back" fallback={() => go('owner')} />}>
+      <Topbar />
+      <Txt v="h1" accessibilityRole="header" style={{ paddingHorizontal: 4 }}>
+        {L.title}
+      </Txt>
+      <LoadState
+        status={failed ? 'error' : me ? 'ready' : 'loading'}
+        failText={L.loadFail}
+        retry={reload}
+        rows={4}
+      >
+        {!me ? null : !me.open ? (
+          <Card testID="guild-closed">
+            <Txt tone="muted">{L.closedTitle}</Txt>
+          </Card>
+        ) : !me.owner ? (
+          <Card testID="guild-login">
+            <Txt tone="muted">{L.loginLead}</Txt>
+            <LoginButtons back={{ guild: true }} place="guild" onDone={reload} />
+          </Card>
+        ) : (
+          <>
+            {/* 길드를 떠났어도 지난주 보상은 받는다. */}
+            <GuildMission me={me} part="reward" onchange={reload} />
+            <GuildTabs
+              tabs={[
+                { key: 'find', label: L.tabFind },
+                { key: 'create', label: L.tabCreate },
+              ]}
+              value={tab}
+              label={L.title}
+              onPick={setTab}
+            />
+            {tab === 'find' ? (
+              <GuildFind me={me} onchange={reload} oncreate={() => setTab('create')} />
+            ) : (
+              <GuildCreate me={me} onchange={reload} />
+            )}
+          </>
+        )}
+      </LoadState>
+    </Screen>
+  );
+}

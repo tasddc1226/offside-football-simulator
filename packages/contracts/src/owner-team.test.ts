@@ -37,6 +37,7 @@ import {
 } from './owner-team.js';
 import {
   SCOUT_PITY_S2,
+  SCOUT_PITY_S3,
   cupPredictionCap,
   cupReward,
   cupScouts,
@@ -260,7 +261,6 @@ describe('T-11-244 프리미엄 스카우트 천장 · 컵 스카우트권', () 
     expect(scoutPityOf(0)).toEqual({ sure: 30, elite: 100 });
     expect(scoutPityOf(1)).toEqual({ sure: 30, elite: 100 });
     expect(scoutPityOf(2)).toEqual(SCOUT_PITY_S2);
-    expect(scoutPityOf(3)).toEqual({ sure: 20, elite: 70 });
     const s2 = scoutPityOf(2);
     expect(scoutPityView({ used: 0, streak: 0, elites: 0 }, s2)).toEqual({
       next: 'normal',
@@ -278,6 +278,31 @@ describe('T-11-244 프리미엄 스카우트 천장 · 컵 스카우트권', () 
       have: 19,
       need: 20,
       next: true,
+    });
+  });
+
+  it('T-11-853 시즌 3부터 천장은 S 확정 15장 · 특급 50장, S 확정 후보 잠재력 하한 92', () => {
+    expect(scoutPityOf(2).floor).toBeUndefined();
+    expect(scoutPityOf(3)).toEqual(SCOUT_PITY_S3);
+    expect(scoutPityOf(4)).toEqual({ sure: 15, elite: 50, floor: 92 });
+    const s3 = scoutPityOf(3);
+    expect(scoutPityView({ used: 0, streak: 0, elites: 0 }, s3)).toEqual({
+      next: 'normal',
+      sureIn: 15,
+      eliteIn: 50,
+    });
+    expect(scoutPityView({ used: 14, streak: 14, elites: 0 }, s3).next).toBe('sure');
+    expect(scoutPityView({ used: 49, streak: 3, elites: 0 }, s3).next).toBe('elite');
+    // 시즌 2에 17장 쌓인 S 확정 칸은 시즌 3 첫 장에 바로 확정된다(카운트를 이어 센다).
+    expect(scoutPityGauge({ used: 17, streak: 17, elites: 0 }, s3).sure).toEqual({
+      have: 14,
+      need: 15,
+      next: true,
+    });
+    // 시즌 2에 140장 · 특급 2명이면 시즌 3에는 150장째에 세 번째 특급(70장마다였다면 210장째).
+    expect(scoutPityView({ used: 140, streak: 0, elites: 2 }, s3)).toMatchObject({
+      next: 'normal',
+      eliteIn: 10,
     });
   });
 

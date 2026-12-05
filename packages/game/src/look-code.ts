@@ -36,11 +36,17 @@ export const LOOK_CODE: Record<LookItem, string> = {
   kneePads: 'n',
 };
 
-/** 고른 값만 서버용 짧은 코드로(예: `s2h5y3`). 고른 게 없으면 undefined. */
+/**
+ * 고른 값만 서버용 짧은 코드로(예: `s2h5y3`). 고른 게 없으면 undefined.
+ * T-11-867 만들 때 굳힌 기본 외형(look.base)도 고르지 않은 항목에 싣는다. 서버 · 카드 · 명예의 전당은 커리어 ID(v1 해시)와 이 코드로
+ * 그리므로, 새 선수의 기본 외형이 어디서나 같게 보인다.
+ */
 export function lookCode(look: LookState | undefined): string | undefined {
   if (!look) return undefined;
-  const code = LOOK_ORDER.filter((k) => look.pick[k] !== undefined)
-    .map((k) => `${LOOK_CODE[k]}${look.pick[k]}`)
+  const base: Partial<Record<LookItem, number>> = look.base ?? {};
+  const code = LOOK_ORDER.map((k) => [k, look.pick[k] ?? base[k]] as const)
+    .filter(([, v]) => v !== undefined)
+    .map(([k, v]) => `${LOOK_CODE[k]}${v}`)
     .join('');
   return code || undefined;
 }

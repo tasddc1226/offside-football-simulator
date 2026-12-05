@@ -1,7 +1,16 @@
+import { PHYSIQUE_SKU } from '@offside/contracts/cup';
+import { physiqueOpen, physiqueTickets } from '../db/repos/cardPhysique.js';
 import { REMOVE_ADS_PRODUCT_ID } from '@offside/contracts/cup';
 import { recordAdFreePurchase } from '../db/repos/adFreePurchases.js';
 import { getSessionOrThrow } from '../middleware/requireProfile.js';
-import { IAP_PRODUCTS, IapClaimBodySchema, OwnerItemsResponseSchema } from '@offside/contracts';
+import {
+  AdFreeIapBodySchema,
+  AdFreeIapResponseSchema,
+  IAP_PRODUCTS,
+  IapClaimBodySchema,
+  OwnerItemsResponseSchema,
+} from '@offside/contracts';
+import { bindAdFree, hasAdFree } from '../db/repos/adFreeEntitlements.js';
 import type { Hono } from 'hono';
 import { cupKo } from '../cupText.js';
 import { grantIapPurchase, iapOwnerOf, ownerItemsOf } from '../db/repos/iap.js';
@@ -81,6 +90,54 @@ export function registerIapRoutes(app: Hono<AppEnv>) {
     // Store entitlement/acknowledgement remains owned by the existing native purchase path.
     return c.body(null, 204);
   });
+  // T-11-849 광고 제거 계정 권한. 로그인한 구단주의 앱이 산 · 복원한 광고 제거 거래를 보내면 스토어 기준으로 확인해 프로필에 묶는다
+  // (거래마다 구단주 하나, 먼저 묶은 쪽). 앱은 거래 · 구단주마다 한 번만 보낸다. 스토어 마무리(승인)는 원래 앱 구매 흐름이 한다.
+  app.post('/v1/iap/ad-free', requireProfile, async (c) => {
+    const me = await requireOwner(c);
+    const input = readBody(c, AdFreeIapBodySchema);
+    if (input.store === 'google' && !c.env.GOOGLE_PLAY_SA_JSON) throw unavailable();
+    // 요청마다 스토어 확인(Google API 할당량)을 쓰니 구단주당 횟수를 막는다. 앱은 거래 · 구단주마다 한 번만 보낸다.
+    await enforceLimit(getDb(c), 'AD_FREE_CLAIM', me.id, 30, nowIso(), 'RATE_LIMITED');
+    const verdict = await verifyIapClaim(
+      c.env,
+      { store: input.store, token: input.token, productId: REMOVE_ADS_PRODUCT_ID },
+      iapAccount(me.id),
+      { nowS: Math.floor(Date.now() / 1000), anyAccount: true },
+    ).catch((e: unknown) => {
+      console.error(
+        JSON.stringify({
+          job: 'ad-free-verify',
+          store: input.store,
+          error: String(e).slice(0, 200),
+        }),
+      );
+      throw unavailable();
+    });
+    if (!verdict.ok) throw reject(verdict.reason);
+    const db = getDb(c);
+    // 거래에 다른 구단주(로그인 연결된 살아 있는 프로필) 표시가 붙어 있으면 그 구단주 것이다. 같은 폰에서 다른 계정으로 로그인해 먼저 묶지 못하게 한다.
+    // 표시가 없거나 게스트 · 지운 프로필이면(게스트 때 산 거래) 먼저 묶는 구단주가 갖는다.
+    if (verdict.marker && verdict.marker !== iapAccount(me.id).toLowerCase()) {
+      const other = await c.env.DB.prepare(
+        'SELECT 1 AS one FROM profiles WHERE id = ? AND deleted_at IS NULL AND (google_sub IS NOT NULL OR apple_sub IS NOT NULL)',
+      )
+        .bind(`prf_${verdict.marker}`)
+        .first<{ one: number }>();
+      if (other) throw reject('OTHER_ACCOUNT');
+    }
+    // 가족 공유로 받은 광고 제거는 그 Apple 계정 기기에서만 쓴다(계정에 묶지 않는다).
+    if (!verdict.inherited) {
+      const mine = await bindAdFree(db, {
+        store: input.store,
+        transactionId: verdict.transactionId,
+        profileId: me.id,
+        test: verdict.test,
+        now: nowIso(),
+      });
+      if (!mine) throw reject('OTHER_ACCOUNT');
+    }
+    return ok(c, AdFreeIapResponseSchema, { adFree: await hasAdFree(db, me.id) }, 200, NO_STORE);
+  });
   app.post('/v1/iap/google/notifications', async (c) => {
     if (c.env.BILLING_ALERTS_ENABLED !== '1') return c.body(null, 503);
     if (!(await verifyPubsubToken(c.env, c.req.header('Authorization')))) return c.body(null, 401);
@@ -101,11 +158,21 @@ export function registerIapRoutes(app: Hono<AppEnv>) {
     const input = readBody(c, IapClaimBodySchema);
     if (!iapStores(c.env, me.id).includes(input.store)) throw unavailable();
     const db = getDb(c);
+    const physique = input.productId === PHYSIQUE_SKU;
+    if (physique && !(await physiqueOpen(db))) throw unavailable();
+    const ticketCount = async () =>
+      physique ? { physique: await physiqueTickets(db, me.id) } : {};
     // Google은 거래 id가 purchaseToken이라 확인 전에 원장을 본다 — 이미 받은 거래의 재전송은 Google을 부르지 않는다.
     if (input.store === 'google') {
       const owner = await iapOwnerOf(db, 'google', input.token);
       if (owner === me.id)
-        return ok(c, OwnerItemsResponseSchema, await ownerItemsOf(db, me.id), 200, NO_STORE);
+        return ok(
+          c,
+          OwnerItemsResponseSchema,
+          { ...(await ownerItemsOf(db, me.id)), ...(await ticketCount()) },
+          200,
+          NO_STORE,
+        );
       if (owner) throw reject('OTHER_ACCOUNT');
     }
     const verdict = await verifyIapClaim(c.env, input, iapAccount(me.id), {
@@ -169,6 +236,6 @@ export function registerIapRoutes(app: Hono<AppEnv>) {
           test: verdict.test,
         }),
       );
-    return ok(c, OwnerItemsResponseSchema, items, 200, NO_STORE);
+    return ok(c, OwnerItemsResponseSchema, { ...items, ...(await ticketCount()) }, 200, NO_STORE);
   });
 }

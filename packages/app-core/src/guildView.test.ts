@@ -1,0 +1,121 @@
+import type { GuildMember } from '@offside/contracts';
+import { describe, expect, it } from 'vitest';
+import {
+  guildCreateBlockText,
+  guildDateTime,
+  guildMissionRatio,
+  guildMissionRule,
+  guildMissionText,
+  guildRanked,
+  guildRewardItems,
+  guildStageRewardLines,
+  guildSystemText,
+} from './guildView.js';
+import { setLocale } from '@offside/contracts/i18n';
+import { en } from './i18n/en/index.js';
+import { ja } from './i18n/ja/index.js';
+import { zh } from './i18n/zh/index.js';
+
+const member = (key: string, name: string, ovr: number | null, joinedAt: string): GuildMember => ({
+  key,
+  name,
+  role: 'member',
+  joinedAt,
+  active: true,
+  tier: null,
+  team:
+    ovr === null ? null : { id: `t${key}`, name: `${name} FC`, logo: null, ovr, rating: ovr * 10 },
+  profileTeamId: null,
+});
+
+describe('T-11-860 길드 화면 규칙', () => {
+  const ms = [
+    member('a', '다', 80, '2026-12-01T00:00:00.000Z'),
+    member('b', '가', null, '2026-11-01T00:00:00.000Z'),
+    member('c', '나', 85, '2026-12-02T00:00:00.000Z'),
+    member('d', '라', 80, '2026-12-03T00:00:00.000Z'),
+  ];
+
+  it('팀이 있는 사람만 순위를 매기고(같으면 같은 순위), 팀이 없으면 순위 없이 아래에', () => {
+    expect(guildRanked(ms, 'ovr').map((r) => [r.member.key, r.rank])).toEqual([
+      ['c', 1],
+      ['a', 2],
+      ['d', 2],
+      ['b', null],
+    ]);
+    expect(guildRanked(ms, 'joined').map((r) => [r.member.key, r.rank])).toEqual([
+      ['b', null],
+      ['a', null],
+      ['c', null],
+      ['d', null],
+    ]);
+  });
+
+  it('알림 줄 · 만들기 막힘 문장', () => {
+    expect(guildSystemText({ kind: 'join', name: '가' })).toBe('가님이 길드에 들어왔어요');
+    expect(guildSystemText({ kind: 'leave', name: null })).toBe('구단주님이 길드를 떠났어요');
+    expect(guildSystemText({ kind: 'retire', name: '가', player: '손', tier: 'icon' })).toBe(
+      '가님의 손 선수가 아이콘으로 은퇴했어요',
+    );
+    expect(guildSystemText({ kind: 'retire', name: '가', player: null, tier: 'legend' })).toBe(
+      '가님의 선수가 레전드로 은퇴했어요',
+    );
+    expect(guildCreateBlockText(null)).toBeNull();
+    expect(guildCreateBlockText('careers')).toContain('3개');
+    // T-11-861 쿨다운은 풀리는 시각이 있으면 같이 보인다.
+    expect(guildCreateBlockText('cooldown')).toBe('탈퇴한 지 얼마 안 돼 아직 만들 수 없어요.');
+    expect(guildCreateBlockText('cooldown', '2026-12-01T03:00:00.000Z')).toMatch(
+      /부터 만들 수 있어요\.$/,
+    );
+  });
+});
+
+describe('길드 주간 미션 문구 (T-11-860e)', () => {
+  it('보상 묶음 · 단계 보상 · 진행 비율', () => {
+    expect(guildRewardItems({ scout: 1, reroll: 2 })).toBe('프리미엄 스카우트권 1장 · 리롤권 2장');
+    expect(guildRewardItems({ scout: 0, reroll: 1 })).toBe('리롤권 1장');
+    expect(guildStageRewardLines()).toEqual([
+      '1단계 보상: 프리미엄 스카우트권 1장',
+      '2단계 보상: 프리미엄 스카우트권 1장 · 리롤권 1장',
+      '3단계 보상: 프리미엄 스카우트권 1장 · 리롤권 2장',
+    ]);
+    expect(guildMissionRatio(30, [10, 20, 40])).toBe(0.75);
+    expect(guildMissionRatio(99, [10, 20, 40])).toBe(1);
+    expect(guildMissionText('legend').name).toBe('레전드 은퇴');
+    expect(guildSystemText({ kind: 'mission', stage: 2 })).toContain('2단계');
+  });
+});
+
+describe('guildDateTime', () => {
+  it('화면 언어 형식으로 그린다(영어 · 일본어 · 번체 중국어에 한국어가 남지 않는다)', () => {
+    const at = '2026-12-14T12:00:00.000Z'; // 어느 시간대여도 14일
+    try {
+      expect(guildDateTime(at)).toMatch(/12월 14일/);
+      for (const [lang, dict] of [
+        ['en', en],
+        ['ja', ja],
+        ['zh', zh],
+      ] as const) {
+        setLocale(lang, dict);
+        const text = guildDateTime(at);
+        expect(text, lang).not.toMatch(/[가-힣]/);
+        expect(text, lang).toMatch(/14/);
+      }
+    } finally {
+      setLocale('ko');
+    }
+  });
+});
+
+describe('guildMissionRule (T-11-860i)', () => {
+  const launch = { guildLaunchWeek: 20261207, guildLaunchJoinBy: 2026121004 };
+  it('오픈 첫 주면 가입 마감 안내, 아니면 기본 규칙', () => {
+    expect(guildMissionRule('2026-12-07', launch)).toMatch(/오픈 첫 주는 .+ 전에 가입한/);
+    expect(guildMissionRule('2026-12-14', launch)).toBe(
+      '그 주가 시작하기 전에 가입해 3일이 지난 길드원의 기록만 들어가요.',
+    );
+    expect(guildMissionRule('2026-12-07', {})).toBe(
+      '그 주가 시작하기 전에 가입해 3일이 지난 길드원의 기록만 들어가요.',
+    );
+  });
+});

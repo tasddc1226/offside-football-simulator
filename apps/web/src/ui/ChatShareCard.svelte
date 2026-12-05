@@ -83,12 +83,12 @@
   /* 팀 그라운드(TeamPitch .tm-slot)의 카드 크기와 같다. */
   .player-wrap {display:block;width:77px;padding:0;border:0;border-radius:var(--radius-md);background:none;color:inherit;font:inherit;cursor:zoom-in;touch-action:manipulation;}
   .player-wrap:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
-  .player-wrap :global(.compact .card-face) {height:86px;padding:8px 3px 10px;}
-  .player-wrap :global(.compact .card-art) {height:36px;margin-top:6px;}
+  .player-wrap :global(.compact) {--pad-t:8px;--art-h:34px;}
+  .player-wrap :global(.compact .card-face) {height:86px;padding:var(--pad-t) 3px 10px;}
   @media(max-width:440px) {
     .player-wrap {width:clamp(50px,calc((100vw - 42px) * .16),64px);}
-    .player-wrap :global(.compact .card-face) {height:72px;padding:6px 2px 8px;}
-    .player-wrap :global(.compact .card-art) {height:26px;margin-top:4px;}
+    .player-wrap :global(.compact) {--pad-t:6px;--art-h:24px;}
+    .player-wrap :global(.compact .card-face) {height:72px;padding:var(--pad-t) 2px 8px;}
     .player-wrap :global(.compact .card-name) {font-size:10px;margin-top:1px;}
   }
   .price {font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;}

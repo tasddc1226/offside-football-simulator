@@ -387,14 +387,26 @@ export type OwnerItem = (typeof OWNER_ITEMS)[number];
  * 누적 elite장째마다 잠재력 최고치(96) S 확정(elite). 서버가 장수를 세고 이번 장의 모드를 정한다.
  * used = 누적 사용, streak = 마지막 S 뒤 S 없이 쓴 장수, elites = 지금까지 받은 특급 S 수.
  * SCOUT_PITY_SURE · SCOUT_PITY_ELITE는 시즌 1 값이다. T-11-450 시즌 2부터는 SCOUT_PITY_S2(20 · 70)로 낮춘다.
+ * T-11-853 시즌 3부터는 SCOUT_PITY_S3(15 · 50)로 낮추고, S 확정 후보의 잠재력 하한(floor)을 92로 둔다(S 구간 위쪽에서만 뽑는다).
+ * 특급은 이미 최고치(96)라 하한과 상관없다. 카운트는 시즌이 바뀌어도 이어 센다.
  */
 export const SCOUT_PITY_SURE = 30;
 export const SCOUT_PITY_ELITE = 100;
 export const SCOUT_PITY_S2 = { sure: 20, elite: 70 } as const;
-export type ScoutPityCap = { readonly sure: number; readonly elite: number };
-/** 그 시즌의 천장 장수. */
+export const SCOUT_PITY_S3 = { sure: 15, elite: 50, floor: 92 } as const;
+export type ScoutPityCap = {
+  readonly sure: number;
+  readonly elite: number;
+  /** S 확정(sure) 후보의 실제 잠재력 하한. 없으면 S 구간(90 이상) 전체에서 뽑는다. */
+  readonly floor?: number;
+};
+/** 그 시즌의 천장 장수와 S 확정 후보의 잠재력 하한. */
 export const scoutPityOf = (season: number): ScoutPityCap =>
-  season >= 2 ? SCOUT_PITY_S2 : { sure: SCOUT_PITY_SURE, elite: SCOUT_PITY_ELITE };
+  season >= 3
+    ? SCOUT_PITY_S3
+    : season >= 2
+      ? SCOUT_PITY_S2
+      : { sure: SCOUT_PITY_SURE, elite: SCOUT_PITY_ELITE };
 /** now 시점의 천장 장수 — 시즌 사이 휴식기는 마지막으로 개막한 시즌을 따른다. */
 export const scoutPityAt = (now: string = new Date().toISOString()): ScoutPityCap =>
   scoutPityOf(displaySeasonAt(now));
@@ -438,6 +450,8 @@ export const RETIRED_NUMBER_SCOUTS = 1;
 
 /** T-11-174 소모성 인앱 상품(App Store Connect·Play Console에 같은 ID로 만든다) — 사면 구단주 아이템이 qty만큼 는다. */
 export const REMOVE_ADS_PRODUCT_ID = 'com.offsidelab.app.remove_ads';
+export const PHYSIQUE_SKU = 'com.offsidelab.app.physique_1';
+export type StoreItem = OwnerItem | 'physique';
 export const IAP_PRODUCTS = {
   'com.offsidelab.app.reroll_5': { item: 'reroll', qty: 5 },
   'com.offsidelab.app.reroll_15': { item: 'reroll', qty: 15 },
@@ -452,8 +466,9 @@ export const IAP_PRODUCTS = {
   'com.offsidelab.app.scout_20': { item: 'scout', qty: 20 },
   'com.offsidelab.app.scout_50': { item: 'scout', qty: 50 },
   // T-11-377 선수 이름 변경권.
+  [PHYSIQUE_SKU]: { item: 'physique', qty: 1 },
   'com.offsidelab.app.rename_5': { item: 'rename', qty: 5 },
-} as const satisfies Record<string, { item: OwnerItem; qty: number }>;
+} as const satisfies Record<string, { item: StoreItem; qty: number }>;
 export type IapProductId = keyof typeof IAP_PRODUCTS;
 export const IAP_PRODUCT_IDS = Object.keys(IAP_PRODUCTS) as [IapProductId, ...IapProductId[]];
 

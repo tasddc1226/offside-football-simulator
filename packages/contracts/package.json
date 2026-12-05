@@ -43,6 +43,8 @@
     "./owner-team": "./src/owner-team.ts",
     "./team-division": "./src/team-division.ts",
     "./squad-tour": "./src/squad-tour.ts",
+    "./daily-challenge": "./src/daily-challenge.ts",
+    "./guild": "./src/guild.ts",
     "./squad-tour-lineup": "./src/squad-tour-lineup.ts",
     "./owner-tier": "./src/owner-tier.ts",
     "./owner-title": "./src/owner-title.ts",
@@ -74,7 +76,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "zod": "4.5.4"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@offside/tsconfig": "workspace:*",

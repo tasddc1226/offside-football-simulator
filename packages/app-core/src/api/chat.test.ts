@@ -10,6 +10,7 @@ import {
   openChat,
   setChatRoom,
   type ChatView,
+  type ChatJoin,
 } from './chat.js';
 
 const msg = (id: string, author = 'a'): ChatMessage => ({
@@ -135,7 +136,7 @@ describe('T-11-015 openChat', () => {
   class FakeWS {
     onopen: (() => void) | null = null;
     onmessage: ((m: { data: unknown }) => void) | null = null;
-    onclose: (() => void) | null = null;
+    onclose: ((e?: { code?: number }) => void) | null = null;
     sent: string[] = [];
     closed = false;
     constructor(readonly url: string) {
@@ -178,6 +179,40 @@ describe('T-11-015 openChat', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it('T-11-860 ChatJoin으로 들어간다: 주소가 없으면 잠시 뒤 다시, stop이면 닫고 멈춘다', async () => {
+    const views: ChatView[] = [];
+    const answers: Awaited<ReturnType<ChatJoin>>[] = [
+      { me: null, url: null },
+      { me: null, url: 'wss://x/chat?guild=g&t=1' },
+    ];
+    let calls = 0;
+    const chat = openChat(
+      (v) => views.push(v),
+      undefined,
+      async () => answers[calls++]!,
+    );
+    await vi.waitFor(() => expect(views.at(-1)?.status).toBe('retrying'));
+    expect(sockets).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(sockets.map((x) => x.url)).toEqual(['wss://x/chat?guild=g&t=1']);
+    // 방이 내보내면(4003) 다시 붙지 않는다.
+    sockets[0]!.onclose?.({ code: 4003 });
+    expect(views.at(-1)!.status).toBe('closed');
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(calls).toBe(2);
+    chat.close();
+
+    const stopped: ChatView[] = [];
+    openChat(
+      (v) => stopped.push(v),
+      undefined,
+      async () => ({ me: null, url: null, stop: true }),
+    );
+    await vi.waitFor(() => expect(stopped.at(-1)?.status).toBe('closed'));
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(sockets).toHaveLength(1);
   });
 
   it('입장권으로 붙고, 끊기면 새 입장권으로 다시 붙는다. 닫으면 멈춘다', async () => {

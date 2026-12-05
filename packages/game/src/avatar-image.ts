@@ -163,8 +163,32 @@ function layerList(
   if (sp.acc.includes('bouquet')) list.push(['bouquet', skin]);
   return list;
 }
+/**
+ * 그림 자르기. false는 서 있는 전신(24×32), true(portrait)는 상반신(위 21칸), 'bust'(T-11-868)는 작은 카드(48px 이하)용으로
+ * 머리 · 어깨만 같은 24×21 칸에 크게 담는다(카드 자리 크기는 portrait와 같다).
+ * 자르기 상자는 모든 머리 모양 · 헤어밴드 · 고글이 차지하는 가장 큰 범위(BUST_BOX)라, 어떤 머리도 위 · 옆이 잘리지 않고
+ * 머리 모양이 달라도 얼굴 크기가 같다.
+ */
+export type AvatarCrop = boolean | 'bust';
+/** bust 상자 바깥 여백(칸). */
+const BUST_MARGIN = 0.5;
+/** 자세 좌표의 [왼, 위, 오른, 아래]: 머리통 + 앞머리 층(어깨 뒤 머리카락 제외) · 헤어밴드 · 고글 조각을 모두 덮는 상자. */
+export const BUST_BOX: readonly [number, number, number, number] = (() => {
+  const head = LAYERS.poses.stand!.head as [number, number, number, number];
+  const b = [head[0], head[1], head[0] + head[2], head[1] + head[3]];
+  for (const [name, parts] of Object.entries(LAYERS.atlases.stand!.parts)) {
+    if (!/^(hair-(?!.*-back$)|band-)|^goggles$/.test(name)) continue;
+    for (const [, , w, h, ox, oy] of Object.values(parts)) {
+      b[0] = Math.min(b[0]!, ox);
+      b[1] = Math.min(b[1]!, oy);
+      b[2] = Math.max(b[2]!, ox + w);
+      b[3] = Math.max(b[3]!, oy + h);
+    }
+  }
+  return b as [number, number, number, number];
+})();
 /** The same plan drives Svelte and React Native. No game RNG, storage or network. */
-export function avatarImagePlan(sp: AvatarSpec, portrait = false): AvatarImagePlan {
+export function avatarImagePlan(sp: AvatarSpec, portrait: AvatarCrop = false): AvatarImagePlan {
   const state = stateOf(sp);
   const pose = 'stand';
   const info = LAYERS.poses[pose]!;
@@ -259,10 +283,33 @@ export function avatarImagePlan(sp: AvatarSpec, portrait = false): AvatarImagePl
           };
         })()
       : undefined;
+  if (portrait === 'bust') {
+    // BUST_BOX 너비를 칸 너비(여백 뺀)에 맞추고, 가로 가운데 · 위 여백에 붙인다. 머리 모양마다 전신 맞춤(fit)이 달라도
+    // 상자 너비로 배율을 정하므로 bust 얼굴 크기는 같다.
+    const [x0, y0] = at(BUST_BOX[0], BUST_BOX[1]);
+    const boxW = (BUST_BOX[2] - BUST_BOX[0]) * scale * fit;
+    const k = (width - BUST_MARGIN * 2) / boxW;
+    const ox = width / 2 - (x0 + boxW / 2) * k,
+      oy = BUST_MARGIN - y0 * k;
+    for (const l of layers) {
+      l.x = l.x * k + ox;
+      l.y = l.y * k + oy;
+      l.scale *= k;
+    }
+    if (crest) {
+      crest.x = crest.x * k + ox;
+      crest.y = crest.y * k + oy;
+      crest.size *= k;
+    }
+  }
+  const outH = portrait ? 21 : height;
+  // 엠블럼이 잘린 칸 밖으로 나가면 얹지 않는다(앱은 그림 위에 따로 얹어 칸 밖에도 보인다).
+  const crestIn =
+    crest && crest.y + crest.size <= outH && crest.x >= 0 && crest.x + crest.size <= width;
   return {
     layers,
     width,
-    height: portrait ? 21 : height,
-    ...(crest ? { crest } : {}),
+    height: outH,
+    ...(crestIn ? { crest } : {}),
   };
 }

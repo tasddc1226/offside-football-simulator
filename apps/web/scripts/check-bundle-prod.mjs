@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PRODUCTION_SHAPE = {
+  VITE_WINGER_PLAYTEST: 'sample',
   VITE_PUBLIC_SITE_URL: 'https://offside-lab.com',
   VITE_ENABLE_SEARCH_INDEXING: 'true',
   VITE_API_BASE_URL: 'https://api.offside-lab.com',

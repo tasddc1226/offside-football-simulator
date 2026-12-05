@@ -12,14 +12,15 @@ import { deleteVoicesStatement } from '../db/repos/voices.js';
 import { deleteCareersStatements } from '../db/repos/careers.js';
 import { deleteClubCustomStatement } from '../db/repos/clubCustom.js';
 import { deleteCompCustomStatement } from '../db/repos/compCustom.js';
-import { resetFirstsBackfillStatement } from '../db/repos/firsts.js';
 import { deleteFriendsStatements } from '../db/repos/friends.js';
+import { deleteGuildStatements } from '../db/repos/guilds.js';
 import { deleteReferralsStatements } from '../db/repos/referrals.js';
 import { deleteOwnerTeamsStatements } from '../db/repos/ownerTeams.js';
 import {
   boardComments,
   careers,
   acquisitionSessions,
+  adFreeEntitlements,
   acquisitionConsents,
   creatorAttributions,
   idempotency,
@@ -164,11 +165,15 @@ export async function executeProfileDeletion(
     ...deleteOwnerTeamsStatements(db, input.profileId),
     // T-11-098 친구 줄(내 줄 + 나를 가리키는 줄). 친선전은 팀 FK CASCADE로 함께 지워진다.
     ...deleteFriendsStatements(db, input.profileId),
+    // T-11-860 길드(길드장이면 넘기거나 혼자면 해산) · 가입 신청 · 쿨다운.
+    ...deleteGuildStatements(db, input.profileId, input.now),
     // T-11-171 친구 초대 기록(초대한 줄 · 초대받은 줄).
     ...deleteReferralsStatements(db, input.profileId),
     // T-11-614 구매 원장(iap_purchases · iap_ad_free_purchases)은 지우지 않는다. 전자상거래법 결제 기록 5년 보존 대상이고,
     // 프로필 행은 식별 정보를 비운 채 남으니 구단주 ID만 남는다. 유입 연결은 acquisition_sessions 삭제 때 FK로 비워진다.
     // 원장이 남아 같은 거래를 다른 계정이 다시 받을 수 없고, 탈퇴 뒤 온 환불도 원장에 표시된다.
+    // T-11-849 광고 제거 계정 권한은 원장이 아니라 묶음이라 푼다. 같은 스토어 계정으로 새 구단주가 다시 묶을 수 있다(환불 표시는 iap_refund_markers에 남아 다시 묶어도 끝난 권한).
+    db.delete(adFreeEntitlements).where(eq(adFreeEntitlements.profileId, input.profileId)),
     db.delete(profileAvatars).where(eq(profileAvatars.profileId, input.profileId)),
     db.delete(ownerTitleAwards).where(eq(ownerTitleAwards.profileId, input.profileId)),
     db.delete(ownerTitleProgress).where(eq(ownerTitleProgress.profileId, input.profileId)),
@@ -208,8 +213,6 @@ export async function executeProfileDeletion(
       payload: {},
       createdAt: input.now,
     }),
-    // 가진 최초·서버 기록이 있었으면 재계산 표시를 지워, 공개 조회가 전체를 다시 훑어 실제 다음 보유자에게 돌려준다.
-    ...(heldFirsts ? [resetFirstsBackfillStatement(db)] : []),
   ]);
   return {
     careerIds,

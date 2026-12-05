@@ -293,7 +293,7 @@ export function TeamResult({
             {odds.text}
           </Txt>
           {odds.rare ? (
-            <Txt v="sm" bold testID="team-match-rare">
+            <Txt v="sm" bold={!odds.rareLoss} testID="team-match-rare">
               {odds.rare}
             </Txt>
           ) : null}
