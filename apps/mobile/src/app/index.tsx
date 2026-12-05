@@ -4,6 +4,7 @@
 import { useEffect, type ComponentType } from 'react';
 import { BackHandler, View } from 'react-native';
 import { subscribe, useSnapshot } from 'valtio';
+import { subscribeKey } from 'valtio/utils';
 import { achCheckable, isAchDirty, onAchDirty } from '@offside/app-core/achDirty';
 import type { Screen } from '@offside/app-core/state';
 import { trackPage } from '../analytics';
@@ -104,8 +105,9 @@ export default function App() {
   // 상태가 바뀔 때마다(묶어서) 기록 단위가 바뀌었는지 본다 — 같으면 track()이 아무것도 안 한다.
   useEffect(() => subscribe(appState, () => navStack.track()), []);
   // T-11-865 게임 · 결과 화면 밖으로 가면 데일리 판에서 나와 일반 커리어를 다시 읽는다(웹 App.svelte). 다음 화면을 그리기 전에
-  // 바꾸려고 렌더 효과가 아니라 상태 구독에서 한다(판이 열려 있지 않으면 바로 돌아온다).
-  useEffect(() => subscribe(appState, () => leaveDailyOnScreen(appState.screen)), []);
+  // 바꾸려고 렌더 효과가 아니라 상태 구독에서 한다(판이 열려 있지 않으면 바로 돌아온다). 화면 값이 바뀔 때만 본다 — 모든 상태
+  // 변경에 반응하면 이어 하기(소개 화면에서 판을 연 직후, 화면을 'game'으로 바꾸기 전)에 앞선 저장의 알림이 판을 다시 닫는다.
+  useEffect(() => subscribeKey(appState, 'screen', (screen) => leaveDailyOnScreen(screen)), []);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (sheetState.open) {
