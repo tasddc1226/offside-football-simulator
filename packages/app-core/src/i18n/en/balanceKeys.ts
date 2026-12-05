@@ -98,6 +98,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildLaunchJoinBy: 'Guilds: launch week join deadline',
   enhanceCostScale: 'Card enhance: cost multiplier',
   enhanceRateScale: 'Card enhance: success rate multiplier',
+  rookieEnhanceDays: 'New owner enhance discount days',
+  rookieEnhanceScale: 'New owner enhance discount rate',
   teamDivReward3: 'Pro II season reward rerolls',
   teamDivReward4: 'Pro I season reward rerolls',
   teamDivReward5: 'Elite II season reward rerolls',

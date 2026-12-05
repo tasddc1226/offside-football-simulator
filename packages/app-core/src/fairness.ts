@@ -119,7 +119,19 @@ export function fairnessView(): FairnessView {
         fmtValue(enhanceCost(level, rules) ?? 0),
       ] as const;
     }),
-    enhanceNotes: values.enhanceOpen ? [L.enhanceNote] : [L.enhanceNote, L.enhanceClosed],
+    enhanceNotes: [
+      L.enhanceNote,
+      // T-11-864c 새 구단주 할인(밸런스로 켰을 때만).
+      ...(values.rookieEnhanceDays > 0 && values.rookieEnhanceScale < 1
+        ? [
+            L.enhanceRookie({
+              days: values.rookieEnhanceDays,
+              off: Math.round((1 - values.rookieEnhanceScale) * 100),
+            }),
+          ]
+        : []),
+      ...(values.enhanceOpen ? [] : [L.enhanceClosed]),
+    ],
     hidden: [
       [L.hiddenPotTerm, L.hiddenPot],
       [L.hiddenBloomTerm, L.hiddenBloom],

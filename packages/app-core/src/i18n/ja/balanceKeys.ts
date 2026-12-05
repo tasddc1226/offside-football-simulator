@@ -98,6 +98,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildLaunchJoinBy: 'ギルド開始週の加入締め切り',
   enhanceCostScale: 'カード強化の費用倍率',
   enhanceRateScale: 'カード強化の成功確率倍率',
+  rookieEnhanceDays: '新規オーナー強化割引の期間',
+  rookieEnhanceScale: '新規オーナー強化割引の倍率',
   teamDivReward3: 'プロIIシーズン報酬のリロール券',
   teamDivReward4: 'プロIシーズン報酬のリロール券',
   teamDivReward5: 'エリートIIシーズン報酬のリロール券',

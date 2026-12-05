@@ -516,6 +516,16 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '카드 강화 확률 배율',
     desc: '카드 강화 단계별 성공 확률표(90% · 75% · 60% · 45% · 30%)에 곱하는 배율. 정수 퍼센트로 자르고 100%를 넘지 않는다. 단계별 확정 천장은 그대로다',
   },
+  rookieEnhanceDays: {
+    group: 'team',
+    label: '새 구단주 강화 할인 기간', // i18n-ignore 운영 도구 설명
+    desc: '첫 팀을 만든 뒤 이 날수 동안 카드 강화 +1~+4 시도 비용을 rookieEnhanceScale배로 받는다(로그인 구단주만, 서버 계산). 0이면 끈다. 판매 · 유료 상품과 섞지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  rookieEnhanceScale: {
+    group: 'team',
+    label: '새 구단주 강화 할인 배율', // i18n-ignore 운영 도구 설명
+    desc: '새 구단주 강화 할인 기간에 +1~+4 시도 비용에 곱하는 배율(0.5 = 반값). 카드 강화 비용 배율과 함께 곱한다', // i18n-ignore 운영 도구 설명
+  },
   teamDivReward3: {
     group: 'division',
     label: '프로 II 시즌 보상 리롤권',
