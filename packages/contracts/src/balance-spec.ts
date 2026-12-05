@@ -572,6 +572,8 @@ export const BALANCE_SPEC = {
     max: 500,
     step: 1,
   },
+  // T-11-864a 팀 랭킹 구간(OVR 90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭과 홈 · 팀 화면의 '구간 n위'. 1이면 보인다. 보상은 없다.
+  rankGroupsOpen: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-839 은퇴 카드 체격 변경권. 기본 0(닫힘)이고 1이면 상품 노출 · 구매 · 편집이 열린다. 닫아도 잔액과 바꾼 체격은 그대로.
   retiredPhysiqueOpen: { def: 0, min: 0, max: 1, step: 1 },
   // T-11-850 앱 홈 스타터팩 카드. 0 = 끔, 1 = 정한 기간(starter-pack-rules STARTER_HOME_FROM ~ UNTIL)만, 2 = 기간이 시작된 뒤 계속.
@@ -585,6 +587,8 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-864b 가입 3일 안 홈 '오늘 할 3가지' 단계 카드. 0이면 끈다(보상 없음).
+  onboardingOpen: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-825 원정 투어(주간 스쿼드 챌린지). 화면이 나가기 전에는 닫아 둔다. 1이면 도전 · 순위를 받는다.
   tourOpen: {
     def: 0,
@@ -654,6 +658,9 @@ export const BALANCE_SPEC = {
     step: 0.01,
     unit: 'x',
   },
+  // T-11-864c 첫 팀을 만든 뒤 rookieEnhanceDays일 동안 강화 +1~+4 시도 비용에 곱하는 배율(로그인 구단주, 서버가 계산). 0일이면 끔(기본값, 배포 뒤 운영 도구에서 30으로 켠다).
+  rookieEnhanceDays: { def: 0, min: 0, max: 90, step: 1 },
+  rookieEnhanceScale: { def: 0.5, min: 0.1, max: 1, step: 0.05, unit: 'x' },
   teamDivReward3: {
     def: 1,
     min: 0,

@@ -17,6 +17,8 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   tierTop: 'Cards with a peak OVR of 95 or higher have 0.8x the success chance.',
   newTitle: (p: { names: string }) => `New title earned: ${p.names}`,
   cost: 'Cost',
+  rookie: (p) => `New owner discount: ${p.off}% off +1 to +4 enhance costs · ${p.days}d left`,
+  rookieList: (p) => `List ${p.cost}`,
   balance: 'Club funds',
   ovr: (p) => `Enhance OVR +${p.now} → +${p.next}`,
   effectNote:

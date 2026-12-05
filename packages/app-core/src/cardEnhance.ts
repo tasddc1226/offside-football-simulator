@@ -54,6 +54,10 @@ export type EnhanceView = {
   failText: string | null;
   cost: number | null;
   costText: string;
+  /** T-11-864c 새 구단주 할인이 이번 시도에 붙으면 정가 문구(그 밖에는 null). */
+  listCostText: string | null;
+  /** T-11-864c 새 구단주 할인 기간이면 할인 · 남은 날 안내(그 밖에는 null). */
+  rookieText: string | null;
   /** 강화 OVR 지금 → 성공하면. */
   ovrText: string | null;
   /** 성공하면 입는 효과 이름 안내(+10이면 지금 효과). */
@@ -69,10 +73,13 @@ export function enhanceView(
   rules: EnhanceRules,
   balance: number,
   listed = false,
+  now = Date.now(),
 ): EnhanceView {
   const { level, fails, tier } = card;
   const odds = enhanceTierRules(rules, tier);
   const cost = enhanceCost(level, rules);
+  const listCost = enhanceCost(level, { costScale: rules.costScale });
+  const rookieLeft = rules.rookie ? Date.parse(rules.rookie.until) - now : 0;
   const rateBp = enhanceRateBp(level, odds);
   const downBp = enhanceDownBp(level, odds);
   const next = level < ENHANCE_MAX ? level + 1 : null;
@@ -97,6 +104,17 @@ export function enhanceView(
     failText: next === null ? null : downBp > 0 ? L.failNote({ lv: level - 1 }) : L.failSafe,
     cost,
     costText: cost === null ? '-' : fmtValue(cost),
+    listCostText:
+      cost !== null && listCost !== null && listCost > cost
+        ? L.rookieList({ cost: fmtValue(listCost) })
+        : null,
+    rookieText:
+      rules.rookie && rookieLeft > 0
+        ? L.rookie({
+            off: Math.round((1 - rules.rookie.scale) * 100),
+            days: Math.max(1, Math.ceil(rookieLeft / 86_400_000)),
+          })
+        : null,
     ovrText: next === null ? null : L.ovr({ now: enhanceOvr(level), next: enhanceOvr(next) }),
     fxText: enhanceFxName(next ?? level),
     block,

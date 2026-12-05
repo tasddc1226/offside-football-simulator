@@ -86,6 +86,7 @@ import { marketChart } from './marketChart';
 import { marketValueChart } from './marketValueChart';
 import { matchReport } from './matchReport';
 import { membership } from './membership';
+import { onboarding } from './onboarding';
 import { owner } from './owner';
 import { ownerConflict } from './ownerConflict';
 import { ownerPlayers } from './ownerPlayers';
@@ -132,6 +133,7 @@ import { teamHome } from './teamHome';
 import { teamLive } from './teamLive';
 import { teamMatch } from './teamMatch';
 import { teamMoments } from './teamMoments';
+import { teamRankGroup } from './teamRankGroup';
 import { teamSynergy } from './teamSynergy';
 import { title } from './title';
 import { titleTag } from './titleTag';
@@ -229,6 +231,7 @@ export const ja = {
   marketValueChart,
   matchReport,
   membership,
+  onboarding,
   owner,
   ownerConflict,
   ownerPlayers,
@@ -275,6 +278,7 @@ export const ja = {
   teamLive,
   teamMatch,
   teamMoments,
+  teamRankGroup,
   teamSynergy,
   title,
   titleTag,

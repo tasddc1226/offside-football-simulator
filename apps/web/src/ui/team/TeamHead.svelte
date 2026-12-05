@@ -12,6 +12,11 @@
   import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
   import TeamLogo from './TeamLogo.svelte';
   import TeamDivision from './TeamDivision.svelte';
+  import { groupRankHof, groupRankLine } from '@offside/app-core/teamRankGroup';
+  import { teamRankGroupText as LG } from '@offside/app-core/i18n/ko/teamRankGroup';
+  import { appState, hofStart } from '../state.svelte.js';
+  import { go } from '../nav.js';
+  import { trackFunnel } from '../../analytics/index.js';
   import type { TeamLogo as Logo } from '@offside/contracts/team-logo';
 
   let {
@@ -33,6 +38,7 @@
     onseason,
     divisionNotice = null,
     cupSeason = null,
+    groupRank = undefined,
   }: {
     team: OwnerTeam | null;
     logo: Logo | null;
@@ -55,7 +61,16 @@
     divisionNotice?: string | null;
     /** T-11-552 끝나지 않은 컵에 참가 중인 지난 시즌(그 시즌 팀은 컵 명단으로 고친다). */
     cupSeason?: number | null;
+    /** T-11-864a 보고 있는 시즌 팀의 구간 순위(서버가 센다, 밸런스로 닫혔으면 없다). */
+    groupRank?: OwnerTeamResponse['groupRank'];
   } = $props();
+  const groupLine = $derived(groupRankLine(groupRank));
+  function openGroup() {
+    if (!groupRank) return;
+    appState.hof = { ...hofStart(), ...groupRankHof(groupRank, season) };
+    trackFunnel({ kind: 'rank_group', group: appState.hof.teamGroup!, from: 'team' });
+    go('hof');
+  }
   // T-11-113 개막 뒤 프리시즌 팀 — 친선전 전용으로 고칠 수 있다.
   const issues = $derived(teamNameIssues(name, manager));
   const legacy = $derived(isPreseasonLegacy(season, current));
@@ -115,6 +130,11 @@
       {:else}<div aria-label={editable && !cupTeam ? L.leftAria({ left: matchesLeft, per: perDay }) : undefined}><dt>{editable && !cupTeam ? L.statLeft : L.statSeason}</dt><dd>{editable && !cupTeam ? L.statTimes({ n: matchesLeft }) : L.statPast}</dd></div>{/if}
     </dl>
     {#if !legacy && usesRankLadder(team.season)}<TeamDivision rating={team.rating} division={team.division} season={team.season} notice={divisionNotice} />{/if}
+    {#if groupLine && !legacy}
+      <button class="tm-group-rank" data-team-group-rank={groupRank?.group} aria-label={LG.homeAria({ line: groupLine })} onclick={openGroup}>
+        <b>{groupLine}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+      </button>
+    {/if}
   {/if}
   {#if cupTeam}
     <p class="muted fs-sm" data-team-cup-season>{cupTeamNote(seasonName)}</p>
@@ -237,4 +257,34 @@
   }
   .tm-names {margin-top:4px;}
   .tm-head > p {margin:0;font-size:13px;line-height:1.6;}
+  /* T-11-864a 구간 순위 한 줄(디비전 카드 아래, 누르면 그 탭 랭킹). 터치 높이 44px. */
+  .tm-group-rank {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: none;
+    font-size: 13px;
+    text-align: left;
+  }
+  .tm-group-rank b {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tm-group-rank svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+  }
 </style>

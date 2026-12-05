@@ -1,11 +1,14 @@
 import { resolveBalance } from '@offside/contracts';
+import { eq, sql } from 'drizzle-orm';
 import {
   enhanceTierOf,
+  rookieEnhanceOf,
   type EnhanceRules,
   type EnhanceTier,
 } from '@offside/contracts/card-enhance';
 import type { Db } from '../client.js';
-import { getActiveBalance } from './balance.js';
+import { ownerTeams } from '../schema.js';
+import { activeBalanceQuery, balanceVersionOf, getActiveBalance } from './balance.js';
 
 // T-11-373 카드 강화(docs/tracking/card-enhance-plan.md). 판정은 서버가 하고, 한 번의 시도는 D1 batch 하나다. 첫 문장의 조건부
 // INSERT(카드 단계 · 실패 수가 라우트가 본 그대로이고, 같은 멱등 키가 없고, 잔액이 넉넉할 때만)가
@@ -18,6 +21,32 @@ export async function enhanceRules(db: Db): Promise<EnhanceRules> {
     open: b.enhanceOpen >= 1,
     costScale: b.enhanceCostScale,
     rateScale: b.enhanceRateScale,
+  };
+}
+
+/**
+ * T-11-864c 그 구단주의 강화 수치. 첫 팀(owner_teams 가장 이른 created_at, (구단주, 시즌) 유니크 인덱스로 찾는다)을 만든 뒤
+ * rookieEnhanceDays일 안이면 새 구단주 할인(rookie)을 넣는다. 비용은 늘 이 값으로 서버가 센다(화면이 보낸 값을 믿지 않는다).
+ */
+export async function enhanceRulesFor(
+  db: Db,
+  profileId: string,
+  now: string,
+): Promise<EnhanceRules> {
+  const [bal, first] = await db.batch([
+    activeBalanceQuery(db),
+    db
+      .select({ at: sql<string | null>`min(${ownerTeams.createdAt})` })
+      .from(ownerTeams)
+      .where(eq(ownerTeams.profileId, profileId)),
+  ]);
+  const b = resolveBalance(bal[0] && balanceVersionOf(bal[0]).values);
+  const rookie = rookieEnhanceOf(first[0]?.at, b.rookieEnhanceDays, b.rookieEnhanceScale, now);
+  return {
+    open: b.enhanceOpen >= 1,
+    costScale: b.enhanceCostScale,
+    rateScale: b.enhanceRateScale,
+    ...(rookie ? { rookie } : {}),
   };
 }
 

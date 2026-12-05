@@ -68,6 +68,8 @@ import {
   friendlyTeamOf,
   listEligibleCareers,
   listMyTeams,
+  groupRankOf,
+  isRookieIn,
   listOpponentCandidates,
   listMatchesPage,
   listStatsMatches,
@@ -97,6 +99,7 @@ import {
   tourOpenFrom,
   guildOpenFrom,
   leagueFatigueFrom,
+  rankGroupsOpenFrom,
 } from '../db/repos/balance.js';
 import { leagueMatches, leagueState, ownerFunds, ownerTeams } from '../db/schema.js';
 import { claimMatchIncomeAd } from '../db/repos/matchIncome.js';
@@ -260,6 +263,12 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
     }
     const coach = team ? await coachOf(db, team) : null;
     const fatigue = team && editableSeason ? await fatigueOf(db, team.id, balance) : null;
+    // T-11-864a 지금 시즌 팀의 구간 순위(밸런스 rankGroupsOpen, 이미 읽은 내 팀 목록으로 루키를 가린다). 랭킹 탭은 지금
+    // 시즌으로 열리므로 지난 시즌 팀에는 싣지 않는다.
+    const groupRank =
+      found && found.season === current && rankGroupsOpenFrom(balance)
+        ? await groupRankOf(db, found, isRookieIn(teams, found.season))
+        : null;
     return ok(
       c,
       OwnerTeamResponseSchema,
@@ -302,6 +311,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
         // 컵 성적은 최근 대회부터 온다 — 첫 우승이 가장 최근 우승.
         ownerTitle: me.title,
         ...(fatigue ? { fatigue } : {}),
+        ...(groupRank ? { groupRank } : {}),
       },
       200,
       NO_STORE,

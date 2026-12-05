@@ -17,6 +17,10 @@ const ko = {
   tierTop: '최고 OVR 95 이상 카드는 성공 확률이 0.8배예요.',
   newTitle: (p: { names: string }) => `새 칭호를 받았어요: ${p.names}`,
   cost: '비용',
+  /** T-11-864c 새 구단주 강화 할인(첫 팀 뒤 기간 안). off는 할인 퍼센트. */
+  rookie: (p: { off: number; days: number }) =>
+    `새 구단주 할인: +1~+4 강화 비용 ${p.off}% 할인 · ${p.days}일 남음`,
+  rookieList: (p: { cost: string }) => `정가 ${p.cost}`,
   balance: '구단 자금',
   ovr: (p: { now: number; next: number }) => `강화 OVR +${p.now} → +${p.next}`,
   effectNote:
