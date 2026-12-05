@@ -441,6 +441,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '디비전 보상 최소 경기 수',
     desc: '시즌 마감 디비전 보상을 받으려면 그 시즌 팀이 치른 랭크 경기(건 경기 + 받은 경기) 수가 이만큼 있어야 한다',
   },
+  rankGroupsOpen: {
+    group: 'division',
+    label: '팀 랭킹 구간 · 루키 탭', // i18n-ignore 운영 도구 설명
+    desc: '1이면 팀 랭킹에 OVR 구간(90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭을 보이고 홈 · 팀 화면에 구간 순위를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
+  },
   retiredPhysiqueOpen: {
     group: 'team',
     label: '은퇴 카드 체격 변경권', // i18n-ignore 운영 도구 설명

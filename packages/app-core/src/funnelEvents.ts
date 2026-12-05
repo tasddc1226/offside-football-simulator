@@ -12,12 +12,15 @@
  * - team_save_fail: 팀 저장이 실패함. reason은 서버 거절 사유 코드의 허용 목록이고, 요청이 서버에 닿지 않았거나 응답을 읽지
  *   못했으면 network다. mode는 이번 시즌 팀이 없던 때의 저장(create)인지 그 밖(edit: 고치기 · 지난 시즌 · 프리시즌 팀)인지.
  *   T-11-796 create · team_create_done은 team_create_view와 같은 조건(보고 있는 시즌이 이번 시즌)일 때만이다.
+ * - rank_group_view: T-11-864a 팀 랭킹의 구간 · 루키 탭을 고름(group = rookie · ovr0 · ovr90 · ovr95 · ovr100, 실행마다 탭별 한 번).
+ *   group_rank_click: 홈 · 팀 화면의 '구간 n위' 줄을 눌러 랭킹을 엶(group = 연 탭, place = home · team).
  * - tutorial_step · tutorial_skip · tutorial_done: 따라가기 안내의 단계가 실제로 보임(실행마다 단계별 한 번) · 건너뛰기 ·
  *   마지막 단계의 완료. 설정의 다시 보기로 연 안내는 보내지 않는다(부르는 쪽이 tutorial.coachReplaying으로 거른다).
  * - T-11-860f guild_view · guild_join · guild_create · guild_leave · guild_chat_send · guild_mission_claim: 길드 화면 열기(실행마다
  *   한 번) · 가입(state joined) · 만들기 · 나가기 · 채팅 보내기 · 지난주 보상 받기. guild_exposure: 길드 추천 카드 실험에 든
  *   구단주(실행마다 한 번, group a · b, exp_id). guild_promo_click · guild_promo_dismiss: A군 카드 누름 · 닫음.
  */
+import { TEAM_RANK_GROUPS, type TeamRankGroup } from '@offside/contracts/owner-team';
 import { COACH_STEPS, type CoachId } from './tutorial.js';
 
 export const LOGIN_EVENT = 'login_attempt';
@@ -117,6 +120,7 @@ export type FunnelEvent =
   | { kind: 'team_done'; starters: number }
   | { kind: 'team_fail'; reason: unknown; created: boolean }
   | { kind: 'tutorial'; action: 'step' | 'skip' | 'done'; step: CoachId }
+  | { kind: 'rank_group'; group: TeamRankGroup; from: 'tab' | 'home' | 'team' }
   | { kind: 'guild'; action: GuildAction }
   | { kind: 'guild_exposure'; group: 'a' | 'b' }
   | { kind: 'guild_promo'; action: 'click' | 'dismiss' };
@@ -192,6 +196,15 @@ export function funnelParams(
         name: 'team_save_fail',
         params: { reason: teamFailReason(e.reason), mode: e.created ? 'create' : 'edit' },
       };
+    case 'rank_group':
+      if (!(TEAM_RANK_GROUPS as readonly unknown[]).includes(e.group)) return null;
+      return e.from !== 'tab'
+        ? { name: 'group_rank_click', params: { group: e.group, place: e.from } }
+        : {
+            name: 'rank_group_view',
+            params: { group: e.group },
+            once: 'rank_group:' + e.group,
+          };
     case 'tutorial': {
       if (!COACH_STEPS.some((s) => s.id === e.step)) return null;
       if (e.action !== 'step' && e.action !== 'skip' && e.action !== 'done') return null;

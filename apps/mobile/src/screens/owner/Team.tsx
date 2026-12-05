@@ -98,6 +98,7 @@ import type { PutOwnerTeamBody } from '@offside/contracts';
 import { readTeamDraft, writeTeamDraft, teamDraftBase, type TeamDraft } from './teamDraft';
 import { TeamResult } from './TeamResult';
 import { TeamDivision } from './TeamDivision';
+import { TeamGroupRank } from './TeamGroupRank';
 import { takeDivisionChange } from '@offside/app-core/teamDivision';
 import { CupLockNotice, useCup } from './TeamCup';
 import { cupLineupBar } from '@offside/app-core/cupLineupBar';
@@ -157,6 +158,8 @@ export default function Team() {
   const [current, setCurrent] = useState<number | null>(null);
   // T-11-552 끝나지 않은 컵에 참가 중인 지난 시즌(그 시즌 팀은 컵 명단으로 고친다).
   const [cupSeason, setCupSeason] = useState<number | null>(null);
+  /** T-11-864a 보고 있는 시즌 팀의 구간 순위(팀 응답에 실려 온다). */
+  const [groupRank, setGroupRank] = useState<OwnerTeamResponse['groupRank']>(undefined);
   const [seasons, setSeasons] = useState<OwnerTeamResponse['seasons']>([]);
   const [lastManager, setLastManager] = useState<string | null>(null);
   // T-11-113 개막 뒤 프리시즌 팀은 친선전 전용으로 고칠 수 있다(랭크 경기는 지금 시즌 팀만).
@@ -467,6 +470,7 @@ export default function Team() {
     setSeason(d.season);
     setCurrent(d.current);
     setCupSeason(d.cupSeason ?? null);
+    setGroupRank(d.groupRank);
     setSeasons(d.seasons);
     setLastManager(d.lastManager);
     setPlayers(d.players);
@@ -830,6 +834,7 @@ export default function Team() {
               notice={divisionNotice}
             />
           ) : null}
+          {team && !legacy ? <TeamGroupRank rank={groupRank} season={season} /> : null}
           {legacy ? (
             <Txt v="sm" tone="muted" testID="team-legacy">
               {preseasonTeamNote()}

@@ -14,9 +14,13 @@ import type {
 import { anonName } from '@offside/contracts/positions';
 import {
   LINEUP_SIZE,
+  TEAM_OVR_GROUP_RANGE,
   TEAM_RANK_PER_PAGE,
+  teamOvrGroupOf,
   type DetailPos,
   type FormationId,
+  type TeamOvrGroup,
+  type TeamRankGroup,
 } from '@offside/contracts/owner-team';
 import { DEFAULT_NATION } from '@offside/contracts/nations';
 import { defaultClubIds, isAmateurClubId } from '@offside/contracts/club-names';
@@ -719,6 +723,24 @@ const rankOrder = (
 /** T-11-375 디비전 탭: 그 디비전의 레이팅 구간 [min, max). 레이팅 인덱스(season, rating)로 고른다. */
 export type RatingRange = { min: number | null; max: number | null };
 
+/**
+ * T-11-864a 이번 시즌에 처음 팀을 만든 구단주(그 전 시즌 팀이 없다). (구단주, 시즌) 유니크 인덱스로 구단주마다 한 번 짚는다 —
+ * 새 표 없이 owner_teams만 본다.
+ */
+const rookieTeam = (season: number) =>
+  sql`not exists (select 1 from owner_teams prev where prev.profile_id = ${ownerTeams.profileId} and prev.season < ${season})`;
+
+/** T-11-864a 구간 · 루키 탭 조건. OVR 구간은 (season, ovr) 인덱스로 고른다. */
+export function rankGroupWhere(season: number, group: TeamRankGroup | undefined): SQL | undefined {
+  if (!group) return undefined;
+  if (group === 'rookie') return rookieTeam(season);
+  const r = TEAM_OVR_GROUP_RANGE[group];
+  return and(
+    r.min != null ? gte(ownerTeams.ovr, r.min) : undefined,
+    r.max != null ? lt(ownerTeams.ovr, r.max) : undefined,
+  );
+}
+
 export async function listTeamRanking(
   db: Db,
   season: number,
@@ -726,6 +748,7 @@ export async function listTeamRanking(
   page: number,
   now: string,
   range?: RatingRange,
+  group?: TeamRankGroup,
 ) {
   const value = teamSeasonClosed(season, now)
     ? ownerTeams.lineupValueClosed
@@ -734,6 +757,7 @@ export async function listTeamRanking(
     rankedIn(season),
     range?.min != null ? gte(ownerTeams.rating, range.min) : undefined,
     range?.max != null ? lt(ownerTeams.rating, range.max) : undefined,
+    rankGroupWhere(season, group),
   );
   const columns = {
     team: ownerTeams,
@@ -855,20 +879,61 @@ async function rankBefore(
   return Number(row?.n ?? 0) + 1;
 }
 
-/** 레이팅 · OVR · 생성 시각 · ID 순서. */
-export function ratingRankOf(db: Db, t: OwnerTeamRow): Promise<number | null> {
-  return rankBefore(
-    db,
-    t,
-    or(
-      gt(ownerTeams.rating, t.rating),
-      and(
-        eq(ownerTeams.rating, t.rating),
-        or(gt(ownerTeams.ovr, t.ovr), and(eq(ownerTeams.ovr, t.ovr), earlierTeam(t))),
-      ),
+/** 레이팅순 랭킹에서 t보다 앞선 팀(레이팅 · OVR · 생성 시각 · ID). */
+const ratingBefore = (t: OwnerTeamRow) =>
+  or(
+    gt(ownerTeams.rating, t.rating),
+    and(
+      eq(ownerTeams.rating, t.rating),
+      or(gt(ownerTeams.ovr, t.ovr), and(eq(ownerTeams.ovr, t.ovr), earlierTeam(t))),
     ),
   );
+
+/** 레이팅 · OVR · 생성 시각 · ID 순서. */
+export function ratingRankOf(db: Db, t: OwnerTeamRow): Promise<number | null> {
+  return rankBefore(db, t, ratingBefore(t));
 }
+
+/**
+ * T-11-864a 내 팀의 구간 순위(구간 탭 목록과 같은 레이팅순). rookie면 루키 탭 순위도 센다. 랭킹에 오르지 않은 팀(선발 0명)은
+ * null. 팀이 든 구간만 세므로 쿼리는 한두 개다.
+ */
+export async function groupRankOf(
+  db: Db,
+  t: OwnerTeamRow,
+  rookie: boolean,
+): Promise<{ group: TeamOvrGroup; rank: number; rookie?: number } | null> {
+  const group = teamOvrGroupOf(t.ovr);
+  const [rank, rookieRank] = await Promise.all([
+    rankBefore(db, t, and(rankGroupWhere(t.season, group), ratingBefore(t))),
+    rookie
+      ? rankBefore(db, t, and(rankGroupWhere(t.season, 'rookie'), ratingBefore(t)))
+      : Promise.resolve(null),
+  ]);
+  if (rank === null) return null;
+  return { group, rank, ...(rookieRank !== null ? { rookie: rookieRank } : {}) };
+}
+
+/** T-11-864a 한 탭에서의 내 순위(팀이 그 탭에 들지 않으면 null). 루키 탭은 지난 시즌 팀이 있는지 한 번 더 본다. */
+export async function groupRankIn(
+  db: Db,
+  t: OwnerTeamRow,
+  group: TeamRankGroup,
+): Promise<number | null> {
+  if (group === 'rookie') {
+    const [prev] = await db
+      .select({ id: ownerTeams.id })
+      .from(ownerTeams)
+      .where(and(eq(ownerTeams.profileId, t.profileId), lt(ownerTeams.season, t.season)))
+      .limit(1);
+    if (prev) return null;
+  } else if (teamOvrGroupOf(t.ovr) !== group) return null;
+  return rankBefore(db, t, and(rankGroupWhere(t.season, group), ratingBefore(t)));
+}
+
+/** T-11-864a 그 구단주의 팀들(listMyTeams) 가운데 season보다 앞선 시즌 팀이 없으면 이번 시즌 루키다. */
+export const isRookieIn = (teams: readonly { season: number }[], season: number) =>
+  !teams.some((t) => t.season < season);
 
 /** T-11-441 OVR 순위(OVR순 랭킹과 같은 순서 — OVR · 레이팅 · 먼저 만든 팀). 랭킹에 오르지 않은 팀이면 null. */
 export function ovrRankOf(db: Db, t: OwnerTeamRow): Promise<number | null> {

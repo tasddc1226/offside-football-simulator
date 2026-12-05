@@ -83,6 +83,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   teamDivGuard: 'Division demotion buffer',
   teamDivRewardFrom: 'Division rewards start season',
   teamDivMinMatches: 'Division rewards: minimum matches',
+  rankGroupsOpen: 'Team ranking: OVR band and rookie tabs',
   retiredPhysiqueOpen: 'Retired card physique ticket',
   starterHomeCard: 'Starter pack card on home',
   enhanceOpen: 'Card enhance: open',

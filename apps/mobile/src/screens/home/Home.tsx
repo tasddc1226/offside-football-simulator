@@ -30,6 +30,7 @@ import { HomeFirsts } from './HomeFirsts';
 import { HomeGift } from './HomeGift';
 import { HomeStarter } from './HomeStarter';
 import { HomeAttendance } from './HomeAttendance';
+import { HomeTeamRank } from './HomeTeamRank';
 import { HomeEvents } from './HomeEvents';
 import { HomeDaily } from './HomeDaily';
 import { HomeLive } from './HomeLive';
@@ -135,6 +136,8 @@ export default function Home() {
       </>
     ),
     attendance: <HomeAttendance auto={firstHome} />,
+    // T-11-864a 내 팀 구간 순위 한 줄(출석 조회에 실려 온다, 팀이 없으면 그리지 않는다).
+    teamRank: <HomeTeamRank />,
     // T-10-122 이적 · 서버 최초 기록 전광판은 같은 서버 소식인 라이브 현황 바로 위에 둔다(웹과 같다).
     live: (
       <>
