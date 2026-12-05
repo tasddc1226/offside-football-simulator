@@ -86,6 +86,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   rankGroupsOpen: 'チームランキングのOVR帯・ルーキータブ',
   retiredPhysiqueOpen: '引退カード体格変更券',
   starterHomeCard: 'ホームのスターターパックカード',
+  onboardingOpen: '最初の3日間ガイドカード',
   enhanceOpen: 'カード強化を開く',
   tourOpen: '遠征ツアーを開く',
   dailyOpen: '今日のキャリアを開く',

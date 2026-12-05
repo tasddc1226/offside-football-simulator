@@ -14,6 +14,7 @@ import type { StreakHint } from '@offside/app-core/losingStreak';
 import type { TeamView } from '@offside/app-core/state';
 import type { LoadStatus } from '../../components/LoadState';
 import { toast } from '../../game/host';
+import { trackFunnel } from '../../analytics';
 import { rankStreakHint } from '../../platform/rankStreak';
 import { scrollTo } from '../../ui';
 
@@ -96,6 +97,8 @@ export function useTeamMatches({
       return toast(r.error.message);
     }
     oppPickRef.current = 0;
+    // T-11-864b 랭크 경기 시작(내 팀 OVR 구간만 보낸다, GA4 rank_match_start).
+    if (team) trackFunnel({ kind: 'rank_match', ovr: team.ovr });
     setRankFound(null);
     setOppPick(0);
     setResultOrigin('opponents');

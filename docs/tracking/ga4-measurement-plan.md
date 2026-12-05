@@ -151,24 +151,37 @@ true/false/unknown이다. 후속 생성 정보를 사용자 입력 원문으로 
 | ------------------ | ------------------------------------------------ | ---------------------------------------- | ----------------------------- |
 | `login_attempt`    | 로그인 버튼을 누른 한 번의 시도와 그 끝          | `place`, `provider`, `outcome`, `reason` | 시도마다 시작 1회 + 끝 1회    |
 | `team_create_view` | 팀이 아직 없는 구단주가 이번 시즌 팀 화면을 받음 | `players`                                | 실행(웹은 탭)마다 한 번       |
-| `team_create_done` | 이번 시즌 팀이 없던 상태에서 저장 성공           | `starters`                               | 저장 성공마다(팀이 없던 때만) |
+| `team_create_done` | 이번 시즌 팀이 없던 상태에서 저장 성공           | `starters`, `signup_days`, `first_team`  | 저장 성공마다(팀이 없던 때만) |
 | `team_save_fail`   | 팀 저장이 실패함(서버 거절 · 답을 받지 못함)     | `reason`, `mode`                         | 실패마다                      |
+| `rank_match_start` | 랭크 경기를 걸어 시작함(T-11-864b)               | `ovr_group`                              | 시작마다                      |
+| `onboard_view`     | 가입 3일 안 홈 '오늘 할 3가지' 카드가 보임       | `done_n`                                 | 실행마다 한 번                |
+| `onboard_click`    | 카드의 다음 단계 버튼을 누름                     | `step`(`retire` · `team` · `ranked`)     | 누를 때                       |
+| `onboard_close`    | 카드를 닫음                                      | `done_n`                                 | 누를 때                       |
+| `onboard_done`     | 3단계를 다 끝낸 카드가 보임                      | -                                        | 실행마다 한 번                |
 | `tutorial_step`    | 따라가기 안내의 단계 말풍선이 실제로 보임        | `step`                                   | 실행마다 단계별 한 번         |
 | `tutorial_skip`    | 건너뛰기를 누름(`step`은 누른 때의 단계)         | `step`                                   | 누를 때                       |
 | `tutorial_done`    | 마지막 단계에서 완료를 누름                      | `step`(`retire`)                         | 누를 때                       |
 
-| 매개변수   | 값                                                                                                                                                                                                                                |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `place`    | `owner` · `settings` · `home`(출석) · `retire`(은퇴 화면 선수 지키기 카드) · `chat` · `board` · `team_comments` · `league` · `cup` · `market` · `shop` · `packs`(앱 상품 묶음) · `manager` · `team` · `rename` · `other`          |
-| `provider` | `google` · `apple`                                                                                                                                                                                                                |
-| `outcome`  | `start`(누름) · `cancel`(사용자가 닫음) · `fail` · `linked`(지금 프로필에 연결) · `switched`(기존 계정으로 전환)                                                                                                                  |
-| `reason`   | 로그인(`fail`일 때만): `session` · `rate_limited` · `unavailable` · `exchange` · `state`(서버 코드), `offline` · `start` · `provider` · `token` · `finish` · `inapp`(클라이언트 단계), `other`                                    |
-| `reason`   | 팀 저장: `RESERVED_NAME` · `BLOCKED_WORD` · `DUPLICATE_PLAYER` · `PLAYER_NOT_ELIGIBLE` · `COACH_NOT_ELIGIBLE` · `SEASON_CLOSED` · `LEAGUE_LINEUP_LOCKED` · `CUP`(컵 검사 `CUP_*` 묶음) · `network`(서버 답을 받지 못함) · `other` |
-| `mode`     | `create`(이번 시즌 팀이 없던 때의 저장) · `edit`(그 밖)                                                                                                                                                                           |
-| `players`  | 넣을 수 있는 은퇴 선수 수 구간 `0` · `1_4` · `5_10` · `11_plus`                                                                                                                                                                   |
-| `starters` | 채운 선발 자리 수 구간 `0` · `1_5` · `6_10` · `11`                                                                                                                                                                                |
-| `step`     | `new` · `pos` · `focus` · `candidates` · `cands` · `start` · `go` · `choice` · `season` · `retire`(`tutorial.ts`의 순서)                                                                                                          |
+| 매개변수      | 값                                                                                                                                                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `place`       | `owner` · `settings` · `home`(출석) · `retire`(은퇴 화면 선수 지키기 카드) · `chat` · `board` · `team_comments` · `league` · `cup` · `market` · `shop` · `packs`(앱 상품 묶음) · `manager` · `team` · `rename` · `other`          |
+| `provider`    | `google` · `apple`                                                                                                                                                                                                                |
+| `outcome`     | `start`(누름) · `cancel`(사용자가 닫음) · `fail` · `linked`(지금 프로필에 연결) · `switched`(기존 계정으로 전환)                                                                                                                  |
+| `reason`      | 로그인(`fail`일 때만): `session` · `rate_limited` · `unavailable` · `exchange` · `state`(서버 코드), `offline` · `start` · `provider` · `token` · `finish` · `inapp`(클라이언트 단계), `other`                                    |
+| `reason`      | 팀 저장: `RESERVED_NAME` · `BLOCKED_WORD` · `DUPLICATE_PLAYER` · `PLAYER_NOT_ELIGIBLE` · `COACH_NOT_ELIGIBLE` · `SEASON_CLOSED` · `LEAGUE_LINEUP_LOCKED` · `CUP`(컵 검사 `CUP_*` 묶음) · `network`(서버 답을 받지 못함) · `other` |
+| `mode`        | `create`(이번 시즌 팀이 없던 때의 저장) · `edit`(그 밖)                                                                                                                                                                           |
+| `players`     | 넣을 수 있는 은퇴 선수 수 구간 `0` · `1_4` · `5_10` · `11_plus`                                                                                                                                                                   |
+| `starters`    | 채운 선발 자리 수 구간 `0` · `1_5` · `6_10` · `11`                                                                                                                                                                                |
+| `signup_days` | T-11-864b 가입(계정 만든 시각)부터 지난 날 구간 `0` · `1` · `2_3` · `4_7` · `8_30` · `31_plus`(계정을 모르면 없음)                                                                                                                |
+| `first_team`  | T-11-864b `1` = 지난 시즌 팀도 없던 생애 첫 팀, `0` = 그 밖(옛 응답이면 없음)                                                                                                                                                     |
+| `ovr_group`   | T-11-864b 내 팀 OVR 구간 `ovr0`(90 미만) · `ovr90` · `ovr95` · `ovr100`(팀 랭킹 구간 탭과 같은 경계)                                                                                                                              |
+| `done_n`      | T-11-864b 끝낸 단계 수 `0`~`3`                                                                                                                                                                                                    |
+| `step`        | `new` · `pos` · `focus` · `candidates` · `cands` · `start` · `go` · `choice` · `season` · `retire`(`tutorial.ts`의 순서)                                                                                                          |
 
+- **뉴비 지표(T-11-864b):** 가입 7일 안 팀 생성률은 `team_create_done`의 `first_team=1` 중 `signup_days`가 `0`~`4_7`인 사용자 수를
+  같은 기간 신규 사용자로 나눈다. 첫 팀 구단주 D7은 GA4 코호트 탐색(포함 조건 `team_create_done` · `first_team=1`, 재방문 7일째)으로
+  본다. OVR 90 미만 팀 랭크 경기 수는 `rank_match_start`의 `ovr_group=ovr0`이다. 맞춤 측정기준(`signup_days` · `first_team` ·
+  `ovr_group` · `done_n` · `step`)은 소급되지 않으므로 배포 날 GA4에 등록한다.
 - **동의:** 기존 이용 분석 동의 틀을 그대로 쓴다. 앱은 동의 창에서 고른 사람만, 웹은 3.2의 기본 동의 지역 규칙을 따른다. 서버
   깔때기(로그인 연결 · 팀 수)와 절대값이 맞지 않으므로 추세와 단계 사이 비율로만 읽는다.
 - **로그인의 끝:** 앱은 한 흐름 안에서 끝난다. `cancel`은 로그인 창을 닫았거나 서버가 `cancelled`를 돌려준 경우다. 웹은 페이지를

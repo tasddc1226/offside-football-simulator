@@ -14,6 +14,12 @@
  *   T-11-796 create · team_create_done은 team_create_view와 같은 조건(보고 있는 시즌이 이번 시즌)일 때만이다.
  * - rank_group_view: T-11-864a 팀 랭킹의 구간 · 루키 탭을 고름(group = rookie · ovr0 · ovr90 · ovr95 · ovr100, 실행마다 탭별 한 번).
  *   group_rank_click: 홈 · 팀 화면의 '구간 n위' 줄을 눌러 랭킹을 엶(group = 연 탭, place = home · team).
+ * - T-11-864b team_create_done의 signup_days(가입부터 지난 날 구간, 계정을 모르면 없음) · first_team(1 = 지난 시즌 팀도 없던 생애 첫 팀,
+ *   0 = 그 밖, 모르면 없음)로 '가입 7일 안 팀 생성률'과 첫 팀 구단주의 D7(GA4 코호트: first_team=1 뒤 재방문)을 본다.
+ * - rank_match_start: T-11-864b 랭크 경기를 걸어 시작함(ovr_group = 내 팀 OVR 구간 ovr0 · ovr90 · ovr95 · ovr100). OVR 90 미만 팀의
+ *   랭크 경기 수를 본다.
+ * - onboard_view · onboard_click · onboard_close · onboard_done: T-11-864b 가입 3일 안 홈 '오늘 할 3가지' 카드가 보임(실행마다 한 번,
+ *   done_n = 끝낸 단계 수) · 다음 단계 버튼(step) · 닫기(done_n) · 3단계를 다 끝낸 카드가 보임(실행마다 한 번).
  * - tutorial_step · tutorial_skip · tutorial_done: 따라가기 안내의 단계가 실제로 보임(실행마다 단계별 한 번) · 건너뛰기 ·
  *   마지막 단계의 완료. 설정의 다시 보기로 연 안내는 보내지 않는다(부르는 쪽이 tutorial.coachReplaying으로 거른다).
  * - T-11-860f guild_view · guild_join · guild_create · guild_leave · guild_chat_send · guild_mission_claim: 길드 화면 열기(실행마다
@@ -22,6 +28,11 @@
  */
 import { TEAM_RANK_GROUPS, type TeamRankGroup } from '@offside/contracts/owner-team';
 import { COACH_STEPS, type CoachId } from './tutorial.js';
+
+/** T-11-864b 첫 3일 안내 단계와 카드 행동. */
+export const ONBOARD_STEPS = ['retire', 'team', 'ranked'] as const;
+export type OnboardStep = (typeof ONBOARD_STEPS)[number];
+export type OnboardAction = 'view' | 'click' | 'close' | 'done';
 
 export const LOGIN_EVENT = 'login_attempt';
 /** 로그인 버튼이 있는 곳. retire = 은퇴 화면의 선수 지키기 카드, packs = 앱 상품 묶음, other = 웹에서 돌아왔는데 곳을 모름. */
@@ -117,7 +128,16 @@ export type FunnelEvent =
       reason?: unknown;
     }
   | { kind: 'team_view'; players: number }
-  | { kind: 'team_done'; starters: number }
+  | {
+      kind: 'team_done';
+      starters: number;
+      /** T-11-864b 가입부터 지난 날(계정 createdAt 기준). 모르면 없다. */
+      signupDays?: number;
+      /** T-11-864b 지난 시즌 팀도 없던 생애 첫 팀인가. 모르면 없다. */
+      firstTeam?: boolean;
+    }
+  | { kind: 'rank_match'; ovr: number }
+  | { kind: 'onboard'; action: OnboardAction; step?: OnboardStep; doneN?: number }
   | { kind: 'team_fail'; reason: unknown; created: boolean }
   | { kind: 'tutorial'; action: 'step' | 'skip' | 'done'; step: CoachId }
   | { kind: 'rank_group'; group: TeamRankGroup; from: 'tab' | 'home' | 'team' }
@@ -157,6 +177,48 @@ export const playersBucket = (n: number): string =>
 export const startersBucket = (n: number): string =>
   !(n > 0) ? '0' : n < 6 ? '1_5' : n < 11 ? '6_10' : '11';
 
+/** T-11-864b 가입부터 지난 날 구간. */
+export const signupDaysBucket = (d: number): string =>
+  !(d >= 0)
+    ? 'other'
+    : d < 1
+      ? '0'
+      : d < 2
+        ? '1'
+        : d < 4
+          ? '2_3'
+          : d < 8
+            ? '4_7'
+            : d < 31
+              ? '8_30'
+              : '31_plus';
+/**
+ * T-11-864b team_done에 붙일 가입 경과 · 생애 첫 팀. lastTeamName은 팀 화면 응답 값(null = 팀을 만든 적 없음, undefined = 옛 응답),
+ * createdAt은 계정(프로필) 만든 시각이다. 모르는 값은 싣지 않는다.
+ */
+export function teamDoneContext(
+  lastTeamName: string | null | undefined,
+  createdAt: string | null | undefined,
+  now = Date.now(),
+): { signupDays?: number; firstTeam?: boolean } {
+  const t = createdAt ? Date.parse(createdAt) : NaN;
+  return {
+    ...(Number.isFinite(t) ? { signupDays: Math.floor((now - t) / 86_400_000) } : {}),
+    ...(lastTeamName === undefined ? {} : { firstTeam: lastTeamName === null }),
+  };
+}
+/** T-11-864b 팀 OVR 구간(팀 랭킹 구간 탭과 같은 경계: 90 · 95 · 100). */
+export const ovrGroupBucket = (ovr: number): string =>
+  !(ovr >= 0)
+    ? 'other'
+    : ovr >= 100
+      ? 'ovr100'
+      : ovr >= 95
+        ? 'ovr95'
+        : ovr >= 90
+          ? 'ovr90'
+          : 'ovr0';
+
 /**
  * 보낼 이벤트 이름과 매개변수. 허용 목록 밖이면 null(보내지 않는다).
  * once가 있으면 보내는 쪽이 실행마다 그 키로 한 번만 보낸다.
@@ -190,7 +252,25 @@ export function funnelParams(
         once: 'team_view',
       };
     case 'team_done':
-      return { name: 'team_create_done', params: { starters: startersBucket(e.starters) } };
+      return {
+        name: 'team_create_done',
+        params: {
+          starters: startersBucket(e.starters),
+          ...(e.signupDays === undefined ? {} : { signup_days: signupDaysBucket(e.signupDays) }),
+          ...(e.firstTeam === undefined ? {} : { first_team: e.firstTeam ? '1' : '0' }),
+        },
+      };
+    case 'rank_match':
+      return { name: 'rank_match_start', params: { ovr_group: ovrGroupBucket(e.ovr) } };
+    case 'onboard': {
+      const done = { done_n: String(Math.max(0, Math.min(3, Math.floor(e.doneN ?? 0)))) };
+      if (e.action === 'view') return { name: 'onboard_view', params: done, once: 'onboard_view' };
+      if (e.action === 'done') return { name: 'onboard_done', params: {}, once: 'onboard_done' };
+      if (e.action === 'close') return { name: 'onboard_close', params: done };
+      if (e.action === 'click' && (ONBOARD_STEPS as readonly unknown[]).includes(e.step))
+        return { name: 'onboard_click', params: { step: e.step! } };
+      return null;
+    }
     case 'team_fail':
       return {
         name: 'team_save_fail',

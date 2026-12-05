@@ -86,6 +86,7 @@ import { marketChart } from './marketChart';
 import { marketValueChart } from './marketValueChart';
 import { matchReport } from './matchReport';
 import { membership } from './membership';
+import { onboarding } from './onboarding';
 import { owner } from './owner';
 import { ownerConflict } from './ownerConflict';
 import { ownerPlayers } from './ownerPlayers';
@@ -230,6 +231,7 @@ export const en = {
   marketValueChart,
   matchReport,
   membership,
+  onboarding,
   owner,
   ownerConflict,
   ownerPlayers,

@@ -587,6 +587,8 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-864b 가입 3일 안 홈 '오늘 할 3가지' 단계 카드. 0이면 끈다(보상 없음).
+  onboardingOpen: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-825 원정 투어(주간 스쿼드 챌린지). 화면이 나가기 전에는 닫아 둔다. 1이면 도전 · 순위를 받는다.
   tourOpen: {
     def: 0,

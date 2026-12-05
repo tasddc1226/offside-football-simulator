@@ -13,6 +13,7 @@ import { getDb, type AppEnv } from '../env.js';
 import { idempotency } from '../middleware/idempotency.js';
 import { requireProfile } from '../middleware/requireProfile.js';
 import { requireOwner } from '../middleware/requireOwner.js';
+import { onboardingOf } from '../team/onboarding.js';
 import { conflictError, NO_STORE, nowIso, ok } from './shared.js';
 import { homeTeamGroup } from '../team/homeTeamGroup.js';
 
@@ -23,16 +24,17 @@ export function registerAttendanceRoutes(app: Hono<AppEnv>) {
     const me = await requireOwner(c);
     const db = getDb(c);
     const now = nowIso();
-    const [attendance, member, teamGroup] = await Promise.all([
+    const [attendance, member, teamGroup, onboarding] = await Promise.all([
       attendanceOf(db, me.id, now),
       isMember(db, me.id, now),
       // 홈 장식이라 실패해도 출석 조회는 그대로 답한다.
       homeTeamGroup(c, db, me.id, now).catch(() => null),
+      onboardingOf(db, me, now),
     ]);
     return ok(
       c,
       AttendanceSchema,
-      { ...attendance, member, ...(teamGroup ? { teamGroup } : {}) },
+      { ...attendance, member, ...(teamGroup ? { teamGroup } : {}), ...(onboarding ? { onboarding } : {}) },
       200,
       NO_STORE,
     );

@@ -92,6 +92,9 @@
     {:else if block === 'seasonGauge'}
       <!-- 시즌 진행 게이지: 유저들이 끝까지 뛴 커리어로 시즌이 차고, 90%면 마감 카운트다운. 첫 화면 번들 밖(지연 청크). -->
       {#await import('./SeasonGauge.svelte') then { default: SeasonGauge }}<SeasonGauge />{/await}
+    {:else if block === 'onboarding'}
+      <!-- T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 출석과 같은 메모 조회). 첫 화면 번들 밖 지연 청크. -->
+      {#await import('./HomeOnboarding.svelte') then { default: HomeOnboarding }}<HomeOnboarding />{/await}
     {:else if block === 'cup'}
       <!-- T-11-145 · T-11-418 컵 · 리그 소식은 한 줄 두 칸으로(하나만 있으면 한 칸). 신청은 각 대회 화면. 첫 화면 번들 밖 지연 청크. -->
       <div class="home-events">
