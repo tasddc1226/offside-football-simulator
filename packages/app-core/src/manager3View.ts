@@ -10,6 +10,7 @@ import {
   renewalEventWage,
   squadDisplayName,
   type M3Event,
+  type M3FastResult,
   type M3Player,
   type M3State,
 } from '@offside/game/manager3';
@@ -173,3 +174,26 @@ export function retireInfo(s: M3State) {
 
 /** 성장 점수를 줄 수 있는 능력치(상한 아래). */
 export const attrRoom = (s: M3State, k: keyof M3State['attrs']) => s.attrs[k] < attrCap(s.license);
+
+/** T-11-885 빠른 진행 뒤 알림 한 줄: 치른 구간 수 · 전적과 멈춘 까닭. 아무 구간도 치르지 않았으면 까닭만. */
+export function fastSummary(r: M3FastResult): string {
+  let w = 0;
+  let d = 0;
+  let l = 0;
+  for (const rep of r.reports)
+    for (const m of rep.matches) {
+      if (m.gf > m.ga || m.pens === true) w++;
+      else if (m.gf < m.ga || m.pens === false) l++;
+      else d++;
+    }
+  const stop =
+    r.stop === 'event'
+      ? T.fastStop_event
+      : r.stop === 'window'
+        ? T.fastStop_window
+        : r.stop === 'review'
+          ? T.fastStop_review
+          : '';
+  const done = r.reports.length ? T.fastDone({ n: r.reports.length, w, d, l }) : '';
+  return [done, stop].filter(Boolean).join(' ');
+}
