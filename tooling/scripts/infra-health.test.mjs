@@ -84,6 +84,7 @@ describe('read-only infrastructure monitoring', () => {
   it('rejects missing, stale, future and malformed observations instead of reporting healthy', () => {
     for (const value of [
       null,
+      { ...healthy, at: undefined },
       { ...healthy, sizeBytes: 0 },
       { ...healthy, at: NOW - 3 * 60 * 60_000 },
       { ...healthy, at: NOW + 120_000 },
@@ -95,6 +96,57 @@ describe('read-only infrastructure monitoring', () => {
       true,
     );
   });
+  // Sample and check times from the Dec 1–3 runs. Previous heartbeat times are
+  // illustrative fixtures because the historical R2 objects were overwritten.
+  it.each([
+    ['2026-12-01T06:00:57.284Z', '2026-12-01T06:50:28Z', '2026-11-30T15:21:27.000Z'],
+    ['2026-12-02T04:00:45.305Z', '2026-12-02T04:24:16Z', '2026-12-01T06:50:31.000Z'],
+    ['2026-12-03T04:00:56.819Z', '2026-12-03T04:57:03Z', '2026-12-02T04:24:19.000Z'],
+  ])('distinguishes the stale D1 sample at %s from this run’s healthy queues', (at, now, prior) => {
+    const issues = ['resource-workflow-missing-or-stale', 'resource-workflow-completion-stale'];
+    const state = {
+      ...healthy,
+      at: Date.parse(at),
+      resourceWorkflow: { source: 'r2-resource-step', completedAt: Date.parse(prior) },
+      issues,
+    };
+    const report = inspectInfraHealth(state, Date.parse(now));
+    expect(report.failed).toBe(true);
+    expect(report.summary).toContain(`D1 report sampled at: ${at}`);
+    expect(report.summary).toContain(`Scheduled R2 heartbeat completedAt in that report: ${prior}`);
+    expect(report.summary).toContain(`D1 report issues: ${issues.join(', ')}.`);
+    expect(inspectQueueHealth(queues)).toMatchObject({
+      failed: false,
+      summary: expect.stringContaining('Current run DLQ issues: none.'),
+    });
+  });
+  it('keeps current DLQ failures visible alongside a healthy D1 report', () => {
+    expect(inspectInfraHealth(healthy, NOW)).toMatchObject({
+      failed: false,
+      summary: expect.stringContaining('D1 report issues: none.'),
+    });
+    expect(inspectQueueHealth([{ ...queues[0], backlog: 1 }, ...queues.slice(1)])).toMatchObject({
+      failed: true,
+      summary: expect.stringContaining('Current run DLQ issues: dlq-backlog.'),
+    });
+  });
+  it.each([
+    undefined,
+    null,
+    {},
+    { completedAt: NOW },
+    { source: 'r2-resource-step', completedAt: null },
+    { source: 'r2-resource-step', completedAt: Number.MAX_SAFE_INTEGER },
+  ])(
+    'labels missing or unusable heartbeat times as unknown without changing the D1 result',
+    (resourceWorkflow) => {
+      const report = inspectInfraHealth({ ...healthy, resourceWorkflow }, NOW);
+      expect(report.failed).toBe(false);
+      expect(report.summary).toContain(
+        'Scheduled R2 heartbeat completedAt in that report: unknown',
+      );
+    },
+  );
   it('keeps notification backlog distinct from purchase fulfillment and rejects unknown/stale outbox state', () => {
     expect(inspectBillingOutbox({ pending: 0, oldest_at: null }, NOW).failed).toBe(false);
     expect(

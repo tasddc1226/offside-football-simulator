@@ -33,6 +33,28 @@ export const TEAM_RATING_K = 32;
 /** 라이브 랭킹(팀 랭킹) 한 페이지의 팀 수. */
 export const TEAM_RANK_PER_PAGE = 20;
 
+/**
+ * T-11-864a 팀 랭킹 구간 탭. ovr0 = 팀 OVR 90 미만, ovr90 = 90~94, ovr95 = 95~99, ovr100 = 100 이상(강화 반영 저장 OVR),
+ * rookie = 이번 시즌에 처음 팀을 만든 구단주(지난 시즌 팀이 없다). 레이팅(RP)순에만 붙고 디비전 탭과 같이 쓰지 않는다.
+ * 보상은 없다(보이는 순위만 나눈다).
+ */
+export const TEAM_RANK_GROUPS = ['rookie', 'ovr0', 'ovr90', 'ovr95', 'ovr100'] as const;
+export type TeamRankGroup = (typeof TEAM_RANK_GROUPS)[number];
+export type TeamOvrGroup = Exclude<TeamRankGroup, 'rookie'>;
+/** OVR 구간의 [min, max) — null은 끝이 없다. */
+export const TEAM_OVR_GROUP_RANGE: Record<
+  TeamOvrGroup,
+  { min: number | null; max: number | null }
+> = {
+  ovr0: { min: null, max: 90 },
+  ovr90: { min: 90, max: 95 },
+  ovr95: { min: 95, max: 100 },
+  ovr100: { min: 100, max: null },
+};
+/** 팀 OVR이 드는 구간. */
+export const teamOvrGroupOf = (ovr: number): TeamOvrGroup =>
+  ovr >= 100 ? 'ovr100' : ovr >= 95 ? 'ovr95' : ovr >= 90 ? 'ovr90' : 'ovr0';
+
 // T-10-095 공정한 팀 경쟁 — 한 팀만 골라 되풀이해 이기며 레이팅을 쌓지 못하게 한다. 같은 상대에게는 한국 시각 하루에
 // 한 번만 건다(서버가 상대 후보에서 빼고, 다시 걸면 거절한다).
 /** 같은 두 팀이 이 기간(일) 안에 다시 만나면 레이팅 변화를 줄인다(누가 걸었든 센다). */

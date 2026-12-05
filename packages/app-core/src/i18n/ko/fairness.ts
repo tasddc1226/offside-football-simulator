@@ -45,6 +45,8 @@ const ko = {
   enhanceColCost: '비용',
   enhanceNote:
     '실패하면 한 단계 내려가지만 카드는 파괴되지 않아요. +0에서는 내려가지 않고 천장은 없어요. 최고 OVR 90~94 카드는 성공 확률이 0.9배, 95 이상은 0.8배이고, 줄어든 몫은 유지로 가요. 레전드 점수는 확률에 영향을 주지 않아요.',
+  enhanceRookie: (p: { days: number; off: number }) =>
+    `로그인한 구단주는 첫 팀을 만든 뒤 ${p.days}일 동안 +1~+4 시도 비용이 ${p.off}% 할인돼요. 확률은 그대로예요.`,
   enhanceClosed: '지금은 카드 강화를 쉬고 있어요. 다시 열리면 지금 표의 값이 적용돼요.',
   hiddenTitle: '숨겨 둔 것과 이유',
   hiddenPotTerm: '실제 잠재력',

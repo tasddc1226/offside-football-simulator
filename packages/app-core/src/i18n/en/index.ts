@@ -86,6 +86,7 @@ import { marketChart } from './marketChart';
 import { marketValueChart } from './marketValueChart';
 import { matchReport } from './matchReport';
 import { membership } from './membership';
+import { onboarding } from './onboarding';
 import { owner } from './owner';
 import { ownerConflict } from './ownerConflict';
 import { ownerPlayers } from './ownerPlayers';
@@ -132,6 +133,7 @@ import { teamHome } from './teamHome';
 import { teamLive } from './teamLive';
 import { teamMatch } from './teamMatch';
 import { teamMoments } from './teamMoments';
+import { teamRankGroup } from './teamRankGroup';
 import { teamSynergy } from './teamSynergy';
 import { title } from './title';
 import { titleTag } from './titleTag';
@@ -140,6 +142,7 @@ import { translate } from './translate';
 import { tutorial } from './tutorial';
 import { voice } from './voice';
 import { webPay } from './webPay';
+import { wingerPath } from './wingerPath';
 
 export const en = {
   ...gameEngine,
@@ -228,6 +231,7 @@ export const en = {
   marketValueChart,
   matchReport,
   membership,
+  onboarding,
   owner,
   ownerConflict,
   ownerPlayers,
@@ -274,6 +278,7 @@ export const en = {
   teamLive,
   teamMatch,
   teamMoments,
+  teamRankGroup,
   teamSynergy,
   title,
   titleTag,
@@ -282,4 +287,5 @@ export const en = {
   tutorial,
   voice,
   webPay,
+  wingerPath,
 };

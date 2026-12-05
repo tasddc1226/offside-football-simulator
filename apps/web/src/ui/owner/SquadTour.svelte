@@ -425,6 +425,7 @@
         <li>{L.infoFee}</li>
         <li>{L.infoDraw}</li>
         <li>{L.infoWeek}</li>
+        <li>{L.infoTitle}</li>
       </ul>
     {:else if view === 'prep' && stage && draft}
       {@const edge = tourEdge(draft.tactic, stage.tactic)}

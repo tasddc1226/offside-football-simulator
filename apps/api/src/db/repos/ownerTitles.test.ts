@@ -19,6 +19,7 @@ import {
   ownerTitleAwards,
   ownerTitleProgress,
   retiredNumbers,
+  tourProgress,
 } from '../schema.js';
 import {
   metricsOf,
@@ -30,6 +31,7 @@ import {
   managerTitlesAfter,
   TITLE_PROGRESS_TTL_MS,
 } from './ownerTitles.js';
+import { tourHistory } from './squadTour.js';
 
 const NOW = '2026-10-10T00:00:00.000Z';
 describe('Permanent owner titles', () => {
@@ -80,10 +82,10 @@ describe('Permanent owner titles', () => {
       [{ status: 'retired' }, 1],
     ] as const) {
       await ctx.db.update(careers).set(patch).where(eq(careers.id, id!));
-      expect((await titleMetricsOf(ctx.db, who.profileId)).preseason).toBe(expected);
+      expect((await titleMetricsOf(ctx.db, who.profileId, NOW)).preseason).toBe(expected);
       expect((await foundersOf(ctx.db, [who.profileId])).length).toBe(expected);
     }
-    const metrics = await titleMetricsOf(ctx.db, who.profileId);
+    const metrics = await titleMetricsOf(ctx.db, who.profileId, NOW);
     expect(metrics.retired).toBe(0);
     await ctx.db.insert(ownerTitleProgress).values({
       profileId: who.profileId,
@@ -132,7 +134,7 @@ describe('Permanent owner titles', () => {
     await ctx.db
       .insert(ownerHonors)
       .values({ profileId: a.profileId, season: 0, kind: 'first', value: 1, grantedAt: NOW });
-    expect(await titleMetricsOf(ctx.db, a.profileId)).toEqual({
+    expect(await titleMetricsOf(ctx.db, a.profileId, NOW)).toEqual({
       preseason: 6,
       midfield: 0,
       defense: 0,
@@ -162,8 +164,10 @@ describe('Permanent owner titles', () => {
       mgrTitles: 0,
       mgrPro: 0,
       mgrLegends: 0,
+      tourClears: 0,
+      tourPodiums: 0,
     });
-    expect((await titleMetricsOf(ctx.db, b.profileId)).retired).toBe(0);
+    expect((await titleMetricsOf(ctx.db, b.profileId, NOW)).retired).toBe(0);
     const preview = await refreshOwnerTitles(ctx.db, a.profileId, NOW, true);
     expect(preview).toEqual([
       'owner-developer',
@@ -244,7 +248,7 @@ describe('Permanent owner titles', () => {
     const later = '2026-10-11T00:00:00.000Z';
     hall = await permanentTitlesOf(ctx.db, who.profileId, later);
     expect(hall.find((t) => t.id === 'owner-goals')).toMatchObject({ value: 5, earnedAt: later });
-    expect((await ctx.db.select().from(ownerTitleProgress))[0]?.criteriaVersion).toBe(6);
+    expect((await ctx.db.select().from(ownerTitleProgress))[0]?.criteriaVersion).toBe(7);
     // Historic awards remain valid when their earlier criteria were easier.
     await ctx.db
       .update(ownerTitleAwards)
@@ -407,7 +411,7 @@ describe('Permanent owner titles', () => {
       { profileId: who.profileId, season: 1, kind: 'first', value: 1, grantedAt: NOW },
       { profileId: other.profileId, season: 1, kind: 'division', value: 7, grantedAt: NOW },
     ]);
-    expect(await titleMetricsOf(ctx.db, who.profileId)).toMatchObject({
+    expect(await titleMetricsOf(ctx.db, who.profileId, NOW)).toMatchObject({
       nations: 11,
       cups: 3,
       podiums: 2,
@@ -457,7 +461,7 @@ describe('Permanent owner titles', () => {
       row(who.profileId, 4, null, 'active'),
       row(other.profileId, 1, { titles: 30, ending: 'legend', v3: { license: 'P' } }),
     ]);
-    expect(await titleMetricsOf(ctx.db, who.profileId)).toMatchObject({
+    expect(await titleMetricsOf(ctx.db, who.profileId, NOW)).toMatchObject({
       mgrDone: 3,
       mgrTitles: 11,
       mgrPro: 1,
@@ -505,7 +509,7 @@ describe('Permanent owner titles', () => {
     const later = '2026-10-10T01:00:00.000Z';
     let hall = await permanentTitlesOf(ctx.db, who.profileId, later);
     let [progress] = await ctx.db.select().from(ownerTitleProgress);
-    expect(progress).toMatchObject({ criteriaVersion: 6, updatedAt: later });
+    expect(progress).toMatchObject({ criteriaVersion: 7, updatedAt: later });
     expect(metricsOf(progress?.metricsJson).forwards).toBe(3);
     expect(hall.find((t) => t.id === 'owner-exchange')).toMatchObject({
       earnedAt: NOW,
@@ -534,5 +538,181 @@ describe('Permanent owner titles', () => {
     hall = await permanentTitlesOf(ctx.db, who.profileId, nextDay);
     expect(hall.find((t) => t.id === 'owner-cup-contender')?.earnedAt).toBe(nextDay);
     expect(hall.find((t) => t.id === 'owner-cup-regular')?.earnedAt).toBe(nextDay);
+  });
+
+  describe('T-11-879 원정 투어 칭호', () => {
+    // 2026-12-03(목) 12:00 KST. 이번 주는 2026-11-30, 끝난 주는 2026-11-23.
+    const THU = '2026-12-03T03:00:00.000Z';
+    const DONE = '2026-11-23';
+    const LIVE = '2026-11-30';
+    const row = (
+      profileId: string,
+      week: string,
+      v: { cleared?: number; score?: number; triesAt?: number; at?: string | null },
+    ) =>
+      ctx.db.insert(tourProgress).values({
+        profileId,
+        week,
+        cleared: v.cleared ?? 0,
+        score: v.score ?? 0,
+        tries: v.triesAt ?? 0,
+        triesAtScore: v.triesAt ?? 0,
+        reachedAt: v.score ? (v.at ?? `${week}T01:00:00.000Z`) : null,
+        updatedAt: `${week}T01:00:00.000Z`,
+      });
+    const tour = async (profileId: string, now = THU) => {
+      const m = await titleMetricsOf(ctx.db, profileId, now);
+      return { clears: m.tourClears, podiums: m.tourPodiums };
+    };
+
+    it('끝난 주만 센다: 진행 중인 주는 월요일 0시(한국 시간)가 지나야 들어간다', async () => {
+      const who = await issueGoogleCookie(ctx);
+      await row(who.profileId, LIVE, { cleared: 7, score: 3000, triesAt: 7 });
+      expect(await tour(who.profileId)).toEqual({ clears: 0, podiums: 0 });
+      // 일요일 23:59:59 KST까지는 진행 중, 월요일 00:00:00 KST부터 끝난 주.
+      expect(await tour(who.profileId, '2026-12-06T14:59:59.999Z')).toEqual({
+        clears: 0,
+        podiums: 0,
+      });
+      expect(await tour(who.profileId, '2026-12-06T15:00:00.000Z')).toEqual({
+        clears: 1,
+        podiums: 1,
+      });
+      expect(await refreshOwnerTitles(ctx.db, who.profileId, THU)).toEqual([]);
+      expect(
+        (await refreshOwnerTitles(ctx.db, who.profileId, '2026-12-06T15:00:00.000Z')).sort(),
+      ).toEqual(['owner-tour-clear', 'owner-tour-podium']);
+    });
+
+    it('완주는 본선 7경기를 모두 이긴 주만, 여러 주면 주 수만큼 센다', async () => {
+      const who = await issueGoogleCookie(ctx);
+      await row(who.profileId, '2026-11-16', { cleared: 6, score: 2100, triesAt: 9 });
+      expect((await tour(who.profileId)).clears).toBe(0);
+      await row(who.profileId, DONE, { cleared: 9, score: 4000, triesAt: 9 });
+      await row(who.profileId, '2026-11-09', { cleared: 7, score: 2800, triesAt: 9 });
+      expect(await tour(who.profileId)).toEqual({ clears: 2, podiums: 3 });
+    });
+
+    it('동점은 순위표와 같은 순서(쓴 도전 수 → 먼저 이른 시각)로 가르고 참여 기록의 순위와 맞는다', async () => {
+      const owners = await Promise.all(Array.from({ length: 6 }, () => issueGoogleCookie(ctx)));
+      const [a, b, c, d, e, zero] = owners.map((o) => o.profileId) as [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+      ];
+      // 순위: c(도전 4) → a(도전 5, 먼저) → b(도전 5, 나중) → e(같은 점수 · 도전 5 · 더 나중) → d(낮은 점수). zero는 점수 없음.
+      await row(a, DONE, { score: 1000, triesAt: 5, at: '2026-11-24T01:00:00.000Z' });
+      await row(b, DONE, { score: 1000, triesAt: 5, at: '2026-11-24T02:00:00.000Z' });
+      await row(c, DONE, { score: 1000, triesAt: 4, at: '2026-11-27T01:00:00.000Z' });
+      await row(d, DONE, { score: 900, triesAt: 2, at: '2026-11-23T16:00:00.000Z' });
+      await row(e, DONE, { score: 1000, triesAt: 5, at: '2026-11-24T03:00:00.000Z' });
+      await row(zero, DONE, { score: 0, triesAt: 0 });
+      const ranks: (number | null)[] = [];
+      const podiums: number[] = [];
+      for (const id of [c, a, b, e, d, zero]) {
+        ranks.push((await tourHistory(ctx.db, id))[0]!.rank);
+        podiums.push((await tour(id)).podiums);
+      }
+      expect(ranks).toEqual([1, 2, 3, 4, 5, null]);
+      expect(podiums).toEqual([1, 1, 1, 0, 0, 0]);
+    });
+
+    it('점수가 없는 주는 참가 구단이 3곳 안쪽이어도 순위 칭호가 없다', async () => {
+      const who = await issueGoogleCookie(ctx);
+      await row(who.profileId, DONE, { score: 0 });
+      expect(await tour(who.profileId)).toEqual({ clears: 0, podiums: 0 });
+    });
+
+    it('로그인 미연결 구단주는 순위 한 자리를 그대로 차지하지만 칭호는 받지 않는다', async () => {
+      const anon = await issueCookie(ctx);
+      const linked = await Promise.all(Array.from({ length: 3 }, () => issueGoogleCookie(ctx)));
+      await row(anon.profileId, DONE, { cleared: 7, score: 5000, triesAt: 7 });
+      for (const [i, o] of linked.entries())
+        await row(o.profileId, DONE, { cleared: 3, score: 900 - i * 100, triesAt: 3 });
+      expect(await refreshOwnerTitles(ctx.db, anon.profileId, THU)).toEqual([]);
+      expect(await refreshOwnerTitles(ctx.db, linked[0]!.profileId, THU)).toEqual([
+        'owner-tour-podium',
+      ]);
+      expect(await refreshOwnerTitles(ctx.db, linked[1]!.profileId, THU)).toEqual([
+        'owner-tour-podium',
+      ]);
+      // 순위표 4위(미연결 1위 뒤 세 번째 연결 구단)는 받지 않는다.
+      expect(await refreshOwnerTitles(ctx.db, linked[2]!.profileId, THU)).toEqual([]);
+      expect(await ctx.db.select().from(ownerTitleAwards)).toHaveLength(2);
+    });
+
+    it('이전 기준(6)으로 저장된 진행도는 명예관을 열 때 다시 세어 첫 주부터 소급해 준다', async () => {
+      const who = await issueGoogleCookie(ctx);
+      await row(who.profileId, DONE, { cleared: 7, score: 3000, triesAt: 7 });
+      await ctx.db.insert(ownerTitleProgress).values({
+        profileId: who.profileId,
+        metricsJson: '{}',
+        criteriaVersion: 6,
+        updatedAt: '2026-12-03T02:59:00.000Z',
+      });
+      const hall = await permanentTitlesOf(ctx.db, who.profileId, THU);
+      expect(hall.find((t) => t.id === 'owner-tour-clear')).toMatchObject({
+        value: 1,
+        target: 1,
+        earnedAt: THU,
+        isNew: true,
+      });
+      expect(hall.find((t) => t.id === 'owner-tour-podium')?.earnedAt).toBe(THU);
+    });
+
+    it('주가 바뀐 뒤 처음 열면 하루가 지나지 않았어도 다시 세고, 받은 칭호는 순위가 바뀌어도 남는다', async () => {
+      const who = await issueGoogleCookie(ctx);
+      const rival = await Promise.all(Array.from({ length: 3 }, () => issueGoogleCookie(ctx)));
+      await row(who.profileId, LIVE, { cleared: 2, score: 300, triesAt: 2 });
+      const sunday = '2026-12-06T14:00:00.000Z';
+      expect(
+        (await permanentTitlesOf(ctx.db, who.profileId, sunday)).find(
+          (t) => t.id === 'owner-tour-podium',
+        ),
+      ).toMatchObject({ value: 0, earnedAt: null });
+      // 한 시간 뒤(월요일 0시 KST) — 24시간 TTL 안이지만 주가 바뀌어 다시 센다.
+      const monday = '2026-12-06T15:00:00.000Z';
+      expect(
+        (await permanentTitlesOf(ctx.db, who.profileId, monday)).find(
+          (t) => t.id === 'owner-tour-podium',
+        ),
+      ).toMatchObject({ value: 1, earnedAt: monday });
+      // 같은 주 안에서는 다시 세지 않는다(뒤늦게 들어온 줄이 있어도 TTL까지 그대로).
+      for (const r of rival) await row(r.profileId, LIVE, { score: 900, triesAt: 2 });
+      const tuesday = '2026-12-07T03:00:00.000Z';
+      const hall = await permanentTitlesOf(ctx.db, who.profileId, tuesday);
+      expect(hall.find((t) => t.id === 'owner-tour-podium')).toMatchObject({
+        value: 1,
+        earnedAt: monday,
+      });
+      expect((await tour(who.profileId, tuesday)).podiums).toBe(0);
+    });
+
+    it('집계는 내 주는 기본 키, 순위는 순위 인덱스만 읽는다(전체 훑기 없음)', async () => {
+      const who = await issueGoogleCookie(ctx);
+      const plan = (
+        await ctx.env.DB.prepare(
+          `EXPLAIN QUERY PLAN select coalesce(sum(p.cleared >= 7), 0), coalesce(sum(p.score > 0 and not exists (
+             select 1 from tour_progress o INDEXED BY tour_progress_rank_idx
+             where o.week = p.week and o.score >= p.score and (o.score > p.score
+               OR (o.score = p.score AND o.tries_at_score < p.tries_at_score)
+               OR (o.score = p.score AND o.tries_at_score = p.tries_at_score AND o.reached_at < p.reached_at))
+             limit 1 offset 2)), 0)
+           from tour_progress p where p.profile_id = ? and p.week < ?`,
+        )
+          .bind(who.profileId, LIVE)
+          .all<{ detail: string }>()
+      ).results.map((r) => r.detail);
+      expect(plan.join('\n')).toMatch(
+        /SEARCH p USING (PRIMARY KEY|INDEX sqlite_autoindex_tour_progress_1) \(profile_id=\? AND week<\?\)/,
+      );
+      expect(plan.join('\n')).toMatch(
+        /SEARCH o USING COVERING INDEX tour_progress_rank_idx \(week=\? AND score>\?\)/,
+      );
+      expect(plan.join('\n')).not.toMatch(/SCAN/);
+    });
   });
 });

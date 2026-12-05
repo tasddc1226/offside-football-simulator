@@ -1,0 +1,30 @@
+{
+  "id": "t-11-864b-onboarding",
+  "title": "처음 3일 동안 홈에 할 일 3가지를 보여 줘요",
+  "items": [
+    "가입하고 3일 동안 홈에 '오늘 할 3가지'(선수 한 명 은퇴 → 은퇴 선수로 팀 만들기 → 랭크 경기 1번)가 보여요. 끝낸 단계에는 표시가 붙고, 닫으면 다시 보이지 않아요.",
+    "하루 할당량은 없고 리롤하지 않아도 끝까지 할 수 있어요. 따로 붙는 보상은 없어요."
+  ],
+  "en": {
+    "title": "A 3-step guide on Home for your first 3 days",
+    "items": [
+      "For 3 days after you join, Home shows '3 things for today': retire one player, build a team with retired players, then play one ranked match. Finished steps get a check, and you can close the card for good.",
+      "There is no daily quota and you can finish without rerolling. The guide has no rewards."
+    ]
+  },
+  "ja": {
+    "title": "最初の3日間、ホームにやること3つを表示します",
+    "items": [
+      "登録から3日間、ホームに「今日やる3つ」（選手を1人引退 → 引退選手でチームを作る → ランク戦を1回）が出ます。終えたステップには印が付き、閉じると再表示されません。",
+      "1日のノルマはなく、リロールしなくても最後まで進められます。別の報酬はありません。"
+    ]
+  },
+  "zh": {
+    "title": "前 3 天首頁會顯示 3 件該做的事",
+    "items": [
+      "註冊後 3 天內，首頁會顯示「今天做 3 件事」（讓一名球員退役 → 用退役球員組建球隊 → 打一場排位賽）。完成的步驟會打勾，關閉後不再顯示。",
+      "沒有每日配額，不用重骰也能一路完成。沒有額外獎勵。"
+    ]
+  },
+  "availability": "web-app"
+}

@@ -45,6 +45,8 @@ export const fairness: Translation<FairnessMsgs> = {
   enhanceColCost: 'Cost',
   enhanceNote:
     'A failure drops the card one level, but cards are never destroyed. A card never drops below +0, and there is no pity system. Cards with a peak OVR of 90 to 94 have 0.9x the success chance and 95 or higher have 0.8x, and the difference becomes no change. Legend score does not affect the odds.',
+  enhanceRookie: (p) =>
+    `Signed-in owners get ${p.off}% off +1 to +4 attempt costs for ${p.days} days after making their first team. The odds stay the same.`,
   enhanceClosed: 'Card enhancement is paused for now. These values apply when it reopens.',
   hiddenTitle: 'What stays hidden and why',
   hiddenPotTerm: 'Real potential',
