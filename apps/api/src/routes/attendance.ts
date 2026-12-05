@@ -34,7 +34,12 @@ export function registerAttendanceRoutes(app: Hono<AppEnv>) {
     return ok(
       c,
       AttendanceSchema,
-      { ...attendance, member, ...(teamGroup ? { teamGroup } : {}), ...(onboarding ? { onboarding } : {}) },
+      {
+        ...attendance,
+        member,
+        ...(teamGroup ? { teamGroup } : {}),
+        ...(onboarding ? { onboarding } : {}),
+      },
       200,
       NO_STORE,
     );
