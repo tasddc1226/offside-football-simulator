@@ -89,7 +89,7 @@ import {
 } from '../db/repos/ownerTeams.js';
 import { membersOf } from '../db/repos/memberships.js';
 import { supporterMap, supportersOf, tenuresOf } from '../db/repos/memberTenure.js';
-import { achievementRankOf } from '../db/repos/ownerAchievements.js';
+import { achievementRankOf, type AchievementRow } from '../db/repos/ownerAchievements.js';
 import { teamCoachOf } from '../db/repos/managers.js';
 import {
   activeBalanceQuery,
@@ -149,6 +149,19 @@ import { reqLang } from '../lang.js';
 const OPPONENTS_SHOWN = 5;
 /** T-11-262 업적 랭킹 인원 엣지 캐시 TTL(초). */
 const ACH_RANKED_TTL = 300;
+
+function ownerAchievementStanding(c: Context<AppEnv>, db: Db, row: AchievementRow) {
+  // A changed score or tie-break time must be reflected on the owner's next request.
+  const key = [row.season, row.profileId, row.score, row.reachedAt]
+    .map(String)
+    .map(encodeURIComponent)
+    .join('/');
+  return edgeCached(c, `/_private/achievement-standing/${key}`, 60, () =>
+    achievementRankOf(db, row, (load) =>
+      edgeCached(c, EDGE.achRanked(row.season), ACH_RANKED_TTL, load),
+    ),
+  );
+}
 
 const liveNotFound = () => notFoundError('진행 중인 경기를 찾지 못했어요.', 'TEAM_LIVE_NOT_FOUND');
 
@@ -596,11 +609,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
     const db = getDb(c);
     const { groups, row } = await refreshOwnerAchievements(db, me, season, now, false);
     // T-11-489 상위 비율 시즌은 등급이 순위로 정해져 순위를 함께 준다(랭킹 인원은 업적 화면과 같은 엣지 캐시).
-    const standing = achTierByRank(season)
-      ? await achievementRankOf(db, row, (load) =>
-          edgeCached(c, EDGE.achRanked(season), ACH_RANKED_TTL, load),
-        )
-      : {};
+    const standing = achTierByRank(season) ? await ownerAchievementStanding(c, db, row) : {};
     return ok(
       c,
       ClubAchievementNotificationsSchema,
@@ -627,10 +636,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
       now,
       false,
     );
-    // T-11-262 랭킹 인원은 모두에게 같다 — 시즌마다 5분 엣지 캐시(순위는 사람마다 달라 매번 센다).
-    const { rank, ranked } = await achievementRankOf(db, row, (load) =>
-      edgeCached(c, EDGE.achRanked(season), ACH_RANKED_TTL, load),
-    );
+    const { rank, ranked } = await ownerAchievementStanding(c, db, row);
     const lang = reqLang(c);
     return ok(
       c,
