@@ -121,7 +121,7 @@ function server() {
   return { s, install };
 }
 
-async function stubOwner(page: Page) {
+async function stubOwner(page: Page, memberUntil?: string) {
   await page.route(`${API}/v1/profile`, (r) =>
     r.fulfill(
       ok({
@@ -131,6 +131,7 @@ async function stubOwner(page: Page) {
         recoveryCodeIssuedAt: null,
         createdAt: '2026-01-01T00:00:00.000Z',
         nickname: '구단주',
+        ...(memberUntil && { memberUntil }),
       }),
     ),
   );
@@ -506,4 +507,46 @@ test('T-11-689 감독 키우기 선수단을 포지션 · OVR · 주급 순으�
   await win.locator('[data-act="m3-sort-wage"]').click();
   await expect(sort).toHaveAttribute('data-manager3-sort', 'wage');
   await expect(win.locator('[data-act="m3-sort-wage"]')).toHaveAttribute('aria-checked', 'true');
+});
+
+// T-11-885 빠른 진행은 클럽 멤버십 혜택: 멤버가 아니면 잠긴 안내, 멤버면 정할 자리(이야기 · 이적시장 · 결산)까지 이어서 치른다.
+async function toFirstBlock3(page: Page) {
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="manager"]').click();
+  await page
+    .locator('[data-manager-candidate]')
+    .first()
+    .locator('[data-act="manager-pick"]')
+    .click();
+  await page.locator('[data-act="manager-start"]').click();
+  for (let i = 0; i < 10 && !(await page.locator('[data-manager3-block]').isVisible()); i++)
+    await step3(page);
+  await expect(page.locator('[data-manager3-block]')).toHaveAttribute('data-manager3-block', '0');
+}
+
+test('T-11-885 클럽 멤버가 아니면 빠른 진행이 잠겨 있다', async ({ page }) => {
+  await stubOwner(page);
+  const { install } = server();
+  await install(page);
+  await toFirstBlock3(page);
+  const fast = page.locator('[data-manager3-block] [data-act="m3-fast"]');
+  await expect(fast).toBeDisabled();
+  await expect(page.locator('[data-manager3-block] [data-manager3-fast]')).toContainText(
+    '클럽 멤버십 혜택',
+  );
+});
+
+test('T-11-885 클럽 멤버는 빠른 진행으로 정할 자리까지 이어서 치른다', async ({ page }) => {
+  await stubOwner(page, '2099-01-01T00:00:00.000Z');
+  const { install } = server();
+  await install(page);
+  await toFirstBlock3(page);
+  await page.locator('[data-manager3-block] [data-act="m3-fast"]').click();
+  // 이야기 · 겨울 이적시장 · 결산 중 한 곳에서 멈추고 알림 줄을 보여 준다.
+  await expect(
+    page.locator('[data-manager3-result], [data-manager3-window], [data-manager3-review]'),
+  ).toBeVisible();
+  await expect(page.getByRole('status')).toContainText(/구간을 치렀어요|멈췄어요/);
+  await expect(page.locator('[data-manager3-block]')).toHaveCount(0);
 });

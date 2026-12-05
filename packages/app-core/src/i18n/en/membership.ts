@@ -17,6 +17,9 @@ export const membership: Translation<MembershipMsgs> = {
   perkTenure: 'Streak gifts',
   perkTenureSub:
     'From your 2nd month, you get a gift every month when you check in. Boost tickets grow by 1 each month up to 6, and every 3rd month adds 1 premium scout ticket.',
+  perkFast: 'Manager fast forward',
+  perkFastSub:
+    'In a manager career, play on in one go until a story, a transfer window, or the season review comes up. Results are the same as playing by hand.',
   streak: (p) => `Subscribed ${p.months} ${p.months === 1 ? 'month' : 'months'} in a row`,
   nextGift: (p) => `Month ${p.months} gift · ${p.reward}`,
   join: (p) => `Join for ${p.price}/month`,

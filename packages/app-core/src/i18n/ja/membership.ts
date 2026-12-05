@@ -17,6 +17,9 @@ export const membership: Translation<MembershipMsgs> = {
   perkTenure: '連続加入ギフト',
   perkTenureSub:
     '2か月目から、出席すると毎月ギフトを受け取れます。潜在能力強化券が毎月1枚ずつ増えて最大6枚、3か月ごとにプレミアムスカウト券も1枚もらえます。',
+  perkFast: '監督の早送り',
+  perkFastSub:
+    '監督キャリアで、ストーリー・移籍市場・シーズン総括が出るまで一度に進めます。結果は手で進めた場合と同じです。',
   streak: (p) => `${p.months}か月連続で加入中です`,
   nextGift: (p) => `${p.months}か月目のギフト · ${p.reward}`,
   join: (p) => `月額${p.price}で加入する`,

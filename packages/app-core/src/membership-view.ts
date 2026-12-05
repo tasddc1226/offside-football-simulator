@@ -5,13 +5,15 @@ import { attendanceText as LA } from './i18n/ko/attendance';
 import { membershipText as L } from './i18n/ko/membership';
 import { supporterPill } from './supporter';
 
-/** 혜택 다섯 줄(가입 안내 · 이용 중 화면). */
+/** 혜택 여섯 줄(가입 안내 · 이용 중 화면). */
 export const memberPerks = () => [
   { key: 'attend', title: L.perkAttend, sub: L.perkAttendSub },
   { key: 'boost', title: L.perkBoost, sub: L.perkBoostSub },
   { key: 'ads', title: L.perkAds, sub: L.perkAdsSub },
   { key: 'badge', title: L.perkBadge, sub: L.perkBadgeSub },
   { key: 'tenure', title: L.perkTenure, sub: L.perkTenureSub },
+  // T-11-885 감독 커리어 3 빠른 진행.
+  { key: 'fast', title: L.perkFast, sub: L.perkFastSub },
 ];
 
 /** T-11-818 이용 중 띠의 뱃지 · 연속 개월 · 다음 선물 줄. 구독 중이 아니면 null. */
