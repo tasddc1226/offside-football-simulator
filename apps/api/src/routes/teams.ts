@@ -132,6 +132,9 @@ export function registerTeamRoutes(app: Hono<AppEnv>): void {
         now,
         range,
         picked,
+        !range && !picked
+          ? (load) => edgeCached(c, EDGE.teamRankTotal(season), 60, load)
+          : undefined,
       );
       const [forms, supporters] = await Promise.all([
         listTeamRecentForm(

@@ -2,9 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { HofSort } from '@offside/contracts';
 import { PRESEASON } from '@offside/contracts/service-seasons';
 import { createTestD1, syncCards, type TestD1 } from '../../test/d1.js';
+import { computeOwnerAchievements } from '../../team/ownerAchievements.js';
 import { createDb } from '../client.js';
 import { listPublicHof } from './careers.js';
-import { listTeamRanking, valueRankOf } from './ownerTeams.js';
+import { listTeamRanking, proClubsOf, valueRankOf } from './ownerTeams.js';
 import { recordCareerFirsts } from './firsts.js';
 import { countOpenListingsAmong } from './market.js';
 import { achievementRankOf, ownerActivityIn } from './ownerAchievements.js';
@@ -109,6 +110,60 @@ describe('critical query result and read-cost regressions (local D1)', () => {
     ).results
       .map((r) => r.detail)
       .join('\n');
+
+  it('skips the club-history lookup for an incomplete lineup', async () => {
+    traced.queries.length = 0;
+    const { groups } = await computeOwnerAchievements(
+      traced.db,
+      { id: 'profile-3', nickname: null },
+      0,
+      '2026-09-29T00:00:00Z',
+    );
+    const teammates = groups.flatMap((g) => g.items).find((it) => it.id === 'team-mates');
+    expect(teammates?.done).toBe(false);
+    expect(
+      traced.queries.some((q) => q.sql.startsWith('select "career_id", "club_id", "club"')),
+    ).toBe(false);
+  });
+
+  it('uses already-loaded club histories and fetches only the remaining starters together', async () => {
+    const loaded = [
+      {
+        id: 'career-1',
+        seasons: [
+          { club: '경주 원자력', clubId: null },
+          { club: '', clubId: 'k3-0' },
+          { club: '', clubId: 'pl-0', mil: true },
+          { club: '', clubId: 'hs-0' },
+        ],
+      },
+      { id: 'career-2', seasons: [] },
+    ];
+    traced.queries.length = 0;
+    const known = await proClubsOf(traced.db, ['career-1', 'career-2'], loaded);
+    expect([...known]).toEqual([['career-1', ['k3-0']]]);
+    expect(traced.queries).toHaveLength(0);
+    await ctx.env.DB.prepare(
+      `INSERT INTO career_seasons
+      (career_id,year,age,club,club_id,league,apps,goals,assists,rating,rank,ovr,honors_json,mil,events_json,created_at)
+      VALUES ('career-3',2026,20,'custom','pl-1','pl',0,0,0,0,'-',70,'[]',0,'[]','2026-09-29')`,
+    ).run();
+    try {
+      const mixed = await proClubsOf(
+        traced.db,
+        ['career-1', 'career-2', 'career-3', 'career-4'],
+        loaded,
+      );
+      expect(mixed.get('career-1')).toEqual(['k3-0']);
+      expect(mixed.get('career-3')).toEqual(['pl-1']);
+      expect(traced.queries).toHaveLength(1);
+      expect(traced.queries[0]?.params).toEqual(['career-3', 'career-4', 0]);
+    } finally {
+      await ctx.env.DB.prepare(
+        "DELETE FROM career_seasons WHERE career_id = 'career-3' AND year = 2026",
+      ).run();
+    }
+  });
 
   it('owner title metrics read only that owner, matching the production global-peak plan results', async () => {
     traced.queries.length = 0;
@@ -342,6 +397,13 @@ describe('critical query result and read-cost regressions (local D1)', () => {
     const cached = await achievementRankOf(traced.db, row, async () => fresh.ranked);
     expect(cached).toEqual(fresh);
     expect(traced.queries).toHaveLength(1);
+    const ahead = traced.queries[0]!;
+    const before = { ...ahead, params: [...ahead.params] };
+    before.params[1] = 1; // previous scan included every positive score in the season
+    const current = await run(ahead);
+    const previous = await run(before);
+    expect(current.results).toEqual(previous.results);
+    expect(current.meta.rows_read).toBeLessThan(previous.meta.rows_read);
     // 점수가 0이면 순위를 세지 않는다.
     traced.queries.length = 0;
     expect(await achievementRankOf(traced.db, { ...row, score: 0 }, async () => 9)).toEqual({
@@ -349,6 +411,24 @@ describe('critical query result and read-cost regressions (local D1)', () => {
       ranked: 9,
     });
     expect(traced.queries).toHaveLength(0);
+  });
+  it('reuses the season total without reading it again on another page or sort', async () => {
+    const now = '2026-09-30T00:00:00.000Z';
+    const first = await listTeamRanking(ctx.db, 0, 'ovr', 1, now);
+    traced.queries.length = 0;
+    const next = await listTeamRanking(
+      traced.db,
+      0,
+      'rating',
+      2,
+      now,
+      undefined,
+      undefined,
+      async () => first.total,
+    );
+    expect(next.total).toBe(77);
+    expect(next.rows).toHaveLength(20);
+    expect(traced.queries).toHaveLength(1);
   });
   // 운영(시즌 1, 약 1,900팀) 평점순 1쪽: 12,717 → 6,403행. 이 작은 픽스처에선 차이가 드러나지 않아 결과·쿼리 모양만 본다.
   it('rating and ovr team ranks count lineup value only for the page teams (T-11-268)', async () => {

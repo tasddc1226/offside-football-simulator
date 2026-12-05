@@ -488,11 +488,32 @@ export const challengedAtSince = (db: Db, profileId: string, sinceIso: string) =
 let clubIdByName: Map<string, string> | null = null;
 /**
  * T-11-237 선수마다 커리어 중 뛴 프로 구단 id(업적 '11명 모두 같은 구단에서 뛴 적 있음'). 고교·대학·병역 시즌은 뺀다.
- * 구단 id가 없는 옛 시즌은 기본 구단 이름으로 찾는다. 선발 11명뿐이라 career_seasons 기본 키로 한 번에 읽는다.
+ * 구단 id가 없는 옛 시즌은 기본 구단 이름으로 찾는다. 이미 읽은 시즌 기록을 쓰고 남은 선발만 한 번에 읽는다.
  */
-export async function proClubsOf(db: Db, ids: string[]): Promise<Map<string, string[]>> {
+export async function proClubsOf(
+  db: Db,
+  ids: string[],
+  loadedCareers: readonly {
+    id: string;
+    seasons: readonly Pick<AchievementSeason, 'club' | 'clubId' | 'mil'>[];
+  }[],
+): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
-  if (ids.length === 0) return out;
+  const missing = new Set(ids);
+  const add = (careerId: string, season: Pick<AchievementSeason, 'club' | 'clubId'>) => {
+    clubIdByName ??= defaultClubIds();
+    const id = season.clubId ?? clubIdByName.get(season.club);
+    if (!id || isAmateurClubId(id)) return;
+    const list = out.get(careerId) ?? [];
+    if (!list.includes(id)) list.push(id);
+    out.set(careerId, list);
+  };
+  // Season achievement inputs already contain every season of these careers.
+  for (const career of loadedCareers) {
+    if (!missing.delete(career.id)) continue;
+    for (const season of career.seasons) if (!season.mil) add(career.id, season);
+  }
+  if (!missing.size) return out;
   const rows = await db
     .select({
       careerId: careerSeasons.careerId,
@@ -500,15 +521,8 @@ export async function proClubsOf(db: Db, ids: string[]): Promise<Map<string, str
       club: careerSeasons.club,
     })
     .from(careerSeasons)
-    .where(and(inArray(careerSeasons.careerId, ids), eq(careerSeasons.mil, 0)));
-  clubIdByName ??= defaultClubIds();
-  for (const r of rows) {
-    const id = r.clubId ?? clubIdByName.get(r.club);
-    if (!id || isAmateurClubId(id)) continue;
-    const list = out.get(r.careerId) ?? [];
-    if (!list.includes(id)) list.push(id);
-    out.set(r.careerId, list);
-  }
+    .where(and(inArray(careerSeasons.careerId, [...missing]), eq(careerSeasons.mil, 0)));
+  for (const row of rows) add(row.careerId, row);
   return out;
 }
 
@@ -749,6 +763,7 @@ export async function listTeamRanking(
   now: string,
   range?: RatingRange,
   group?: TeamRankGroup,
+  cachedTotal?: (load: () => Promise<number>) => Promise<number>,
 ) {
   const value = teamSeasonClosed(season, now)
     ? ownerTeams.lineupValueClosed
@@ -775,7 +790,7 @@ export async function listTeamRanking(
     .limit(TEAM_RANK_PER_PAGE)
     .offset((page - 1) * TEAM_RANK_PER_PAGE)
     .as('team_page');
-  const [rows, [total]] = await db.batch([
+  const pageQuery =
     sort === 'value'
       ? db
           .select(columns)
@@ -790,16 +805,20 @@ export async function listTeamRanking(
           .from(ownerTeams)
           .innerJoin(pageIds, eq(pageIds.id, ownerTeams.id))
           .innerJoin(profiles, eq(profiles.id, ownerTeams.profileId))
-          .orderBy(...order),
-    db
-      .select({ n: sql<number>`count(*)` })
-      .from(ownerTeams)
-      .innerJoin(profiles, eq(profiles.id, ownerTeams.profileId))
-      .where(where),
-  ]);
+          .orderBy(...order);
+  const countQuery = db
+    .select({ n: sql<number>`count(*)` })
+    .from(ownerTeams)
+    .innerJoin(profiles, eq(profiles.id, ownerTeams.profileId))
+    .where(where);
+  const [rows, total] = cachedTotal
+    ? await Promise.all([pageQuery, cachedTotal(async () => Number((await countQuery)[0]?.n ?? 0))])
+    : await db
+        .batch([pageQuery, countQuery])
+        .then(([items, [n]]) => [items, Number(n?.n ?? 0)] as const);
   return {
     rows: rows.map((r) => ({ ...r.team, value: Number(r.value), title: r.title })),
-    total: Number(total?.n ?? 0),
+    total,
   };
 }
 
