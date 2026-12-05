@@ -342,6 +342,13 @@ describe('critical query result and read-cost regressions (local D1)', () => {
     const cached = await achievementRankOf(traced.db, row, async () => fresh.ranked);
     expect(cached).toEqual(fresh);
     expect(traced.queries).toHaveLength(1);
+    const ahead = traced.queries[0]!;
+    const before = { ...ahead, params: [...ahead.params] };
+    before.params[1] = 1; // previous scan included every positive score in the season
+    const current = await run(ahead);
+    const previous = await run(before);
+    expect(current.results).toEqual(previous.results);
+    expect(current.meta.rows_read).toBeLessThan(previous.meta.rows_read);
     // 점수가 0이면 순위를 세지 않는다.
     traced.queries.length = 0;
     expect(await achievementRankOf(traced.db, { ...row, score: 0 }, async () => 9)).toEqual({
@@ -349,6 +356,24 @@ describe('critical query result and read-cost regressions (local D1)', () => {
       ranked: 9,
     });
     expect(traced.queries).toHaveLength(0);
+  });
+  it('reuses the season total without reading it again on another page or sort', async () => {
+    const now = '2026-09-30T00:00:00.000Z';
+    const first = await listTeamRanking(ctx.db, 0, 'ovr', 1, now);
+    traced.queries.length = 0;
+    const next = await listTeamRanking(
+      traced.db,
+      0,
+      'rating',
+      2,
+      now,
+      undefined,
+      undefined,
+      async () => first.total,
+    );
+    expect(next.total).toBe(77);
+    expect(next.rows).toHaveLength(20);
+    expect(traced.queries).toHaveLength(1);
   });
   // 운영(시즌 1, 약 1,900팀) 평점순 1쪽: 12,717 → 6,403행. 이 작은 픽스처에선 차이가 드러나지 않아 결과·쿼리 모양만 본다.
   it('rating and ovr team ranks count lineup value only for the page teams (T-11-268)', async () => {

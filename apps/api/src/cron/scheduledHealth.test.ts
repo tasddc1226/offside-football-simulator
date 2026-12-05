@@ -18,6 +18,8 @@ vi.mock('./dailyRunner.js', async (original) => ({
   ...(await original<typeof import('./dailyRunner.js')>()),
   runDailyTick: vi.fn().mockResolvedValue({ status: 'complete' }),
 }));
+import { loadSeasonSchedule } from '../seasonSchedule.js';
+import { runDailyTick } from './dailyRunner.js';
 import worker from '../index.js';
 
 const NOW = Date.parse('2026-10-17T19:01:30.000Z');
@@ -76,4 +78,18 @@ it('the daily trigger refreshes a same-hour stale report after actual completion
   const report = JSON.parse(row!.value) as { at: number; issues: string[] };
   expect(report.issues).not.toContain('daily-job-missing-or-stale');
   expect(report.at).toBe(NOW);
+});
+
+it('defers the five-minute tick after a wrapped D1 overload and resumes on the next tick', async () => {
+  const cron = { cron: '*/5 * * * *', scheduledTime: NOW, noRetry: () => {} };
+  vi.mocked(runDailyTick).mockClear();
+  vi.mocked(loadSeasonSchedule).mockRejectedValueOnce(
+    new Error('Failed query', {
+      cause: new Error('D1 DB is overloaded. Requests queued for too long.'),
+    }),
+  );
+  await worker.scheduled(cron, ctx.env);
+  expect(runDailyTick).not.toHaveBeenCalled();
+  await worker.scheduled({ ...cron, scheduledTime: NOW + 300_000 }, ctx.env);
+  expect(runDailyTick).toHaveBeenCalledOnce();
 });

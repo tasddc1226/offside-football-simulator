@@ -749,6 +749,7 @@ export async function listTeamRanking(
   now: string,
   range?: RatingRange,
   group?: TeamRankGroup,
+  cachedTotal?: (load: () => Promise<number>) => Promise<number>,
 ) {
   const value = teamSeasonClosed(season, now)
     ? ownerTeams.lineupValueClosed
@@ -775,7 +776,7 @@ export async function listTeamRanking(
     .limit(TEAM_RANK_PER_PAGE)
     .offset((page - 1) * TEAM_RANK_PER_PAGE)
     .as('team_page');
-  const [rows, [total]] = await db.batch([
+  const pageQuery =
     sort === 'value'
       ? db
           .select(columns)
@@ -790,16 +791,20 @@ export async function listTeamRanking(
           .from(ownerTeams)
           .innerJoin(pageIds, eq(pageIds.id, ownerTeams.id))
           .innerJoin(profiles, eq(profiles.id, ownerTeams.profileId))
-          .orderBy(...order),
-    db
-      .select({ n: sql<number>`count(*)` })
-      .from(ownerTeams)
-      .innerJoin(profiles, eq(profiles.id, ownerTeams.profileId))
-      .where(where),
-  ]);
+          .orderBy(...order);
+  const countQuery = db
+    .select({ n: sql<number>`count(*)` })
+    .from(ownerTeams)
+    .innerJoin(profiles, eq(profiles.id, ownerTeams.profileId))
+    .where(where);
+  const [rows, total] = cachedTotal
+    ? await Promise.all([pageQuery, cachedTotal(async () => Number((await countQuery)[0]?.n ?? 0))])
+    : await db
+        .batch([pageQuery, countQuery])
+        .then(([items, [n]]) => [items, Number(n?.n ?? 0)] as const);
   return {
     rows: rows.map((r) => ({ ...r.team, value: Number(r.value), title: r.title })),
-    total: Number(total?.n ?? 0),
+    total,
   };
 }
 

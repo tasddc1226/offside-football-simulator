@@ -530,18 +530,19 @@ describe('/v1/teams (T-10-092 라이브 랭킹 · 팀 프로필)', () => {
       expect(odd.seasons).toEqual(ko.seasons);
       expect(en.items).toEqual(ko.items);
       const base = 'http://localhost/v1/teams?season=0&sort=rating&page=1&form=5&logo=1';
-      expect([...edge.store.keys()].sort()).toEqual([base]);
+      const countKey = 'http://localhost/_count/team-ranked?season=0';
+      expect([...edge.store.keys()].sort()).toEqual([countKey, base]);
       const ach = await call('GET', '/v1/achievements/ranking?lang=en');
       expect(ach.status).toBe(200);
       await flushEdge();
       expect([...edge.store.keys()].filter((k) => k.includes('achievements'))).toEqual([
         'http://localhost/v1/achievements/ranking?season=0&page=1&logo=1',
       ]);
-      // 팀을 저장하면 그 키 하나를 지운다.
+      // 팀을 저장하면 첫 페이지와 전체 참가 팀 수가 함께 갱신된다.
       edge.purged.length = 0;
       await team(1, 70);
       await flushEdge();
-      expect(edge.purged).toEqual(expect.arrayContaining([base]));
+      expect(edge.purged).toEqual(expect.arrayContaining([base, countKey]));
       expect(edge.store.has(base)).toBe(false);
     } finally {
       edge.uninstall();
