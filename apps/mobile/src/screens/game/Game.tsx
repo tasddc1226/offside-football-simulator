@@ -515,8 +515,8 @@ export default function Game() {
             </View>
           </PitchCard>
 
-          {/* T-11-437 첫 시즌에 한 번 · 기록 저장 위치와 백업 코드 자리 */}
-          {tab === 'season' ? <SaveHint pastSeasons={s.career.length} /> : null}
+          {/* T-11-437 첫 시즌에 한 번 · 기록 저장 위치와 백업 코드 자리. 오늘의 커리어는 백업 코드로 옮길 수 없어 띄우지 않는다. */}
+          {tab === 'season' && !s.daily ? <SaveHint pastSeasons={s.career.length} /> : null}
 
           {/* 탭 전환 모션(T-10-003): 탭이 바뀔 때만 새로 마운트해 들어오는 모션을 건다. 동작 줄이기면 바로. */}
           <TabPanel key={tab} onLayout={(e) => (panelY.current = e.nativeEvent.layout.y)}>
