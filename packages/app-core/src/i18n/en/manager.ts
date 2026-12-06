@@ -122,11 +122,11 @@ export const manager: Translation<ManagerMsgs> = {
   styleChange: 'Change style',
   styleTitle: (p: { name: string }) => `Change ${p.name}'s style`,
   styleLead:
-    'Mastery, specialties and grade stay the same. Only the style used in the coach slot changes. The manager record keeps the original style.',
+    'Mastery, specialties and grade stay the same. Only the style used in the manager slot changes. The manager record keeps the original style.',
   styleNow: (p: { style: string }) => `Current style: ${p.style}`,
   stylePrice: (p: { amount: string; balance: string }) =>
     `Price ${p.amount} · Club funds ${p.balance}`,
-  styleSeated: 'Take this manager out of the coach slot first to change the style.',
+  styleSeated: 'Take this manager out of the manager slot first to change the style.',
   styleShort: 'Not enough club funds.',
   styleOk: 'Change',
   styleDone: (p: { name: string }) => `Changed ${p.name}'s style.`,

@@ -119,11 +119,11 @@ export const manager: Translation<ManagerMsgs> = {
   // T-11-886 變更已完成總教練的風格(俱樂部資金)。
   styleChange: '變更風格',
   styleTitle: (p: { name: string }) => `變更 ${p.name} 總教練的風格`,
-  styleLead: '熟練度、特長與等級不變，只會改變教練席效果的風格。總教練紀錄會保留原本的風格。',
+  styleLead: '熟練度、特長與等級不變，只會改變總教練欄位效果的風格。總教練紀錄會保留原本的風格。',
   styleNow: (p: { style: string }) => `目前風格：${p.style}`,
   stylePrice: (p: { amount: string; balance: string }) =>
     `價格 ${p.amount} · 目前俱樂部資金 ${p.balance}`,
-  styleSeated: '坐在教練席上的總教練，移出教練席後即可變更。',
+  styleSeated: '坐在總教練欄位的總教練，騰出欄位後即可變更。',
   styleShort: '俱樂部資金不足。',
   styleOk: '變更',
   styleDone: (p: { name: string }) => `已變更 ${p.name} 總教練的風格。`,
