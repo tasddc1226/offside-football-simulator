@@ -465,6 +465,7 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'service_season',
     'created_at',
     'finished_at',
+    'style_edit',
   ],
   market_daily: [
     'season',

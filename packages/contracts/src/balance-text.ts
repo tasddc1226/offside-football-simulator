@@ -451,6 +451,16 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '은퇴 카드 체격 변경권', // i18n-ignore 운영 도구 설명
     desc: '1이면 체격 변경권을 판매하고 카드 표시 체격을 편집할 수 있다', // i18n-ignore 운영 도구 설명
   },
+  managerStyleOpen: {
+    group: 'team',
+    label: '감독 성향 바꾸기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 끝낸 감독 카드의 성향을 구단 자금으로 바꿀 수 있다. 0으로 닫아도 이미 바꾼 성향은 그대로', // i18n-ignore 운영 도구 설명
+  },
+  managerStylePrice: {
+    group: 'team',
+    label: '감독 성향 바꾸기 가격', // i18n-ignore 운영 도구 설명
+    desc: '한 번 바꿀 때 드는 구단 자금(만 원)', // i18n-ignore 운영 도구 설명
+  },
   starterHomeCard: {
     group: 'team',
     label: '홈 스타터팩 카드', // i18n-ignore 운영 도구 설명

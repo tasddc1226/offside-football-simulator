@@ -56,6 +56,7 @@ import {
   managerSteps,
   masteryUpLine,
   releaseManager,
+  changeManagerStyle,
   seasonBadges,
   seasonChips,
   statChips,
@@ -208,6 +209,10 @@ export default function Manager() {
   const [error, setError] = useState<string | null>(null);
   // T-11-345 방금 경질한 감독 알림.
   const [released, setReleased] = useState<string | null>(null);
+  // T-11-886 성향을 바꿀 끝낸 감독 · 고른 성향 · 한 번의 '바꾸기' 시도에 쓰는 멱등 키.
+  const [styleFor, setStyleFor] = useState<ManagerCareer | null>(null);
+  const [styleTo, setStyleTo] = useState<ManagerStyle | null>(null);
+  const styleKey = useRef<string | null>(null);
   const [st, setSt] = useState<ManagerState | null>(null);
   const [answered, setAnswered] = useState<string | null>(null);
   // 방금 답한 이벤트가 바꾼 상태(변화 칩), 경기 중계 중인 시즌 번호(다시 열면 중계 없이 결산).
@@ -370,6 +375,31 @@ export default function Manager() {
   async function seat(id: string | null) {
     setReleased(null);
     if (await run(() => setTeamCoach(id))) await load();
+  }
+  function openStyle(m: ManagerCareer) {
+    setStyleFor(m);
+    setStyleTo(null);
+    styleKey.current = null;
+    setError(null);
+    setReleased(null);
+  }
+  async function changeStyle(m: ManagerCareer) {
+    const shop = data?.styleShop;
+    if (!shop || !styleTo || !m.result) return;
+    styleKey.current ??= crypto.randomUUID();
+    const body = { from: m.result.style, to: styleTo, price: shop.price };
+    // 응답을 못 받은 경우(다시 시도할 수 있는 오류)만 같은 키로 다시 보낸다.
+    const ok = await run(async () => {
+      const r = await changeManagerStyle(m.id, body, styleKey.current!);
+      if (!r.ok && !r.error.retryable) styleKey.current = null;
+      return r;
+    });
+    if (ok) {
+      setStyleFor(null);
+      styleKey.current = null;
+      setReleased(M.styleDone({ name: nameOf(m) }));
+      await load();
+    }
   }
   // T-11-345 끝낸 감독 경질. 감독 칸에 앉아 있으면 먼저 비우라고만 알린다.
   const askRelease = (m: ManagerCareer) => {
@@ -1089,6 +1119,11 @@ export default function Manager() {
                           {seated ? M.unseat : M.seat}
                         </Btn>
                       ) : null}
+                      {data.styleShop ? (
+                        <Btn sm testID="manager-style" disabled={busy} onPress={() => openStyle(m)}>
+                          {M.styleChange}
+                        </Btn>
+                      ) : null}
                       <Btn
                         sm
                         kind="danger"
@@ -1113,7 +1148,7 @@ export default function Manager() {
                 {released}
               </Txt>
             ) : null}
-            {play && st?.phase !== 'done' ? errLine : null}
+            {play && st?.phase !== 'done' && !styleFor ? errLine : null}
           </Card>
         </>
       )}
@@ -1202,6 +1237,75 @@ export default function Manager() {
                 onPress={() => void start(confirm)}
               >
                 {T3.resumeStart}
+              </Btn>
+            </View>
+          </View>
+        </PopSheet>
+      ) : null}
+      {styleFor?.result && data?.styleShop ? (
+        <PopSheet
+          label={M.styleTitle({ name: nameOf(styleFor) })}
+          testID="manager-style-sheet"
+          onClose={() => setStyleFor(null)}
+        >
+          <View style={{ gap: 10 }}>
+            <Txt v="h2">{M.styleTitle({ name: nameOf(styleFor) })}</Txt>
+            <Txt style={small}>{M.styleLead}</Txt>
+            <Txt style={small}>{M.styleNow({ style: styleName(styleFor.result.style) })}</Txt>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {MANAGER_STYLES.map((k) => (
+                <Opt
+                  key={k}
+                  style={{ flex: 1, alignItems: 'center' }}
+                  selected={styleTo === k}
+                  disabled={k === styleFor.result!.style}
+                  onPress={() => {
+                    setStyleTo(k);
+                    styleKey.current = null;
+                  }}
+                >
+                  <Txt bold>{styleName(k)}</Txt>
+                </Opt>
+              ))}
+            </View>
+            {styleTo ? (
+              <Txt tone="muted" style={small}>
+                {styleDesc(styleTo)}
+              </Txt>
+            ) : null}
+            <Txt style={small}>
+              {M.stylePrice({
+                amount: fundsText(data.styleShop.price),
+                balance: fundsText(data.styleShop.balance),
+              })}
+            </Txt>
+            {data.coachId === styleFor.careerId ? (
+              <Txt tone="bad" style={small}>
+                {M.styleSeated}
+              </Txt>
+            ) : data.styleShop.balance < data.styleShop.price ? (
+              <Txt tone="bad" style={small}>
+                {M.styleShort}
+              </Txt>
+            ) : null}
+            {errLine}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Btn style={{ flex: 1 }} onPress={() => setStyleFor(null)}>
+                {M.cancel}
+              </Btn>
+              <Btn
+                style={{ flex: 1 }}
+                kind="primary"
+                testID="manager-style-confirm"
+                disabled={
+                  busy ||
+                  !styleTo ||
+                  data.coachId === styleFor.careerId ||
+                  data.styleShop.balance < data.styleShop.price
+                }
+                onPress={() => void changeStyle(styleFor)}
+              >
+                {M.styleOk}
               </Btn>
             </View>
           </View>

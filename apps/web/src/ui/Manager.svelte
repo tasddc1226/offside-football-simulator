@@ -66,6 +66,7 @@
     managerSheetLabel,
     managerSteps,
     releaseManager,
+    changeManagerStyle,
     masteryUpLine,
     seasonBadges,
     seasonChips,
@@ -98,6 +99,10 @@
   // T-11-345 경질할지 묻는 끝낸 감독 · 방금 경질한 알림.
   let confirmRelease = $state<ManagerCareer | null>(null);
   let released = $state<string | null>(null);
+  // T-11-886 성향을 바꿀 끝낸 감독 · 고른 성향 · 한 번의 '바꾸기' 시도에 쓰는 멱등 키.
+  let styleFor = $state<ManagerCareer | null>(null);
+  let styleTo = $state<ManagerStyle | null>(null);
+  let styleKey: string | null = null;
   let st = $state.raw<ManagerState | null>(null);
   // 방금 답한 이벤트(결과 문장을 보여 준 뒤 '다음'으로 넘긴다).
   let answered = $state<string | null>(null);
@@ -211,6 +216,32 @@
     if (await run(() => releaseManager(m.id))) {
       confirmRelease = null;
       released = M.releaseDone({ name: nameOf(m) });
+      await load();
+    }
+  }
+
+  function openStyle(m: ManagerCareer) {
+    styleFor = m;
+    styleTo = null;
+    styleKey = null;
+    error = null;
+    released = null;
+  }
+  async function changeStyle(m: ManagerCareer) {
+    const shop = data?.styleShop;
+    if (!shop || !styleTo || !m.result) return;
+    styleKey ??= crypto.randomUUID();
+    const body = { from: m.result.style, to: styleTo, price: shop.price };
+    // 응답을 못 받은 경우(다시 시도할 수 있는 오류)만 같은 키로 다시 보낸다.
+    const ok = await run(async () => {
+      const r = await changeManagerStyle(m.id, body, styleKey!);
+      if (!r.ok && !r.error.retryable) styleKey = null;
+      return r;
+    });
+    if (ok) {
+      styleFor = null;
+      styleKey = null;
+      released = M.styleDone({ name: nameOf(m) });
       await load();
     }
   }
@@ -532,6 +563,9 @@
             {#if data.hasTeam}
               <button class="btn btn-sm {seated ? '' : 'btn-primary'}" data-act={seated ? 'manager-unseat' : 'manager-seat'} disabled={busy} onclick={() => void seat(seated ? null : m.careerId)}>{seated ? M.unseat : M.seat}</button>
             {/if}
+            {#if data.styleShop}
+              <button class="btn btn-sm" data-act="manager-style" disabled={busy} onclick={() => openStyle(m)}>{M.styleChange}</button>
+            {/if}
             <button class="btn btn-sm mg-release" data-act="manager-release" disabled={busy} onclick={() => ((confirmRelease = m), (error = null))}>{M.release}</button>
           </div>
         </div>
@@ -539,7 +573,7 @@
         <p class="muted fs-sm">{M.noManagers}</p>
       {/each}
       {#if released}<p class="muted fs-sm" role="status" data-manager-released>{released}</p>{/if}
-      {#if error && !confirm && !confirmAbandon && !confirmRelease && !confirmFinish && st?.phase !== 'done'}<p class="mg-err" role="alert">{error}</p>{/if}
+      {#if error && !confirm && !confirmAbandon && !confirmRelease && !styleFor && !confirmFinish && st?.phase !== 'done'}<p class="mg-err" role="alert">{error}</p>{/if}
     </section>
   {/if}
 </div>
@@ -638,6 +672,33 @@
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmRelease = null)}>{M.cancel}</button>
       <button class="btn mg-danger" data-act="manager-release-confirm" disabled={busy || seated} onclick={() => void release(m)}>{M.releaseOk}</button>
+    </div>
+  </div>
+{/if}
+
+{#if styleFor && styleFor.result && data?.styleShop}
+  {@const m = styleFor}
+  {@const cur = styleFor.result.style}
+  {@const shop = data.styleShop}
+  {@const seated = data.coachId === m.careerId}
+  {@const short = shop.balance < shop.price}
+  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (styleFor = null)}></button>
+  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={M.styleTitle({ name: nameOf(m) })} data-manager-style>
+    <h2>{M.styleTitle({ name: nameOf(m) })}</h2>
+    <p class="fs-sm">{M.styleLead}</p>
+    <p class="fs-sm">{M.styleNow({ style: styleName(cur) })}</p>
+    <div class="mg-chips" role="radiogroup" aria-label={M.style}>
+      {#each MANAGER_STYLES as k (k)}
+        <button class="mg-chip" role="radio" aria-checked={styleTo === k} disabled={k === cur} data-manager-style-pick={k} onclick={() => ((styleTo = k), (styleKey = null))}>{styleName(k)}</button>
+      {/each}
+    </div>
+    {#if styleTo}<small class="muted">{styleDesc(styleTo)}</small>{/if}
+    <p class="fs-sm" data-manager-style-price>{M.stylePrice({ amount: fundsText(shop.price), balance: fundsText(shop.balance) })}</p>
+    {#if seated}<p class="mg-err" data-manager-style-seated>{M.styleSeated}</p>{:else if short}<p class="mg-err">{M.styleShort}</p>{/if}
+    {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
+    <div class="mg-actions">
+      <button class="btn" onclick={() => (styleFor = null)}>{M.cancel}</button>
+      <button class="btn btn-primary" data-act="manager-style-confirm" disabled={busy || seated || short || !styleTo} onclick={() => void changeStyle(m)}>{M.styleOk}</button>
     </div>
   </div>
 {/if}

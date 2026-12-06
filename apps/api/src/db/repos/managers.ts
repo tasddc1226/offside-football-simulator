@@ -1,6 +1,10 @@
 // T-11-310 감독 커리어 저장소. 감독 커리어는 기기에서 돌고 서버는 시작값(origin · 시드)과 끝낸 결과(감독 카드)만 가진다.
 // 카드는 cards.manager로 감독 분류를 표시한다 — 선발 · 판매 · 방출 · 잠금 쿼리가 이 칸을 본다.
-import type { ManagerEngine } from '@offside/contracts/manager-rules';
+import {
+  MANAGER_STYLES,
+  type ManagerEngine,
+  type ManagerStyle,
+} from '@offside/contracts/manager-rules';
 import {
   ManagerOriginSchema,
   ManagerResultSchema,
@@ -199,6 +203,7 @@ const rowCols = {
   engine: managerCareers.engine,
   originJson: managerCareers.originJson,
   resultJson: managerCareers.resultJson,
+  styleEdit: managerCareers.styleEdit,
   createdAt: managerCareers.createdAt,
   finishedAt: managerCareers.finishedAt,
   publicName: cardPublicName,
@@ -214,6 +219,7 @@ type Row = {
   engine: number;
   originJson: string;
   resultJson: string | null;
+  styleEdit: string | null;
   createdAt: string;
   finishedAt: string | null;
   publicName: string | null;
@@ -234,6 +240,12 @@ const resultOf = (s: string | null): ManagerResult | null => {
   const r = ManagerResultSchema.safeParse(parseJson(s));
   return r.success ? r.data : null;
 };
+/** T-11-886 감독 카드 · 감독 칸이 쓰는 결과: 구단 자금으로 바꾼 성향이 있으면 그것으로(원래 결과 기록은 그대로). */
+const cardResultOf = (r: { resultJson: string | null; styleEdit: string | null }) => {
+  const res = resultOf(r.resultJson);
+  const edit = r.styleEdit as ManagerStyle | null;
+  return res && edit && MANAGER_STYLES.includes(edit) ? { ...res, style: edit } : res;
+};
 
 function toCareer(r: Row): ManagerCareer {
   return {
@@ -243,7 +255,7 @@ function toCareer(r: Row): ManagerCareer {
     engine: r.engine === 3 ? 3 : 2,
     seed: r.seed,
     origin: ManagerOriginSchema.parse(parseJson(r.originJson)),
-    result: resultOf(r.resultJson),
+    result: cardResultOf(r),
     publicName: r.publicName,
     number: r.number,
     ...(r.look ? { look: r.look } : {}),
@@ -308,7 +320,7 @@ export async function coachesByIds(
     .leftJoin(careers, eq(careers.id, managerCareers.careerId))
     .where(and(inArray(managerCareers.careerId, want), eq(managerCareers.status, 'done')));
   for (const r of rows as (Row & { profileId: string; ownerId: string | null })[]) {
-    const res = resultOf(r.resultJson);
+    const res = cardResultOf(r);
     if (!res) continue;
     out.set(r.careerId, {
       profileId: r.profileId,
@@ -414,4 +426,59 @@ export async function releaseManagerCard(
   const amount = (results[3]!.results[0] as { amount: number } | undefined)?.amount ?? 0;
   const bal = results[5]!.results[0] as { balance: number } | undefined;
   return { amount, balance: bal?.balance ?? 0 };
+}
+
+/**
+ * T-11-886 끝낸 감독 카드의 성향을 구단 자금으로 바꾼다. 한 batch에서 1) 내 감독 카드(끝냄 · 카드 주인 = 나)이고 지금 성향이 from이며
+ * 자금이 price 이상일 때만 성향을 적고 2) 그랬을 때만 자금을 빼고 3) 자금 거래 기록을 남긴다. 동시에 두 번 바꾸면 뒤 요청은 1이
+ * 0행이라 아무것도 바꾸지 않는다(won = false).
+ */
+export async function changeManagerStyle(
+  db: Db,
+  b: {
+    id: string;
+    profileId: string;
+    from: ManagerStyle;
+    to: ManagerStyle;
+    price: number;
+    now: string;
+  },
+): Promise<{ won: boolean; balance: number }> {
+  const d1 = db.$client;
+  const results = await d1.batch([
+    d1
+      .prepare(
+        `UPDATE manager_careers SET style_edit = ?1
+         WHERE id = ?2 AND profile_id = ?3 AND status = 'done'
+           AND coalesce(style_edit, json_extract(result_json, '$.style')) = ?4
+           AND EXISTS (SELECT 1 FROM cards WHERE cards.career_id = manager_careers.career_id AND cards.owner_id = ?3)
+           AND (SELECT balance FROM owner_funds WHERE profile_id = ?3) >= ?5`,
+      )
+      .bind(b.to, b.id, b.profileId, b.from, b.price),
+    d1
+      .prepare(
+        `UPDATE owner_funds SET balance = balance - ?, updated_at = ? WHERE profile_id = ? AND changes() = 1`,
+      )
+      .bind(b.price, b.now, b.profileId),
+    d1
+      .prepare(
+        `INSERT INTO owner_fund_ledger (profile_id, kind, delta, balance, ref, created_at)
+         SELECT ?1, 'manager_style', -?2, (SELECT balance FROM owner_funds WHERE profile_id = ?1), ?3, ?4
+         WHERE changes() = 1`,
+      )
+      .bind(b.profileId, b.price, b.id, b.now),
+    d1.prepare(`SELECT balance FROM owner_funds WHERE profile_id = ?`).bind(b.profileId),
+  ]);
+  const row = results.at(-1)!.results[0] as { balance: number | null } | undefined;
+  return { won: results[0]!.meta.changes === 1, balance: row?.balance ?? 0 };
+}
+
+/** T-11-886 구단 자금 잔액(만 원, 행이 없으면 0). */
+export async function fundsBalanceOf(db: Db, profileId: string): Promise<number> {
+  return (
+    (await db.$client
+      .prepare(`SELECT balance FROM owner_funds WHERE profile_id = ?`)
+      .bind(profileId)
+      .first<number>('balance')) ?? 0
+  );
 }
