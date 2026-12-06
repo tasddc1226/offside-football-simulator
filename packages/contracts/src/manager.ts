@@ -136,6 +136,13 @@ export const ManagersResponseSchema = z.strictObject({
   coachId: CareerIdParamSchema.nullable(),
   /** 지금 시즌 팀이 있는지(감독 칸은 팀이 있어야 쓴다). */
   hasTeam: z.boolean(),
+  /**
+   * T-11-886 감독 성향 바꾸기(구단 자금). `?style=1`을 붙인 클라이언트에게, 운영에서 열었을 때만 온다(옛 클라이언트의 엄격한
+   * 스키마를 깨지 않게). price · balance는 만 원.
+   */
+  styleShop: z
+    .strictObject({ price: z.number().int().min(0), balance: z.number().int() })
+    .optional(),
 });
 export type ManagersResponse = z.infer<typeof ManagersResponseSchema>;
 
@@ -155,6 +162,23 @@ export const ReleaseManagerResponseSchema = z.strictObject({
   balance: z.number().int(),
 });
 export type ReleaseManagerResponse = z.infer<typeof ReleaseManagerResponseSchema>;
+
+/**
+ * T-11-886 끝낸 감독 카드의 성향 바꾸기. from은 화면에서 본 지금 성향(그 사이 바뀌었으면 409), price는 화면에서 본 가격(그 사이
+ * 바뀌었으면 409 PRICE_CHANGED).
+ */
+export const ChangeManagerStyleBodySchema = z.strictObject({
+  from: z.enum(MANAGER_STYLES),
+  to: z.enum(MANAGER_STYLES),
+  price: z.number().int().min(0),
+});
+export type ChangeManagerStyleBody = z.infer<typeof ChangeManagerStyleBodySchema>;
+export const ChangeManagerStyleResponseSchema = z.strictObject({
+  career: ManagerCareerSchema,
+  /** 낸 뒤 구단 자금(만 원). */
+  balance: z.number().int(),
+});
+export type ChangeManagerStyleResponse = z.infer<typeof ChangeManagerStyleResponseSchema>;
 
 export const FinishManagerBodySchema = z.strictObject({ result: ManagerResultSchema });
 export type FinishManagerBody = z.infer<typeof FinishManagerBodySchema>;

@@ -85,6 +85,8 @@ const ko = {
   teamDivMinMatches: '디비전 보상 최소 경기 수',
   rankGroupsOpen: '팀 랭킹 구간 · 루키 탭',
   retiredPhysiqueOpen: '은퇴 카드 체격 변경권',
+  managerStyleOpen: '감독 성향 바꾸기',
+  managerStylePrice: '감독 성향 바꾸기 가격',
   starterHomeCard: '홈 스타터팩 카드',
   onboardingOpen: '첫 3일 안내 카드',
   enhanceOpen: '카드 강화 열기',

@@ -576,6 +576,15 @@ export const BALANCE_SPEC = {
   rankGroupsOpen: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-839 은퇴 카드 체격 변경권. 기본 0(닫힘)이고 1이면 상품 노출 · 구매 · 편집이 열린다. 닫아도 잔액과 바꾼 체격은 그대로.
   retiredPhysiqueOpen: { def: 0, min: 0, max: 1, step: 1 },
+  // T-11-886 끝낸 감독 카드의 성향을 구단 자금으로 바꾸기. 기본 0(닫힘)이고 1이면 열린다. 닫아도 이미 바꾼 성향은 그대로.
+  managerStyleOpen: { def: 0, min: 0, max: 1, step: 1 },
+  managerStylePrice: {
+    def: 3_000_000,
+    min: 100_000,
+    max: 100_000_000,
+    step: 100_000,
+    unit: 'man',
+  },
   // T-11-850 앱 홈 스타터팩 카드. 0 = 끔, 1 = 정한 기간(starter-pack-rules STARTER_HOME_FROM ~ UNTIL)만, 2 = 기간이 시작된 뒤 계속.
   // 카드 노출만 정한다. 판매 · 계정당 1회 규칙은 그대로이고 상점 · 은퇴 화면 카드와도 무관하다.
   starterHomeCard: { def: 1, min: 0, max: 2, step: 1 },
