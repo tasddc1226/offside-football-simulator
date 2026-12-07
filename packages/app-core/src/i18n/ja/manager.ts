@@ -119,6 +119,18 @@ export const manager: Translation<ManagerMsgs> = {
   releaseOk: '解任する',
   releaseDone: (p: { name: string }) => `${p.name}監督を解任しました。`,
   releaseFail: '監督を解任できませんでした。',
+  // T-11-886 完了した監督のスタイル変更(クラブ資金)。
+  styleChange: 'スタイル変更',
+  styleTitle: (p: { name: string }) => `${p.name}監督のスタイル変更`,
+  styleLead:
+    '熟練度・特技・等級はそのままで、監督枠の効果のスタイルだけが変わります。監督の記録には元のスタイルが残ります。',
+  styleNow: (p: { style: string }) => `今のスタイル: ${p.style}`,
+  stylePrice: (p: { amount: string; balance: string }) =>
+    `価格 ${p.amount} · 今のクラブ資金 ${p.balance}`,
+  styleSeated: '監督枠にいる監督は、枠から外すと変更できます。',
+  styleShort: 'クラブ資金が足りません。',
+  styleOk: '変更する',
+  styleDone: (p: { name: string }) => `${p.name}監督のスタイルを変更しました。`,
   lineAtk: '攻撃',
   lineMid: '中盤',
   lineDef: '守備',

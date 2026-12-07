@@ -1310,6 +1310,13 @@
       "when": 1796025528316,
       "tag": "0190_daily_streaks",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "6",
+      "when": 1796525094412,
+      "tag": "0191_manager_style_edit",
+      "breakpoints": true
     }
   ]
 }

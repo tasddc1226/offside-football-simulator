@@ -25,6 +25,8 @@ const ko = {
   colPre: '프리시즌 시작',
   atLeastOne: (p: { grade: string; season: string; pre: string }) =>
     `후보 3명 중 ${p.grade} 등급이 1명 이상 나올 확률은 시즌 중 ${p.season}, 프리시즌 ${p.pre}예요.`,
+  rerollStreak: (p: { every: number; streak: number; miss: string }) =>
+    `다시 뽑을 때마다 확률은 같고 앞선 결과와 상관없어요. 시즌 중 시작이면 평균 ${p.every}번에 한 번꼴로 S 후보가 나오고, ${p.streak}번 연속 S 후보가 없을 확률도 ${p.miss}예요.`,
   premium: (p: { season: string; pre: string; mult: number }) =>
     `프리미엄 스카우트권으로 뽑으면 후보 3명 중 1명은 A 이상이 보장돼요. 모든 후보의 S 확률은 일반의 ${p.mult}배라 시즌 중 ${p.season}, 프리시즌 ${p.pre}예요. 나머지 후보의 A~D는 위 표의 비율을 그대로 따라요.`,
   premiumPity: (p: { sure: number; elite: number; floor?: number }) =>

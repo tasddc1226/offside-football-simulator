@@ -9,8 +9,14 @@ import {
 } from '@offside/contracts';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cards, careerSeasons, careers, marketListings } from '../db/schema.js';
-import { createTestD1, fundLedgerMismatches, syncCards, type TestD1 } from '../test/d1.js';
+import { balanceVersions, cards, careerSeasons, careers, marketListings } from '../db/schema.js';
+import {
+  createTestD1,
+  fundLedgerMismatches,
+  seedFunds,
+  syncCards,
+  type TestD1,
+} from '../test/d1.js';
 import { callJson, issueGoogleCookie, issueCookie } from '../test/http.js';
 import { createDb } from '../db/client.js';
 import { managerOriginOf, startManagerCareer } from '../db/repos/managers.js';
@@ -416,6 +422,95 @@ describe('감독 커리어 (T-11-310)', () => {
     const [b] = await ctx.db.select().from(cards).where(eq(cards.careerId, bought));
     expect(b).toMatchObject({ ownerId: null, releasedAt: null, releasedValue: null });
     expect((await managers(owner.cookie)).managers).toEqual([]);
+  });
+
+  it('T-11-886 끝낸 감독 카드의 성향을 구단 자금으로 바꾼다(열었을 때만, 감독 칸에서 내린 뒤)', async () => {
+    const owner = await issueGoogleCookie(ctx);
+    const other = await issueGoogleCookie(ctx);
+    const a = await addCard(owner.profileId);
+    const { career } = CareerRes.parse(await (await start(owner.cookie, a)).json()).data;
+    await call('POST', `/v1/managers/${career.id}/finish`, {
+      cookie: owner.cookie,
+      headers: idem(),
+      body: { result: RESULT },
+    });
+    const change = (body: Record<string, unknown>, cookie = owner.cookie, key = idem()) =>
+      call('POST', `/v1/managers/${career.id}/style`, { cookie, headers: key, body });
+    const listWith = async (cookie = owner.cookie) =>
+      ListRes.parse(await (await call('GET', '/v1/managers?style=1', { cookie })).json()).data;
+    const PRICE = 3_000_000;
+
+    // 닫혀 있으면 가게도 없고 바꿀 수도 없다.
+    expect((await listWith()).styleShop).toBeUndefined();
+    expect(await reason(await change({ from: 'attack', to: 'balance', price: PRICE }))).toBe(
+      'MANAGER_STYLE_CLOSED',
+    );
+    const now = '2026-09-30T00:00:00.000Z';
+    await ctx.db.insert(balanceVersions).values({
+      version: 1,
+      status: 'active',
+      note: '',
+      valuesJson: JSON.stringify({ managerStyleOpen: 1 }),
+      createdBy: 'test',
+      createdAt: now,
+      updatedAt: now,
+      activatedAt: now,
+    });
+    // 옛 클라이언트(쿼리 없음)에는 붙이지 않는다.
+    expect((await managers(owner.cookie)).styleShop).toBeUndefined();
+    expect((await listWith()).styleShop).toEqual({ price: PRICE, balance: 0 });
+
+    expect(await reason(await change({ from: 'attack', to: 'balance', price: PRICE }))).toBe(
+      'FUNDS_SHORT',
+    );
+    await seedFunds(ctx, owner.profileId, PRICE + 500);
+    expect(await reason(await change({ from: 'attack', to: 'attack', price: PRICE }))).toBe(
+      'MANAGER_STYLE_SAME',
+    );
+    expect(await reason(await change({ from: 'attack', to: 'balance', price: PRICE - 1 }))).toBe(
+      'PRICE_CHANGED',
+    );
+    expect(await reason(await change({ from: 'defense', to: 'balance', price: PRICE }))).toBe(
+      'MANAGER_CHANGED',
+    );
+    expect(
+      await reason(await change({ from: 'attack', to: 'balance', price: PRICE }, other.cookie)),
+    ).toBe('MANAGER_NOT_FOUND');
+    // 감독 칸에 앉아 있으면 먼저 내려야 한다.
+    await putTeam(owner.cookie, Array(11).fill(null), a);
+    expect(await reason(await change({ from: 'attack', to: 'balance', price: PRICE }))).toBe(
+      'MANAGER_SEATED',
+    );
+    await putTeam(owner.cookie, Array(11).fill(null), null);
+
+    const key = idem();
+    const res = await change({ from: 'attack', to: 'balance', price: PRICE }, owner.cookie, key);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      data: { career: { result: ManagerResult }; balance: number };
+    };
+    expect(body.data.balance).toBe(500);
+    expect(body.data.career.result).toEqual({ ...RESULT, style: 'balance' });
+    // 같은 키로 다시 보내도 한 번만 낸다.
+    expect(
+      (await change({ from: 'attack', to: 'balance', price: PRICE }, owner.cookie, key)).status,
+    ).toBe(200);
+    expect((await listWith()).styleShop).toEqual({ price: PRICE, balance: 500 });
+    // 원래 결과 기록은 그대로, 감독 카드 · 감독 칸은 바꾼 성향을 쓴다.
+    const row = await ctx.env.DB.prepare(
+      `SELECT json_extract(result_json, '$.style') AS orig, style_edit AS edit FROM manager_careers WHERE id = ?`,
+    )
+      .bind(career.id)
+      .first<{ orig: string; edit: string }>();
+    expect(row).toEqual({ orig: 'attack', edit: 'balance' });
+    expect((await managers(owner.cookie)).managers[0]!.result!.style).toBe('balance');
+    await putTeam(owner.cookie, Array(11).fill(null), a);
+    expect((await team(owner.cookie)).team!.coach).toMatchObject({ careerId: a, style: 'balance' });
+    await putTeam(owner.cookie, Array(11).fill(null), null);
+    // 자금이 모자라면 다시 바꾸지 못한다.
+    expect(await reason(await change({ from: 'balance', to: 'counter', price: PRICE }))).toBe(
+      'FUNDS_SHORT',
+    );
   });
 
   it('끝낸 결과는 범위를 검사한다', async () => {
