@@ -57,6 +57,3 @@ export const xmasTreePct = (count: number) =>
 export const xmasSockClaimKey = (key: XmasSockKey) => `${XMAS_CLAIM_PREFIX}sock:${key}`;
 /** step: 1~4(XMAS_TREE_STEPS 순서). */
 export const xmasTreeClaimKey = (step: number) => `${XMAS_CLAIM_PREFIX}tree:${step}`;
-
-/** 받기 대상: 'sock:start' · 'tree:2'. */
-export const XMAS_TARGET_RE = /^(?:sock:(start|retire|team)|tree:([1-4]))$/;

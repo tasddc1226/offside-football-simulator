@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { isOwnerTitle } from './owner-title.js';
+import { XMAS_TARGET_RE } from './xmas.js';
 import {
   XMAS_EVENT,
-  XMAS_TARGET_RE,
   XMAS_TITLE,
   xmasInviteMult,
   xmasPhase,

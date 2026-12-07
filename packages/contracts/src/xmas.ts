@@ -1,7 +1,10 @@
 import { z } from 'zod';
-import { XMAS_TARGET_RE } from './xmas-rules.js';
 
 // T-11-834 크리스마스 이벤트 API 모양. 규칙 · 보상 표는 zod 없는 xmas-rules.ts(`@offside/contracts/xmas`).
+// 이 파일은 계약 묶음(schemas)에 실리므로 xmas-rules를 값으로 부르지 않는다(부르면 웹의 많은 화면이 이벤트 규칙 청크를 함께 받는다).
+
+/** 받기 대상: 'sock:start' · 'tree:2'. */
+export const XMAS_TARGET_RE = /^(?:sock:(start|retire|team)|tree:([1-4]))$/;
 
 const Count = z.number().int().min(0);
 const RewardSchema = z.strictObject({
