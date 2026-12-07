@@ -2,7 +2,7 @@
   // T-11-834 크리스마스 이벤트 카드(12/19~1/4). 양말 세 개(첫 시즌 · 은퇴 · 구단주 팀)와 모두가 채우는 트리 입구.
   // 기간 안일 때만 Home.svelte가 import()로 부르고(첫 화면 번들 밖), 상태는 app-core api/xmas.ts의 5분 메모 한 번이다.
   // 받기는 로그인한 구단주만 — 로그인 전이면 같은 창에서 로그인 버튼을 보인다. 그리는 값은 app-core xmas-view.ts(앱과 같다).
-  import type { XmasEvent, XmasSock } from '@offside/contracts';
+  import type { XmasSock } from '@offside/contracts';
   import { claimXmas, fetchXmas } from '@offside/app-core/api/xmas';
   import {
     sockHint,
@@ -14,6 +14,7 @@
     xmasClaimToast,
     xmasDaysLeft,
     xmasRewardText,
+    type XmasCard,
   } from '@offside/app-core/xmas-view';
   import { xmasText as L } from '@offside/app-core/i18n/ko/xmas';
   import LoginButtons from './LoginButtons.svelte';
@@ -24,7 +25,7 @@
   import { playSfx } from './sfx.js';
 
   const { preview = false }: { preview?: boolean } = $props();
-  let ev = $state<XmasEvent | null>(null);
+  let ev = $state<XmasCard | null>(null);
   let sheet = $state<'tree' | XmasSock['key'] | null>(null);
   let busy = $state<string | null>(null);
   // 응답을 못 받아 다시 누르면 같은 키로 보내 두 번 받지 않는다. 받기가 끝나면 새 키로 바꾼다.
@@ -103,10 +104,13 @@
         </button>
       {/each}
     </div>
-    <button type="button" class="xm-tree" data-act="xmas-tree" onclick={() => (sheet = 'tree')}>
-      <span class="xm-tl fs-sm"><b>{L.treeTitle}</b><span class="num xm-progress">{L.treeEntry({ pct })}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></span></span>
-      <span class="xm-bar" aria-hidden="true"><span style="width:{pct}%"></span></span>
-    </button>
+    <!-- 세션 없는 첫 방문의 진행 0 카드(local)는 트리 모인 수를 모르므로 트리 줄을 그리지 않는다. -->
+    {#if !ev.local}
+      <button type="button" class="xm-tree" data-act="xmas-tree" onclick={() => (sheet = 'tree')}>
+        <span class="xm-tl fs-sm"><b>{L.treeTitle}</b><span class="num xm-progress">{L.treeEntry({ pct })}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></span></span>
+        <span class="xm-bar" aria-hidden="true"><span style="width:{pct}%"></span></span>
+      </button>
+    {/if}
   </section>
 
   {#if sheet === 'tree'}

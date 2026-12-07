@@ -39,13 +39,16 @@ function eventOf(over: { claimed?: string[]; owner?: boolean } = {}) {
   };
 }
 
-async function stub(page: Page, now: string) {
+async function stub(page: Page, now: string, session = true) {
   await page.clock.setFixedTime(new Date(now));
   const kstDay = new Date(Date.parse(now) + 9 * 3600_000).toISOString().slice(0, 10);
-  await page.addInitScript((day) => {
-    localStorage.setItem('ft_session', '1');
-    localStorage.setItem('ft_partner_amachuggu_hide', day);
-  }, kstDay);
+  await page.addInitScript(
+    ([day, on]) => {
+      if (on) localStorage.setItem('ft_session', '1');
+      localStorage.setItem('ft_partner_amachuggu_hide', day as string);
+    },
+    [kstDay, session] as const,
+  );
   const calls = { get: 0, post: [] as string[] };
   const claimed: string[] = [];
   await page.route(`${API}/v1/events/xmas`, (r) => {
@@ -74,6 +77,30 @@ test('기간 밖이면 카드도 요청도 없다', async ({ page }) => {
   await expect(page.locator('[data-act="new"]').first()).toBeVisible();
   await expect(page.locator('[data-home-xmas]')).toHaveCount(0);
   expect(calls.get).toBe(0);
+});
+
+test('로그인 정보 없는 첫 방문: 서버에 묻지 않고 진행 0 카드(첫걸음 양말)를 그린다, 기간 전에는 없다', async ({
+  page,
+}) => {
+  const calls = await stub(page, '2026-12-20T03:00:00Z', false);
+  await page.goto('/');
+  const card = page.locator('[data-home-xmas]');
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute('data-owner', '0');
+  for (const key of ['start', 'retire', 'team'])
+    await expect(card.locator(`[data-xmas-sock="${key}"]`)).toHaveAttribute('data-state', 'todo');
+  // 트리 모인 수는 서버에만 있으므로 그리지 않는다.
+  await expect(card.locator('[data-act="xmas-tree"]')).toHaveCount(0);
+  await card.locator('[data-xmas-sock="start"]').click();
+  await expect(page.locator('[data-xmas-sock-sheet="start"] [data-act="xmas-go"]')).toBeVisible();
+  expect(calls.get).toBe(0);
+
+  const early = await page.context().newPage();
+  const earlyCalls = await stub(early, '2026-12-18T14:59:00Z', false);
+  await early.goto('/');
+  await expect(early.locator('[data-act="new"]').first()).toBeVisible();
+  await expect(early.locator('[data-home-xmas]')).toHaveCount(0);
+  expect(earlyCalls.get).toBe(0);
 });
 
 test('기간 중: 양말을 카드에서 받고, 트리 단계를 시트에서 받는다(홈을 오가도 다시 묻지 않는다)', async ({

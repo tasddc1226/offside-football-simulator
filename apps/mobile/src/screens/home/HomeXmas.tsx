@@ -14,9 +14,10 @@ import {
   xmasClaimToast,
   xmasDaysLeft,
   xmasRewardText,
+  type XmasCard,
   type XmasSockState,
 } from '@offside/app-core/xmas-view';
-import type { XmasEvent, XmasSock } from '@offside/contracts';
+import type { XmasSock } from '@offside/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, View } from 'react-native';
 import { toast } from '../../game/host';
@@ -56,7 +57,7 @@ function Bar({ pct, h = 8 }: { pct: number; h?: number }) {
 
 export function HomeXmas() {
   const c = useColors();
-  const [ev, setEv] = useState<XmasEvent | null>(null);
+  const [ev, setEv] = useState<XmasCard | null>(null);
   const [sheet, setSheet] = useState<'tree' | XmasSock['key'] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   // 응답을 못 받아 다시 누르면 같은 키로 보내 두 번 받지 않는다. 받기가 끝나면 새 키로 바꾼다.
@@ -193,23 +194,26 @@ export function HomeXmas() {
             );
           })}
         </Row>
-        <Press
-          testID="xmas-tree"
-          accessibilityRole="button"
-          accessibilityLabel={`${L.treeTitle}, ${L.treeEntry({ pct })}`}
-          onPress={() => setSheet('tree')}
-          style={{ gap: 6 }}
-        >
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Txt v="sm" bold>
-              {L.treeTitle}
-            </Txt>
-            <Txt v="sm" num>
-              {L.treeEntry({ pct })} ›
-            </Txt>
-          </Row>
-          <Bar pct={pct} />
-        </Press>
+        {/* 세션 없는 첫 방문의 진행 0 카드(local)는 트리 모인 수를 모르므로 트리 줄을 그리지 않는다. */}
+        {ev.local ? null : (
+          <Press
+            testID="xmas-tree"
+            accessibilityRole="button"
+            accessibilityLabel={`${L.treeTitle}, ${L.treeEntry({ pct })}`}
+            onPress={() => setSheet('tree')}
+            style={{ gap: 6 }}
+          >
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Txt v="sm" bold>
+                {L.treeTitle}
+              </Txt>
+              <Txt v="sm" num>
+                {L.treeEntry({ pct })} ›
+              </Txt>
+            </Row>
+            <Bar pct={pct} />
+          </Press>
+        )}
       </Card>
       {sheet === 'tree' ? (
         <PopSheet label={L.treeTitle} testID="xmas-tree-sheet" onClose={() => setSheet(null)}>

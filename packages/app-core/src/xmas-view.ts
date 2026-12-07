@@ -1,8 +1,43 @@
 // T-11-834 크리스마스 이벤트 카드 · 트리 시트 그리기 값(웹 HomeXmas.svelte · 앱 HomeXmas.tsx가 같이 쓴다).
 import type { XmasEvent, XmasSock } from '@offside/contracts';
-import { XMAS_EVENT, XMAS_TREE_STEPS } from '@offside/contracts/xmas';
+import { XMAS_EVENT, XMAS_SOCK_KEYS, XMAS_SOCKS, XMAS_TREE_STEPS } from '@offside/contracts/xmas';
 import { rewardText } from './attendance-view.js';
 import { xmasText as L } from './i18n/ko/xmas.js';
+
+/** 카드에 그리는 이벤트 상태. local이면 서버에 묻지 않고 기기에서 만든 진행 0 카드다(세션 없는 첫 방문). */
+export type XmasCard = XmasEvent & { local?: true };
+
+/**
+ * 로그인 정보(세션 표시)가 없는 첫 방문에 그리는 진행 0 카드. 서버에 묻지 않으므로 양말은 모두 '아직', 트리 모인 수는 모른다
+ * (카드는 local을 보고 트리 줄을 그리지 않는다). 세션이 생기면(첫 시즌을 올리면) 다음 홈부터 서버 상태로 바뀐다.
+ */
+export const xmasZeroEvent = (): XmasCard => ({
+  phase: 'open',
+  startAt: XMAS_EVENT.startAt,
+  treeEndAt: XMAS_EVENT.treeEndAt,
+  endAt: XMAS_EVENT.endAt,
+  owner: false,
+  socks: XMAS_SOCK_KEYS.map((key) => ({
+    key,
+    reward: { ...XMAS_SOCKS[key] },
+    done: false,
+    claimed: false,
+  })),
+  tree: {
+    count: 0,
+    goal: XMAS_EVENT.treeGoal,
+    mine: 0,
+    counting: true,
+    steps: XMAS_TREE_STEPS.map((st) => ({
+      pct: st.pct,
+      reward: { ...st.reward },
+      reached: false,
+      claimed: false,
+    })),
+  },
+  title: false,
+  local: true,
+});
 
 export type XmasSockState = 'claimed' | 'ready' | 'login' | 'todo';
 
