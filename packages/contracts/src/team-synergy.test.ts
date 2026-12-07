@@ -276,17 +276,17 @@ describe('T-11-105 팀 색깔', () => {
 });
 
 describe('T-11-105 줄 힘·시즌', () => {
-  it('시너지를 주지 않으면 줄 힘은 지금과 같다', () => {
+  it('시너지를 주지 않으면 아무 보정도 더하지 않는다', () => {
     const r = Array(11).fill(70);
-    expect(lineStrength(FORMATIONS['4-3-3'], r, null)).toEqual(
-      lineStrength(FORMATIONS['4-3-3'], r),
+    expect(lineStrength(FORMATIONS['4-3-3'], r, null, 2)).toEqual(
+      lineStrength(FORMATIONS['4-3-3'], r, teamSynergy(Array(11).fill(null)), 2),
     );
   });
   it('주발 보정은 자리 실력에, 듀오는 줄 힘에 더한다', () => {
     const r = Array(11).fill(70);
-    const base = lineStrength(FORMATIONS['4-3-3'], r);
+    const base = lineStrength(FORMATIONS['4-3-3'], r, null, 2);
     const s = teamSynergy(lineup({ 9: 'target', 8: 'winger' }, { foot: '오른발' }));
-    const withSyn = lineStrength(FORMATIONS['4-3-3'], r, s);
+    const withSyn = lineStrength(FORMATIONS['4-3-3'], r, s, 2);
     expect(s.foot[8]).toBe(1);
     expect(withSyn.atk - base.atk).toBeGreaterThan(2);
     expect(withSyn.gk).toBe(base.gk);

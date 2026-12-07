@@ -213,6 +213,12 @@ describe('T-11-105 편성 화면 시너지', () => {
     const r = Array(11).fill(70);
     expect(draftLines(codes, r, s, 0).atk).toBeLessThan(draftLines(codes, r, s, 1).atk);
   });
+  it('T-11-874 줄 힘 미리보기는 그 팀 시즌의 인원 보정을 쓴다', () => {
+    const codes = layout.map((p) => p.slot);
+    const r = Array(11).fill(70);
+    expect(draftLines(codes, r, s, 1)).toEqual(draftLines(codes, r, s, 2));
+    expect(draftLines(codes, r, s, 3)).not.toEqual(draftLines(codes, r, s, 2));
+  });
   it('팀 프로필 줄 힘은 감독 보정을 더한 뒤 한 번만 반올림한다(T-11-877a)', () => {
     const codes = layout.map((p) => p.slot);
     const coach = 0.4;
