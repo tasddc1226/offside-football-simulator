@@ -219,6 +219,30 @@ describe('T-11-834 크리스마스 이벤트', () => {
     expect((await state(me.cookie)).phase).toBe('ended');
   });
 
+  it('시즌 중 잠긴 활성 버전에 xmasEvent가 없으면 날짜로만 열리고, 0을 둔 버전은 기간 내내 닫혀 있다', async () => {
+    const me = await issueGoogleCookie(ctx);
+    // 시즌 중에는 새 버전을 활성화할 수 없으니(T-10-090) 배포 때 활성 버전은 xmasEvent 키가 없는 예전 값 그대로다.
+    const active = (values: string) =>
+      ctx.env.DB.prepare(
+        `INSERT INTO balance_versions (status, values_json, note, created_at, updated_at, created_by, activated_at)
+         VALUES ('active', ?1, '', ?2, ?2, 'test', ?2)`,
+      )
+        .bind(values, OPEN.toISOString())
+        .run();
+    await active('{"tourOpen":1}');
+    vi.setSystemTime(new Date('2026-12-18T14:59:00Z'));
+    expect((await state(me.cookie)).phase).toBe('before');
+    vi.setSystemTime(OPEN);
+    expect((await state(me.cookie)).phase).toBe('open');
+    // override=season으로 xmasEvent 0을 켠 버전이 활성이면 기간 중에도 닫히고 받을 수 없다.
+    await ctx.env.DB.prepare(`UPDATE balance_versions SET status = 'archived'`).run();
+    await active('{"tourOpen":1,"xmasEvent":0}');
+    expect((await state(me.cookie)).phase).toBe('ended');
+    expect((await claim(me.cookie, 'sock:team')).status).toBe(409);
+    vi.setSystemTime(new Date(XMAS_EVENT.endAt));
+    expect((await state(me.cookie)).phase).toBe('ended');
+  });
+
   it('기간 중 끝난 친구 초대는 두 사람 모두 2배로 받고, 알림도 번역된다', async () => {
     const inviter = await issueGoogleCookie(ctx, { nickname: '산타' });
     const invitee = await issueGoogleCookie(ctx);
