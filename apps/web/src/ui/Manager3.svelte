@@ -22,6 +22,8 @@
     continueBlock,
     continueReview,
     expectedRank,
+    canFastForward,
+    fastForward,
     listPlayer,
     managerResult3,
     playBlock,
@@ -53,6 +55,7 @@
     M3_SQUAD_SORTS,
     blockRounds,
     eventView,
+    fastSummary,
     playerLine,
     retireInfo,
     roleName,
@@ -69,6 +72,8 @@
   import { playSfx } from './sfx.js';
   import { managerAvatarSpec } from '@offside/game/avatar';
   import PixelAvatar from './PixelAvatar.svelte';
+  import { clubMemberNow } from '@offside/app-core/account';
+  import { accountCache } from './account-state.svelte.js';
 
   let { career, name, onchange }: { career: ManagerCareer; name: string; onchange: () => void } = $props();
 
@@ -85,6 +90,7 @@
 
   /** 엔진 함수로 상태를 바꾸고 저장한다. 엔진이 제자리에서 바꾸므로 사본에 적용해 화면이 다시 그려지게 한다. */
   function act<R>(fn: (s: M3State) => R): R {
+    note = null;
     const next = structuredClone(st);
     const out = fn(next);
     saveManager3State(next);
@@ -135,6 +141,15 @@
   function play() {
     note = null;
     act(playBlock);
+    buzz(20);
+  }
+  // T-11-885 빠른 진행(클럽 멤버십 혜택): 정할 자리(이야기 · 이적시장 · 결산)까지 같은 엔진 함수로 이어서 치른다.
+  const member = $derived(clubMemberNow(accountCache.value));
+  const canFast = $derived(canFastForward(st));
+  function fast() {
+    if (!member) return;
+    const r = act(fastForward);
+    note = fastSummary(r) || null;
     buzz(20);
   }
 
@@ -343,11 +358,16 @@
       </ol>
     </details>
     <button class="btn btn-primary" data-act="m3-play" onclick={play}>{T.playBlock}</button>
+    <div class="m3-fast" data-manager3-fast>
+      <button class="btn" data-act="m3-fast" disabled={!member} onclick={fast}>{T.fastBtn}</button>
+      <small class="muted">{member ? T.fastLead : T.fastLocked}</small>
+    </div>
   </section>
 {:else if st.phase === 'blockResult' && st.lastReport}
   {@const rep = st.lastReport}
   <section class="card mg-col" data-manager3-result={rep.block}>
     <h2>{T.resultHeading({ n: rep.block + 1 })}</h2>
+    {#if note}<p class="fs-sm" role="status" data-manager3-note>{note}</p>{/if}
     <p class="fs-sm">{T.rankMove({ from: rep.rankBefore, to: rep.rankAfter })} · {T.moraleAvg({ n: rep.morale })}</p>
     <ul class="m3-list">
       {#each rep.matches as m, i (i)}
@@ -375,6 +395,12 @@
       <button class="btn btn-primary" data-act="m3-next" onclick={() => act(continueBlock)}
         >{st.block >= M3_BLOCKS ? T.toReview : st.block === 3 ? T.toWinter : T.next}</button
       >
+      {#if canFast && st.block < M3_BLOCKS && st.block !== 3}
+      <div class="m3-fast" data-manager3-fast>
+        <button class="btn" data-act="m3-fast" disabled={!member} onclick={fast}>{T.fastBtn}</button>
+        <small class="muted">{member ? T.fastLead : T.fastLocked}</small>
+      </div>
+      {/if}
     {/if}
   </section>
 {:else if st.phase === 'review' && st.review}
@@ -382,6 +408,7 @@
   {@const h = rv.record}
   <section class="card mg-col" data-manager3-review>
     <h2>{T.reviewHeading({ n: h.n })}</h2>
+    {#if note}<p class="fs-sm" role="status" data-manager3-note>{note}</p>{/if}
     <p>{T.reviewRank({ club: tn(h.club ?? ''), rank: h.rank, teams: h.teams })}</p>
     <p class="muted fs-sm">{T.reviewRecord({ w: h.w, d: h.d, l: h.l, gf: h.gf, ga: h.ga })}</p>
     <div class="mg-chips">
@@ -525,7 +552,8 @@
     gap: 0.5rem;
     flex-wrap: wrap;
   }
-  .m3-level {
+  .m3-level,
+  .m3-fast {
     display: grid;
     gap: 0.25rem;
   }

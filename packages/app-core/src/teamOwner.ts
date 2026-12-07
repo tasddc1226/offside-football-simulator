@@ -248,7 +248,8 @@ export const draftLines = (
   ratings: readonly (number | null)[],
   synergy: TeamSynergy,
   season: number,
-): LineStrength => lineStrength(slotCodes, ratings, synergyApplies(season) ? synergy : null);
+): LineStrength =>
+  lineStrength(slotCodes, ratings, synergyApplies(season) ? synergy : null, season);
 
 /**
  * T-11-877a 팀 프로필 줄 힘(반올림 전). 서버가 반올림해 보낸 `lines`에 감독 보정을 더해 다시 반올림하면 내 팀 · 경기 값과 1이

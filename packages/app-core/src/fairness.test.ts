@@ -40,6 +40,9 @@ describe('fairness', () => {
     expect(view.pot[0]).toEqual(['S', '1.9%', '2.6%']);
     expect(view.potNotes.join(' ')).toContain('5.6%');
     expect(view.potNotes.join(' ')).toContain('버전 2');
+    // 다시 뽑기 안내: 3명 중 S 5.5% → 평균 18번, 10번 연속 없음 56.9%.
+    expect(view.potNotes.join(' ')).toContain('평균 18번에 한 번꼴');
+    expect(view.potNotes.join(' ')).toContain('10번 연속 S 후보가 없을 확률도 56.9%');
     // 표 갱신은 현재 커리어 BAL을 덮어쓰지 않는다.
     expect(BAL.potMean).toBe(75);
     unsubscribe();

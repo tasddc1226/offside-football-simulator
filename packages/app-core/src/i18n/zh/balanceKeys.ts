@@ -85,6 +85,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   teamDivMinMatches: '組別獎勵最低場數',
   rankGroupsOpen: '球隊排行榜 OVR 區間與新秀分頁',
   retiredPhysiqueOpen: '退役球員卡體格變更券',
+  managerStyleOpen: '總教練風格變更',
+  managerStylePrice: '總教練風格變更價格',
   starterHomeCard: '首頁新手組合包卡片',
   onboardingOpen: '前 3 天新手指引卡',
   enhanceOpen: '開放卡牌強化',

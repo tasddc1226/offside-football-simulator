@@ -1,0 +1,34 @@
+{
+  "id": "t-11-887-manager-fast-style",
+  "title": "감독 빠른 진행 · 감독 성향 바꾸기",
+  "items": [
+    "클럽 멤버는 감독 키우기에서 '빠른 진행'으로 이야기 · 이적시장 · 시즌 결산이 나올 때까지 지금 지시로 이어서 치를 수 있어요. 결과는 직접 진행할 때와 같아요.",
+    "끝낸 감독의 성향을 구단 자금으로 바꿀 수 있어요. 감독 화면의 '성향 바꾸기'에서 골라요.",
+    "숙련 · 특기 · 등급은 그대로이고 감독 칸 효과의 성향만 바뀌어요. 감독 칸에 앉은 감독은 칸을 비운 뒤 바꿔요."
+  ],
+  "en": {
+    "title": "Manager fast forward · Change manager style",
+    "items": [
+      "Club members can use Fast forward in a manager career to keep playing with the current plan until a story, a transfer window or the season review comes up. Results are the same as playing by hand.",
+      "You can change a finished manager's style with club funds. Pick it in Change style on the manager screen.",
+      "Mastery, specialties and grade stay the same. Only the style for the manager slot effect changes. Take the manager out of the manager slot first."
+    ]
+  },
+  "ja": {
+    "title": "監督の早送り・監督スタイル変更",
+    "items": [
+      "クラブメンバーは監督キャリアの「早送り」で、ストーリー・移籍市場・シーズン総括が出るまで今の指示で続けて進められます。結果は手で進めた場合と同じです。",
+      "完了した監督のスタイルをクラブ資金で変更できます。監督画面の「スタイル変更」で選びます。",
+      "熟練度・特技・等級はそのままで、監督枠の効果のスタイルだけが変わります。監督枠にいる監督は枠を空けてから変更します。"
+    ]
+  },
+  "zh": {
+    "title": "總教練快速進行・變更總教練風格",
+    "items": [
+      "俱樂部會員可在總教練生涯中使用「快速進行」，以目前的指示繼續進行到出現故事、轉會窗或賽季總結為止。結果與手動進行相同。",
+      "可用俱樂部資金變更已完成總教練的風格，在總教練畫面的「變更風格」中選擇。",
+      "熟練度、特長與等級不變，只會改變總教練欄位效果的風格。坐在總教練欄位的總教練要先騰出欄位再變更。"
+    ]
+  },
+  "availability": "web-app"
+}

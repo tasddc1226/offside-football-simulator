@@ -169,6 +169,15 @@ export const manager3: Translation<Manager3Msgs> = {
   next: '次へ',
   toWinter: '冬の移籍市場へ',
   toReview: 'シーズン総括',
+  fastBtn: '早送り',
+  fastLead:
+    'ストーリー・移籍市場・シーズン総括が出るまで、今の指示で続けて進めます。結果は手で進めた場合と同じです。',
+  fastLocked:
+    '早送りはクラブメンバーシップの特典です。オーナー画面のクラブメンバーシップから加入できます。',
+  fastDone: (p) => `${p.n}区間を戦いました。${p.w}勝${p.d}分${p.l}敗です。`,
+  fastStop_event: '選択肢のあるストーリーが出たので止まりました。',
+  fastStop_window: '冬の移籍市場が開いたので止まりました。',
+  fastStop_review: 'シーズンが終わったので総括で止まりました。',
   // 選手の出来事（監督キャリア3で新しく加わったもの）
   ev_playtime_t: '出場機会への不満',
   ev_playtime_b: (p) =>

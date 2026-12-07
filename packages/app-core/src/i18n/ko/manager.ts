@@ -132,6 +132,18 @@ const ko = {
   releaseOk: '경질하기',
   releaseDone: (p: { name: string }) => `${p.name} 감독을 경질했어요.`,
   releaseFail: '감독을 경질하지 못했어요.',
+  // T-11-886 끝낸 감독 성향 바꾸기(구단 자금).
+  styleChange: '성향 바꾸기',
+  styleTitle: (p: { name: string }) => `${p.name} 감독 성향 바꾸기`,
+  styleLead:
+    '숙련 · 특기 · 등급은 그대로이고 감독 칸 효과의 성향만 바뀌어요. 감독 기록에는 원래 성향이 남아요.',
+  styleNow: (p: { style: string }) => `지금 성향 ${p.style}`,
+  stylePrice: (p: { amount: string; balance: string }) =>
+    `가격 ${p.amount} · 지금 구단 자금 ${p.balance}`,
+  styleSeated: '감독 칸에 앉아 있는 감독은 칸을 비운 뒤 바꿀 수 있어요.',
+  styleShort: '구단 자금이 모자라요.',
+  styleOk: '바꾸기',
+  styleDone: (p: { name: string }) => `${p.name} 감독 성향을 바꿨어요.`,
   lineAtk: '공격',
   lineMid: '중원',
   lineDef: '수비',
