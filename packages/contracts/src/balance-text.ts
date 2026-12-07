@@ -483,8 +483,8 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
   },
   xmasEvent: {
     group: 'team',
-    label: '크리스마스 이벤트 켜기',
-    desc: '1이면 정해진 기간(12/19~1/4)에 크리스마스 이벤트를 연다. 0이면 기간이어도 닫는다(받은 보상 · 칭호는 그대로 남는다)',
+    label: '크리스마스 이벤트 켜기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 정해진 기간(12/19~1/4)에 크리스마스 이벤트를 연다. 0이면 기간이어도 닫는다(받은 보상 · 칭호는 그대로 남는다)', // i18n-ignore 운영 도구 설명
   },
   dailyOpen: {
     group: 'team',
