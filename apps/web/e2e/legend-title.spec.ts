@@ -104,7 +104,7 @@ async function seed(
 }
 
 for (const wins of [0, 1, 2]) {
-  test(`개인상 목록에서 제외돼도 은퇴 리포트에 발롱도르 ${wins}회를 별도로 표시한다`, async ({
+  test(`은퇴 리포트에 발롱도르 ${wins}회를 별도로 표시하고 개인상 목록 맨 앞에 둔다`, async ({
     page,
   }) => {
     await seed(page);
@@ -128,7 +128,15 @@ for (const wins of [0, 1, 2]) {
     await stat.scrollIntoViewIfNeeded();
     await expect(stat).toContainText('발롱도르 수상');
     await expect(stat.locator('b')).toHaveText(String(wins));
-    await expect(page.locator('.roll-line').filter({ hasText: '발롱도르' })).toHaveCount(0);
+    // T-11-888 횟수가 적어도 발롱도르는 개인상 목록 맨 앞에 남고, 잘린 상은 '외 N개 수상'으로 알린다.
+    const ballonLine = page.locator('.roll-line').filter({ hasText: '발롱도르' });
+    await expect(ballonLine).toHaveCount(wins ? 1 : 0);
+    if (wins) {
+      if (wins > 1) await expect(ballonLine).toContainText(`×${wins}`);
+      await expect(page.locator('[data-awards-more]')).toContainText('외 1개 수상');
+    } else {
+      await expect(page.locator('[data-awards-more]')).toHaveCount(0);
+    }
   });
 }
 

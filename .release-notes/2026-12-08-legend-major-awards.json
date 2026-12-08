@@ -1,0 +1,30 @@
+{
+  "id": "t-11-888-legend-major-awards",
+  "title": "은퇴 리포트 개인상 표시 개선",
+  "items": [
+    "은퇴 리포트의 개인상 목록에 발롱도르 · FIFA 더 베스트 같은 큰 상을 받은 횟수와 상관없이 맨 앞에 보여 줘요.",
+    "목록에 다 담지 못한 상은 '외 N개 수상'으로 알려 줘요."
+  ],
+  "en": {
+    "title": "Better individual awards in the career review",
+    "items": [
+      "Major awards such as the Ballon d'Or and The Best FIFA Men's Player now appear first in the career review's individual awards, however many times you won them.",
+      "Awards that don't fit in the list are shown as \"+N more awards\"."
+    ]
+  },
+  "ja": {
+    "title": "引退レポートの個人賞表示を改善",
+    "items": [
+      "引退レポートの個人賞一覧で、バロンドール・FIFAザ・ベストなどの大きな賞を受賞回数に関係なく先頭に表示します。",
+      "一覧に入りきらない賞は「ほかN件の受賞」と表示します。"
+    ]
+  },
+  "zh": {
+    "title": "改善退役報告的個人獎項顯示",
+    "items": [
+      "退役報告的個人獎項清單中，金球獎、FIFA 年度最佳球員等大獎不論得獎次數都會排在最前面。",
+      "清單放不下的獎項會顯示為「另有 N 項獎項」。"
+    ]
+  },
+  "availability": "web-app"
+}

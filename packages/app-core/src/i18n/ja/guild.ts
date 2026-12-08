@@ -10,7 +10,8 @@ export const guild: Translation<GuildMsgs> = {
   loadFail: 'ギルドを読み込めませんでした。',
   retry: 'もう一度',
   closedTitle: 'ギルドは準備中です',
-  loginLead: 'ギルドにはログインしたオーナーだけが参加できます。',
+  loginLead:
+    'ギルドへの参加・ギルドチャット・報酬はログインしたオーナーだけが利用できます。ギルド一覧は下で見られます。',
   leagueSoon: 'ギルドリーグを準備しています',
 
   tabFind: '探す',
@@ -62,6 +63,11 @@ export const guild: Translation<GuildMsgs> = {
   reportConfirm: 'このギルドの名前と紹介を通報しますか?',
   reported: '通報しました',
   view: '見る',
+  browseOthers: 'ほかのギルドを見る',
+  browseTitle: 'ほかのギルド',
+  browseNote: 'すでにギルドに入っているため、ほかのギルドには参加や申請ができません。',
+  backToMine: '自分のギルドに戻る',
+  myGuildTag: '自分のギルド',
 
   createTitle: 'ギルドを作る',
   nameLabel: '名前',

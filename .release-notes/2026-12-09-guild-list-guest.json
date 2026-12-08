@@ -1,0 +1,26 @@
+{
+  "id": "t-11-892-guild-list-guest",
+  "title": "로그인 전에도 길드 목록 보기",
+  "items": [
+    "로그인하지 않아도 구단주 화면의 길드 입구에서 길드 목록을 찾아보고 검색할 수 있어요. 가입 · 길드 채팅 · 보상은 구글 · 애플로 로그인하면 할 수 있어요."
+  ],
+  "en": {
+    "title": "Browse guilds before signing in",
+    "items": [
+      "You can now browse and search the guild list from the guild entry on the owner screen without signing in. Sign in with Google or Apple to join, use guild chat, and get rewards."
+    ]
+  },
+  "ja": {
+    "title": "ログイン前でもギルド一覧を見られます",
+    "items": [
+      "ログインしなくても、オーナー画面のギルド入口からギルド一覧を探したり検索したりできます。参加・ギルドチャット・報酬はGoogle・Appleでログインすると利用できます。"
+    ]
+  },
+  "zh": {
+    "title": "登入前也能查看公會列表",
+    "items": [
+      "不登入也能從老闆畫面的公會入口瀏覽並搜尋公會列表。加入公會、公會聊天和獎勵需要以 Google · Apple 登入後才能使用。"
+    ]
+  },
+  "availability": "web-app"
+}

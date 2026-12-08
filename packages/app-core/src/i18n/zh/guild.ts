@@ -10,7 +10,7 @@ export const guild: Translation<GuildMsgs> = {
   loadFail: '無法載入公會。',
   retry: '再試一次',
   closedTitle: '公會即將開放',
-  loginLead: '只有登入的老闆才能加入公會。',
+  loginLead: '只有登入的老闆才能加入公會、使用公會聊天和領取獎勵。公會列表可以在下方查看。',
   leagueSoon: '公會聯賽準備中',
 
   tabFind: '尋找',
@@ -62,6 +62,11 @@ export const guild: Translation<GuildMsgs> = {
   reportConfirm: '要檢舉這個公會的名稱和介紹嗎?',
   reported: '已檢舉',
   view: '查看',
+  browseOthers: '查看其他公會',
+  browseTitle: '其他公會',
+  browseNote: '你已經加入公會，無法加入或申請其他公會。',
+  backToMine: '回到我的公會',
+  myGuildTag: '我的公會',
 
   createTitle: '建立公會',
   nameLabel: '名稱',
