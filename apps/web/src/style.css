@@ -389,6 +389,9 @@ p {
   background: transparent;
   border-color: var(--line);
 }
+.btn-ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
 /* T-11-895b 글자만 있는 동작 버튼(취소 · 선수 비우기 · 모두 고르기). 보이는 높이는 글자만큼, 눌리는 자리는 ::after로 44px. */
 .text-btn {
   position: relative;

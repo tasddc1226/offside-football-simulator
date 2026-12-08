@@ -716,6 +716,9 @@
     background: var(--pitch-accent);
     border-color: var(--pitch-accent);
   }
+  .mk-make:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--pitch-accent) 88%, var(--ink));
+  }
   .mk-hero-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1299,6 +1302,10 @@
     min-height: 32px;
     font-size: var(--fs-caption);
   }
+  /* 바로 위 카드 아래 가장자리를 덮지 않게 터치 확장을 줄인다. */
+  .mk-pick-cell .text-btn::after {
+    inset: -2px;
+  }
   .mk-pick {
     min-height: 104px;
     display: flex;
@@ -1449,7 +1456,7 @@
     position: relative;
   }
   .mk-rel.unlockable {
-    padding-right: 92px;
+    padding-right: 100px;
   }
   .mk-unlock {
     position: absolute;
