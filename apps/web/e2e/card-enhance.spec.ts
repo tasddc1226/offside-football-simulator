@@ -16,12 +16,13 @@ const PLAYER = {
   cardValue: 1_000_000,
 };
 
-async function stub(page: Page) {
+async function stub(page: Page, rookie?: { until: string; scale: number }) {
   const hits = {
     state: 0,
     attempt: 0,
     auto: [] as { budget: number; level: number; fails: number }[],
     stats: 0,
+    costs: [] as number[],
   };
   await page.route(`${API}/**`, async (r) => {
     const path = new URL(r.request().url()).pathname;
@@ -98,13 +99,14 @@ async function stub(page: Page) {
         hits.state += 1;
         return r.fulfill(
           ok({
-            rules: { open: true, costScale: 1, rateScale: 1 },
+            rules: { open: true, costScale: 1, rateScale: 1, ...(rookie ? { rookie } : {}) },
             card: { level: 0, fails: 0, tier: 'normal' },
             balance: 100_000_000,
           }),
         );
       }
       hits.attempt += 1;
+      hits.costs.push((r.request().postDataJSON() as { cost: number }).cost);
       return r.fulfill(
         ok({
           success: true,
@@ -236,4 +238,27 @@ test('T-11-758 강화 창은 지금 확률의 실제 성공률 한 줄만 보여
   await expect(stats.locator('[data-fair-enhance-row="7200"]')).toHaveText('72%72.6%2,678');
   await expect(stats).toContainText('3,284');
   expect(hits.stats).toBe(1);
+});
+
+test('T-11-864c 새 구단주 할인: 강화 창에 할인 비용 · 정가 · 남은 날을 보이고, 할인 비용을 본 값으로 보낸다', async ({
+  page,
+}) => {
+  const until = new Date(Date.now() + 20 * 86_400_000 - 3_600_000).toISOString();
+  const hits = await stub(page, { until, scale: 0.5 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="team"]').click();
+  await page.locator('[data-act="enhance"]').first().click();
+  const sheet = page.locator('[data-enhance-sheet]');
+  await expect(sheet.locator('[data-enhance-rookie]')).toHaveText(
+    '새 구단주 할인: +1~+4 강화 비용 50% 할인 · 20일 남음',
+  );
+  await expect(sheet.locator('[data-enhance-cost]')).toContainText('5억');
+  await expect(sheet.locator('[data-enhance-list-cost]')).toHaveText('정가 10억');
+  if (process.env.SHOT_DIR)
+    await sheet.screenshot({ path: `${process.env.SHOT_DIR}/web-enhance-rookie.png` });
+  await sheet.locator('[data-act="enhance-go"]').click();
+  await expect(sheet.locator('[data-enhance-level]')).toHaveText('+1');
+  expect(hits.costs).toEqual([50_000]);
 });

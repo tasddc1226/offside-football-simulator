@@ -34,6 +34,8 @@ it('서버에 없는 옛 기록은 이 기기 영수증으로 판단한다(도�
   saveKey('ft_retired_look:local-1', { used: true, look: 'y6' });
   expect(retiredLookLockOf(v)).toBeNull();
   saveKey('ft_retired_look:local-1', { used: true, look: 'y6', round: 2 });
+  expect(retiredLookLockOf(v)).toBeNull();
+  saveKey('ft_retired_look:local-1', { used: true, look: 'y6', round: 3 });
   expect(retiredLookLockOf(v)).toBe('used');
 });
 

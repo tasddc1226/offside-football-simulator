@@ -69,8 +69,12 @@ export default {
   // T-11-082 끝까지 await한다. waitUntil로 넘기면 핸들러가 끝난 뒤 30초만 더 살아서, DB가 커진 09-30부터 백업이 매일
   // 중간에 끊겼다(실행 기록은 success). 핸들러가 기다리면 cron은 15분까지 돈다.
   async scheduled(controller: ScheduledController, env: Bindings) {
-    const logged = (job: string) => (e: unknown) =>
-      console.error(JSON.stringify({ level: 'error', job, error: logErrorText(e) }));
+    let overloaded = false;
+    const logged = (job: string) => (e: unknown) => {
+      const error = logErrorText(e);
+      if (/D1 DB is overloaded/i.test(error)) overloaded = true;
+      console.error(JSON.stringify({ level: 'error', job, error }));
+    };
     // T-11-715 단계마다 걸린 시간 — 1.5초가 넘으면 남긴다(D1을 오래 붙잡은 단계를 과부하 시각과 맞춰 찾는다).
     let lastMark = Date.now();
     const mark = (step: string) => {
@@ -96,6 +100,7 @@ export default {
         })
         .finally(() => runInfraHealth(env, Date.now(), completed).catch(logged('infra-health')));
     } else {
+      if (overloaded) return;
       // T-11-488 개막 예약한 밸런스를 새 시즌 첫 실행에서 켠다(새 커리어가 바로 받게 맨 앞에서).
       await runScheduledBalance(createDb(env.DB), new Date(controller.scheduledTime).toISOString())
         .then(async (r) => {
@@ -119,6 +124,7 @@ export default {
       // 푸시 단계가 실패해도 뒤의 시즌 결산·컵 진행은 돈다(다음 5분에 다시 보낸다).
       await recoverBillingAlerts(env, controller.scheduledTime).catch(logged('billing-recovery'));
       mark('recoverBillingAlerts');
+      if (overloaded) return;
       // T-11-831 소식 글 받는 사람 쓰기가 멈췄으면(큐 메시지 유실) 이어 간다.
       await resumeNewsFanouts(fanoutEnvOf(env), controller.scheduledTime).catch(
         logged('news-fanout-resume'),
@@ -138,6 +144,7 @@ export default {
         await queueReengagement(env, controller.scheduledTime).catch(logged('reengagement'));
       }
       mark('retention-or-reminders');
+      if (overloaded) return;
       await queueAttendanceReminders(env, controller.scheduledTime).catch(
         logged('attendance-reminder'),
       );
@@ -146,6 +153,7 @@ export default {
         logged('personal-push-publish'),
       );
       mark('publishPushWork:personal');
+      if (overloaded) return;
       // 시즌 진행 게이지: 30분마다 세어 굳히고, 90%에 닿으면 마감 시각을 확정해 시즌 일정에
       // 다음 시즌과 함께 적는다. 결산보다 먼저 돈다.
       await runSeasonGauge(env.DB, new Date(controller.scheduledTime).toISOString())
@@ -156,11 +164,7 @@ export default {
       // 실패하면 다음 5분에 같은 단계를 다시 한다.
       await runSeasonClose(createDb(env.DB), new Date(controller.scheduledTime).toISOString())
         .then((r) => r && console.log(JSON.stringify({ level: 'info', job: 'season-close', ...r })))
-        .catch((e: unknown) =>
-          console.error(
-            JSON.stringify({ level: 'error', job: 'season-close', error: logErrorText(e) }),
-          ),
-        );
+        .catch(logged('season-close'));
       mark('runSeasonClose');
       // T-11-723 오늘의 랭킹: 자정(한국 시각)이 지나면 전날 1 · 2 · 3위를 한 번 굳힌다(카드 표식 · 아이템 · 알림).
       await runDailyRank(createDb(env.DB), new Date(controller.scheduledTime).toISOString())
@@ -262,6 +266,7 @@ export default {
           console.log(JSON.stringify({ level: 'error', job: 'cup-cache', error: logErrorText(e) })),
         );
       mark('purgeEdgeOrigin');
+      if (overloaded) return;
       // Daily work has its own durable cursor and precedes bulk backup/archive work.
       const daily = await runDailyTick(env, controller.scheduledTime).catch((e: unknown) => {
         logged('daily-step')(e);
@@ -278,6 +283,7 @@ export default {
         )
         .catch(logged('season-events-archive'));
       mark('runSeasonEventsArchive');
+      if (overloaded) return;
       await runSeasonTelemetryArchive(env, controller.scheduledTime)
         .then(
           (r) =>
@@ -286,6 +292,7 @@ export default {
         )
         .catch(logged('season-telemetry-archive'));
       mark('runSeasonTelemetryArchive');
+      if (overloaded) return;
       // T-11-274 D1 → R2 백업을 5분마다 한 조각씩. UTC 19:00(KST 04:00) 뒤 첫 틱에 시작해 끝까지 이어받는다.
       // 15분 상한 안에 들게 한 조각은 45초만 읽고, 실패하면 다음 틱이 같은 조각을 다시 만든다.
       // Keep backup reads away from the hourly archive/reminder burst.

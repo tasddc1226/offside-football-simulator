@@ -33,6 +33,28 @@ export const TEAM_RATING_K = 32;
 /** 라이브 랭킹(팀 랭킹) 한 페이지의 팀 수. */
 export const TEAM_RANK_PER_PAGE = 20;
 
+/**
+ * T-11-864a 팀 랭킹 구간 탭. ovr0 = 팀 OVR 90 미만, ovr90 = 90~94, ovr95 = 95~99, ovr100 = 100 이상(강화 반영 저장 OVR),
+ * rookie = 이번 시즌에 처음 팀을 만든 구단주(지난 시즌 팀이 없다). 레이팅(RP)순에만 붙고 디비전 탭과 같이 쓰지 않는다.
+ * 보상은 없다(보이는 순위만 나눈다).
+ */
+export const TEAM_RANK_GROUPS = ['rookie', 'ovr0', 'ovr90', 'ovr95', 'ovr100'] as const;
+export type TeamRankGroup = (typeof TEAM_RANK_GROUPS)[number];
+export type TeamOvrGroup = Exclude<TeamRankGroup, 'rookie'>;
+/** OVR 구간의 [min, max) — null은 끝이 없다. */
+export const TEAM_OVR_GROUP_RANGE: Record<
+  TeamOvrGroup,
+  { min: number | null; max: number | null }
+> = {
+  ovr0: { min: null, max: 90 },
+  ovr90: { min: 90, max: 95 },
+  ovr95: { min: 95, max: 100 },
+  ovr100: { min: 100, max: null },
+};
+/** 팀 OVR이 드는 구간. */
+export const teamOvrGroupOf = (ovr: number): TeamOvrGroup =>
+  ovr >= 100 ? 'ovr100' : ovr >= 95 ? 'ovr95' : ovr >= 90 ? 'ovr90' : 'ovr0';
+
 // T-10-095 공정한 팀 경쟁 — 한 팀만 골라 되풀이해 이기며 레이팅을 쌓지 못하게 한다. 같은 상대에게는 한국 시각 하루에
 // 한 번만 건다(서버가 상대 후보에서 빼고, 다시 걸면 거절한다).
 /** 같은 두 팀이 이 기간(일) 안에 다시 만나면 레이팅 변화를 줄인다(누가 걸었든 센다). */
@@ -482,15 +504,41 @@ export const SLOT_LINES: Record<Exclude<DetailPos, 'GK'>, Record<Line, number>> 
  */
 export const LINE_BASE: Record<Line, number> = { atk: 3.25, mid: 2.85, def: 3.9 };
 export const LINE_PRESENCE_K = 4;
+/**
+ * T-11-874 서비스 시즌 3부터 쓰는 줄마다의 인원 보정. 한 자리에 한 명을 세울 때 팀이 얻는 힘이 자리마다 비슷하도록 줄마다
+ * 크기(k)를 다르게 둔다. 인원이 기준에서 범위(range)보다 더 벗어나면 세 줄의 보정을 같은 비율로 줄인다.
+ * 시즌 2까지의 팀 · 경기는 LINE_PRESENCE_K로 센다.
+ */
+export const LINE_PRESENCE_S3_SEASON = 3;
+export const LINE_PRESENCE_S3: Record<Line, { k: number; range: number }> = {
+  atk: { k: 3, range: 1.2 },
+  mid: { k: 6, range: 0.7 },
+  def: { k: 4, range: 1.6 },
+};
+
+/** 줄마다의 인원 몫(w) → 그 서비스 시즌의 인원 보정. */
+function linePresence(w: Record<Line, number>, season: number): Record<Line, number> {
+  const over = (l: Line) => w[l] - LINE_BASE[l];
+  if (season < LINE_PRESENCE_S3_SEASON)
+    return {
+      atk: LINE_PRESENCE_K * over('atk'),
+      mid: LINE_PRESENCE_K * over('mid'),
+      def: LINE_PRESENCE_K * over('def'),
+    };
+  const scale = Math.max(1, ...LINES.map((l) => Math.abs(over(l)) / LINE_PRESENCE_S3[l].range));
+  const at = (l: Line) => (LINE_PRESENCE_S3[l].k * over(l)) / scale;
+  return { atk: at('atk'), mid: at('mid'), def: at('def') };
+}
 
 /**
  * 11자리 실력 → 공격·중원·수비(몫 가중 평균 + 인원 보정)와 골키퍼. 빈 자리는 유스 선수로 센다. synergy를 주면(T-11-105)
- * 자리 실력에 주발 보정을, 줄 힘에 듀오·팀 색깔 보정을 더한다.
+ * 자리 실력에 주발 보정을, 줄 힘에 듀오·팀 색깔 보정을 더한다. season은 그 팀 · 경기의 서비스 시즌(T-11-874 인원 보정).
  */
 export function lineStrength(
   formation: readonly DetailPos[],
   ratings: readonly (number | null)[],
-  synergy?: Pick<TeamSynergy, 'foot' | 'lines'> | null,
+  synergy: Pick<TeamSynergy, 'foot' | 'lines'> | null,
+  season: number,
 ): LineStrength {
   const sum: Record<Line, number> = { atk: 0, mid: 0, def: 0 };
   const w: Record<Line, number> = { atk: 0, mid: 0, def: 0 };
@@ -507,8 +555,8 @@ export function lineStrength(
       w[l] += share;
     }
   });
-  const line = (l: Line) =>
-    (w[l] ? sum[l] / w[l] : YOUTH_OVR) + LINE_PRESENCE_K * (w[l] - LINE_BASE[l]);
+  const presence = linePresence(w, season);
+  const line = (l: Line) => (w[l] ? sum[l] / w[l] : YOUTH_OVR) + presence[l];
   const b = synergy?.lines;
   return {
     atk: line('atk') + (b?.atk ?? 0),

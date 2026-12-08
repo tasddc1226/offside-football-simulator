@@ -1,6 +1,6 @@
 # Avatar layer pipeline
 
-This pipeline builds `packages/game/assets/avatar-layers/*.png` and `packages/game/src/avatar-layers.json`. Generated sheets live in a work directory outside the repo (about 2 MB each).
+This pipeline builds `packages/game/assets/avatar-layers/stand.{png,webp}` and `packages/game/src/avatar-layers.json`. Generated sheets live in a work directory outside the repo (about 2 MB each).
 
 ```sh
 W=/path/to/work; mkdir -p $W/ref $W/cut $W/out
@@ -26,7 +26,7 @@ node tooling/avatar-layers/mobile-sources.mjs                    # Metro require
   3. Splits those pixels by colour into skin, tintable materials and fixed-colour parts.
      Hair below the kit collar goes to `hair-<style>-back`, drawn behind the body. A headband is cut against its own hair sheet, so it wraps that hairstyle. `band-bald` is cut against the base, because `bald` has no hair layer.
   4. Downscales each layer by `SCALE` (0.6), keeping its parts gap-free.
-  5. Packs the atlas. Every pose is still cut (the head scale reference `headRef` is the median head width over the stand sheet), but only `stand` is written, because the game draws only the standing pose (T-11-270).
+  5. Packs the atlas. Every pose is still cut (the head scale reference `headRef` is the median head width over the stand sheet), but only `stand` is written, because the game draws only the standing pose (T-11-270). It writes `stand.png` (the app reads it) and a lossless `stand.webp` with the same pixels (the web reads it).
 - `preview.py` composites layers the way the renderer does, for checking a build:
 
   ```sh

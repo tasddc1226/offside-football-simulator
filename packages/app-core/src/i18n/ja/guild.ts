@@ -34,6 +34,7 @@ export const guild: Translation<GuildMsgs> = {
   search: '探す',
   langAll: 'すべての言語',
   langLabel: '言語',
+  langSheetTitle: 'ギルドの言語',
   welcomeOnly: '初心者歓迎のみ',
   empty: '条件に合うギルドがありません。',
   more: 'もっと見る',
@@ -82,6 +83,7 @@ export const guild: Translation<GuildMsgs> = {
   blockCareers: (p) => `キャリアを${p.n}回終えるとギルドを作れます。`,
   blockJoined: 'すでにギルドに参加しています。',
   blockCooldown: '脱退して間もないため、まだ作れません。',
+  blockCooldownUntil: (p) => `脱退して間もないため、${p.at}から作れます。`,
 
   roleLeader: 'ギルド長',
   roleOfficer: '副ギルド長',

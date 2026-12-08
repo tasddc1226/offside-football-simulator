@@ -4,6 +4,7 @@
   import { projectTeamDraft } from '@offside/app-core/teamDraftView';
   import LoginButtons from '../LoginButtons.svelte';
   import { trackFunnel } from '../../analytics/index.js';
+  import { teamDoneContext } from '@offside/app-core/funnelEvents';
   import { takeTeamSeason } from '@offside/app-core/teamOwner';
   import { seasonLabel } from '@offside/app-core/seasonName';
   import { needsOwnerLogin } from '@offside/app-core/market';
@@ -58,7 +59,7 @@
   import { cupPresetOf, loadPreset, presetOf, presetSummary, withSeasonCupPreset, type TeamPreset } from '@offside/app-core/teamPresets';
   import { friendsUi } from '../friendInvite.svelte.js';
   import { shellText as S } from '@offside/app-core/i18n/ko/shell';
-  import { fixSlot, slotName } from '@offside/app-core/matchReport';
+  import { fixSlot, hasBetterBench, slotName } from '@offside/app-core/matchReport';
   import type { ReportLine } from '@offside/contracts/owner-team';
   import { cupText as CT } from '@offside/app-core/i18n/ko/cup';
   import { cardSeasonBadge } from '@offside/app-core/format';
@@ -97,8 +98,12 @@
   let current = $state<number | null>(null);
   /** T-11-552 끝나지 않은 컵에 참가 중인 지난 시즌(그 시즌 팀은 컵 명단으로 고친다). */
   let cupSeason = $state<number | null>(null);
+  /** T-11-864a 보고 있는 시즌 팀의 구간 순위(팀 응답에 실려 온다). */
+  let groupRank = $state<OwnerTeamResponse['groupRank']>(undefined);
   let seasons = $state<OwnerTeamResponse['seasons']>([]);
   let lastManager = $state<string | null>(null);
+  // T-11-864b 지난 시즌 팀 이름(null = 팀을 만든 적 없음). 첫 팀 저장 계측(first_team)에만 쓴다.
+  let lastTeamName: string | null | undefined;
   // T-11-113 개막 뒤에도 프리시즌 팀은 친선전용으로 고칠 수 있다.
   const editable = $derived(teamEditableIn(season, current, cupSeason));
   const seasonName = $derived(((o) => (o ? seasonLabel(o.id, o.name) : ''))(seasons.find((o) => o.id === season)));
@@ -304,6 +309,7 @@
     ({ season, current, seasons, lastManager, players, matchesLeft } = r.data);
     matchesNextAt = r.data.matchesNextAt ?? null;
     cupSeason = r.data.cupSeason ?? null;
+    groupRank = r.data.groupRank;
     perDay = r.data.matchesPerDay;
     enhanceOpen = !!r.data.enhanceOpen;
     fatigue = r.data.fatigue ?? null;
@@ -313,6 +319,7 @@
     applyTeam(r.data.team);
     divisionNotice =
       editable && team && season === current ? (takeDivisionChange(season, team.division)?.text ?? null) : null;
+    lastTeamName = r.data.lastTeamName;
     const account = accountCache.value;
     // T-11-842 이번 시즌 팀이 없으면 가진 선수로 선발을 채우고 팀 · 감독 이름을 미리 넣어 둔다(저장 전까지 초안).
     autoDefaults = null;
@@ -416,7 +423,14 @@
     }
     if (sequence !== loadSequence) { if (key) writeTeamDraft(key, null); return false; }
     const created = !team;
-    if (creating) trackFunnel({ kind: 'team_done', starters: submitted.slots.filter((x) => x !== null).length });
+    if (creating) {
+      const acc = accountCache.value;
+      trackFunnel({
+        kind: 'team_done',
+        starters: submitted.slots.filter((x) => x !== null).length,
+        ...teamDoneContext(lastTeamName, acc && acc !== 'error' ? acc.createdAt : null),
+      });
+    }
     const unchanged = JSON.stringify(submitted) === JSON.stringify(draftValue());
     if (!unchanged) {
       team = r.data.team;
@@ -479,7 +493,8 @@
   function reportFix(line: ReportLine): { pos: string; go: () => void } | null {
     if (!editable || season !== current) return null;
     const i = fixSlot(slotCodes, ratings, line, YOUTH_OVR);
-    if (i === null) return null;
+    // T-11-877a 그 자리에 더 나은 대기 카드가 없으면 버튼 없이 리포트만 보인다.
+    if (i === null || !hasBetterBench(slotCodes[i]!, ratings[i] ?? null, slots, players, YOUTH_OVR)) return null;
     return { pos: slotName(slotCodes[i]!), go: () => ((focusSlot = i), switchView('team')) };
   }
   /** 탭을 바꾸면 맨 위에서 시작하고, 보고 있는 탭을 다시 누르면 맨 위로 부드럽게 올린다(게임 화면 탭과 같다). */
@@ -541,6 +556,7 @@
         onseason={pickSeason}
         {divisionNotice}
         {cupSeason}
+        {groupRank}
       />
       {#if retireSyncing && editable}
         <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap" data-retire-syncing>

@@ -40,6 +40,8 @@ export function playCareer(i: number, onPhase?: (s: GameState) => void): GameSta
       foot: i % 3 ? '오른발' : '왼발',
       type: types[i % types.length]!.id,
       trait: TRAITS[i % TRAITS.length]!.id,
+      // T-11-867 기본 외형(look.base)이 커리어 ID로 정해지므로 고정 ID를 준다(무작위면 상태 해시가 매번 달라진다).
+      cid: `00000000-0000-4000-8000-${i.toString(16).padStart(12, '0')}`,
     },
     seed,
   );

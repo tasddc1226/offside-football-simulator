@@ -61,6 +61,16 @@ export async function tourRankOf(db: Db, me: TourProgressRow | undefined): Promi
   return (row?.n ?? 0) + 1;
 }
 
+/**
+ * 순위 규칙 한 곳: 같은 주에서 o가 me보다 앞선다(점수 → 그 점수까지 쓴 도전 수 → 먼저 이른 시각). 참여 기록의 주별 순위와
+ * 영구 칭호(T-11-879 ownerTitles)가 같이 쓴다. 인자는 코드에 적은 표 이름 · 별칭만 받는다.
+ */
+export const tourAheadSql = (o: string, me: string) =>
+  `(${o}.score > ${me}.score
+    OR (${o}.score = ${me}.score AND ${o}.tries_at_score < ${me}.tries_at_score)
+    OR (${o}.score = ${me}.score AND ${o}.tries_at_score = ${me}.tries_at_score
+        AND ${o}.reached_at < ${me}.reached_at))`;
+
 /** 내 주간 참여 기록의 주 수 상한. */
 export const TOUR_HISTORY_WEEKS = 12;
 
@@ -78,10 +88,7 @@ export async function tourHistory(db: Db, profileId: string) {
       starsJson: tourProgress.starsJson,
       // 열 이름을 표 이름까지 적는다(drizzle은 표 하나짜리 조회에서 표 이름을 떼어 안쪽 o의 열로 읽힌다).
       ahead: sql<number>`(SELECT count(*) FROM tour_progress o WHERE o.week = tour_progress.week
-        AND (o.score > tour_progress.score
-          OR (o.score = tour_progress.score AND o.tries_at_score < tour_progress.tries_at_score)
-          OR (o.score = tour_progress.score AND o.tries_at_score = tour_progress.tries_at_score
-              AND o.reached_at < tour_progress.reached_at)))`,
+        AND ${sql.raw(tourAheadSql('o', 'tour_progress'))})`,
     })
     .from(tourProgress)
     .where(eq(tourProgress.profileId, profileId))

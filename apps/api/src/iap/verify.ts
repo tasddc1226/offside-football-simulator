@@ -119,11 +119,13 @@ export async function verifyIapClaim(
       ? { marker: p.obfuscatedExternalAccountId.toLowerCase() }
       : {}),
     // products.get has no verified price/currency. Never use the catalogue display price.
+    // T-11-866 결제 국가(regionCode, alpha-2)는 Google이 준 값 그대로 storefront에 남긴다(Apple은 alpha-3).
     metadata: verifiedPurchaseMetadata({
       purchaseDate:
         p.purchaseTimeMillis && /^[0-9]+$/.test(p.purchaseTimeMillis)
           ? Number(p.purchaseTimeMillis)
           : undefined,
+      storefront: p.regionCode,
     }),
     ...(p.acknowledgementState === 0
       ? { after: () => acknowledgeGooglePurchase(sa, input.productId, input.token, opts) }

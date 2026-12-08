@@ -10,7 +10,7 @@
   import { getLocale } from '@offside/contracts/i18n';
 
   let { me, onchange }: { me: GuildMeResponse; onchange: () => void } = $props();
-  const block = $derived(guildCreateBlockText(me.createBlock));
+  const block = $derived(guildCreateBlockText(me.createBlock, me.cooldownUntil));
   const locale = getLocale();
   const start: GuildFormValue = {
     name: '',

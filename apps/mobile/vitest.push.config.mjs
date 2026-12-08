@@ -8,6 +8,8 @@ export default {
     include: [
       'src/ui/scroll.test.mjs',
       'src/ui/barScroll.test.mjs',
+      'src/ui/rowWindow.test.mjs',
+      'src/components/rnFrameImage.test.mjs',
       'src/platform/push.test.mjs',
       'src/platform/pushTracking.test.mjs',
       'src/platform/pushPreferences.test.mjs',

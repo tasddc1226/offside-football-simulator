@@ -25,6 +25,8 @@ export const fairness: Translation<FairnessMsgs> = {
   colPre: 'Preseason start',
   atLeastOne: (p) =>
     `The chance that at least 1 of 3 candidates is grade ${p.grade} is ${p.season} mid-season and ${p.pre} in preseason.`,
+  rerollStreak: (p) =>
+    `Every redraw has the same odds, no matter what came before. Mid-season, an S candidate shows up about once every ${p.every} draws on average, and the chance of no S candidate in ${p.streak} draws in a row is ${p.miss}.`,
   premium: (p) =>
     `With a premium scout ticket, 1 of the 3 candidates is guaranteed grade A or higher. Every candidate's chance of S is ${p.mult} times the normal chance: ${p.season} mid-season and ${p.pre} in preseason. The other candidates keep the A–D ratios in the table above.`,
   premiumPity: (p) =>
@@ -45,6 +47,8 @@ export const fairness: Translation<FairnessMsgs> = {
   enhanceColCost: 'Cost',
   enhanceNote:
     'A failure drops the card one level, but cards are never destroyed. A card never drops below +0, and there is no pity system. Cards with a peak OVR of 90 to 94 have 0.9x the success chance and 95 or higher have 0.8x, and the difference becomes no change. Legend score does not affect the odds.',
+  enhanceRookie: (p) =>
+    `Signed-in owners get ${p.off}% off +1 to +4 attempt costs for ${p.days} days after making their first team. The odds stay the same.`,
   enhanceClosed: 'Card enhancement is paused for now. These values apply when it reopens.',
   hiddenTitle: 'What stays hidden and why',
   hiddenPotTerm: 'Real potential',

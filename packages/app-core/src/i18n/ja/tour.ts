@@ -135,5 +135,6 @@ export const tour: Translation<TourMsgs> = {
   infoTries: (p) => `1日${p.n}回挑戦でき、韓国時間0時に回復します`,
   infoFee: 'ファイトマネーはその試合に初めて勝ったとき一度だけ受け取れます',
   infoWeek: 'ラダーとランキングは毎週月曜0時(韓国時間)に新しく始まります',
+  infoTitle: '本戦の完走と週間3位以内は、週が終わると名誉館の永久称号として残ります',
   infoDraw: '90分で引き分けならPK戦で決めます',
 };

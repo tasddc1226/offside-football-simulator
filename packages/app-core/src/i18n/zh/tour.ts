@@ -135,5 +135,6 @@ export const tour: Translation<TourMsgs> = {
   infoTries: (p) => `每天可挑戰 ${p.n} 次，韓國時間 0 點恢復`,
   infoFee: '出場費僅在首次贏下該場比賽時發放一次',
   infoWeek: '賽程與排名於每週一 0 點（韓國時間）重新開始',
+  infoTitle: '完成正賽或以每週前 3 名結束該週，該週結束後會在榮譽館留下永久稱號',
   infoDraw: '90 分鐘戰平則以互射十二碼決勝',
 };

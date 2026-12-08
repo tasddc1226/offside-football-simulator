@@ -8,6 +8,7 @@ import {
   desc,
   eq,
   gt,
+  gte,
   isNull,
   lt,
   lte,
@@ -23,10 +24,10 @@ export type AchievementRow = typeof ownerAchievements.$inferSelect;
 export type AchievementScore = Pick<AchievementRow, 'score' | 'done' | 'players' | 'teamKept'>;
 
 /** 랭킹에 오르는 행: 점수가 있고, 로그인 수단이 연결된 삭제되지 않은 구단주. */
-const rankedIn = (season: number) =>
+const rankedIn = (season: number, minScore = 1) =>
   and(
     eq(ownerAchievements.season, season),
-    gt(ownerAchievements.score, 0),
+    gte(ownerAchievements.score, minScore),
     accountLinkedSql(),
     isNull(profiles.deletedAt),
   );
@@ -89,7 +90,7 @@ export async function achievementRankOf(
   cachedRanked: (load: () => Promise<number>) => Promise<number> = (load) => load(),
 ) {
   const ahead = and(
-    rankedIn(row.season),
+    rankedIn(row.season, row.score),
     or(
       gt(ownerAchievements.score, row.score),
       and(

@@ -29,7 +29,7 @@ import { TeamSynergy } from '../../../components/TeamSynergy';
 import { PlayerPeek, pitchPeekOrigin, type PeekOrigin } from '../../../components/PlayerPeek';
 import { presetLayout, shapeOf, usesRankLadder } from '@offside/contracts/owner-team';
 import { friendRequestText } from '@offside/app-core/friendText';
-import { synergyFocus } from '@offside/app-core/teamOwner';
+import { profileLines, synergyFocus } from '@offside/app-core/teamOwner';
 import { coachLineBonus, coachSummary } from '@offside/app-core/managerCard';
 import { managerText as MG } from '@offside/app-core/i18n/ko/manager';
 import { friendText as LF } from '@offside/app-core/i18n/ko/friend';
@@ -413,7 +413,7 @@ export default function TeamProfile({ id }: { id: string }) {
               </View>
             ) : null}
             <TeamLines
-              lines={team.lines}
+              lines={profileLines(team)}
               coach={
                 team.coach
                   ? coachLineBonus(team.coach, team.formation, team.synergy ?? null, team.season)

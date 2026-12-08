@@ -16,6 +16,8 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   tierTop: '最高OVR95以上のカードは成功確率が0.8倍です。',
   newTitle: (p: { names: string }) => `新しい称号を獲得しました：${p.names}`,
   cost: '費用',
+  rookie: (p) => `新規オーナー割引：+1〜+4の強化費用${p.off}%オフ・残り${p.days}日`,
+  rookieList: (p) => `定価 ${p.cost}`,
   balance: 'クラブ資金',
   ovr: (p) => `強化OVR +${p.now} → +${p.next}`,
   effectNote:

@@ -349,6 +349,9 @@ for name, atlas in sorted(atlases.items()):
         continue
     sheet, placed = atlas.pack()
     Image.fromarray(sheet, 'RGBA').save(f'{OUT}/{name}.png', optimize=True)
+    # The web reads a lossless WebP copy (about half the size, same pixels; Chrome decodes the 0.65-alpha stubble
+    # premultiplied, so those colours read 1-2 off). The app decoder reads only the PNG.
+    Image.fromarray(sheet, 'RGBA').save(f'{OUT}/{name}.webp', lossless=True, quality=100, method=6, exact=True)
     parts = {}
     for (layer, part, ox, oy), (px, py, w, h) in placed.items():
         parts.setdefault(layer, {})[part] = [px, py, w, h, ox, oy]

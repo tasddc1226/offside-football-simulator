@@ -30,6 +30,7 @@ import { HomeFirsts } from './HomeFirsts';
 import { HomeGift } from './HomeGift';
 import { HomeStarter } from './HomeStarter';
 import { HomeAttendance } from './HomeAttendance';
+import { HomeTeamRank } from './HomeTeamRank';
 import { HomeEvents } from './HomeEvents';
 import { HomeDaily } from './HomeDaily';
 import { HomeLive } from './HomeLive';
@@ -37,6 +38,7 @@ import { HomeNews } from './HomeNews';
 import { HomeVoice } from './HomeVoice';
 import { HomeTicker } from './HomeTicker';
 import { SeasonGauge } from './SeasonGauge';
+import { HomeOnboarding } from './HomeOnboarding';
 import { Tile } from './Tile';
 import { PushOptInCard } from './PushOptInCard';
 import { ManagerResume } from '../owner/ManagerResume';
@@ -117,6 +119,8 @@ export default function Home() {
     // T-11-338 진행 중인 감독 커리어 이어 하기(기기 세이브가 있을 때만).
     managerResume: <ManagerResume />,
     seasonGauge: <SeasonGauge />,
+    // T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 출석과 같은 메모 조회).
+    onboarding: <HomeOnboarding />,
     // T-11-145 · T-11-418 컵 · 리그 소식은 한 줄 두 칸으로(하나만 있으면 한 칸). 신청은 각 대회 화면에서 한다.
     // T-11-865 오늘의 커리어(열려 있을 때만 보인다)는 대회 소식 바로 위에 둔다.
     cup: (
@@ -135,6 +139,8 @@ export default function Home() {
       </>
     ),
     attendance: <HomeAttendance auto={firstHome} />,
+    // T-11-864a 내 팀 구간 순위 한 줄(출석 조회에 실려 온다, 팀이 없으면 그리지 않는다).
+    teamRank: <HomeTeamRank />,
     // T-10-122 이적 · 서버 최초 기록 전광판은 같은 서버 소식인 라이브 현황 바로 위에 둔다(웹과 같다).
     live: (
       <>

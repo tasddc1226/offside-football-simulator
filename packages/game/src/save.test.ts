@@ -10,6 +10,8 @@ import { migrateHofEntry, rescoreHofEntry } from './hof-store.js';
 import { legendScore, legendSnapshot } from './legend.js';
 import { controlPoints } from '@offside/contracts/hof-rules';
 import type { GameState, HofEntry } from './types.js';
+import { avatarSpec, lookOf } from './avatar.js';
+import { lookCode } from './look.js';
 import { acceptOption, endSeason } from './season.js';
 
 // T-10-046: 저장본 마이그레이션. 지금 형식의 저장본은 그대로 두고, 옛 형식은 빠진 필드를 채운다.
@@ -26,6 +28,21 @@ function legacy(edit: (g: Record<string, unknown>) => void = () => {}): GameStat
 }
 
 describe('migrateSave (T-10-046)', () => {
+  it('preserves drawn winger offers and leaves older careers outside the playtest', () => {
+    const s = current();
+    expect(loadSave(s)!.G.wingerPath).toBeUndefined();
+    s.wingerPath = {
+      next: 1,
+      direction: 'run',
+      offers: ['counter', 'support', 'passer'],
+      kept: 'counter',
+    };
+    expect(loadSave(JSON.parse(JSON.stringify(s)))!.G.wingerPath).toEqual(s.wingerPath);
+    expect(
+      loadSave({ ...s, wingerPath: { ...s.wingerPath, offers: [] } })!.G.wingerPath,
+    ).toBeUndefined();
+  });
+
   it('keeps a return-leg choice and its queued event across a save round trip', () => {
     const s = current();
     const next = { type: 'event', id: 'press', then: 'seasonEnd' } as const;
@@ -64,6 +81,26 @@ describe('migrateSave (T-10-046)', () => {
     restored.look!.rec = ['scorer-boots'];
     restored.look!.pick.boots = 10;
     expect(loadSave(JSON.parse(JSON.stringify(restored)))!.G.look).toEqual(restored.look);
+  });
+  it('기본 외형을 굳히기 전(T-11-867 이전) 저장은 커리어 ID 해시 얼굴 그대로, 굳힌 저장은 그 값 그대로 읽는다', () => {
+    const old = current();
+    old.cid = '0b6f3c1e-2a4d-4c8e-9f1a-7d2e5b3c4a10';
+    old.look = { owned: ['hair'], pick: { hair: 3 } };
+    const before = avatarSpec(old);
+    const restored = loadSave(JSON.parse(JSON.stringify(old)))!.G;
+    expect(restored.look).toEqual({ owned: ['hair'], pick: { hair: 3 } });
+    expect(restored.look?.base).toBeUndefined();
+    expect(avatarSpec(restored)).toEqual(before);
+    expect(avatarSpec(restored).look.skin).toBe(lookOf(old.cid).skin);
+    expect(lookCode(restored.look)).toBe('h3');
+
+    const fresh = current();
+    fresh.cid = old.cid;
+    fresh.look = { owned: [], pick: {}, base: { skin: 7, hair: 14, style: 11 } };
+    const back = loadSave(JSON.parse(JSON.stringify(fresh)))!.G;
+    expect(back.look).toEqual(fresh.look);
+    expect(avatarSpec(back).look).toMatchObject({ skin: 7, hair: 14 });
+    expect(lookCode(back.look)).toBe('s7h14y11');
   });
   it('최종 표가 없는 이전 저장은 완료 기록·pending을 추정해서 다시 쓰지 않고 그대로 읽는다', () => {
     const G = current();

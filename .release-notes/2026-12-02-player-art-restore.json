@@ -1,0 +1,24 @@
+{
+  "id": "t-11-872-player-art-restore",
+  "title": "선수 그림을 이전 그림으로 되돌렸어요",
+  "items": [
+    "오늘 바꾼 선수 그림을 이전 그림으로 되돌렸어요. 고른 머리 모양 · 색 · 옷 · 소품은 그대로예요."
+  ],
+  "en": {
+    "title": "Player art is back to the previous drawing",
+    "items": [
+      "We restored the previous player art that was replaced today. Your chosen hairstyle, colors, outfit and accessories stay the same."
+    ]
+  },
+  "ja": {
+    "title": "選手のイラストを以前の絵に戻しました",
+    "items": [
+      "本日変更した選手のイラストを以前の絵に戻しました。選んだ髪型・色・服・小物はそのままです。"
+    ]
+  },
+  "zh": {
+    "title": "球員圖像改回原本的畫風了",
+    "items": ["今天更換的球員圖像已改回原本的圖。選好的髮型・顏色・服裝・配件不變。"]
+  },
+  "availability": "web-app"
+}

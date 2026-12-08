@@ -395,6 +395,11 @@ export interface LookState {
   pick: Partial<Record<LookItem, number>>;
   /** 산 기록 아이템 id(look.ts LOOK_RECORDS). 없으면 하나도 안 샀다. */
   rec?: string[];
+  /**
+   * T-11-867 만들 때 굳힌 기본 외형(피부 · 머리색 · 머리 모양 선택지 번호, create-look.ts defaultLookV2). 고르지 않은 항목은 이 값으로 그린다.
+   * 옛 세이브엔 없고, 없으면 예전처럼 커리어 ID 해시(avatar.ts lookOf)로 그린다. 산 것으로 치지 않는다(pick과 달리 가게가 판다).
+   */
+  base?: { skin: number; hair: number; style: number };
 }
 
 export interface GameState {
@@ -409,6 +414,9 @@ export interface GameState {
    * (bal · cs를 그대로), 화면이 부르는 라이벌 이름 · 결정적 장면 난수를 커리어 ID 대신 그날 시드로 정한다. 일반 커리어엔 없다.
    */
   daily?: { day: string; seed: number };
+  /** Only new careers in the internal high-school winger playtest enroll. */
+  wingerGroup?: 'trial' | 'control';
+  wingerPath?: import('./winger-path.js').WingerPath;
   /** T-11-191 선수 자금으로 산 꾸미기(없으면 커리어 ID로 정한 기본 모습). 옛 세이브엔 없다. */
   look?: LookState;
   v: typeof SAVE_VERSION;

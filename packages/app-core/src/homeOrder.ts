@@ -12,8 +12,10 @@ export type HomeBlock =
   | 'ownerConflict'
   | 'managerResume'
   | 'seasonGauge'
+  | 'onboarding'
   | 'cup'
   | 'league'
+  | 'teamRank'
   | 'live';
 
 /** 받을 게 없을 때의 순서(T-11-435 전 홈 순서 그대로). */
@@ -22,10 +24,14 @@ export const HOME_BLOCKS: readonly HomeBlock[] = [
   'ownerConflict',
   'managerResume',
   'seasonGauge',
+  // T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 시즌 게이지 바로 아래 — 히어로 바로 아래 큰 카드로 화면을 밀지 않는다, T-11-669).
+  'onboarding',
   'cup',
   'league',
   'gift',
   'attendance',
+  // T-11-864a 내 팀 구간 순위 한 줄(출석 조회에 실려 온다, 팀이 없으면 그리지 않는다).
+  'teamRank',
   'live',
 ];
 

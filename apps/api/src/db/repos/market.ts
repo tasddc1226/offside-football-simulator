@@ -113,6 +113,11 @@ const toListing = (r: ListingRow): MarketListing => ({
 });
 
 const notHidden = sql`coalesce(${careers.hidden}, 0) = 0`;
+const availableListing = and(
+  eq(marketListings.status, 'open'),
+  eq(cards.ownerId, marketListings.sellerId),
+  notHidden,
+);
 
 /** 열린 등록 한 페이지(하나 더 읽어 다음 페이지가 있는지 본다). T-11-425부터 모든 시즌 카드를 함께 본다. */
 /** 열린 등록 하나. 팔렸거나 내렸으면 null. */
@@ -122,7 +127,7 @@ export async function openListing(db: Db, id: string): Promise<MarketListing | n
     .from(marketListings)
     .innerJoin(cards, eq(cards.careerId, marketListings.careerId))
     .leftJoin(careers, eq(careers.id, marketListings.careerId))
-    .where(and(eq(marketListings.id, id), eq(marketListings.status, 'open'), notHidden))
+    .where(and(eq(marketListings.id, id), availableListing))
     .limit(1);
   return row ? toListing(row) : null;
 }
@@ -148,8 +153,7 @@ export async function listOpenListings(
     .leftJoin(careers, eq(careers.id, marketListings.careerId))
     .where(
       and(
-        eq(marketListings.status, 'open'),
-        notHidden,
+        availableListing,
         q.pos ? eq(cards.pos, q.pos) : undefined,
         // T-11-474 세부 포지션 · 유형도 열린 등록만 훑으니 따로 인덱스를 두지 않는다.
         q.dpos ? eq(cards.dpos, q.dpos) : undefined,
@@ -184,7 +188,6 @@ export async function listOpenListings(
  * 엣지 캐시 뒤에서만 부른다.
  */
 export async function marketFacets(db: Db): Promise<MarketFacetsResponse> {
-  const open = and(eq(marketListings.status, 'open'), notHidden);
   const count = sql<number>`count(*)`;
   const nation = sql<string>`coalesce(${cards.nation}, ${DEFAULT_NATION})`;
   const [nations, leagues, clubs] = await Promise.all([
@@ -193,21 +196,23 @@ export async function marketFacets(db: Db): Promise<MarketFacetsResponse> {
       .from(marketListings)
       .innerJoin(cards, eq(cards.careerId, marketListings.careerId))
       .leftJoin(careers, eq(careers.id, marketListings.careerId))
-      .where(open)
+      .where(availableListing)
       .groupBy(nation)
       .orderBy(desc(count)),
     db
       .select({ id: careers.mainLeague, n: count })
       .from(marketListings)
+      .innerJoin(cards, eq(cards.careerId, marketListings.careerId))
       .innerJoin(careers, eq(careers.id, marketListings.careerId))
-      .where(and(open, sql`coalesce(${careers.mainLeague}, '') <> ''`))
+      .where(and(availableListing, sql`coalesce(${careers.mainLeague}, '') <> ''`))
       .groupBy(careers.mainLeague)
       .orderBy(desc(count)),
     db
       .select({ id: careers.mainClub, n: count })
       .from(marketListings)
+      .innerJoin(cards, eq(cards.careerId, marketListings.careerId))
       .innerJoin(careers, eq(careers.id, marketListings.careerId))
-      .where(and(open, sql`coalesce(${careers.mainClub}, '') <> ''`))
+      .where(and(availableListing, sql`coalesce(${careers.mainClub}, '') <> ''`))
       .groupBy(careers.mainClub)
       .orderBy(desc(count)),
   ]);
@@ -531,7 +536,9 @@ export async function buyListing(
     d1
       .prepare(
         `UPDATE market_listings SET status = 'sold', buyer_id = ?, closed_at = ?, fee = ?
-         WHERE id = ? AND status = 'open' AND price = ? AND seller_id <> ?`,
+         WHERE id = ? AND status = 'open' AND price = ? AND seller_id <> ?
+           AND EXISTS (SELECT 1 FROM cards c WHERE c.career_id = market_listings.career_id
+                       AND c.owner_id = market_listings.seller_id)`,
       )
       .bind(b.buyerId, b.now, b.fee, b.id, b.price, b.buyerId),
     d1

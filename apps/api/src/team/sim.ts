@@ -127,12 +127,14 @@ export const lineupSynergy = (lineup: readonly LineupSlot[], season?: number): T
  */
 export const lineupLines = (
   lineup: readonly LineupSlot[],
-  synergy?: TeamSynergy | null,
+  synergy: TeamSynergy | null,
+  season: number,
 ): LineStrength =>
   lineStrength(
     lineup.map((s) => s.slot),
     lineup.map((s) => s.rating),
     synergy,
+    season,
   );
 
 /** 기대 득점의 기준(두 팀 힘이 같을 때), 공격 − 상대 수비 10점당 배율(지수), 중원 10점당 배율, 홈 이점. */
@@ -301,8 +303,8 @@ export function matchSetup(
   const on = synergyApplies(season);
   const hSyn = on ? lineupSynergy(home, season) : null;
   const aSyn = on ? lineupSynergy(away, season) : null;
-  const hs = withCoach(lineupLines(home, hSyn), opts.coaches?.home, hSyn);
-  const as = withCoach(lineupLines(away, aSyn), opts.coaches?.away, aSyn);
+  const hs = withCoach(lineupLines(home, hSyn, season), opts.coaches?.home, hSyn);
+  const as = withCoach(lineupLines(away, aSyn, season), opts.coaches?.away, aSyn);
   // T-11-145 컵은 중립 경기 — 홈 이점을 주지 않는다.
   const homeXg = expectedGoals(hs, as, !opts.neutral, opts.homeAdv, opts.atkK);
   const awayXg = expectedGoals(as, hs, false, undefined, opts.atkK);

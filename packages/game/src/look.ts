@@ -36,8 +36,9 @@ export const LOOK_EXPRS = [null, 'happy', 'wink'] as const;
  * 가격 = max(최소, 연봉 × 비율) — 잠재력 엿보기(0.35)처럼 어느 리그에서든 부담이 비슷하다.
  */
 export const LOOK_ITEMS = {
-  skin: { options: 6, rate: 0.15, min: 300 },
-  hair: { options: 13, rate: 0.15, min: 300 },
+  // T-11-867 피부 6 · 7, 머리색 13 · 14는 자연색이다(머리색 12는 발롱도르 기록 아이템이라 그 뒤에 붙였다).
+  skin: { options: 8, rate: 0.15, min: 300 },
+  hair: { options: 15, rate: 0.15, min: 300 },
   beard: { options: LOOK_BEARDS.length, rate: 0.15, min: 300 },
   style: { options: LOOK_STYLES.length, rate: 0.3, min: 600 },
   expr: { options: LOOK_EXPRS.length, rate: 0.15, min: 300 },
