@@ -9,4 +9,8 @@ export const opsPushText: OpsPushMsgs = {
     title: '第3期 OFFSIDE 聯賽開始了',
     body: '12月19日有一次中途參加分組。可在首頁的聯賽欄查看賽程。',
   },
+  guildOpen: {
+    title: '公會已開放',
+    body: '在我的球隊尋找或建立公會。12月10日 04:00（韓國時間）前加入，即可計入第一週紀錄。',
+  },
 };
