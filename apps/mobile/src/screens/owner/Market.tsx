@@ -595,6 +595,7 @@ export default function Market() {
             <Tabs
               tabs={marketTabs().map(([key, label]) => ({ key, label }))}
               value={view}
+              label={L.menu}
               onPick={(k) => open(k)}
               testIDPrefix="market-tab"
               style={{

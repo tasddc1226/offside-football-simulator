@@ -1,7 +1,8 @@
 <script lang="ts" generics="K extends string">
   // T-11-895d 화면 안 탭 한 벌(밑줄 탭, 앱 ui/Tabs.tsx). 높이 44, 이름 body2, 고른 탭은 잉크 글자 + 2px --tab-on 밑줄.
-  // 다섯 개까지는 칸을 나눠 채우고, 그보다 많으면 줄바꿈 없이 가로로 넘긴다. 화살표 · Home · End로 옮긴다.
-  // 같은 데이터를 다르게 보는 전환은 세그먼트(.seg), 거르기 · 정렬은 칩(ChipGroup · .hof-sort)으로 따로 둔다.
+  // 다섯 개까지는 칸을 나눠 채우고, 그보다 많으면 줄바꿈 없이 가로로 넘기고 고른 탭이 보이게 맞춘다. 화살표 · Home · End로 옮긴다.
+  // activate='manual'(기본)이면 화살표는 포커스만 옮기고 Enter · Space로 고른다(탭마다 청크 · 조회가 있는 화면).
+  // 'auto'는 화살표로 바로 고른다. 같은 데이터를 다르게 보는 전환은 세그먼트(.seg), 거르기 · 정렬은 칩(.hof-sort)으로 따로 둔다.
   let {
     tabs,
     value,
@@ -11,6 +12,7 @@
     idPrefix,
     panelId,
     cls = '',
+    activate = 'manual',
   }: {
     tabs: readonly { key: K; label: string; badge?: number; badgeLabel?: string }[];
     value: K;
@@ -22,6 +24,7 @@
     idPrefix?: string;
     panelId?: string;
     cls?: string;
+    activate?: 'manual' | 'auto';
   } = $props();
 
   let bar: HTMLDivElement | undefined = $state();
@@ -34,11 +37,23 @@
     else if (e.key === 'End') next = tabs.length - 1;
     else return;
     e.preventDefault();
-    onpick(tabs[next]!.key);
+    if (activate === 'auto') onpick(tabs[next]!.key);
     const el = bar?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next];
     el?.focus();
-    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (el) reveal(el);
   }
+  // 세로 페이지 스크롤은 건드리지 않고 탭 줄만 가로로 맞춘다.
+  function reveal(el: HTMLElement) {
+    if (!bar || !scroll) return;
+    const l = el.offsetLeft - bar.offsetLeft;
+    if (l < bar.scrollLeft) bar.scrollLeft = l - 16;
+    else if (l + el.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = l + el.offsetWidth - bar.clientWidth + 16;
+  }
+  $effect(() => {
+    const i = tabs.findIndex((t) => t.key === value);
+    const el = bar?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[i];
+    if (el) reveal(el);
+  });
 </script>
 
 <div
@@ -61,7 +76,7 @@
       onclick={() => onpick(t.key)}
       onkeydown={(e) => onKey(e, i)}
     >
-      {t.label}{#if t.badge}<span class="tab-badge num" {...{ [`data-${data}-badge`]: '' }}>{t.badge}<span class="sr-only">{t.badgeLabel ?? ''}</span></span>{/if}
+      <span class="tab-label" data-label={t.label}>{t.label}</span>{#if t.badge}<span class="tab-badge num" {...{ [`data-${data}-badge`]: '' }}>{t.badge}<span class="sr-only">{t.badgeLabel ?? ''}</span></span>{/if}
     </button>
   {/each}
 </div>

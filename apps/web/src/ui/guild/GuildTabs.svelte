@@ -10,7 +10,7 @@
   } = $props();
 </script>
 
-<Tabs {tabs} {value} {label} {onpick} data="guild-tab" cls="guild-tabs" />
+<Tabs {tabs} {value} {label} {onpick} data="guild-tab" cls="guild-tabs" activate="auto" />
 
 <style>
   :global(.hof-tabs.guild-tabs) {margin-bottom:0;}

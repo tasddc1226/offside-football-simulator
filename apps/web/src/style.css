@@ -1171,7 +1171,7 @@ button.hof-row {
   gap: 6px;
   margin-block: 10px 6px;
 }
-/* T-11-895d 거르기 · 정렬 칩 한 벌(ChipGroup.svelte · 앱 ui/ChipGroup). 높이 36 알약, 고른 칩은 잉크 면. */
+/* T-11-895d 거르기 · 정렬 칩 한 벌(전역 .hof-sort · 앱 ui/ChipGroup). 높이 36 알약, 고른 칩은 잉크 면. */
 .hof-sort {
   display: inline-flex;
   align-items: center;
@@ -4953,11 +4953,27 @@ html:has(.wrap.has-actionbar) {
   font-size: var(--fs-body2);
   font-weight: 500;
   color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   white-space: nowrap;
+  cursor: pointer;
+}
+/* 말줄임은 이름에만 걸어 배지가 먼저 잘리지 않게 한다. 숨은 굵은 이름으로 폭을 잡아 고를 때 옆 탭이 밀리지 않는다. */
+.hof-tabs .tab-label {
+  display: block;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
+}
+.hof-tabs .tab-label::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
 }
 .hof-tabs.scroll [role='tab'] {
   flex: none;
@@ -4977,6 +4993,7 @@ html:has(.wrap.has-actionbar) {
   place-items: center;
   min-width: 18px;
   height: 18px;
+  flex: none;
   margin-left: 4px;
   padding: 0 5px;
   border-radius: 9px;
