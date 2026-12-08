@@ -65,6 +65,8 @@
           <p class="muted">{L.loginLead}</p>
           <LoginButtons back={{ guild: true }} act="guild-login" place="guild" />
         </section>
+        <!-- T-11-892 로그인하지 않아도 길드 목록은 본다(가입 · 신청 버튼은 GuildFind가 숨긴다). -->
+        <GuildFind {me} onchange={load} oncreate={() => {}} />
       {:else}
         <!-- 길드를 떠났어도 지난주 보상은 받는다. -->
         <GuildMission {me} part="reward" onchange={load} />

@@ -10,7 +10,8 @@ const ko = {
   loadFail: '길드를 불러오지 못했어요.',
   retry: '다시 시도',
   closedTitle: '길드는 준비 중이에요',
-  loginLead: '길드는 로그인한 구단주만 들어갈 수 있어요.',
+  loginLead:
+    '가입 · 길드 채팅 · 보상은 로그인한 구단주만 할 수 있어요. 길드 목록은 아래에서 볼 수 있어요.',
   leagueSoon: '길드 리그를 준비하고 있어요',
 
   tabFind: '찾기',

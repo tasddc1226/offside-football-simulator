@@ -10,7 +10,8 @@ export const guild: Translation<GuildMsgs> = {
   loadFail: 'ギルドを読み込めませんでした。',
   retry: 'もう一度',
   closedTitle: 'ギルドは準備中です',
-  loginLead: 'ギルドにはログインしたオーナーだけが参加できます。',
+  loginLead:
+    'ギルドへの参加・ギルドチャット・報酬はログインしたオーナーだけが利用できます。ギルド一覧は下で見られます。',
   leagueSoon: 'ギルドリーグを準備しています',
 
   tabFind: '探す',

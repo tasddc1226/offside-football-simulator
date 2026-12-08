@@ -108,6 +108,9 @@ export function GuildFind({
   // T-11-891 이미 길드에 있으면(내 길드 정보 탭의 '다른 길드 보기') 목록 · 검색 · 필터만 보여 준다. 한 사람 한 길드라 가입 · 신청 ·
   // 초대 코드 · 만들기는 그리지 않는다(서버도 GUILD_JOINED로 막는다).
   const inGuild = !!me.guild;
+  // T-11-892 로그인하지 않은 구단주도 목록 · 검색 · 필터는 본다(가이드 '길드 목록은 누구나 볼 수 있다'). 가입할 수 없는 상태(이미 길드에
+  // 있거나 로그인하지 않음)에서는 가입 · 신청 · 초대 코드 · 만들기를 그리지 않는다. 로그인 안내는 Guild.tsx가 위에 둔다.
+  const locked = inGuild || !me.owner;
   const applied = (id: string) => me.applications.some((a) => a.guildId === id);
   function joined() {
     trackFunnel({ kind: 'guild', action: 'join' });
@@ -153,12 +156,12 @@ export function GuildFind({
           {`${L.findIntro({ max: GUILD_MAX_MEMBERS })} ${L.leagueSoon}`}
         </Txt>
       )}
-      {!inGuild && me.cooldownUntil ? (
+      {!locked && me.cooldownUntil ? (
         <Txt v="sm" tone="muted" testID="guild-cooldown">
           {L.cooldown({ at: guildDateTime(me.cooldownUntil) })}
         </Txt>
       ) : null}
-      {!inGuild && me.applications.length ? (
+      {!locked && me.applications.length ? (
         <Card testID="guild-apps">
           <Txt v="h3">{L.myApps}</Txt>
           {me.applications.map((a) => (
@@ -239,7 +242,7 @@ export function GuildFind({
                     {L.emptyAllLangs}
                   </Btn>
                 ) : null}
-                {inGuild ? null : (
+                {locked ? null : (
                   <Btn kind="primary" testID="guild-empty-create" onPress={oncreate}>
                     {L.createTitle}
                   </Btn>
@@ -277,7 +280,7 @@ export function GuildFind({
                         </Txt>
                       ) : null}
                     </Txt>
-                    {inGuild ? (
+                    {locked ? (
                       // 가입한 상태에서는 가입 · 신청 버튼이 없다. 내 길드만 표시한다.
                       g.id === me.guild?.id ? (
                         <Pill tone="good">{L.myGuildTag}</Pill>
@@ -317,7 +320,7 @@ export function GuildFind({
         </LoadState>
       </Card>
 
-      {inGuild ? null : (
+      {locked ? null : (
         <Card testID="guild-code">
           <Txt v="h3">{L.codeTitle}</Txt>
           <Row gap={8} wrap={false}>

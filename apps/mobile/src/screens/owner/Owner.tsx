@@ -1,7 +1,8 @@
 // My club: shared owner identity and operations, with team-specific play in the team card.
 import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import { SupporterBadge } from '../../ui/SupporterBadge';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { latestBalance, subscribeLatestBalance } from '@offside/game/balance';
 import { shapeOf, usesRankLadder } from '@offside/contracts/owner-team';
 import { Alert, Platform, View } from 'react-native';
 import { useSnapshot } from 'valtio';
@@ -245,6 +246,7 @@ function PerkRow({
   );
 }
 
+const balanceVersion = () => latestBalance().v;
 export default function Owner() {
   const cache = useSnapshot(accountCache);
   // T-11-567 계정 카드가 설정으로 옮겨 가서, 로그인 여부는 이 화면이 직접 확인한다(5분 메모).
@@ -365,6 +367,9 @@ export default function Owner() {
   const memberEntry =
     (MEMBERSHIP_LIVE && (Platform.OS !== 'ios' || MEMBERSHIP_IOS_LIVE)) || __DEV__;
   const playersTile = !guest || localCount > 0;
+  // T-11-892 로그인하지 않은 구단주에게도 길드 입구를 보인다(목록은 누구나 본다). 내 팀 응답이 없으니 공개 밸런스 설정의 guildOpen을 본다.
+  useSyncExternalStore(subscribeLatestBalance, balanceVersion);
+  const guestGuild = guest && latestBalance().values.guildOpen >= 1;
 
   return (
     <Screen>
@@ -583,7 +588,7 @@ export default function Owner() {
       ) : null}
 
       {/* T-11-567 바로가기: 한 줄 카드 여섯 장을 2열 칸으로 줄였다. 상점 넷은 상점 화면으로 옮겼다. */}
-      {linked || playersTile ? (
+      {linked || playersTile || guestGuild ? (
         <View
           testID="owner-tiles"
           accessibilityLabel={L.shortcutsHeading}
@@ -599,6 +604,16 @@ export default function Owner() {
                 appState.playersView = linked ? 'manage' : 'records';
                 go('players');
               }}
+            />
+          ) : null}
+          {guestGuild ? (
+            <Tile
+              testID="guild"
+              label={GD.entryAria}
+              title={GD.entryTitle}
+              sub={GD.entrySub}
+              fresh={XC.entryNew}
+              onPress={() => go('guild')}
             />
           ) : null}
           {linked ? (
