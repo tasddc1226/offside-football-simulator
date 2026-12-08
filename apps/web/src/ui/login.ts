@@ -20,7 +20,8 @@ import { toast } from './helpers.js';
 import { currentInApp, showInAppLoginNotice } from './inapp-open.js';
 import { openFriends, pendingInvite } from './friendInvite.svelte.js';
 import { openLocalLegend } from './legend.js';
-import { openBoard } from './nav.js';
+import { goBackup, openBoard } from './nav.js';
+import { sheet } from './sheetState.svelte.js';
 import { appState, hofStart } from './state.svelte.js';
 import { prepareAcquisitionOAuth } from '../analytics/acquisition.js';
 import { clearOAuthCampaign } from '../analytics/oauth-campaign.js';
@@ -187,6 +188,11 @@ export function handleOAuthReturn() {
   window.history.replaceState(window.history.state, '', '/');
   // T-11-360 로그인에 성공했으면 구단주 표시를 남긴다(홈 카드가 구단주 화면을 거치지 않고 바로 출석 상태를 묻게).
   if (google !== 'error') noteOwner(true);
+  // T-11-889 이 기기에 진행 중 세이브가 없는데 서버엔 최근 진행 중 커리어가 있으면 '진행은 기기에 저장돼요'를 한 번 알린다.
+  if ((google === 'linked' || google === 'switched') && (!appState.G || appState.G.retired))
+    void import('@offside/app-core/lostSave')
+      .then((m) => m.showLostSaveNotice(appState.G, sheet, goBackup))
+      .catch(() => {});
   const back = takeLoginReturn();
   if (back && google !== 'error') {
     if ('board' in back) return openBoard(back.board, back.postId);

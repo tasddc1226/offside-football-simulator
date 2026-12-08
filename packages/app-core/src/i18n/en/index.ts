@@ -79,6 +79,7 @@ import { legend } from './legend';
 import { legendRn } from './legendRn';
 import { legendStyle } from './legendStyle';
 import { legendToast } from './legendToast';
+import { lostSave } from './lostSave';
 import { manager } from './manager';
 import { manager3 } from './manager3';
 import { market } from './market';
@@ -224,6 +225,7 @@ export const en = {
   legendRn,
   legendStyle,
   legendToast,
+  lostSave,
   manager,
   manager3,
   market,

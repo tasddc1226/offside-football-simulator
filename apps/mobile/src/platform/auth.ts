@@ -11,6 +11,7 @@ import * as WebBrowser from 'expo-web-browser';
 import type { BoardKey } from '@offside/contracts/board-limits';
 import { apiFetch, clearApiCache } from '@offside/app-core/api/client';
 import { flushOutbox } from '@offside/app-core/outbox';
+import { noLocalCareer, showLostSaveNotice } from '@offside/app-core/lostSave';
 import { googleFailText, loginDoneText, loginOfflineText } from '@offside/app-core/loginText';
 import type { LoginOutcome, LoginPlace, LoginProvider } from '@offside/app-core/funnelEvents';
 import { loadHOF } from '@offside/game/hof-store';
@@ -20,11 +21,12 @@ import { appState } from '../store';
 import {
   openLocalLegend,
   refreshAccount,
+  sheet,
   syncClubCustom,
   syncCompCustom,
   toast,
 } from '../game/host';
-import { openBoard } from '../game/nav';
+import { goBackup, openBoard } from '../game/nav';
 import { ensureSession, setSessionToken } from './session';
 import { onAuthReturn } from './authReturn';
 import { accountText as L } from '@offside/app-core/i18n/ko/account';
@@ -260,6 +262,9 @@ async function finishLogin(r: AuthResult, back: LoginReturn | null, via: string)
   void syncClubCustom().catch(() => {});
   void syncCompCustom().catch(() => {});
   void flushOutbox();
+  // T-11-889 이 기기에 진행 중 세이브가 없는데 서버엔 최근 진행 중 커리어가 있으면 '진행은 기기에 저장돼요'를 한 번 알린다.
+  if (noLocalCareer(appState.G))
+    void showLostSaveNotice(appState.G, sheet, goBackup).catch(() => {});
   if (back) {
     if ('board' in back) return openBoard(back.board, back.postId);
     if ('chat' in back) return void (appState.screen = 'chat');
