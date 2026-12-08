@@ -780,6 +780,7 @@ export default function Team() {
       <Card>
         <ResultState
           variant="loginGate"
+          title={L.myTeam}
           body={L.loginOnly}
           action={<LoginButtons place="team" />}
         />

@@ -7,6 +7,7 @@ import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { mix } from '../theme/colors';
 import { rem } from '../theme/type';
 import { useColors } from '../theme/useColors';
 import { Btn } from './Btn';
@@ -58,7 +59,7 @@ export function ResultState({
           borderRadius: size / 2,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: c.surface2,
+          backgroundColor: mix(c.ink, c.surface, 0.07),
         }}
       >
         <Svg

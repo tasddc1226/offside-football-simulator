@@ -8449,7 +8449,7 @@ body:has(.tabs) .sx-foot .sx-sheet-tab {
   height: 44px;
   margin-bottom: 4px;
   border-radius: 50%;
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
   color: var(--muted);
 }
 .compact .rs-icon {

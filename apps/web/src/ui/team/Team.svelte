@@ -521,8 +521,7 @@
   <LoadState {status} failText={L.loadFail} retry={load} skeleton={pitchSkeleton}>
     {#if needLogin}
       <section class="card">
-        <h1 class="sr-only">{L.myTeam}</h1>
-        <ResultState variant="loginGate" body={L.loginOnly}>
+        <ResultState variant="loginGate" title={L.myTeam} h1 body={L.loginOnly}>
           {#snippet action()}<LoginButtons back={null} place="team" />{/snippet}
         </ResultState>
       </section>
