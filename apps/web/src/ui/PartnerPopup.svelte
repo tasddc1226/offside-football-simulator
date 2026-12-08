@@ -103,7 +103,7 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    background: rgba(8, 14, 11, 0.62);
+    background: var(--scrim);
     animation: pp-fade 0.25s ease both;
     transition: opacity 0.2s ease;
   }
@@ -148,7 +148,7 @@
     left: 10px;
     padding: 2px 8px;
     border-radius: 999px;
-    background: rgba(8, 14, 11, 0.55);
+    background: var(--scrim);
     color: #fff;
     font-size: var(--fs-caption2);
   }

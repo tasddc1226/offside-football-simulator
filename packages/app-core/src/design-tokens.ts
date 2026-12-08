@@ -78,8 +78,25 @@ export type Colors = typeof LIGHT;
 /** 모서리 반경(px). 카드는 lg, 버튼 · 입력은 md, 칩은 pill. */
 export const RADIUS = { xs: 6, sm: 10, md: 14, lg: 20, pill: 999 } as const;
 
-/** 간격(px). 4의 배수만 쓴다. */
-export const SPACE = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32 } as const;
+/** 간격(px). 4px 격자 + 반단계(2 · 6 · 10 · 14, T-11-892). 반단계는 촘촘한 칩 · 행 안쪽에만 쓴다. 웹 --space-1_5 등. */
+export const SPACE = {
+  '0_5': 2,
+  1: 4,
+  '1_5': 6,
+  2: 8,
+  '2_5': 10,
+  3: 12,
+  '3_5': 14,
+  4: 16,
+  5: 24,
+  6: 32,
+} as const;
+
+/** 역할 간격(px, T-11-892). 화면 좌우 여백 · 따로 정하지 않은 블록 사이 · 글줄 사이. 웹 --gap-gutter 등. */
+export const GAP = { gutter: 16, component: 12, text: 6 } as const;
+
+/** 겹침 층(z-index, T-11-892). 위로 갈수록 크다. 웹 --z-sticky 등. */
+export const Z = { sticky: 10, tabbar: 20, sheet: 60, fx: 80, toast: 90 } as const;
 
 /** 글자 크기(rem, 1rem = 15px). 화면 하나에 세 단계 안팎만 섞는다. 2rem이 넘는 큰 숫자(OVR 등)는 화면마다 정한다. */
 export const FONT = {
@@ -127,6 +144,8 @@ export function tokensCss(): string {
   const scale = [
     ...Object.entries(RADIUS).map(([k, v]) => `  --radius-${k}: ${v}px;`),
     ...Object.entries(SPACE).map(([k, v]) => `  --space-${k}: ${v}px;`),
+    ...Object.entries(GAP).map(([k, v]) => `  --gap-${k}: ${v}px;`),
+    ...Object.entries(Z).map(([k, v]) => `  --z-${k}: ${v};`),
     ...Object.entries(FONT).map(([k, v]) => `  --fs-${k}: ${v}rem;`),
   ].join('\n');
   return `/* T-11-396 packages/app-core/src/design-tokens.ts가 만든 파일이에요. 손으로 고치지 말고 그 파일을 고친 뒤

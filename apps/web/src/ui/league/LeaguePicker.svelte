@@ -67,10 +67,10 @@
 <style>
   .lp { display: flex; flex-direction: column; gap: 6px; }
   .lp-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: stretch; gap: 4px; }
-  .lp-arrow { min-height: 56px; border: 0; border-radius: var(--radius-sm, 8px); background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+  .lp-arrow { min-height: 56px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
   .lp-arrow:disabled { opacity: 0.3; cursor: default; }
-  .lp-now { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 4px; border: 0; border-radius: var(--radius-sm, 8px); background: transparent; color: inherit; font: inherit; cursor: pointer; }
-  .lp-now b { font-family: var(--display); font-size: var(--fs-h3, 18px); overflow-wrap: anywhere; }
+  .lp-now { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 4px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .lp-now b { font-family: var(--display); font-size: var(--fs-title3); overflow-wrap: anywhere; }
   .lp-now b span { font-size: 12px; color: var(--muted); }
   .lp-now small { font-size: var(--fs-caption); }
   .lp-trophy { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -83,7 +83,7 @@
   .lp-sheet h3 { margin-bottom: 8px; font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
   .lp-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .lp-names.one { grid-template-columns: minmax(0, 1fr); }
-  .lp-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm, 8px); background: var(--surface); color: inherit; font: inherit; font-size: var(--fs-body2); text-align: left; cursor: pointer; }
+  .lp-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: inherit; font: inherit; font-size: var(--fs-body2); text-align: left; cursor: pointer; }
   .lp-name span { display: flex; flex-direction: column; flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
   .lp-name small { font-size: 11px; font-weight: 700; color: var(--accent-text); }
   .lp-name.on { border: 2px solid var(--accent); font-weight: 700; }

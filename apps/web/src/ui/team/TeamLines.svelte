@@ -53,10 +53,10 @@
     font-family: inherit;
     font-size: var(--fs-caption2);
     font-weight: 600;
-    color: var(--good, var(--accent));
+    color: var(--good);
   }
   .team-lines dd.coach.neg {
-    color: var(--bad, var(--muted));
+    color: var(--bad);
   }
   .team-lines.compact {gap:0;}
   .team-lines.compact div {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 6px;padding:10px 0;background:none;border-radius:0;border-right:1px solid var(--line);}

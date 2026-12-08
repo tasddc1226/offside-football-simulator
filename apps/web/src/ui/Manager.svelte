@@ -899,7 +899,7 @@
   :global(.mg-chip[aria-checked='true']),
   :global(.mg-chip.on) {
     border-color: var(--accent);
-    background: var(--accent-soft, var(--surface-2));
+    background: var(--surface-2);
   }
   :global(.mg-static) {
     cursor: default;
@@ -939,7 +939,7 @@
   }
   :global(.mg-up) {
     font-weight: 700;
-    color: var(--accent-text, var(--accent));
+    color: var(--accent-text);
   }
   :global(.mg-grade-pop) {
     display: inline-block;
@@ -972,7 +972,7 @@
   }
   :global(.mg-grade) {
     font-weight: 700;
-    color: var(--accent-text, var(--accent));
+    color: var(--accent-text);
   }
   :global(.mg-badge) {
     padding: 2px 8px;
@@ -1001,7 +1001,7 @@
     z-index: 60;
     border: 0;
     padding: 0;
-    background: rgb(0 0 0 / 0.45);
+    background: var(--scrim);
   }
   :global(.mg-sheet) {
     position: fixed;
