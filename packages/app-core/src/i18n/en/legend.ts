@@ -35,6 +35,7 @@ export const legend: Translation<LegendMsgs> = {
   nationalTitle: 'International career',
   natGa: (p) => `${plural(p.goals, 'goal')} · ${plural(p.assists, 'assist')}`,
   honoursTitle: 'Honors',
+  awardsMore: (p) => `+${plural(p.n, 'more award', 'more awards')}`,
   potTitle: 'Potential rating at retirement',
   potLine: (p) => `Potential ${p.value} · recorded at retirement`,
   peakOvrLabel: 'Peak OVR',
