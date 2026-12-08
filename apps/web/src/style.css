@@ -1171,11 +1171,16 @@ button.hof-row {
   gap: 6px;
   margin-block: 10px 6px;
 }
+/* T-11-895d 거르기 · 정렬 칩 한 벌(ChipGroup.svelte · 앱 ui/ChipGroup). 높이 36 알약, 고른 칩은 잉크 면. */
 .hof-sort {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
   font: inherit;
   font-size: var(--fs-label);
   font-weight: 600;
-  padding: 6px 12px;
+  padding: 0 14px;
   border-radius: var(--radius-pill);
   background: var(--surface-2);
   border: 1px solid transparent;
@@ -4917,39 +4922,69 @@ html:has(.wrap.has-actionbar) {
 }
 /* T-10-076 기록실 영구결번 탭 — 구단 색 유니폼 타일을 구단별로 건다. */
 .hof-tabs {
+  /* T-11-895d 화면 안 탭 한 벌(Tabs.svelte · 앱 ui/Tabs). 다섯 개까지는 칸을 나누고(.scroll이 아니면 열 수는 Tabs가 정한다), 더 많으면 가로로 넘긴다. */
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   position: sticky;
   top: var(--safe-t, 0px);
-  z-index: 10;
+  z-index: var(--z-sticky);
   margin-bottom: 12px;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
+}
+.hof-tabs.scroll {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.hof-tabs.scroll::-webkit-scrollbar {
+  display: none;
 }
 .hof-tabs [role='tab'] {
   min-width: 0;
   min-height: 44px;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
   border-radius: 0;
   background: none;
   padding: 10px 2px 8px;
   font: inherit;
-  font-size: clamp(12px, 2.9vw, 14px);
+  font-size: var(--fs-body2);
   font-weight: 500;
   color: var(--muted);
   text-align: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
+.hof-tabs.scroll [role='tab'] {
+  flex: none;
+  padding-inline: 14px;
+}
 .hof-tabs [aria-selected='true'] {
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--tab-on);
   color: var(--ink);
   font-weight: 700;
 }
 .hof-tabs [role='tab']:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -3px;
+}
+.tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bad) 78%, #000);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
 }
 #hof-tab-panel:focus-visible {
   outline: 2px solid var(--accent);

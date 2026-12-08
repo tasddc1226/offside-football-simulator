@@ -82,6 +82,7 @@
   import { DETAIL_LABEL, detailPosOf } from '@offside/contracts/positions';
   import Topbar from './Topbar.svelte';
   import PlayerCard from './team/PlayerCard.svelte';
+  import Tabs from './Tabs.svelte';
   import MarketChart from './MarketChart.svelte';
   import MarketFind from './MarketFind.svelte';
   import { CHART_COPY, marketIndex } from '@offside/app-core/marketChart';
@@ -351,11 +352,7 @@
       </div>
     {/if}
   {:else}
-    <nav class="mk-tabs" aria-label={L.menu}>
-      {#each marketTabs() as [k, label] (k)}
-        <button aria-pressed={view === k} data-market-tab={k} onclick={() => open(k)}>{label}</button>
-      {/each}
-    </nav>
+    <Tabs tabs={marketTabs().map(([key, label]) => ({ key, label }))} value={view} label={L.menu} onpick={(k) => open(k)} data="market-tab" cls="mk-tabs" />
 
     {#if view === 'market'}
       <section class="mk-pane" aria-label={L.tabBuy}>
@@ -417,16 +414,16 @@
         {/if}
         <div class="mk-chips" role="group" aria-label={L.position}>
           {#each MARKET_POS_FILTERS as p (p ?? 'all')}
-            <button class="mk-chip" aria-pressed={filter.pos === p} data-market-pos={p ?? 'all'} onclick={() => pickFilter({ pos: p })}>{p ? tn(POS_LABEL[p]) : L.posAll}</button>
+            <button class="hof-sort mk-chip" aria-pressed={filter.pos === p} data-market-pos={p ?? 'all'} onclick={() => pickFilter({ pos: p })}>{p ? tn(POS_LABEL[p]) : L.posAll}</button>
           {/each}
         </div>
         <div class="mk-find" role="group" aria-label={L.findTitle}>
-          <button class="mk-chip mk-find-open" data-act="market-find" aria-haspopup="dialog" onclick={() => (finding = true)}>
+          <button class="hof-sort mk-chip mk-find-open" data-act="market-find" aria-haspopup="dialog" onclick={() => (finding = true)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             {L.findOpen}
           </button>
           {#each findChips as c (c.key)}
-            <button class="mk-chip mk-find-chip" aria-pressed="true" aria-label={L.findRemove({ name: c.name })} data-market-find-chip={c.key} onclick={() => pickFilter({ [c.key]: undefined })}>
+            <button class="hof-sort mk-chip mk-find-chip" aria-pressed="true" aria-label={L.findRemove({ name: c.name })} data-market-find-chip={c.key} onclick={() => pickFilter({ [c.key]: undefined })}>
               {c.name}
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
@@ -443,9 +440,9 @@
                   {/if}
                 </div>
                 <div class="mk-subchips">
-                  <button class="mk-chip mk-chip-sm" aria-pressed={!filter.dpos} data-market-dpos="all" onclick={() => pickFilter({ dpos: undefined })}>{L.posAll}</button>
+                  <button class="hof-sort mk-chip mk-chip-sm" aria-pressed={!filter.dpos} data-market-dpos="all" onclick={() => pickFilter({ dpos: undefined })}>{L.posAll}</button>
                   {#each details as d (d)}
-                    <button class="mk-chip mk-chip-sm" aria-pressed={filter.dpos === d} data-market-dpos={d} aria-label={tn(DETAIL_LABEL[d])} title={tn(DETAIL_LABEL[d])} onclick={() => pickFilter({ dpos: d })}>{d}</button>
+                    <button class="hof-sort mk-chip mk-chip-sm" aria-pressed={filter.dpos === d} data-market-dpos={d} aria-label={tn(DETAIL_LABEL[d])} title={tn(DETAIL_LABEL[d])} onclick={() => pickFilter({ dpos: d })}>{d}</button>
                   {/each}
                 </div>
               </div>
@@ -458,9 +455,9 @@
                 {/if}
               </div>
               <div class="mk-subchips">
-                <button class="mk-chip mk-chip-sm" aria-pressed={!filter.type} data-market-type="all" onclick={() => pickFilter({ type: undefined })}>{L.posAll}</button>
+                <button class="hof-sort mk-chip mk-chip-sm" aria-pressed={!filter.type} data-market-type="all" onclick={() => pickFilter({ type: undefined })}>{L.posAll}</button>
                 {#each types as [id, name] (id)}
-                  <button class="mk-chip mk-chip-sm" aria-pressed={filter.type === id} data-market-type={id} onclick={() => pickFilter({ type: id })}>{name}</button>
+                  <button class="hof-sort mk-chip mk-chip-sm" aria-pressed={filter.type === id} data-market-type={id} onclick={() => pickFilter({ type: id })}>{name}</button>
                 {/each}
               </div>
             </div>
@@ -753,29 +750,12 @@
     opacity: 0.85;
   }
 
-  /* 밑줄 탭 */
-  .mk-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 밑줄 탭 — 공용 Tabs(T-11-895d), 여기서는 흰 카드 머리 자리만. */
+  :global(.hof-tabs.mk-tabs) {
+    position: static;
     margin: 12px 0 0;
     border-radius: var(--radius-md) var(--radius-md) 0 0;
     background: var(--surface);
-    border-bottom: 1px solid var(--line);
-  }
-  .mk-tabs button {
-    min-height: 46px;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    font-size: var(--fs-body2);
-    cursor: pointer;
-  }
-  .mk-tabs button[aria-pressed='true'] {
-    color: var(--ink);
-    font-weight: 700;
-    border-bottom-color: var(--accent);
   }
   .mk-pane {
     display: flex;
@@ -916,23 +896,7 @@
     gap: 6px;
     flex: 1;
   }
-  .mk-chip {
-    min-height: 34px;
-    padding: 0 13px;
-    border-radius: var(--radius-pill);
-    border: 1px solid transparent;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--fs-label);
-    cursor: pointer;
-  }
-  .mk-chip[aria-pressed='true'] {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--surface);
-    font-weight: 600;
-  }
+  /* 칩은 공용 .hof-sort(T-11-895d) — 여기서는 찾기 칩 모양만 더한다. */
   /* T-11-500 국적 · 팀으로 찾기 — 여는 칩 + 고른 것(지울 수 있는 칩) */
   .mk-find {
     display: flex;
