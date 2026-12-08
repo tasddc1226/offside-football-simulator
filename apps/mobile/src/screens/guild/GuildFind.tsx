@@ -258,11 +258,14 @@ export function GuildFind({
                         {`${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })} · ${LOCALE_NAMES[g.lang]}`}
                       </Txt>
                     </View>
-                    <MoreButton
-                      label={L.cardMenu({ name: guildName(g) })}
-                      testID="guild-card-menu"
-                      onPress={() => setMenu(g)}
-                    />
+                    {/* 내 길드는 목록에서 신고하지 않는다(메뉴가 신고뿐이다). */}
+                    {g.id === me.guild?.id ? null : (
+                      <MoreButton
+                        label={L.cardMenu({ name: guildName(g) })}
+                        testID="guild-card-menu"
+                        onPress={() => setMenu(g)}
+                      />
+                    )}
                   </Row>
                   {g.intro ? <Txt v="sm">{g.intro}</Txt> : null}
                   <Row gap={8} wrap={false}>

@@ -152,7 +152,8 @@
                 <b class="guild-card-name">{guildName(g)}</b>
                 <span class="muted fs-xs">{L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })} · {LOCALE_NAMES[g.lang]}</span>
               </div>
-              <button class="icon-btn guild-more" aria-haspopup="dialog" aria-label={L.cardMenu({ name: guildName(g) })} data-act="guild-card-menu" onclick={() => (menu = g)}><MoreIcon /></button>
+              <!-- 내 길드는 목록에서 신고하지 않는다(메뉴가 신고뿐이다). -->
+              {#if g.id !== me.guild?.id}<button class="icon-btn guild-more" aria-haspopup="dialog" aria-label={L.cardMenu({ name: guildName(g) })} data-act="guild-card-menu" onclick={() => (menu = g)}><MoreIcon /></button>{/if}
             </div>
             {#if g.intro}<p class="fs-sm guild-card-intro">{g.intro}</p>{/if}
             <div class="row guild-card-act">

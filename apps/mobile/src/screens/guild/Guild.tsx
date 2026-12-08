@@ -10,6 +10,7 @@ import { LoadState } from '../../components/LoadState';
 import { go } from '../../game/nav';
 import { sheetState } from '../../store';
 import { ActionBar, BackBar, Btn, Card, Screen, Topbar, Txt } from '../../ui';
+import { setScreenBack } from '../../ui/screenBack';
 import { LoginButtons } from '../owner/LoginButtons';
 import { GuildCreate, GuildFind } from './GuildFind';
 import { GuildHome, type GuildHomeTab } from './GuildHome';
@@ -44,17 +45,23 @@ export default function Guild() {
   const reload = () => void load();
   const full = !!(me?.open && me.owner && me.guild);
   // T-11-891 길드원도 내 길드 정보 탭의 '다른 길드 보기'로 찾기 목록을 본다(가입 · 신청은 GuildFind가 숨긴다). 이 화면 안 상태라
-  // 방문 기록에 쌓지 않고, 아래 '내 길드로 돌아가기'나 시스템 뒤로 가기로 내 길드로 돌아간다.
+  // 방문 기록에 쌓지 않고, 아래 '내 길드로 돌아가기'나 시스템 뒤로 가기 · iOS 가장자리 밀기로 내 길드로 돌아간다.
   const browsing = full && browse;
   useEffect(() => {
     if (!browsing) return;
+    const close = () => setBrowse(false);
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // 열린 시트는 앱 루트가 먼저 닫는다.
       if (sheetState.open) return false;
-      setBrowse(false);
+      close();
       return true;
     });
-    return () => sub.remove();
+    // iOS 가장자리 밀기도 같은 동작(EdgeSwipeBack이 screenBack을 먼저 본다).
+    const off = setScreenBack(close);
+    return () => {
+      sub.remove();
+      off();
+    };
   }, [browsing]);
 
   if (full && me && !browse)

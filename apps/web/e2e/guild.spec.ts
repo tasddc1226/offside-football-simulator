@@ -379,6 +379,13 @@ test('길드: 가입한 구단주도 정보 탭의 다른 길드 보기로 목�
   );
   await expect(root.locator(`[data-guild-card="${OTHER}"]`)).toContainText('월드클래스');
   await expect(root.locator(`[data-guild-card="${GID}"] [data-guild-mine]`)).toHaveText('내 길드');
+  // 내 길드 카드에는 신고 메뉴가 없고, 다른 길드 카드에는 있다.
+  await expect(root.locator(`[data-guild-card="${GID}"] [data-act="guild-card-menu"]`)).toHaveCount(
+    0,
+  );
+  await expect(
+    root.locator(`[data-guild-card="${OTHER}"] [data-act="guild-card-menu"]`),
+  ).toHaveCount(1);
   // 한 사람 한 길드: 가입 · 신청 · 초대 코드 · 만들기는 없다.
   await expect(root.locator('[data-act="guild-join"]')).toHaveCount(0);
   await expect(root.locator('[data-guild-code]')).toHaveCount(0);
