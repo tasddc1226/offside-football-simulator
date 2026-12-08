@@ -1551,10 +1551,21 @@
   /* 시트 — 영입(카드 상세 + 확인) · 방출 확인. 틀은 공용 PopSheet, 영입 시트만 초록 상세가 가장자리까지 닿게 안쪽 여백을 뺀다. */
   :global(.sheet.mk-buy) {
     gap: 0;
-    padding: 10px 0 0;
+    padding: 0;
   }
+  /* 초록 상세가 시트 맨 위까지 닿게 머리 줄은 높이 0으로 겹쳐 둔다(×는 스크롤해도 그대로). */
   :global(.sheet.mk-buy .sheet-top) {
-    margin: 0 18px 8px;
+    min-height: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+  :global(.sheet.mk-buy .sheet-handle) {
+    display: none;
+  }
+  :global(.sheet.mk-buy .sheet-x) {
+    top: 10px;
   }
   .mk-detail {
     display: flex;

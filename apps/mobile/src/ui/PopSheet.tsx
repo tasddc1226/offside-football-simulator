@@ -94,6 +94,8 @@ export function PopSheet({
           <ScrollView
             ref={scroll}
             bounces={false}
+            // 긴 시트를 내려도 손잡이 줄(×)이 맨 위에 남는다.
+            stickyHeaderIndices={onClose && closeX ? [0] : undefined}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
               paddingTop: 10,
@@ -102,7 +104,9 @@ export function PopSheet({
               gap: 14,
             }}
           >
-            <View style={{ minHeight: onClose && closeX ? 28 : undefined }}>
+            <View
+              style={onClose && closeX ? { minHeight: 28, backgroundColor: c.surface } : undefined}
+            >
               <View
                 style={{
                   alignSelf: 'center',

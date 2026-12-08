@@ -5,7 +5,7 @@
   // 올라올 때만 움직인다 — 닫히는 동안 지난 단계 버튼이 남아 눌리지 않게 닫힐 때는 바로 없앤다.
   // T-11-344 onclose를 주면(채팅 사용자 창처럼 골라도 그만인 창) 배경 누르기 · Esc로 닫는다.
   // T-11-895c 닫기 규칙 한 벌: onclose가 있는 정보 · 입력 시트는 손잡이 줄 오른쪽 위에 ×를 둔다(closeX={false}면 빼고
-  // 시트가 머리에 따로 둔 닫기 · 뒤로를 쓴다). onclose가 없는 진행 중 결정 시트는 바깥 · Esc · ×로 닫히지 않는다.
+  // 시트가 머리나 폼 버튼 줄에 따로 둔 닫기 · 뒤로를 쓴다). onclose가 없는 진행 중 결정 시트는 바깥 · Esc · ×로 닫히지 않는다.
   import type { Snippet } from 'svelte';
   import { fly } from 'svelte/transition';
   import { dur } from './motion.js';
@@ -48,7 +48,8 @@
     void step;
     if (!el) return;
     el.scrollTop = 0;
-    el.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+    // 첫 초점은 본문 첫 버튼(주 행동). 본문에 버튼이 없을 때만 오른쪽 위 ×.
+    (el.querySelector<HTMLButtonElement>('button:not(.sheet-x)') ?? el.querySelector<HTMLButtonElement>('button'))?.focus({ preventScroll: true });
   });
 </script>
 
