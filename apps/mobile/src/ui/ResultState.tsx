@@ -24,7 +24,7 @@ export function ResultState({
   testID,
 }: {
   variant?: Variant;
-  /** 없으면 변형 기본 제목(오류 · 로그인). 빈 화면은 기본 제목이 없다. */
+  /** 없으면 변형 기본 제목(오류). 빈 화면 · 로그인 게이트는 설명만 쓴다(같은 말을 두 번 하지 않게). */
   title?: string;
   body?: string;
   /** 오류일 때 다시 시도. */
@@ -35,9 +35,7 @@ export function ResultState({
   testID?: string;
 }) {
   const c = useColors();
-  const heading =
-    title ??
-    (variant === 'error' ? L.errorTitle : variant === 'loginGate' ? L.loginTitle : undefined);
+  const heading = title ?? (variant === 'error' ? L.errorTitle : undefined);
   const size = compact ? 36 : 44;
   const stroke = variant === 'error' ? c.bad : c.muted;
   return (

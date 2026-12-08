@@ -36,9 +36,10 @@ describe('T-10-037 preconnect 헤더', () => {
 });
 
 describe('T-11-895e 없는 경로', () => {
-  it('셸을 404로 내리고 <html>에 data-not-found를 단다(아는 앱 경로 · 홈은 달지 않는다)', async () => {
+  it('셸을 404로 내리고 없는 화면 표시를 단다(아는 앱 경로 · 홈은 달지 않는다)', async () => {
     const res = await get('/no-such-page');
     expect(res.status).toBe(404);
+    expect(res.headers.get('Content-Length')).toBeNull();
     expect(await res.text()).toContain('<html data-not-found="1"');
     expect(await (await get('/')).text()).not.toContain('data-not-found');
     expect(await (await get('/settings')).text()).not.toContain('data-not-found');

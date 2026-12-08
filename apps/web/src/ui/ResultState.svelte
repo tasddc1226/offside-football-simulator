@@ -17,7 +17,7 @@
     data,
   }: {
     variant?: Variant;
-    /** 없으면 변형 기본 제목(오류 · 없는 화면 · 로그인). 빈 화면은 기본 제목이 없다. */
+    /** 없으면 변형 기본 제목(오류 · 없는 화면). 빈 화면 · 로그인 게이트는 설명만 쓴다(같은 말을 두 번 하지 않게). */
     title?: string;
     body?: string;
     /** 오류일 때 다시 시도. */
@@ -35,9 +35,7 @@
         ? L.errorTitle
         : variant === 'notFound'
           ? L.notFoundTitle
-          : variant === 'loginGate'
-            ? L.loginTitle
-            : undefined),
+          : undefined),
   );
 </script>
 
@@ -64,57 +62,3 @@
     </div>
   {/if}
 </div>
-
-<style>
-  .rs {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 28px 16px;
-    text-align: center;
-  }
-  .rs.compact {
-    padding: 16px 8px;
-  }
-  .rs-icon {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-bottom: 4px;
-    border-radius: 50%;
-    background: var(--surface-2);
-    color: var(--muted);
-  }
-  .compact .rs-icon {
-    width: 36px;
-    height: 36px;
-  }
-  .rs-icon.rs-error {
-    color: var(--bad);
-  }
-  .rs-title {
-    margin: 0;
-    font-size: var(--fs-title3);
-    font-weight: 700;
-  }
-  .compact .rs-title {
-    font-size: var(--fs-body1);
-  }
-  .rs-body {
-    margin: 0;
-    max-width: 32ch;
-    color: var(--muted);
-    font-size: var(--fs-body2);
-    line-height: 1.5;
-  }
-  .rs-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    width: min(100%, 320px);
-    margin-top: 8px;
-  }
-</style>
