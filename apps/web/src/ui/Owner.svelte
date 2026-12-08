@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { latestBalance, subscribeLatestBalance } from '@offside/game/balance';
   import Skeleton from './Skeleton.svelte';
   import ManagerResume from './ManagerResume.svelte';
   import LoginButtons from './LoginButtons.svelte';
@@ -137,6 +138,18 @@
   let tourOn = $state(false);
   // T-11-860 길드 입구도 밸런스 guildOpen이 켜졌을 때만(같은 내 팀 응답).
   let guildOn = $state(false);
+  // T-11-892 로그인하지 않은 구단주에게도 길드 입구를 보인다(목록은 누구나 본다). 내 팀 응답이 없으니 공개 밸런스 설정의 guildOpen을 본다.
+  let balanceV = $state(latestBalance().v);
+  $effect(() => {
+    // 처음 읽은 뒤 구독을 붙이기 전에 설정이 왔을 수 있어 한 번 더 읽는다.
+    const off = subscribeLatestBalance(() => (balanceV = latestBalance().v));
+    balanceV = latestBalance().v;
+    return off;
+  });
+  const guestGuild = $derived.by(() => {
+    void balanceV;
+    return guest && latestBalance().values.guildOpen >= 1;
+  });
   // T-11-511 시즌 패스 창도 열 때만 불러온다.
   let Pass = $state<Component<{ onclose: () => void }> | null>(null);
   let passOpen = $state(false);
@@ -265,11 +278,16 @@
   {/if}
 
   <!-- T-11-567 바로가기: 한 줄 카드 여섯 장을 2열 칸으로 줄였다. 상점 넷은 상점 화면으로 옮겼다. -->
-  {#if linked || !guest || localCount > 0}
+  {#if linked || !guest || localCount > 0 || guestGuild}
     <nav class="owner-tiles" aria-label={L.shortcutsHeading} data-owner-tiles>
       {#if !guest || localCount > 0}
         <button class="owner-tile" data-act="open-owner-players" data-owner-players-entry aria-label={P.openPlayers} onclick={() => { appState.playersView = linked ? 'manage' : 'records'; go('players'); }}>
           <b>{P.title}</b><span>{L.tilePlayers}</span>
+        </button>
+      {/if}
+      {#if guestGuild}
+        <button class="owner-tile" data-act="guild" data-owner-guild aria-label={GD.entryAria} onclick={() => go('guild')}>
+          <b>{GD.entryTitle}<span class="pill good">{XC.entryNew}</span></b><span>{GD.entrySub}</span>
         </button>
       {/if}
       {#if linked}

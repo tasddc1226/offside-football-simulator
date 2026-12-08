@@ -105,10 +105,14 @@ export default function Guild() {
             <Txt tone="muted">{L.closedTitle}</Txt>
           </Card>
         ) : !me.owner ? (
-          <Card testID="guild-login">
-            <Txt tone="muted">{L.loginLead}</Txt>
-            <LoginButtons back={{ guild: true }} place="guild" onDone={reload} />
-          </Card>
+          <>
+            <Card testID="guild-login">
+              <Txt tone="muted">{L.loginLead}</Txt>
+              <LoginButtons back={{ guild: true }} place="guild" onDone={reload} />
+            </Card>
+            {/* T-11-892 로그인하지 않아도 길드 목록은 본다(가입 · 신청 버튼은 GuildFind가 숨긴다). */}
+            <GuildFind me={me} onchange={reload} oncreate={() => {}} />
+          </>
         ) : (
           <>
             {/* 길드를 떠났어도 지난주 보상은 받는다. */}

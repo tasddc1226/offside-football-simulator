@@ -10,7 +10,7 @@ export const guild: Translation<GuildMsgs> = {
   loadFail: '無法載入公會。',
   retry: '再試一次',
   closedTitle: '公會即將開放',
-  loginLead: '只有登入的老闆才能加入公會。',
+  loginLead: '只有登入的老闆才能加入公會、使用公會聊天和領取獎勵。公會列表可以在下方查看。',
   leagueSoon: '公會聯賽準備中',
 
   tabFind: '尋找',

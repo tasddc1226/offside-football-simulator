@@ -10,7 +10,8 @@ export const guild: Translation<GuildMsgs> = {
   loadFail: 'Could not load guilds.',
   retry: 'Try again',
   closedTitle: 'Guilds are coming soon',
-  loginLead: 'Only signed-in owners can join a guild.',
+  loginLead:
+    'Only signed-in owners can join a guild, use guild chat, and get rewards. You can browse the guild list below.',
   leagueSoon: 'A guild league is on the way',
 
   tabFind: 'Find',
