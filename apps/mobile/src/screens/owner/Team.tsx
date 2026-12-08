@@ -777,11 +777,15 @@ export default function Team() {
   let body;
   if (needLogin) {
     body = (
-      <Card>
+      <Card gap={10}>
+        <Txt v="eyebrow">My team</Txt>
+        <Txt v="h1" accessibilityRole="header">
+          {L.myTeam}
+        </Txt>
         <ResultState
           variant="loginGate"
-          title={L.myTeam}
           body={L.loginOnly}
+          compact
           action={<LoginButtons place="team" />}
         />
       </Card>

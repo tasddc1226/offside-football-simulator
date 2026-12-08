@@ -13,7 +13,6 @@
     body,
     retry,
     compact = false,
-    h1 = false,
     action,
     data,
   }: {
@@ -24,8 +23,6 @@
     /** 오류일 때 다시 시도. */
     retry?: () => void;
     compact?: boolean;
-    /** 화면 제목을 겸할 때(내 팀 로그인 게이트) h1로. */
-    h1?: boolean;
     /** 버튼 자리(로그인 버튼 · 홈으로 등). retry가 있으면 그 버튼이 먼저다. */
     action?: Snippet;
     /** data-result-state 값(e2e). 없으면 변형 이름. */
@@ -56,7 +53,7 @@
       {/if}
     </svg>
   </span>
-  {#if heading}<svelte:element this={h1 ? 'h1' : 'h2'} class="rs-title">{heading}</svelte:element>{/if}
+  {#if heading}<h2 class="rs-title">{heading}</h2>{/if}
   {#if body}<p class="rs-body">{body}</p>{/if}
   {#if retry || action}
     <div class="rs-actions">

@@ -520,8 +520,10 @@
 
   <LoadState {status} failText={L.loadFail} retry={load} skeleton={pitchSkeleton}>
     {#if needLogin}
-      <section class="card">
-        <ResultState variant="loginGate" title={L.myTeam} h1 body={L.loginOnly}>
+      <section class="card stack" style="gap:10px">
+        <div class="eyebrow">My team</div>
+        <h1>{L.myTeam}</h1>
+        <ResultState variant="loginGate" body={L.loginOnly} compact>
           {#snippet action()}<LoginButtons back={null} place="team" />{/snippet}
         </ResultState>
       </section>
