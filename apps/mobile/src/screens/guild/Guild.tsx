@@ -21,6 +21,7 @@ export default function Guild() {
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<'find' | 'create'>('find');
   const [homeTab, setHomeTab] = useState<GuildHomeTab>('chat');
+  const [browse, setBrowse] = useState(false);
   const alive = useRef(true);
   const load = useCallback(async () => {
     setFailed(false);
@@ -28,6 +29,8 @@ export default function Guild() {
     if (!alive.current) return;
     if (r.ok) {
       setMe(r.data);
+      // 길드를 나갔거나 내보내졌으면 '다른 길드 보기'도 닫는다(다시 들어가면 내 길드부터 보인다).
+      if (!r.data.guild) setBrowse(false);
       if (r.data.open) trackFunnel({ kind: 'guild', action: 'view' });
     } else setFailed(true);
   }, []);
@@ -42,7 +45,6 @@ export default function Guild() {
   const full = !!(me?.open && me.owner && me.guild);
   // T-11-891 길드원도 내 길드 정보 탭의 '다른 길드 보기'로 찾기 목록을 본다(가입 · 신청은 GuildFind가 숨긴다). 이 화면 안 상태라
   // 방문 기록에 쌓지 않고, 아래 '내 길드로 돌아가기'나 시스템 뒤로 가기로 내 길드로 돌아간다.
-  const [browse, setBrowse] = useState(false);
   const browsing = full && browse;
   useEffect(() => {
     if (!browsing) return;

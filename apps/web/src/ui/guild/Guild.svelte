@@ -36,6 +36,8 @@
     const r = await fetchGuildMe();
     if (r.ok) {
       me = r.data;
+      // 길드를 나갔거나 내보내졌으면 '다른 길드 보기'도 닫는다(다시 들어가면 내 길드부터 보인다).
+      if (!r.data.guild) browse = false;
       if (r.data.open) trackFunnel({ kind: 'guild', action: 'view' });
     }
     else failed = true;
