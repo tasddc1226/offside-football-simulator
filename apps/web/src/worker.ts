@@ -331,9 +331,11 @@ async function route(request: Request, env: Env, url: URL, ctx: Ctx): Promise<Re
   if (APP_PATHS.some((pattern) => pattern.test(url.pathname))) {
     return withRobots(shell, 'noindex, nofollow');
   }
-  // 이슈 155: 알 수 없는 경로도 평문 "Not Found" 대신 앱 셸을 404로 내려 SPA의 not-found 화면
-  // (routes/__root.tsx notFoundComponent)이 셸 안에서 그려지게 한다. 상태 코드·noindex는 유지.
-  const notFound = new Response(shell.body, { status: 404, headers: shell.headers });
+  // 이슈 155: 알 수 없는 경로도 평문 "Not Found" 대신 앱 셸을 404로 내려 셸 안에서 없는 화면 안내를 그린다.
+  // 상태 코드·noindex는 유지. T-11-895e 셸의 <html>에 data-not-found를 달아 SPA가 홈 대신 없는 화면(NotFound.svelte)을
+  // 그리게 한다(SPA는 화면 상태로 움직여 주소만으로는 아는 경로인지 모른다).
+  const html = (await shell.text()).replace(/<html(?=[\s>])/i, '<html data-not-found="1"');
+  const notFound = new Response(html, { status: 404, headers: shell.headers });
   return withRobots(notFound, 'noindex, nofollow');
 }
 

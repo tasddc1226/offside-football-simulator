@@ -142,6 +142,11 @@
     if (rnAlert.item && !RnAlert) void import('./RetiredNumberAlert.svelte').then((m) => (RnAlert = m.default));
   });
   // T-11-473 첫 커리어 따라가기 안내. 남은 단계가 있을 때만 말풍선 청크를 받는다.
+  // T-11-895e 없는 주소(워커가 셸 <html>에 data-not-found를 단다)면 홈 대신 없는 화면을 그린다. 다른 화면으로 가면 지운다.
+  let notFound = $state(globalThis.document?.documentElement.dataset.notFound === '1');
+  $effect(() => {
+    if (appState.screen !== 'home') notFound = false;
+  });
   let Coachmark = $state<Component<Record<string, never>> | null>(null);
   $effect(() => {
     if (coach.i !== null && !Coachmark) void import('./Coachmark.svelte').then((m) => (Coachmark = m.default));
@@ -155,7 +160,9 @@
 {#snippet waiting()}<div class="sk-wait" role="status" aria-busy="true"><span class="sr-only">{shellText.loading}</span></div>{/snippet}
 {#key screenKey}
   <main in:screenIn={{ dir: enter.dir }}>
-    {#if appState.screen === 'home'}
+    {#if appState.screen === 'home' && notFound}
+      {#await import('./NotFound.svelte') then { default: NotFound }}<NotFound onhome={() => ((notFound = false), history.replaceState(history.state, '', '/'))} />{/await}
+    {:else if appState.screen === 'home'}
       <Home />
     {:else if appState.screen in LAZY}
       {#if Lazy}<Lazy />{:else}{@render waiting()}{/if}

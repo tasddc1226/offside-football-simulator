@@ -99,6 +99,7 @@ import { publicLegends } from './publicLegends';
 import { push } from './push';
 import { ratingReport } from './ratingReport';
 import { rename } from './rename';
+import { resultState } from './resultState';
 import { retention } from './retention';
 import { retireExp } from './retireExp';
 import { retired } from './retired';
@@ -245,6 +246,7 @@ export const zh = {
   push,
   ratingReport,
   rename,
+  resultState,
   retention,
   retireExp,
   retired,

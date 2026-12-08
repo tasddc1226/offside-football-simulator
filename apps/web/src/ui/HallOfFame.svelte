@@ -24,6 +24,7 @@
   import { appState } from './state.svelte.js';
   import { hofText as L } from '@offside/app-core/i18n/ko/hof';
   import { seasonLabel } from '@offside/app-core/seasonName';
+  import ResultState from './ResultState.svelte';
 
   const TOP = 3;
   const PER_PAGE = 10;
@@ -238,7 +239,7 @@
   {:else if all === null && !failed}
     <Skeleton rows={6} />
   {:else if failed}
-    <p class="empty">{L.loadFailed}</p>
+    <ResultState variant="error" title={L.loadFailed} compact />
   {:else if all && all.length}
     <p class="muted hof-source">{L.source({ scope, q, sort: by.label, isScore: sort === 'score', total })}</p>
     {#if hofBasisNote(sort)}<p class="muted fs-xs hof-basis" data-hof-basis>{hofBasisNote(sort)}</p>{/if}
@@ -257,6 +258,6 @@
     </ol>
     {@render pager()}
   {:else}
-    <p class="empty">{emptyText}</p>
+    <ResultState body={emptyText} compact />
   {/if}
 </section>

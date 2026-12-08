@@ -118,6 +118,7 @@ import { teamSeasonLabel } from '@offside/app-core/seasonName';
 import { fixSlot, hasBetterBench, slotName } from '@offside/app-core/matchReport';
 import type { ReportLine } from '@offside/contracts/owner-team';
 import { seasonOptions } from '../../ui/seasonOptions';
+import { ResultState } from '../../ui/ResultState';
 
 const between = (v: string, min: number, max: number) =>
   v.trim().length >= min && v.trim().length <= max;
@@ -776,13 +777,12 @@ export default function Team() {
   let body;
   if (needLogin) {
     body = (
-      <Card gap={10}>
-        <Txt v="eyebrow">My team</Txt>
-        <Txt v="h1" accessibilityRole="header">
-          {L.myTeam}
-        </Txt>
-        <Txt tone="muted">{L.loginOnly}</Txt>
-        <LoginButtons place="team" block={false} />
+      <Card>
+        <ResultState
+          variant="loginGate"
+          body={L.loginOnly}
+          action={<LoginButtons place="team" />}
+        />
       </Card>
     );
   } else if (view === 'achievements') {

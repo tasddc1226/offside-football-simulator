@@ -16,6 +16,7 @@ import { GuildCreate, GuildFind } from './GuildFind';
 import { GuildHome, type GuildHomeTab } from './GuildHome';
 import { GuildMission } from './GuildMission';
 import { GuildTabs } from './GuildTabs';
+import { ResultState } from '../../ui/ResultState';
 
 export default function Guild() {
   const [me, setMe] = useState<GuildMeResponse | null>(null);
@@ -107,8 +108,12 @@ export default function Guild() {
         ) : !me.owner ? (
           <>
             <Card testID="guild-login">
-              <Txt tone="muted">{L.loginLead}</Txt>
-              <LoginButtons back={{ guild: true }} place="guild" onDone={reload} />
+              <ResultState
+                variant="loginGate"
+                body={L.loginLead}
+                compact
+                action={<LoginButtons back={{ guild: true }} place="guild" onDone={reload} />}
+              />
             </Card>
             {/* T-11-892 로그인하지 않아도 길드 목록은 본다(가입 · 신청 버튼은 GuildFind가 숨긴다). */}
             <GuildFind me={me} onchange={reload} oncreate={() => {}} />

@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
   import LoadState from '../LoadState.svelte';
   import LoginButtons from '../LoginButtons.svelte';
+  import ResultState from '../ResultState.svelte';
   import BackBar from '../BackBar.svelte';
   import ActionBar from '../ActionBar.svelte';
   import { go } from '../nav.js';
@@ -61,9 +62,10 @@
       {:else if !me.open}
         <section class="card" data-guild-closed><p class="muted">{L.closedTitle}</p></section>
       {:else if !me.owner}
-        <section class="card stack" data-guild-login>
-          <p class="muted">{L.loginLead}</p>
-          <LoginButtons back={{ guild: true }} act="guild-login" place="guild" />
+        <section class="card" data-guild-login>
+          <ResultState variant="loginGate" body={L.loginLead} compact>
+            {#snippet action()}<LoginButtons back={{ guild: true }} act="guild-login" place="guild" />{/snippet}
+          </ResultState>
         </section>
         <!-- T-11-892 로그인하지 않아도 길드 목록은 본다(가입 · 신청 버튼은 GuildFind가 숨긴다). -->
         <GuildFind {me} onchange={load} oncreate={() => {}} />
