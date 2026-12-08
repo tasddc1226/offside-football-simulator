@@ -63,6 +63,11 @@ export const guild: Translation<GuildMsgs> = {
   reportConfirm: "Report this guild's name and intro?",
   reported: 'Reported',
   view: 'View',
+  browseOthers: 'Browse other guilds',
+  browseTitle: 'Other guilds',
+  browseNote: "You're already in a guild, so you can't join or apply to another one.",
+  backToMine: 'Back to my guild',
+  myGuildTag: 'My guild',
 
   createTitle: 'Create a guild',
   nameLabel: 'Name',

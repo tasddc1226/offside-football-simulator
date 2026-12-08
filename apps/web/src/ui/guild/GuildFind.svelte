@@ -60,6 +60,9 @@
   }
   onMount(() => void load());
 
+  // T-11-891 이미 길드에 있으면(내 길드 화면의 '다른 길드 보기') 목록 · 검색 · 필터만 보여 준다. 한 사람 한 길드라 가입 · 신청 ·
+  // 초대 코드 · 만들기는 그리지 않는다(서버도 GUILD_JOINED로 막는다).
+  const inGuild = $derived(!!me.guild);
   const applied = (id: string) => me.applications.some((a) => a.guildId === id);
   async function act<T>(p: Promise<{ ok: true; data: T } | { ok: false; error: { message: string } }>, done: string | ((d: T) => string)) {
     busy = true;
@@ -92,13 +95,17 @@
   }
 </script>
 
-<p class="muted fs-sm guild-intro" data-guild-intro-line>{L.findIntro({ max: GUILD_MAX_MEMBERS })} {L.leagueSoon}</p>
+{#if inGuild}
+  <p class="muted fs-sm guild-intro" data-guild-browse-note>{L.browseNote}</p>
+{:else}
+  <p class="muted fs-sm guild-intro" data-guild-intro-line>{L.findIntro({ max: GUILD_MAX_MEMBERS })} {L.leagueSoon}</p>
+{/if}
 
-{#if me.cooldownUntil}
+{#if !inGuild && me.cooldownUntil}
   <p class="muted fs-sm" data-guild-cooldown>{L.cooldown({ at: guildDateTime(me.cooldownUntil) })}</p>
 {/if}
 
-{#if me.applications.length}
+{#if !inGuild && me.applications.length}
   <section class="card stack guild-apps" data-guild-apps>
     <h2 class="guild-h">{L.myApps}</h2>
     {#each me.applications as a (a.guildId)}
@@ -132,7 +139,7 @@
         <p class="muted fs-sm">{L.empty}</p>
         <div class="row guild-empty-acts">
           {#if lang || welcome || q}<button class="btn" data-act="guild-all-langs" onclick={() => ((welcome = false), (q = ''), allLangs())}>{L.emptyAllLangs}</button>{/if}
-          <button class="btn btn-primary" data-act="guild-empty-create" onclick={oncreate}>{L.createTitle}</button>
+          {#if !inGuild}<button class="btn btn-primary" data-act="guild-empty-create" onclick={oncreate}>{L.createTitle}</button>{/if}
         </div>
       </div>
     {:else}
@@ -150,7 +157,10 @@
             {#if g.intro}<p class="fs-sm guild-card-intro">{g.intro}</p>{/if}
             <div class="row guild-card-act">
               <span class="muted fs-xs guild-grow">{guildModeLabel(g.joinMode)} {#if g.welcomeNew}· <span class="guild-welcome">{L.welcomeTag}</span>{/if}</span>
-              {#if applied(g.id)}
+              {#if inGuild}
+                <!-- 가입한 상태에서는 가입 · 신청 버튼이 없다. 내 길드만 표시한다. -->
+                {#if g.id === me.guild?.id}<span class="pill good" data-guild-mine>{L.myGuildTag}</span>{/if}
+              {:else if applied(g.id)}
                 <span class="pill">{L.applied}</span>
               {:else if g.joinMode !== 'invite'}
                 <button class="btn btn-sm btn-primary" data-act="guild-join" disabled={busy || g.members >= g.max || !!me.cooldownUntil} onclick={() => void join(g)}>
@@ -166,6 +176,7 @@
   </LoadState>
 </section>
 
+{#if !inGuild}
 <section class="card stack" data-guild-code>
   <h2 class="guild-h">{L.codeTitle}</h2>
   <form class="row guild-search" onsubmit={(e) => (e.preventDefault(), void byCode())}>
@@ -173,6 +184,7 @@
     <button class="btn" data-act="guild-code-join" disabled={busy || !code.trim() || !!me.cooldownUntil}>{L.codeJoin}</button>
   </form>
 </section>
+{/if}
 
 {#if menu}
   {@const g = menu}

@@ -7,6 +7,7 @@
   import LoadState from '../LoadState.svelte';
   import LoginButtons from '../LoginButtons.svelte';
   import BackBar from '../BackBar.svelte';
+  import ActionBar from '../ActionBar.svelte';
   import { go } from '../nav.js';
   import { fetchGuildMe, type GuildMeResponse } from '@offside/app-core/api/guild';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
@@ -21,6 +22,14 @@
   let tab = $state<'find' | 'create'>('find');
   let homeTab = $state<GuildHomeTab>('chat');
   const full = $derived(!!me?.open && !!me.owner && !!me.guild);
+  // T-11-891 길드원도 내 길드 정보 탭의 '다른 길드 보기'로 찾기 목록을 본다(가입 · 신청은 GuildFind가 숨긴다). 이 화면 안 상태라
+  // 방문 기록에 쌓지 않고, 아래 '내 길드로 돌아가기'로 돌아간다.
+  let browse = $state(false);
+  const browsing = $derived(full && browse);
+  function setBrowse(on: boolean) {
+    browse = on;
+    window.scrollTo(0, 0);
+  }
 
   async function load() {
     failed = false;
@@ -34,17 +43,19 @@
   onMount(() => void load());
 </script>
 
-{#if full && me}
-  <GuildHome {me} tab={homeTab} ontab={(t) => (homeTab = t)} onchange={load} />
+{#if full && me && !browse}
+  <GuildHome {me} tab={homeTab} ontab={(t) => (homeTab = t)} onchange={load} onbrowse={() => setBrowse(true)} />
 {:else}
   <div class="wrap guild" data-guild>
     <header class="settings-head">
-      <h1>{L.title}</h1>
+      <h1>{browsing ? L.browseTitle : L.title}</h1>
     </header>
 
     <LoadState status={failed ? 'error' : me ? 'ready' : 'loading'} failText={L.loadFail} retry={() => void load()} rows={4}>
       {#if !me}
         <!-- 위 LoadState가 그린다. -->
+      {:else if browsing}
+        <GuildFind {me} onchange={load} oncreate={() => {}} />
       {:else if !me.open}
         <section class="card" data-guild-closed><p class="muted">{L.closedTitle}</p></section>
       {:else if !me.owner}
@@ -71,7 +82,13 @@
         {/if}
       {/if}
     </LoadState>
-    <BackBar act="guild-back" fallback={() => go('owner')} />
+    {#if browsing}
+      <ActionBar>
+        <button class="btn btn-block" data-act="guild-browse-back" onclick={() => setBrowse(false)}>{L.backToMine}</button>
+      </ActionBar>
+    {:else}
+      <BackBar act="guild-back" fallback={() => go('owner')} />
+    {/if}
   </div>
 {/if}
 

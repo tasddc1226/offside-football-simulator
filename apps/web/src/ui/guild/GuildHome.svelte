@@ -40,7 +40,7 @@
   import { lastClosedSeason } from '@offside/contracts/service-seasons';
   import { LOCALE_NAMES } from '@offside/contracts/i18n';
 
-  let { me, tab, ontab, onchange }: { me: GuildMeResponse; tab: GuildHomeTab; ontab: (t: GuildHomeTab) => void; onchange: () => void } = $props();
+  let { me, tab, ontab, onchange, onbrowse }: { me: GuildMeResponse; tab: GuildHomeTab; ontab: (t: GuildHomeTab) => void; onchange: () => void; onbrowse: () => void } = $props();
   const g = $derived(me.guild!);
   const role = $derived(g.role);
   const tierSeason = lastClosedSeason(new Date().toISOString()) ?? 0;
@@ -210,6 +210,9 @@
       {/each}
     </section>
   {/if}
+  <section class="card stack" data-guild-browse>
+    <button class="btn btn-block" data-act="guild-browse" onclick={onbrowse}>{L.browseOthers}</button>
+  </section>
   <section class="card stack" data-guild-invite>
     <h2 class="guild-h">{L.inviteCode}</h2>
     {@render invite(false)}
