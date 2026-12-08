@@ -62,6 +62,11 @@ export const guild: Translation<GuildMsgs> = {
   reportConfirm: '要檢舉這個公會的名稱和介紹嗎?',
   reported: '已檢舉',
   view: '查看',
+  browseOthers: '查看其他公會',
+  browseTitle: '其他公會',
+  browseNote: '你已經加入公會，無法加入或申請其他公會。',
+  backToMine: '回到我的公會',
+  myGuildTag: '我的公會',
 
   createTitle: '建立公會',
   nameLabel: '名稱',

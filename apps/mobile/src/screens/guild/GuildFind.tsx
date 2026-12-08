@@ -105,6 +105,9 @@ export function GuildFind({
     // 처음 열 때 한 번. 필터는 바꿀 때 직접 부른다.
   }, []);
 
+  // T-11-891 이미 길드에 있으면(내 길드 정보 탭의 '다른 길드 보기') 목록 · 검색 · 필터만 보여 준다. 한 사람 한 길드라 가입 · 신청 ·
+  // 초대 코드 · 만들기는 그리지 않는다(서버도 GUILD_JOINED로 막는다).
+  const inGuild = !!me.guild;
   const applied = (id: string) => me.applications.some((a) => a.guildId === id);
   function joined() {
     trackFunnel({ kind: 'guild', action: 'join' });
@@ -141,15 +144,21 @@ export function GuildFind({
 
   return (
     <>
-      <Txt v="sm" tone="muted" style={{ paddingHorizontal: 4 }} testID="guild-intro-line">
-        {`${L.findIntro({ max: GUILD_MAX_MEMBERS })} ${L.leagueSoon}`}
-      </Txt>
-      {me.cooldownUntil ? (
+      {inGuild ? (
+        <Txt v="sm" tone="muted" style={{ paddingHorizontal: 4 }} testID="guild-browse-note">
+          {L.browseNote}
+        </Txt>
+      ) : (
+        <Txt v="sm" tone="muted" style={{ paddingHorizontal: 4 }} testID="guild-intro-line">
+          {`${L.findIntro({ max: GUILD_MAX_MEMBERS })} ${L.leagueSoon}`}
+        </Txt>
+      )}
+      {!inGuild && me.cooldownUntil ? (
         <Txt v="sm" tone="muted" testID="guild-cooldown">
           {L.cooldown({ at: guildDateTime(me.cooldownUntil) })}
         </Txt>
       ) : null}
-      {me.applications.length ? (
+      {!inGuild && me.applications.length ? (
         <Card testID="guild-apps">
           <Txt v="h3">{L.myApps}</Txt>
           {me.applications.map((a) => (
@@ -230,9 +239,11 @@ export function GuildFind({
                     {L.emptyAllLangs}
                   </Btn>
                 ) : null}
-                <Btn kind="primary" testID="guild-empty-create" onPress={oncreate}>
-                  {L.createTitle}
-                </Btn>
+                {inGuild ? null : (
+                  <Btn kind="primary" testID="guild-empty-create" onPress={oncreate}>
+                    {L.createTitle}
+                  </Btn>
+                )}
               </Row>
             </View>
           ) : (
@@ -247,11 +258,14 @@ export function GuildFind({
                         {`${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })} · ${LOCALE_NAMES[g.lang]}`}
                       </Txt>
                     </View>
-                    <MoreButton
-                      label={L.cardMenu({ name: guildName(g) })}
-                      testID="guild-card-menu"
-                      onPress={() => setMenu(g)}
-                    />
+                    {/* 내 길드는 목록에서 신고하지 않는다(메뉴가 신고뿐이다). */}
+                    {g.id === me.guild?.id ? null : (
+                      <MoreButton
+                        label={L.cardMenu({ name: guildName(g) })}
+                        testID="guild-card-menu"
+                        onPress={() => setMenu(g)}
+                      />
+                    )}
                   </Row>
                   {g.intro ? <Txt v="sm">{g.intro}</Txt> : null}
                   <Row gap={8} wrap={false}>
@@ -263,7 +277,12 @@ export function GuildFind({
                         </Txt>
                       ) : null}
                     </Txt>
-                    {applied(g.id) ? (
+                    {inGuild ? (
+                      // 가입한 상태에서는 가입 · 신청 버튼이 없다. 내 길드만 표시한다.
+                      g.id === me.guild?.id ? (
+                        <Pill tone="good">{L.myGuildTag}</Pill>
+                      ) : null
+                    ) : applied(g.id) ? (
                       <Pill>{L.applied}</Pill>
                     ) : g.joinMode !== 'invite' ? (
                       <Btn
@@ -298,35 +317,37 @@ export function GuildFind({
         </LoadState>
       </Card>
 
-      <Card testID="guild-code">
-        <Txt v="h3">{L.codeTitle}</Txt>
-        <Row gap={8} wrap={false}>
-          <TextBox
-            style={{ flex: 1 }}
-            placeholder={L.codePh}
-            accessibilityLabel={L.codeTitle}
-            maxLength={12}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            value={code}
-            onChangeText={setCode}
-            returnKeyType="go"
-            onSubmitEditing={() => {
-              // T-11-861 엔터도 가입 버튼과 같은 길로(guild_join 계측 · 진행 중 다시 누르기 막기).
-              if (!busy && code.trim() && !me.cooldownUntil)
-                void act(joinGuildByCode(code.trim()), joined);
-            }}
-            testID="guild-code-input"
-          />
-          <Btn
-            testID="guild-code-join"
-            disabled={busy || !code.trim() || !!me.cooldownUntil}
-            onPress={() => void act(joinGuildByCode(code.trim()), joined)}
-          >
-            {L.codeJoin}
-          </Btn>
-        </Row>
-      </Card>
+      {inGuild ? null : (
+        <Card testID="guild-code">
+          <Txt v="h3">{L.codeTitle}</Txt>
+          <Row gap={8} wrap={false}>
+            <TextBox
+              style={{ flex: 1 }}
+              placeholder={L.codePh}
+              accessibilityLabel={L.codeTitle}
+              maxLength={12}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              value={code}
+              onChangeText={setCode}
+              returnKeyType="go"
+              onSubmitEditing={() => {
+                // T-11-861 엔터도 가입 버튼과 같은 길로(guild_join 계측 · 진행 중 다시 누르기 막기).
+                if (!busy && code.trim() && !me.cooldownUntil)
+                  void act(joinGuildByCode(code.trim()), joined);
+              }}
+              testID="guild-code-input"
+            />
+            <Btn
+              testID="guild-code-join"
+              disabled={busy || !code.trim() || !!me.cooldownUntil}
+              onPress={() => void act(joinGuildByCode(code.trim()), joined)}
+            >
+              {L.codeJoin}
+            </Btn>
+          </Row>
+        </Card>
+      )}
 
       {menu ? (
         <PopSheet

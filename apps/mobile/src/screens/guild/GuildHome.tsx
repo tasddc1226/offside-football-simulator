@@ -61,11 +61,13 @@ export function GuildHome({
   tab,
   onTab,
   onchange,
+  onBrowse,
 }: {
   me: GuildMeResponse;
   tab: GuildHomeTab;
   onTab: (t: GuildHomeTab) => void;
   onchange: () => void;
+  onBrowse: () => void;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -388,6 +390,11 @@ export function GuildHome({
                   )}
                 </Card>
               ) : null}
+              <Card testID="guild-browse">
+                <Btn block testID="guild-browse-open" onPress={onBrowse}>
+                  {L.browseOthers}
+                </Btn>
+              </Card>
               <Card testID="guild-invite">
                 <Txt v="h3">{L.inviteCode}</Txt>
                 {invite(false)}
