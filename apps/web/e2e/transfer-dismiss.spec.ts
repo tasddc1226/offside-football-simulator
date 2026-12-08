@@ -35,7 +35,10 @@ for (const width of [320, 390]) {
     await expect(sheet).toBeVisible();
     await expect(sheet.locator('[data-opt]')).toHaveText(offers);
     expect(await page.evaluate(() => localStorage.getItem('ft_save'))).toBe(saved);
+    // T-11-895c 진행 중인 이적 제안은 바깥을 눌러도 닫히지 않는다(실수 방지). 닫기 버튼 · Esc로만 잠시 닫는다.
     await page.locator('#modal').click({ position: { x: 4, y: 4 } });
+    await expect(sheet).toBeVisible();
+    await page.locator('[data-market-close]').click();
     await expect(sheet).toBeHidden();
     await page.locator('[data-act="resume"]').click();
     await expect(sheet).toBeVisible();

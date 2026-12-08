@@ -43,7 +43,7 @@
 </section>
 
 {#if open}
-  <PopSheet label={L.pickLeague} onclose={() => (open = false)}>
+  <PopSheet label={L.pickLeague} onclose={() => (open = false)} closeAct="league-pick-close">
     <div class="lp-sheet">
       <h2>{L.pickLeague}</h2>
       {#each groups as g (g.tier)}
@@ -59,7 +59,6 @@
           </div>
         </section>
       {/each}
-      <button class="btn lp-close" type="button" data-act="league-pick-close" onclick={() => (open = false)}>{L.sheetClose}</button>
     </div>
   </PopSheet>
 {/if}
@@ -87,5 +86,4 @@
   .lp-name span { display: flex; flex-direction: column; flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
   .lp-name small { font-size: 11px; font-weight: 700; color: var(--accent-text); }
   .lp-name.on { border: 2px solid var(--accent); font-weight: 700; }
-  .lp-close { min-height: 44px; }
 </style>

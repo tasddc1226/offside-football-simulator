@@ -1,5 +1,6 @@
 <script lang="ts">
   // T-11-648 감독 커리어 3(감독 키우기) 진행 화면. 커리어는 기기에서 돌고(세이브 ft_mgr3_save), 끝나면 감독 카드로 확정한다.
+  import PopSheet from './PopSheet.svelte';
   import type { ManagerCareer } from '@offside/contracts';
   import type { ManagerStyle } from '@offside/contracts/manager-rules';
   import { tn } from '@offside/game/i18n/names';
@@ -504,8 +505,8 @@
 {/if}
 
 {#if confirmRetire}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (confirmRetire = false)}></button>
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={T.retire} data-manager3-retire>
+  <PopSheet label={T.retire} onclose={() => (confirmRetire = false)}>
+  <div class="mg-sheet" data-manager3-retire>
     <h2>{T.retire}</h2>
     <p>{T.retireConfirm}</p>
     <div class="mg-actions">
@@ -513,10 +514,11 @@
       <button class="btn btn-primary" data-act="m3-retire-confirm" onclick={() => ((confirmRetire = false), act(retire))}>{T.retire}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 {#if confirmAbandon}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (confirmAbandon = false)}></button>
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={M.abandon} data-manager-abandon>
+  <PopSheet label={M.abandon} onclose={() => (confirmAbandon = false)}>
+  <div class="mg-sheet" data-manager-abandon>
     <h2>{M.abandon}</h2>
     <p>{M.abandonConfirm}</p>
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
@@ -525,6 +527,7 @@
       <button class="btn mg-danger" data-act="m3-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{M.abandonOk}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 
 <style>

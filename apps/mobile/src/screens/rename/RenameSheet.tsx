@@ -90,6 +90,7 @@ export function RenameSheet({
       label={L.title}
       testID={`rename-sheet-${have === null ? 'guest' : 'owner'}`}
       onClose={close}
+      closeX={false}
     >
       <Txt v="h3" bold accessibilityRole="header">
         {L.title}

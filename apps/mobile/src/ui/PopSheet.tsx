@@ -2,6 +2,8 @@
 // 묶여 있어서, 감독 커리어처럼 화면이 직접 내용을 그리는 곳은 이 틀만 쓴다(웹 PopSheet.svelte). 고르거나 다음으로
 // 넘어가야 닫히는 창이라 배경 누르기 · Android 뒤로로 닫지 않는다. step이 바뀌면(다음 이벤트 등) 맨 위로 올린다.
 // T-11-344 onClose를 주면(채팅 사용자 창처럼 골라도 그만인 창) 배경 누르기 · Android 뒤로로 닫는다.
+// T-11-895c 닫기 규칙 한 벌(웹 PopSheet.svelte): onClose가 있으면 손잡이 줄 오른쪽 위에 ×를 둔다. 머리에 닫기 · 뒤로가 따로 있는
+// 시트만 closeX={false}. onClose가 없는 진행 중 결정 시트는 바깥 · 뒤로 · ×로 닫히지 않는다.
 import { useEffect, useRef, type ReactNode } from 'react';
 import {
   Keyboard,
@@ -13,10 +15,13 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
 import { useSnapshot } from 'valtio';
 import { prefs } from '../store';
 import { useColors } from '../theme/useColors';
 import { countTouch } from '../platform/playSignals';
+import { Press } from './Press';
 
 export function PopSheet({
   label,
@@ -24,6 +29,8 @@ export function PopSheet({
   scrollY,
   testID,
   onClose,
+  closeX = true,
+  closeTestID,
   children,
 }: {
   label: string;
@@ -32,6 +39,10 @@ export function PopSheet({
   scrollY?: number;
   testID?: string;
   onClose?: () => void;
+  /** onClose가 있을 때 오른쪽 위 ×를 그릴지. 머리에 닫기 · 뒤로가 따로 있는 시트만 false. */
+  closeX?: boolean;
+  /** ×의 testID(e2e). */
+  closeTestID?: string;
   children: ReactNode;
 }) {
   const { motionOK } = useSnapshot(prefs);
@@ -91,17 +102,48 @@ export function PopSheet({
               gap: 14,
             }}
           >
-            <View
-              style={{
-                alignSelf: 'center',
-                width: 40,
-                height: 5,
-                borderRadius: 3,
-                backgroundColor: c.line,
-                marginTop: 10,
-                marginBottom: 2,
-              }}
-            />
+            <View style={{ minHeight: onClose && closeX ? 28 : undefined }}>
+              <View
+                style={{
+                  alignSelf: 'center',
+                  width: 40,
+                  height: 5,
+                  borderRadius: 3,
+                  backgroundColor: c.line,
+                  marginTop: 10,
+                  marginBottom: 2,
+                }}
+              />
+              {onClose && closeX ? (
+                <Press
+                  testID={closeTestID}
+                  accessibilityLabel={shellMoreText.close}
+                  onPress={onClose}
+                  hitSlop={6}
+                  style={{
+                    position: 'absolute',
+                    top: 2,
+                    right: -8,
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    backgroundColor: c.surface2,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Svg width={18} height={18} viewBox="0 0 20 20">
+                    <Path
+                      d="m5 5 10 10M15 5 5 15"
+                      fill="none"
+                      stroke={c.ink}
+                      strokeWidth={1.8}
+                      strokeLinecap="round"
+                    />
+                  </Svg>
+                </Press>
+              ) : null}
+            </View>
             {children}
           </ScrollView>
         </View>

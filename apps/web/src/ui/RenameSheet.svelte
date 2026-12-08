@@ -79,7 +79,7 @@
   }
 </script>
 
-<PopSheet label={L.title} {onclose}>
+<PopSheet label={L.title} {onclose} closeX={false}>
   <form class="rename" data-rename-sheet={have === null ? 'guest' : 'owner'} onsubmit={submit}>
     <h2>{L.title}</h2>
     {#if have === null}

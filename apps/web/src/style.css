@@ -3172,7 +3172,8 @@ th.n {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  z-index: 10;
+  /* T-11-895c 시트는 한 층(--z-sheet). 아래 탭바(--z-tabbar)를 덮고 토스트(--z-toast)는 위에 남는다. */
+  z-index: var(--z-sheet);
   overscroll-behavior: contain;
   opacity: 0;
   transition: opacity 0.2s ease;
@@ -3201,7 +3202,7 @@ th.n {
   background: var(--surface);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   width: 100%;
-  max-width: 460px;
+  max-width: 480px;
   max-height: 90dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -3222,6 +3223,48 @@ th.n {
 }
 .sheet.dragging {
   transition: none;
+}
+/* T-11-895c 닫을 수 있는 정보 · 입력 시트의 머리 줄: 가운데 손잡이 + 오른쪽 위 ×(PopSheet onclose). */
+.sheet-top {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 24px;
+  margin-bottom: -6px;
+}
+.sheet-x {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.sheet-x::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.sheet-x:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (min-width: 720px) {
+  .sheet-top {
+    min-height: 20px;
+  }
+  .sheet-x {
+    top: -12px;
+  }
 }
 .sheet-handle {
   align-self: center;
@@ -8000,7 +8043,7 @@ html:root[data-skin='sheet'] {
   padding-bottom: 32px;
 }
 :root[data-skin='sheet'] .modal {
-  z-index: 30;
+  z-index: var(--z-sheet);
   background: rgba(255, 255, 255, 0.6);
 }
 :root[data-skin='sheet'] .modal.modal-solid {
