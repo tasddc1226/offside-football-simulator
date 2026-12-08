@@ -638,7 +638,7 @@
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmAbandon = false)}>{M.cancel}</button>
-      <button class="btn mg-danger" data-act="manager-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{undo ? M.undoOk : M.abandonOk}</button>
+      <button class="btn btn-danger" data-act="manager-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{undo ? M.undoOk : M.abandonOk}</button>
     </div>
   </div>
 {/if}
@@ -671,7 +671,7 @@
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmRelease = null)}>{M.cancel}</button>
-      <button class="btn mg-danger" data-act="manager-release-confirm" disabled={busy || seated} onclick={() => void release(m)}>{M.releaseOk}</button>
+      <button class="btn btn-danger" data-act="manager-release-confirm" disabled={busy || seated} onclick={() => void release(m)}>{M.releaseOk}</button>
     </div>
   </div>
 {/if}
@@ -1052,10 +1052,5 @@
   :global(.mg-release) {
     margin-left: auto;
     color: var(--bad);
-  }
-  :global(.mg-danger) {
-    border: 0;
-    background: var(--bad);
-    color: #fff;
   }
 </style>

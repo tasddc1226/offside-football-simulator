@@ -281,7 +281,7 @@
           </span>
           <span class="m3-btns">
             <button class="btn btn-sm" onclick={() => act((s) => listPlayer(s, p.id, p.listed === null ? playerValue(p) : null))}>{p.listed === null ? T.list : T.unlist}</button>
-            <button class="btn btn-sm mg-danger" onclick={() => act((s) => releasePlayer(s, p.id))}>{T.release}</button>
+            <button class="btn btn-sm btn-danger" onclick={() => act((s) => releasePlayer(s, p.id))}>{T.release}</button>
           </span>
         </div>
       {/each}
@@ -522,7 +522,7 @@
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmAbandon = false)}>{M.cancel}</button>
-      <button class="btn mg-danger" data-act="m3-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{M.abandonOk}</button>
+      <button class="btn btn-danger" data-act="m3-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{M.abandonOk}</button>
     </div>
   </div>
 {/if}

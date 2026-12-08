@@ -262,9 +262,9 @@
       {#if guildCan.appoint(role)}
         {#if m.role === 'member'}<button class="btn" data-act="guild-appoint" disabled={busy} onclick={() => setRole(m, 'officer')}>{L.appoint}</button>{/if}
         {#if m.role === 'officer'}<button class="btn" data-act="guild-dismiss" disabled={busy} onclick={() => setRole(m, 'member')}>{L.dismissOfficer}</button>{/if}
-        <button class="btn guild-danger" data-act="guild-transfer" disabled={busy} onclick={() => setRole(m, 'leader')}>{L.transfer}</button>
+        <button class="btn btn-danger" data-act="guild-transfer" disabled={busy} onclick={() => setRole(m, 'leader')}>{L.transfer}</button>
       {/if}
-      {#if guildCan.kick(role, m.role)}<button class="btn guild-danger" data-act="guild-kick" disabled={busy} onclick={() => kick(m)}>{L.kick}</button>{/if}
+      {#if guildCan.kick(role, m.role)}<button class="btn btn-danger" data-act="guild-kick" disabled={busy} onclick={() => kick(m)}>{L.kick}</button>{/if}
       <button class="btn" onclick={() => (picked = null)}>{L.cancel}</button>
     </div>
   </PopSheet>
@@ -288,11 +288,10 @@
   .guild-row {gap:8px;align-items:center;}
   .guild-pending-who {gap:2px;}
   .guild-pending-name {overflow-wrap:anywhere;}
-  .guild-code {font-size:var(--fs-lg);letter-spacing:.12em;}
+  .guild-code {font-size:var(--fs-title3);letter-spacing:.12em;}
   .guild-pill {margin-left:2px;}
   .guild-intro {margin:0;overflow-wrap:anywhere;}
   .guild-more {flex:none;width:44px;padding:0;display:grid;place-items:center;}
   .guild-h {margin:0;font-size:var(--fs-body1);font-weight:700;}
-  .guild-danger {color:var(--bad);}
   .guild-leave {display:flex;justify-content:center;margin-top:8px;padding-top:12px;border-top:1px solid var(--line);}
 </style>
