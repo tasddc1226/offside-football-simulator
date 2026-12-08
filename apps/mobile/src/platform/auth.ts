@@ -264,7 +264,7 @@ async function finishLogin(r: AuthResult, back: LoginReturn | null, via: string)
   void flushOutbox();
   // T-11-889 이 기기에 진행 중 세이브가 없는데 서버엔 최근 진행 중 커리어가 있으면 '진행은 기기에 저장돼요'를 한 번 알린다.
   if (noLocalCareer(appState.G))
-    void showLostSaveNotice(appState.G, sheet, goBackup).catch(() => {});
+    void showLostSaveNotice(appState.G, sheet, goBackup, 'app').catch(() => {});
   if (back) {
     if ('board' in back) return openBoard(back.board, back.postId);
     if ('chat' in back) return void (appState.screen = 'chat');

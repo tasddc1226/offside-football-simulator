@@ -3,27 +3,27 @@
   "title": "윙어 테스트 진행 멈춤 수정 · 세이브 안내",
   "items": [
     "윙어 테스트 장면을 바깥을 눌러 닫아도 시즌이 멈추지 않고 그 장면을 건너뛰어요.",
-    "다시 로그인했는데 이 기기에 진행 중인 선수가 없으면, 진행은 기기에 저장된다는 것과 백업 방법을 한 번 알려 줘요."
+    "다시 로그인했는데 이 기기에 진행 중인 선수가 없으면, 다른 기기라면 그 기기에서 이어갈 수 있다는 것과 진행은 기기에 저장된다는 것, 백업 방법을 한 번 알려 줘요."
   ],
   "en": {
     "title": "Winger trial fix and save notice",
     "items": [
       "Closing a winger trial scene by tapping outside now skips the scene instead of stopping the season.",
-      "If you sign in again and this device has no player in progress, we now tell you once that progress is saved on the device and how to back it up."
+      "If you sign in again and this device has no player in progress, we now tell you once that you can keep going on another device you play on, that progress is saved on the device, and how to back it up."
     ]
   },
   "ja": {
     "title": "ウイングテストの進行停止を修正・セーブのお知らせ",
     "items": [
       "ウイングテストの場面を外側をタップして閉じても、シーズンが止まらずその場面をスキップします。",
-      "再ログインしたときにこの端末に進行中の選手がいなければ、進行は端末に保存されることとバックアップ方法を一度だけお知らせします。"
+      "再ログインしたときにこの端末に進行中の選手がいなければ、ほかの端末ならその端末で続けられること、進行は端末に保存されること、バックアップ方法を一度だけお知らせします。"
     ]
   },
   "zh": {
     "title": "修正邊鋒測試卡住問題 · 存檔提醒",
     "items": [
       "點擊外側關閉邊鋒測試場景時，賽季不會再停住，而是略過該場景。",
-      "重新登入後若這台裝置沒有進行中的球員，會提醒一次進度儲存在裝置上，以及備份方法。"
+      "重新登入後若這台裝置沒有進行中的球員，會提醒一次：若在其他裝置上培養可以在那台裝置繼續、進度儲存在裝置上，以及備份方法。"
     ]
   },
   "availability": "web-app"

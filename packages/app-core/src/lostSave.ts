@@ -26,26 +26,34 @@ export async function lostCareerId(
   return id;
 }
 
+/** 안내 본문. 여러 기기를 쓰는 유저도 받으니 '다른 기기면 거기서 이어가요'와 '이 기기였다면 되살릴 수 없어요'를 함께 쓴다. */
+export const lostSaveBody = (platform: 'web' | 'app'): string =>
+  [L.other, platform === 'app' ? L.lostApp : L.lostWeb, L.retired, L.tip].join(' ');
+
 /** 안내가 필요하면 시트를 띄우고 true. openBackup은 설정의 백업 카드로 가는 화면 동작. */
 export async function showLostSaveNotice(
   G: GameState | null | undefined,
   sheet: Pick<SheetController, 'showSheet' | 'closeSheet'>,
   openBackup: () => void,
+  platform: 'web' | 'app',
   fetchActive?: () => Promise<ApiResult<MyActiveCareerResponse>>,
 ): Promise<boolean> {
   const id = await lostCareerId(G, fetchActive);
   if (!id) return false;
   saveKey(SHOWN_KEY, id);
-  sheet.showSheet({ kind: 'notice', eyebrow: 'Save', title: L.title, text: `${L.text} ${L.tip}` }, [
-    {
-      label: L.backup,
-      cls: 'btn-primary',
-      fn: () => {
-        sheet.closeSheet();
-        openBackup();
+  sheet.showSheet(
+    { kind: 'notice', eyebrow: 'Save', title: L.title, text: lostSaveBody(platform) },
+    [
+      {
+        label: L.backup,
+        cls: 'btn-primary',
+        fn: () => {
+          sheet.closeSheet();
+          openBackup();
+        },
       },
-    },
-    { label: L.ok, fn: () => sheet.closeSheet() },
-  ]);
+      { label: L.ok, fn: () => sheet.closeSheet() },
+    ],
+  );
   return true;
 }

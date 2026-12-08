@@ -191,7 +191,7 @@ export function handleOAuthReturn() {
   // T-11-889 이 기기에 진행 중 세이브가 없는데 서버엔 최근 진행 중 커리어가 있으면 '진행은 기기에 저장돼요'를 한 번 알린다.
   if ((google === 'linked' || google === 'switched') && (!appState.G || appState.G.retired))
     void import('@offside/app-core/lostSave')
-      .then((m) => m.showLostSaveNotice(appState.G, sheet, goBackup))
+      .then((m) => m.showLostSaveNotice(appState.G, sheet, goBackup, 'web'))
       .catch(() => {});
   const back = takeLoginReturn();
   if (back && google !== 'error') {
