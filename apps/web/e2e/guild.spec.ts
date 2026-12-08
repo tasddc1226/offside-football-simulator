@@ -437,15 +437,13 @@ test('길드: 로그인하지 않은 구단주도 입구에서 목록 · 검색�
   );
   await expect(root.locator(`[data-guild-card="${GID}"]`)).toContainText('새벽축구회');
   await expect(root.locator(`[data-guild-card="${OTHER}"]`)).toContainText('월드클래스');
-  // 가입 · 신청 · 초대 코드 · 만들기는 없고, 내 길드 표시도 없다. 신고 메뉴는 남는다.
+  // 가입 · 신청 · 초대 코드 · 만들기 · 신고 메뉴는 없고, 내 길드 표시도 없다.
   await expect(root.locator('[data-act="guild-join"]')).toHaveCount(0);
   await expect(root.locator('[data-guild-code]')).toHaveCount(0);
   await expect(root.locator('[data-guild-tab="create"]')).toHaveCount(0);
   await expect(root.locator('[data-guild-mine]')).toHaveCount(0);
   await expect(root.locator('[data-guild-browse-note]')).toHaveCount(0);
-  await expect(
-    root.locator(`[data-guild-card="${OTHER}"] [data-act="guild-card-menu"]`),
-  ).toHaveCount(1);
+  await expect(root.locator('[data-act="guild-card-menu"]')).toHaveCount(0);
   expect(s.me).toBe(1);
   expect(s.list).toBe(1);
   const axe = await new AxeBuilder({ page }).include('[data-guild]').analyze();

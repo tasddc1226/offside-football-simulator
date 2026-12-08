@@ -140,7 +140,12 @@
   let guildOn = $state(false);
   // T-11-892 로그인하지 않은 구단주에게도 길드 입구를 보인다(목록은 누구나 본다). 내 팀 응답이 없으니 공개 밸런스 설정의 guildOpen을 본다.
   let balanceV = $state(latestBalance().v);
-  $effect(() => subscribeLatestBalance(() => (balanceV = latestBalance().v)));
+  $effect(() => {
+    // 처음 읽은 뒤 구독을 붙이기 전에 설정이 왔을 수 있어 한 번 더 읽는다.
+    const off = subscribeLatestBalance(() => (balanceV = latestBalance().v));
+    balanceV = latestBalance().v;
+    return off;
+  });
   const guestGuild = $derived.by(() => {
     void balanceV;
     return guest && latestBalance().values.guildOpen >= 1;
