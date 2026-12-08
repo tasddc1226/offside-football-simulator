@@ -146,3 +146,32 @@ export function honoursRoll(items: { year: number; t: string }[]): HonourLine[] 
     .map(([name, years]) => ({ name, years: years.sort((a, b) => a - b) }))
     .sort((a, b) => b.years.length - a.years.length || a.years[0]! - b.years[0]!);
 }
+
+/** T-11-888 횟수와 상관없이 수상 목록 맨 앞에 두는 세계 개인상(저장값, 이 순서대로). 매년 받는 리그 · 협회 상이 많으면
+ * 한 번 받은 발롱도르가 상위 8개에서 잘렸다. */
+export const MAJOR_AWARDS: readonly string[] = [
+  '발롱도르', // i18n-ignore 저장값
+  'FIFA 더 베스트 남자 선수', // i18n-ignore 저장값
+  '유러피언 골든슈', // i18n-ignore 저장값
+  '야신 트로피', // i18n-ignore 저장값
+  '게르트 뮐러 트로피', // i18n-ignore 저장값
+  '코파 트로피', // i18n-ignore 저장값
+];
+/** 엔딩 크레딧의 개인상 목록 — 세계 개인상을 먼저(MAJOR_AWARDS 순), 나머지는 honoursRoll 순으로 limit개까지.
+ * more는 잘려서 보이지 않는 상 종류 수. */
+export function awardsRoll(
+  items: { year: number; t: string }[],
+  limit = 8,
+): { list: HonourLine[]; more: number } {
+  const all = honoursRoll(items);
+  const rank = (name: string) => {
+    const i = MAJOR_AWARDS.indexOf(name);
+    return i < 0 ? MAJOR_AWARDS.length : i;
+  };
+  // sort는 안정 정렬이라 세계 개인상이 아닌 줄끼리는 honoursRoll 순서를 그대로 지킨다.
+  const ordered = all
+    .map((h, i) => ({ h, i }))
+    .sort((a, b) => rank(a.h.name) - rank(b.h.name) || a.i - b.i)
+    .map((x) => x.h);
+  return { list: ordered.slice(0, limit), more: Math.max(0, ordered.length - limit) };
+}

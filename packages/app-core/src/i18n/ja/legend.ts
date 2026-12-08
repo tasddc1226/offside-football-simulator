@@ -33,6 +33,7 @@ export const legend: Translation<LegendMsgs> = {
   nationalTitle: '代表',
   natGa: (p) => `${p.goals}ゴール · ${p.assists}アシスト`,
   honoursTitle: '優勝歴',
+  awardsMore: (p) => `ほか${p.n}件の受賞`,
   potTitle: '引退時のポテンシャル評価',
   potLine: (p) => `ポテンシャル ${p.value} · 引退時に記録した値`,
   peakOvrLabel: '最高OVR',
