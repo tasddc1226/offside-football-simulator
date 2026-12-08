@@ -45,14 +45,22 @@ describe('winger trial', () => {
       });
       if (enabled) s.wingerPath = { next: 0 };
       const phases = [];
+      const seen: string[] = [];
       while (s.phase <= 2) {
         if (enabled) {
-          const scene = playWingerScene(s, sheet, () => {});
+          const scene = playWingerScene(
+            s,
+            sheet,
+            () => {},
+            (a) => seen.push(a),
+          );
           sheet.state.buttons.at(-1)!.fn();
           expect(await scene).toBe(true);
         }
         phases.push(playPhase(s));
       }
+      // 건너뛰기 버튼은 닫기(dismiss)와 구분해 skip으로 남는다.
+      if (enabled) expect(seen).toEqual(['skip', 'skip', 'skip']);
       return { phases, attrs: s.attrs, seed: getActiveRng().getState() };
     };
     expect(await simulate(true)).toEqual(await simulate(false));
@@ -89,11 +97,7 @@ describe('winger trial', () => {
         playWingerScene(s, sheet, () => {
           saved = JSON.stringify(s);
         });
-      let scene = open();
-      sheet.dismissSheet();
-      expect(await scene).toBe(false);
-      expect(s.training).toBe('rest');
-      scene = open();
+      const scene = open();
       sheet.state.buttons[index]!.fn();
       expect(await scene).toBe(true);
       const restored = loadSave(JSON.parse(saved))!.G;
@@ -150,9 +154,13 @@ describe('winger trial', () => {
     const paired = first.findIndex((id) => pathMove('run', id));
     await click(Math.max(0, paired));
     const redraw = [...s.wingerPath!.offers!];
+    const afterRedraw = saved;
+    // T-11-889 닫으면 건너뛴 것으로 보고 진행한다(같은 장면에 갇히지 않는다).
     sheet.dismissSheet();
-    expect(await scene).toBe(false);
-    s = loadSave(JSON.parse(saved))!.G;
+    expect(await scene).toBe(true);
+    expect(s.wingerPath!.next).toBe(2);
+    expect(s.wingerPath!.selected).toBeUndefined();
+    s = loadSave(JSON.parse(afterRedraw))!.G;
     scene = open();
     expect(s.wingerPath!.offers).toEqual(redraw);
     expect(sheet.state.buttons).toHaveLength(4);
@@ -173,5 +181,97 @@ describe('winger trial', () => {
     await click(0);
     expect(await scene).toBe(true);
     expect(s.wingerPath!.next).toBe(3);
+  });
+  it('dismissing any scene skips it and lets the season advance (T-11-889)', async () => {
+    const s = newGame(
+      {
+        name: 'T',
+        number: 7,
+        pos: 'FW',
+        dpos: 'LW',
+        foot: '오른발',
+        type: 'target',
+        trait: 'early',
+      },
+      11,
+    );
+    s.wingerPath = { next: 0 };
+    s.training = 'rest';
+    const sheet = createSheetController(initialSheetState(), {
+      tick: async () => {},
+      painted: async () => {},
+      motionOK: () => false,
+    });
+    const skips: string[] = [];
+    for (const phase of [0, 1, 2]) {
+      s.phase = phase;
+      expect(wingerSceneDue(s)).toBe(true);
+      const scene = playWingerScene(
+        s,
+        sheet,
+        () => {},
+        (a) => skips.push(a),
+      );
+      sheet.dismissSheet();
+      expect(await scene).toBe(true);
+      expect(s.wingerPath!.next).toBe(phase + 1);
+      expect(sheet.state.open).toBe(false);
+    }
+    // 실험 지표에는 건너뛰기 버튼과 구분해 닫기로 남는다.
+    expect(skips).toEqual(['dismiss', 'dismiss', 'dismiss']);
+    expect(s.wingerPath!.result).toBeUndefined();
+
+    // 다음 시즌 훈련 고르기를 닫으면 지금 훈련을 그대로 둔다.
+    s.wingerPath = { ...s.wingerPath!, next: 3, result: 'simple' };
+    s.career = [s.career[0] ?? ({} as GameState['career'][number])];
+    s.phase = 0;
+    expect(wingerSceneDue(s)).toBe(true);
+    const followup = playWingerScene(
+      s,
+      sheet,
+      () => {},
+      (a) => skips.push(a),
+    );
+    sheet.dismissSheet();
+    expect(await followup).toBe(true);
+    expect(skips.at(-1)).toBe('dismiss');
+    expect(s.training).toBe('rest');
+    expect(s.wingerPath!.drill).toBe('keep');
+    expect(wingerSceneDue(s)).toBe(false);
+  });
+
+  it('closing the keep-one picker goes back to the offers without redrawing', async () => {
+    const s = newGame(
+      {
+        name: 'T',
+        number: 7,
+        pos: 'FW',
+        dpos: 'RW',
+        foot: '오른발',
+        type: 'target',
+        trait: 'early',
+      },
+      5,
+    );
+    s.wingerPath = { next: 1 };
+    s.phase = 1;
+    const sheet = createSheetController(initialSheetState(), {
+      tick: async () => {},
+      painted: async () => {},
+      motionOK: () => false,
+    });
+    const scene = playWingerScene(s, sheet, () => {});
+    const offers = [...s.wingerPath!.offers!];
+    sheet.state.buttons[3]!.fn(); // redraw
+    await Promise.resolve();
+    expect(sheet.state.buttons).toHaveLength(3);
+    sheet.dismissSheet();
+    await Promise.resolve();
+    expect(s.wingerPath!.offers).toEqual(offers);
+    expect(s.wingerPath!.kept).toBeUndefined();
+    expect(sheet.state.buttons).toHaveLength(5);
+    sheet.state.buttons[0]!.fn();
+    expect(await scene).toBe(true);
+    expect(s.wingerPath!.selected).toBe(offers[0]);
   });
 });

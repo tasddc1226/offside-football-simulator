@@ -110,6 +110,8 @@ const wingerActions = [
   'redraw',
   'trial_move',
   'skip',
+  // T-11-889 시트를 바깥 탭 · 뒤로 가기로 닫아 건너뛴 것(건너뛰기 버튼과 구분).
+  'dismiss',
   'drill',
   'keep',
   'trial_finish',
