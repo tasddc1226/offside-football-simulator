@@ -148,7 +148,7 @@
     left: 10px;
     padding: 2px 8px;
     border-radius: 999px;
-    background: var(--scrim);
+    background: rgba(8, 14, 11, 0.55);
     color: #fff;
     font-size: var(--fs-caption2);
   }

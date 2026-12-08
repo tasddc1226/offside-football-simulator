@@ -78,7 +78,7 @@ export type Colors = typeof LIGHT;
 /** 모서리 반경(px). 카드는 lg, 버튼 · 입력은 md, 칩은 pill. */
 export const RADIUS = { xs: 6, sm: 10, md: 14, lg: 20, pill: 999 } as const;
 
-/** 간격(px). 4px 격자 + 반단계(2 · 6 · 10 · 14, T-11-892). 반단계는 촘촘한 칩 · 행 안쪽에만 쓴다. 웹 --space-1_5 등. */
+/** 간격(px). 4px 격자 + 반단계(2 · 6 · 10 · 14, T-11-895a). 반단계는 촘촘한 칩 · 행 안쪽에만 쓴다. 웹 --space-1_5 등. */
 export const SPACE = {
   '0_5': 2,
   1: 4,
@@ -92,10 +92,10 @@ export const SPACE = {
   6: 32,
 } as const;
 
-/** 역할 간격(px, T-11-892). 화면 좌우 여백 · 따로 정하지 않은 블록 사이 · 글줄 사이. 웹 --gap-gutter 등. */
+/** 역할 간격(px, T-11-895a). 화면 좌우 여백 · 따로 정하지 않은 블록 사이 · 글줄 사이. 웹 --gap-gutter 등. */
 export const GAP = { gutter: 16, component: 12, text: 6 } as const;
 
-/** 겹침 층(z-index, T-11-892). 위로 갈수록 크다. 웹 --z-sticky 등. */
+/** 겹침 층(z-index, T-11-895a). 위로 갈수록 크다. 웹 --z-sticky 등. */
 export const Z = { sticky: 10, tabbar: 20, sheet: 60, fx: 80, toast: 90 } as const;
 
 /** 글자 크기(rem, 1rem = 15px). 화면 하나에 세 단계 안팎만 섞는다. 2rem이 넘는 큰 숫자(OVR 등)는 화면마다 정한다. */
