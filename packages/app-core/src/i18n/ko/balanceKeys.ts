@@ -91,6 +91,7 @@ const ko = {
   onboardingOpen: '첫 3일 안내 카드',
   enhanceOpen: '카드 강화 열기',
   tourOpen: '원정 투어 열기',
+  xmasEvent: '크리스마스 이벤트 켜기',
   dailyOpen: '오늘의 커리어 열기',
   guildOpen: '길드 열기',
   guildRewardScout: '길드 주간 보상 스카우트 상한',

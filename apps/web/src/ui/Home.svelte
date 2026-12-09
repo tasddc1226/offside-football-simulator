@@ -72,6 +72,8 @@
       <button class="btn btn-accent btn-block" data-act="new" data-coach="new" onclick={goNew} onpointerenter={warmGame} onfocus={warmGame}>{L.kickoffBtn}</button>
     </section>
   {/if}
+  <!-- T-11-834 크리스마스 카드: 기간 판정은 작은 입구 청크 안에서 한다(첫 화면 번들 예산). -->
+  {#await import('./HomeXmasGate.svelte') then { default: HomeXmasGate }}<HomeXmasGate />{/await}
   <!-- T-11-435 히어로 아래 블록 순서는 app-core homeOrder 한 곳에서 정한다(앱과 같다). 받을 선물 · 오늘 출석이 있으면 그 블록이
        히어로 바로 아래로 올라온다. 키 있는 each라 순서가 바뀌어도 블록을 다시 만들지 않고 옮기기만 한다. -->
   {#each order as block (block)}

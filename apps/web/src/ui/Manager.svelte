@@ -639,7 +639,7 @@
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmAbandon = false)}>{M.cancel}</button>
-      <button class="btn mg-danger" data-act="manager-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{undo ? M.undoOk : M.abandonOk}</button>
+      <button class="btn btn-danger" data-act="manager-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{undo ? M.undoOk : M.abandonOk}</button>
     </div>
   </div>
   </PopSheet>
@@ -674,7 +674,7 @@
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmRelease = null)}>{M.cancel}</button>
-      <button class="btn mg-danger" data-act="manager-release-confirm" disabled={busy || seated} onclick={() => void release(m)}>{M.releaseOk}</button>
+      <button class="btn btn-danger" data-act="manager-release-confirm" disabled={busy || seated} onclick={() => void release(m)}>{M.releaseOk}</button>
     </div>
   </div>
   </PopSheet>
@@ -904,7 +904,7 @@
   :global(.mg-chip[aria-checked='true']),
   :global(.mg-chip.on) {
     border-color: var(--accent);
-    background: var(--accent-soft, var(--surface-2));
+    background: var(--surface-2);
   }
   :global(.mg-static) {
     cursor: default;
@@ -944,7 +944,7 @@
   }
   :global(.mg-up) {
     font-weight: 700;
-    color: var(--accent-text, var(--accent));
+    color: var(--accent-text);
   }
   :global(.mg-grade-pop) {
     display: inline-block;
@@ -977,7 +977,7 @@
   }
   :global(.mg-grade) {
     font-weight: 700;
-    color: var(--accent-text, var(--accent));
+    color: var(--accent-text);
   }
   :global(.mg-badge) {
     padding: 2px 8px;
@@ -1037,10 +1037,5 @@
   :global(.mg-release) {
     margin-left: auto;
     color: var(--bad);
-  }
-  :global(.mg-danger) {
-    border: 0;
-    background: var(--bad);
-    color: #fff;
   }
 </style>

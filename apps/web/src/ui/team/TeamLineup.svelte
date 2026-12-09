@@ -199,7 +199,7 @@
       <div class="placement-bar" aria-live="polite">
         {#if chosen}
           <div class="selected-info"><b>{nameOf(chosen)}</b><span class="muted">{L.tapSlot}</span></div>
-          <button class="text-button" onclick={() => (selectedPlayer = null)}>{L.cancel}</button>
+          <button class="text-btn" onclick={() => (selectedPlayer = null)}>{L.cancel}</button>
         {:else if selectedSlot !== null}
           <div class="selected-head">
             <div class="selected-info"><span><b>{selectedCell?.name}</b> · {tn(DETAIL_LABEL[positions[selectedSlot]!.slot])}</span>
@@ -207,7 +207,7 @@
             </div>
             <button class="close-selection" aria-label={L.deselectAria} onclick={() => (selectedSlot = null)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg></button>
           </div>
-          {#if slots[selectedSlot]}<button class="text-button" onclick={() => selectedSlot !== null && onassign(selectedSlot, null)}>{L.toLocker}</button>{/if}
+          {#if slots[selectedSlot]}<button class="text-btn" onclick={() => selectedSlot !== null && onassign(selectedSlot, null)}>{L.toLocker}</button>{/if}
         {:else}<p class="muted">{L.dragHint}</p>{/if}
       </div>
     {/if}
@@ -257,7 +257,7 @@
             </div>
             <button class="drag-handle" aria-label={L.dragAria({ name: nameOf(p) })} onpointerdown={(e) => start(e, p.careerId, null)} onclick={() => pickPlayer(p.careerId)}><svg viewBox="0 0 18 12" aria-hidden="true"><path d="M3 2h2M3 6h2M3 10h2M8 2h2M8 6h2M8 10h2M13 2h2M13 6h2M13 10h2" /></svg><span>{L.dragLabel}</span></button>
           </article>
-        {:else}<p class="locker-empty muted">{L.noMatch}</p><button class="text-button" onclick={() => { search = ''; position = 'all'; includeStarters = true; }}>{L.resetFilter}</button>{/each}
+        {:else}<p class="locker-empty muted">{L.noMatch}</p><button class="text-btn" onclick={() => { search = ''; position = 'all'; includeStarters = true; }}>{L.resetFilter}</button>{/each}
       </div>
     {:else}<p class="muted">{L.noRetired({ season: seasonName })}</p>{/if}
   </section>
@@ -320,7 +320,6 @@
   .rating-comparison b {color:var(--ink);}
   .close-selection {width:44px;height:44px;flex:none;border:0;background:none;color:var(--muted);border-radius:var(--radius-sm);}
   .close-selection svg {width:20px;height:20px;stroke:currentColor;stroke-width:1.5;fill:none;}
-  .text-button {border:0;background:none;color:var(--accent-text);font:inherit;font-weight:600;min-height:44px;padding:4px 8px;cursor:pointer;}
   .locker-room {padding:20px;margin-top:0;} .locker-room.drop-active {outline:2px dashed var(--accent);outline-offset:4px;}
   .locker-count {font-family:var(--display);font-weight:700;font-size:2rem;color:var(--muted);} .locker-tools {display:grid;grid-template-columns:1fr auto;gap:8px;margin:16px 0 12px;}
   .search-field {display:flex;align-items:center;gap:8px;border: 1px solid transparent;background:var(--surface-2);border-radius:var(--radius-sm);padding:0 10px;min-width:0;}

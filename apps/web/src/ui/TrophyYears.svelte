@@ -33,7 +33,7 @@
 <style>
   .ty-group {align-items:start;}
   .ty-group .y {display:flex; flex-direction:column; line-height:1.15; padding-top:5px;}
-  .ty-n {font-family:var(--display); font-size:var(--fs-caption, 12px); font-weight:600; color:var(--accent); letter-spacing:0.02em;}
+  .ty-n {font-family:var(--display); font-size:var(--fs-caption); font-weight:600; color:var(--accent); letter-spacing:0.02em;}
   .ty-items {display:flex; flex-direction:column; gap:10px; margin:0; padding:0; list-style:none; min-width:0;}
   .ty-item {display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:center; min-width:0;}
   .ty-item.ty-plain {grid-template-columns:1fr;}

@@ -231,8 +231,8 @@
           <button class="hof-sort" aria-pressed={reason === r} data-report-reason={r} disabled={busy} onclick={() => (reason = r)}>{REPORT_REASON_LABEL[r]}</button>
         {/each}
       </div>
-      <button class="btn guild-danger" data-act="guild-chat-report" disabled={busy || !reason} onclick={() => reason && void report(m, reason)}>{L.reportSend}</button>
-      <button class="btn guild-danger" data-act="guild-chat-block" disabled={busy} onclick={() => void block(m)}>{L.block}</button>
+      <button class="btn btn-danger" data-act="guild-chat-report" disabled={busy || !reason} onclick={() => reason && void report(m, reason)}>{L.reportSend}</button>
+      <button class="btn btn-danger" data-act="guild-chat-block" disabled={busy} onclick={() => void block(m)}>{L.block}</button>
       <button class="btn" onclick={() => (picked = null)}>{L.cancel}</button>
     </div>
   </PopSheet>
@@ -243,6 +243,5 @@
   .guild-notice {flex:none;margin:8px 12px 0;padding:8px 10px;border-left:3px solid var(--pitch);border-radius:var(--radius-sm);background:var(--surface-2);overflow-wrap:anywhere;}
   .guild-reasons {margin:0;gap:6px;}
   .guild-reasons .hof-sort {min-height:44px;}
-  .guild-danger {color:var(--bad);}
   .guild-sys {list-style:none;text-align:center;padding:4px 0;}
 </style>

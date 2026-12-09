@@ -282,7 +282,7 @@
           </span>
           <span class="m3-btns">
             <button class="btn btn-sm" onclick={() => act((s) => listPlayer(s, p.id, p.listed === null ? playerValue(p) : null))}>{p.listed === null ? T.list : T.unlist}</button>
-            <button class="btn btn-sm mg-danger" onclick={() => act((s) => releasePlayer(s, p.id))}>{T.release}</button>
+            <button class="btn btn-sm btn-danger" onclick={() => act((s) => releasePlayer(s, p.id))}>{T.release}</button>
           </span>
         </div>
       {/each}
@@ -524,7 +524,7 @@
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmAbandon = false)}>{M.cancel}</button>
-      <button class="btn mg-danger" data-act="m3-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{M.abandonOk}</button>
+      <button class="btn btn-danger" data-act="m3-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{M.abandonOk}</button>
     </div>
   </div>
   </PopSheet>
@@ -571,17 +571,17 @@
     font-weight: 700;
   }
   .m3-list .win {
-    color: var(--good, inherit);
+    color: var(--good);
   }
   .m3-list .loss {
-    color: var(--bad, inherit);
+    color: var(--bad);
   }
   .m3-event {
     display: grid;
     gap: 0.5rem;
     padding: 0.75rem;
     border-radius: 12px;
-    background: var(--surface-2, rgba(127, 127, 127, 0.08));
+    background: var(--surface-2);
   }
   .m3-attrs {
     display: grid;
@@ -596,12 +596,12 @@
   .m3-bar {
     height: 6px;
     border-radius: 3px;
-    background: var(--line, rgba(127, 127, 127, 0.2));
+    background: var(--line);
     overflow: hidden;
   }
   .m3-bar i {
     display: block;
     height: 100%;
-    background: var(--accent, currentColor);
+    background: var(--accent);
   }
 </style>

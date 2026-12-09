@@ -162,7 +162,7 @@
   .coach-dim {
     position: fixed;
     z-index: calc(var(--z-sheet) + 1);
-    background: rgba(8, 14, 11, 0.55);
+    background: var(--scrim);
     pointer-events: none;
   }
   .coach-ring::after {

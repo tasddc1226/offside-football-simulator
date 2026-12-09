@@ -408,23 +408,17 @@ export default function Market() {
                 {me ? fundsText(me.balance) : '–'}
               </Txt>
             </View>
-            <Press
+            {/* T-11-895b 초록 머리 위라 금색은 pitchAccent, 모양은 작은 금색 버튼(웹 .btn-accent.btn-sm) 그대로. */}
+            <Btn
               testID="market-open-release"
-              accessibilityRole="button"
+              kind="accent"
+              sm
               accessibilityState={{ selected: view === 'release' }}
               onPress={() => open('release')}
-              style={{
-                minHeight: 40,
-                paddingHorizontal: 14,
-                borderRadius: RADIUS.pill,
-                backgroundColor: c.pitchAccent,
-                justifyContent: 'center',
-              }}
+              style={{ backgroundColor: c.pitchAccent, borderColor: c.pitchAccent }}
             >
-              <Txt style={{ fontSize: rem(FONT.label), fontWeight: '700', color: c.accentInk }}>
-                {L.makeFunds}
-              </Txt>
-            </Press>
+              {L.makeFunds}
+            </Btn>
           </View>
           {me ? (
             <View style={{ flexDirection: 'row', gap: 6 }}>

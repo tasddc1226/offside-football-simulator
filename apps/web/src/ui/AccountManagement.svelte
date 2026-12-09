@@ -39,10 +39,10 @@
         <input type="text" bind:this={input} bind:value={word} disabled={busy} autocomplete="off" spellcheck="false" />
       </label>
       <button class="btn" disabled={busy} onclick={() => confirmForm(false)}>{L.cancel}</button>
-      <button class="btn danger" disabled={busy || word.trim() !== L.deleteWord} onclick={submit}>{L.deleteConfirm}</button>
+      <button class="btn btn-danger" disabled={busy || word.trim() !== L.deleteWord} onclick={submit}>{L.deleteConfirm}</button>
     {:else}
       {#if google}<button class="btn" data-act="unlink" onclick={unlink}>{L.unlinkGoogle}</button>{/if}
-      <button class="btn danger" bind:this={entry} data-act="delete-account" onclick={() => confirmForm(true)}>{L.deleteAccount}</button>
+      <button class="btn btn-danger" bind:this={entry} data-act="delete-account" onclick={() => confirmForm(true)}>{L.deleteAccount}</button>
     {/if}
   {/if}
 </div>
@@ -53,5 +53,4 @@
   .management p { margin: 0; }
   .management label { display: grid; gap: 6px; }
   .management input { width: 100%; min-width: 0; box-sizing: border-box; font-size: 16px; }
-  .management .danger { color: var(--bad); border: 1px solid var(--bad); }
 </style>
