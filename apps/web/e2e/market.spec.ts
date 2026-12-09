@@ -106,6 +106,21 @@ async function stub(page: Page) {
 }
 
 async function expectNoA11yViolations(page: Page) {
+  // PopSheet는 올라오는 동안(fly, 220ms) 반투명이라 그때 재면 대비가 낮게 나온다. 유한한 애니메이션이 끝난 뒤 잰다.
+  await page.evaluate(async () => {
+    for (;;) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const running = document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.playState !== 'finished' &&
+            animation.effect?.getComputedTiming().endTime !== Infinity,
+        );
+      if (!running.length) break;
+      await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)));
+    }
+  });
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id} (${v.impact})`)).toEqual([]);
 }
