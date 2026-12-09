@@ -38,7 +38,7 @@ test('시즌 게이지: 카드를 누르면 설명 창이 열리고 닫힌다', 
     [],
   );
 
-  await sheet.locator('[data-act="season-gauge-info-close"]').click();
+  await page.locator('[data-act="season-gauge-info-close"]').click(); // × 는 시트 머리 줄(PopSheet)에 있다
   await expect(sheet).toHaveCount(0);
   // 키보드로도 연다(Enter) · 닫는다(Esc). 창을 여닫아도 게이지를 다시 묻지 않는다.
   await open.focus();

@@ -145,6 +145,7 @@ import { tutorial } from './tutorial';
 import { voice } from './voice';
 import { webPay } from './webPay';
 import { wingerPath } from './wingerPath';
+import { xmas } from './xmas';
 
 export const ja = {
   ...gameEngine,
@@ -292,4 +293,5 @@ export const ja = {
   voice,
   webPay,
   wingerPath,
+  xmas,
 };

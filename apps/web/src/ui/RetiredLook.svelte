@@ -119,7 +119,7 @@
 
 <style>
   .retired-look { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; text-align: left; }
-  .backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / .65); border: 0; }
+  .backdrop { position: absolute; inset: 0; background: var(--scrim); border: 0; }
   .body { position: relative; width: min(100%, 520px); max-height: 92dvh; display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border: 1px solid transparent; border-radius: var(--radius-lg) var(--radius-lg) 0 0; overflow: hidden; }
   header { flex-shrink: 0; padding: 18px 18px 10px; }
   header h2 { color: var(--ink); font-size: var(--fs-title3); }
@@ -135,7 +135,7 @@
   .swatch span { display: block; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); }
   .scroll > .btn { margin-top: 16px; }
   footer { flex-shrink: 0; padding: 12px 18px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
-  .confirm-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgb(0 0 0 / .55); }
+  .confirm-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; background: var(--scrim); }
   .confirm { width: min(100%, 340px); padding: 20px 18px 16px; background: var(--surface); border: 1px solid transparent; border-radius: var(--radius-lg); text-align: center; }
   .confirm-preview { color: var(--on-pitch); display: flex; justify-content: center; padding: 10px; margin-bottom: 12px; background: var(--pitch); border-radius: var(--radius-md); }
   .confirm h3 { font-size: var(--fs-title3); color: var(--ink); }

@@ -150,7 +150,7 @@
 <style>
   .ld { display: flex; flex-direction: column; gap: 12px; }
   .ld h3, .ld p { margin: 0; }
-  .ld-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; border-bottom: 2px solid var(--text); padding-bottom: 8px; }
+  .ld-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
   .ld-mast { font-family: var(--display); font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
   .ld-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .ld-item { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
@@ -159,11 +159,11 @@
   .ld-item p { line-height: 1.55; }
   .ld-tagrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .ld-tag { font-size: 11px; }
-  .ld-tag.hot { background: var(--warn); color: var(--on-accent, #fff); border-color: transparent; }
+  .ld-tag.hot { background: var(--warn); color: var(--surface); border-color: transparent; }
   .ld-acts { display: flex; gap: 16px; flex-wrap: wrap; margin-top: -4px; }
   .ld-link { min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: var(--fs-body2); font-weight: 600; cursor: pointer; }
   .ld-link:disabled { opacity: 0.5; cursor: default; }
-  .ld-big { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md, 12px); background: var(--surface-2, transparent); }
+  .ld-big { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); }
   .ld-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
   .ld-team { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
   .ld-team.away { align-items: flex-end; text-align: right; }

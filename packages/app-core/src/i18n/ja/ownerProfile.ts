@@ -93,6 +93,8 @@ export const ownerProfile: Translation<OwnerProfileMsgs> = {
   titleSeasons: '堅実なオーナー',
   titleDivisionElite: 'エリートクラブ',
   titleDivisionMaster: 'マスタークラブ',
+  titleXmas: (p) => `${p.year} クリスマス`,
+  titleEvent: 'イベント称号',
   titleTourClear: '遠征完走',
   titleTourPodium: '遠征の表彰台',
   conditionYouthKingdom: '自分で育てた選手100人が30歳以上で引退',

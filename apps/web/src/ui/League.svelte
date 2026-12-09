@@ -322,7 +322,7 @@
     gap: 4px;
     padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: var(--radius-sm, 8px);
+    border-radius: var(--radius-sm);
   }
   .league-final p {
     margin: 0;

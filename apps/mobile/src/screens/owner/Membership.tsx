@@ -56,7 +56,13 @@ export function Membership({ onClose }: { onClose: () => void }) {
   const tenure = m ? memberTenureView(m) : null;
 
   return (
-    <PopSheet label={L.title} step={m ? 'member' : 'load'} testID="membership" onClose={onClose}>
+    <PopSheet
+      label={L.title}
+      step={m ? 'member' : 'load'}
+      testID="membership"
+      onClose={onClose}
+      closeX={false}
+    >
       <View style={{ gap: 12, paddingHorizontal: 16, paddingBottom: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Txt v="h2" style={{ flex: 1 }}>
