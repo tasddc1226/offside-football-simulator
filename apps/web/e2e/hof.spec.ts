@@ -482,12 +482,14 @@ test('명예의 전당 이름 검색', async ({ page }) => {
     .poll(() => asked.at(-1))
     .toBe(`?limit=10&sort=goals&q=${encodeURIComponent('오프')}`);
   await search.fill('없는사람');
-  await expect(full.locator('.empty')).toHaveText("'없는사람'이 들어간 이름의 선수가 없어요.");
+  await expect(full.locator('[data-result-state]')).toHaveText(
+    "'없는사람'이 들어간 이름의 선수가 없어요.",
+  );
   await search.fill('');
   await expect.poll(() => asked.at(-1)).toBe('?limit=10&sort=goals');
   // 검색어를 둔 채 닫으면 검색도 풀린다.
   await search.fill('오프사');
-  await expect(full.locator('.empty')).toContainText("'오프사'");
+  await expect(full.locator('[data-result-state]')).toContainText("'오프사'");
   await full.locator('[data-act="hof-search"]').click();
   await expect(search).toHaveCount(0);
   await expect(full.locator('.hof-source')).not.toContainText('검색');

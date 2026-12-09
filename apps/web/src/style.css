@@ -8570,3 +8570,64 @@ body:has(.tabs) .sx-foot .sx-sheet-tab {
   margin-left: 6px;
   background: none;
 }
+
+/* T-11-895e 결과 화면 한 틀(ResultState.svelte). 지연 화면들이 나눠 쓰는 틀이라 CSS 파일을 따로 두지 않으려고 전역에 둔다. */
+.rs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  text-align: center;
+}
+.rs.compact {
+  padding: 16px 8px;
+}
+.rs-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  color: var(--muted);
+}
+.compact .rs-icon {
+  width: 36px;
+  height: 36px;
+}
+.rs-icon.rs-error {
+  color: var(--bad);
+}
+.rs-title {
+  margin: 0;
+  font-size: var(--fs-title3);
+  font-weight: 700;
+}
+.compact .rs-title {
+  font-size: var(--fs-body1);
+}
+.rs-body {
+  margin: 0;
+  max-width: 32ch;
+  color: var(--muted);
+  font-size: var(--fs-body2);
+  line-height: 1.5;
+}
+.rs-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: min(100%, 320px);
+  margin-top: 8px;
+}
+/* 없는 화면(워커가 404 셸에 넣는 #nf, worker.ts notFoundShell)은 홈을 가리되 하단 메뉴(.tabs, z 6) 아래에 둔다. */
+.nf-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow-y: auto;
+  background: var(--bg);
+}

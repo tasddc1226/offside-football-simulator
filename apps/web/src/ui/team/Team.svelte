@@ -3,6 +3,7 @@
   import { createTeamMatches } from './teamMatches.svelte.js';
   import { projectTeamDraft } from '@offside/app-core/teamDraftView';
   import LoginButtons from '../LoginButtons.svelte';
+  import ResultState from '../ResultState.svelte';
   import { trackFunnel } from '../../analytics/index.js';
   import { teamDoneContext } from '@offside/app-core/funnelEvents';
   import { takeTeamSeason } from '@offside/app-core/teamOwner';
@@ -522,8 +523,9 @@
       <section class="card stack" style="gap:10px">
         <div class="eyebrow">My team</div>
         <h1>{L.myTeam}</h1>
-        <p class="muted">{L.loginOnly}</p>
-        <LoginButtons back={null} place="team" />
+        <ResultState variant="loginGate" body={L.loginOnly} compact>
+          {#snippet action()}<LoginButtons back={null} place="team" />{/snippet}
+        </ResultState>
       </section>
     {:else if view === 'achievements'}
       <TeamAchievements ach={records.state.ach} status={records.state.achStatus} newIds={records.state.achNewIds} bind:cat={records.state.achCat} load={(s) => void records.loadAchievements(s)} onrank={openAchRanking} />
