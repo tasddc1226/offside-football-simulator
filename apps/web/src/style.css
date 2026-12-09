@@ -3212,7 +3212,8 @@ th.n {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  z-index: 10;
+  /* T-11-895c 시트는 한 층(--z-sheet). 하단 탭바 · 액션바(6) · 채팅 버튼을 덮고, 연출(--z-fx) · 토스트(--z-toast)는 위에 남는다. */
+  z-index: var(--z-sheet);
   overscroll-behavior: contain;
   opacity: 0;
   transition: opacity 0.2s ease;
@@ -3241,7 +3242,7 @@ th.n {
   background: var(--surface);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   width: 100%;
-  max-width: 460px;
+  max-width: 480px;
   max-height: 90dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -3262,6 +3263,54 @@ th.n {
 }
 .sheet.dragging {
   transition: none;
+}
+/* T-11-895c 닫을 수 있는 정보 · 입력 시트의 머리 줄: 가운데 손잡이 + 오른쪽 위 ×(PopSheet onclose). */
+.sheet-top {
+  /* 긴 시트를 내려도 ×가 오른쪽 위에 남는다(스크롤 영역 맨 위에 붙는다). */
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 24px;
+  margin: 0 -18px -6px;
+  padding: 0 18px;
+  background: var(--surface);
+}
+.sheet-x {
+  position: absolute;
+  top: -4px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.sheet-x::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.sheet-x:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (min-width: 720px) {
+  .sheet-top {
+    min-height: 32px;
+    margin-top: -12px;
+  }
+  .sheet-x {
+    top: 0;
+  }
 }
 .sheet-handle {
   align-self: center;
@@ -7606,7 +7655,7 @@ button.what {
   box-shadow: var(--shadow);
 }
 /* T-11-015 라운지 채팅. 홈의 떠 있는 버튼은 하단 메뉴 위, 데스크톱에선 본문(560px) 오른쪽 끝에 맞춘다.
-   T-11-034 시트(.modal 10)보다는 아래 — 홈에 뜨는 시트의 버튼을 가리지 않게. */
+   T-11-034 시트(.modal, --z-sheet)보다는 아래 — 홈에 뜨는 시트의 버튼을 가리지 않게. */
 .chat-fab {
   min-height: 44px;
   position: fixed;
@@ -8040,7 +8089,7 @@ html:root[data-skin='sheet'] {
   padding-bottom: 32px;
 }
 :root[data-skin='sheet'] .modal {
-  z-index: 30;
+  z-index: var(--z-sheet);
   background: rgba(255, 255, 255, 0.6);
 }
 :root[data-skin='sheet'] .modal.modal-solid {

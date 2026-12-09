@@ -146,7 +146,7 @@
 
 {#snippet check()}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5L19 8" /></svg>{/snippet}
 
-<PopSheet label={L.title} step={confirm ? 'confirm' : (def?.id ?? (done ? 'done' : 'list'))} {onclose}>
+<PopSheet label={L.title} step={confirm ? 'confirm' : (def?.id ?? (done ? 'done' : 'list'))} {onclose} closeX={false}>
   <div class="stack xc" data-card-exchange aria-busy={busy}>
     <div class="xc-head">
       {#if def && !confirm}<button class="btn btn-sm xc-icon" data-act="exchange-back" aria-label={L.back} onclick={() => (def = null)}>‹</button>{/if}

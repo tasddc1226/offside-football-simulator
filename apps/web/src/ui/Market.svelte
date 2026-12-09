@@ -82,6 +82,7 @@
   import { DETAIL_LABEL, detailPosOf } from '@offside/contracts/positions';
   import Topbar from './Topbar.svelte';
   import PlayerCard from './team/PlayerCard.svelte';
+  import PopSheet from './PopSheet.svelte';
   import MarketChart from './MarketChart.svelte';
   import MarketFind from './MarketFind.svelte';
   import { CHART_COPY, marketIndex } from '@offside/app-core/marketChart';
@@ -597,9 +598,7 @@
   {@const own = !!me && myListingIds.has(buying.id)}
   {@const block = !me || own ? null : buyBlock(buying.price, me.balance)}
   {@const diff = priceDiff(buying.price, tradeValue(buying.card.cardValue, buying.card.enhance))}
-  <button class="mk-scrim" aria-label={L.close} onclick={closeSheets}></button>
-  <div class="mk-sheet" role="dialog" aria-modal="true" aria-label={L.sheetBuy}>
-    <button class="mk-x" aria-label={L.close} data-act="market-sheet-close" onclick={closeSheets}><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  <PopSheet label={L.sheetBuy} onclose={closeSheets} closeAct="market-sheet-close" cls="mk-buy">
     <div class="mk-detail">
       <div class="mk-detail-card">
         <PlayerCard player={asPlayer(buying.card)} name={marketName(buying.card, local)} rating={buying.card.peak} role={detailPosOf(buying.card)} />
@@ -639,7 +638,7 @@
         {/if}
       </div>
     </div>
-  </div>
+  </PopSheet>
 {/if}
 
 {#if finding}
@@ -647,8 +646,8 @@
 {/if}
 
 {#if confirmRelease && me}
-  <button class="mk-scrim" aria-label={L.close} onclick={closeSheets}></button>
-  <div class="mk-sheet mk-confirm" role="dialog" aria-modal="true" aria-label={L.sheetRelease}>
+  <PopSheet label={L.sheetRelease} onclose={closeSheets}>
+  <div class="mk-confirm flat">
     <h2>{L.sheetRelease}</h2>
     <p>{releaseConfirmText(pickedPlayers.length, pickedAmount)}</p>
     {#if enhanceLossNote(pickedPlayers)}<p class="fs-sm" data-enhance-loss>{enhanceLossNote(pickedPlayers)}</p>{/if}
@@ -660,6 +659,7 @@
       </button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 
 <style>
@@ -1532,30 +1532,24 @@
     flex: none;
   }
 
-  /* 시트 — 영입(카드 상세 + 확인) · 방출 확인 */
-  .mk-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    border: 0;
+  /* 시트 — 영입(카드 상세 + 확인) · 방출 확인. 틀은 공용 PopSheet, 영입 시트만 초록 상세가 가장자리까지 닿게 안쪽 여백을 뺀다. */
+  :global(.sheet.mk-buy) {
+    gap: 0;
     padding: 0;
-    background: var(--scrim);
   }
-  .mk-sheet {
-    position: fixed;
-    z-index: 61;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    width: min(100%, 560px);
-    max-height: 92vh;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: var(--shadow);
+  /* 초록 상세가 시트 맨 위까지 닿게 머리 줄은 높이 0으로 겹쳐 둔다(×는 스크롤해도 그대로). */
+  :global(.sheet.mk-buy .sheet-top) {
+    min-height: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+  :global(.sheet.mk-buy .sheet-handle) {
+    display: none;
+  }
+  :global(.sheet.mk-buy .sheet-x) {
+    top: 10px;
   }
   .mk-detail {
     display: flex;
@@ -1605,6 +1599,9 @@
   .mk-confirm p {
     margin: 0;
   }
+  .mk-confirm.flat {
+    padding: 0;
+  }
   .mk-note {
     padding: 10px 12px;
     border-radius: var(--radius-sm);
@@ -1621,28 +1618,7 @@
   .mk-actions .btn {
     min-height: 50px;
   }
-  /* 구매창: 닫기는 오른쪽 위에 늘 보이고, 구매 · 로그인 버튼은 스크롤해도 아래에 붙어 있다. */
-  .mk-x {
-    position: sticky;
-    top: 8px;
-    z-index: 2;
-    flex: none;
-    display: grid;
-    place-items: center;
-    align-self: flex-end;
-    width: 44px;
-    height: 44px;
-    margin: 8px 8px -52px 0;
-    border: 0;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--surface) 80%, transparent);
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .mk-x:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+  /* 구매창: 구매 · 로그인 버튼은 스크롤해도 아래에 붙어 있다. */
   .mk-foot {
     position: sticky;
     bottom: 0;

@@ -199,8 +199,8 @@ export function MarketFind({
           accessibilityLabel={L.findTitle}
           style={{
             height: '88%',
-            borderTopLeftRadius: 22,
-            borderTopRightRadius: 22,
+            borderTopLeftRadius: 20,
+            borderTopRightRadius: 20,
             overflow: 'hidden',
             backgroundColor: c.surface,
             paddingTop: 12,

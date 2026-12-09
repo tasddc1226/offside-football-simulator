@@ -4,6 +4,7 @@
   import { untrack } from 'svelte';
   import Skeleton from './Skeleton.svelte';
   import ClubMark from './ClubMark.svelte';
+  import PopSheet from './PopSheet.svelte';
   import { fetchMarketFacets, type MarketFacetsResponse } from '@offside/app-core/api/market';
   import {
     findClubs,
@@ -53,18 +54,12 @@
     tab = t;
     query = '';
   }
-  const onkey = (e: KeyboardEvent) => e.key === 'Escape' && onclose();
 </script>
 
-<svelte:window onkeydown={onkey} />
-<button class="mk-scrim" aria-label={L.findClose} onclick={onclose}></button>
-<div class="mf-sheet" role="dialog" aria-modal="true" aria-label={L.findTitle} data-market-find>
-  <div class="mf-head">
-    <h2>{L.findTitle}</h2>
-    <button class="mf-x" aria-label={L.findClose} onclick={onclose}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-    </button>
-  </div>
+<!-- T-11-895c 틀은 공용 PopSheet(손잡이 · 오른쪽 위 × · 바깥 누르기 · Esc). 목록이 바뀌어도 높이가 흔들리지 않게 높이만 고정한다. -->
+<PopSheet label={L.findTitle} {onclose} cls="mf-sheet">
+<div class="mf-wrap" data-market-find>
+  <h2 class="mf-title">{L.findTitle}</h2>
   <div class="mf-tabs" role="tablist">
     <button role="tab" aria-selected={tab === 'nation'} data-find-tab="nation" onclick={() => switchTab('nation')}>
       {filter.nation ? L.findTabNationOn({ name: nationName(filter.nation) }) : L.findTabNation}
@@ -139,53 +134,23 @@
     {/if}
   </div>
 </div>
+</PopSheet>
 
 <style>
-  .mk-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    border: 0;
-    padding: 0;
-    background: var(--scrim);
+  :global(.sheet.mf-sheet) {
+    height: min(88dvh, 760px);
+    padding-bottom: 0;
   }
-  .mf-sheet {
-    position: fixed;
-    z-index: 61;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    width: min(100%, 560px);
-    height: min(88vh, 760px);
+  .mf-wrap {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    box-sizing: border-box;
-    padding: 12px 16px 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: var(--shadow);
   }
-  .mf-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .mf-head h2 {
+  .mf-title {
     margin: 0;
     font-size: var(--fs-title3);
-  }
-  .mf-x {
-    width: 44px;
-    height: 44px;
-    margin-right: -10px;
-    border: 0;
-    background: none;
-    color: var(--muted);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
   }
   .mf-tabs {
     display: flex;

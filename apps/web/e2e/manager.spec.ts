@@ -380,7 +380,7 @@ test('T-11-345 끝낸 감독은 확인 창에서 받을 자금을 보고 경질�
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => `${v.id} (${v.impact})`)).toEqual([]);
   }
-  await page.locator('.mg-scrim').click();
+  await page.locator('div.modal:not(#modal)').click({ position: { x: 4, y: 4 } });
   await card.locator('[data-act="manager-unseat"]').click();
   await expect(card.locator('[data-act="manager-seat"]')).toBeVisible();
   await card.locator('[data-act="manager-release"]').click();
@@ -622,7 +622,7 @@ test('T-11-886 끝낸 감독의 성향을 구단 자금으로 바꾼다', async 
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => `${v.id} (${v.impact})`)).toEqual([]);
   }
-  await page.locator('.mg-scrim').click();
+  await page.locator('div.modal:not(#modal)').click({ position: { x: 4, y: 4 } });
   await card.locator('[data-act="manager-unseat"]').click();
   await expect(card.locator('[data-act="manager-seat"]')).toBeVisible();
   await card.locator('[data-act="manager-style"]').click();

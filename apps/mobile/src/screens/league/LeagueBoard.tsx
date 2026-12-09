@@ -198,7 +198,12 @@ export function LeaguePicker({
         </View>
       ) : null}
       {open ? (
-        <PopSheet label={L.pickLeague} testID="league-pick-sheet" onClose={() => setOpen(false)}>
+        <PopSheet
+          label={L.pickLeague}
+          testID="league-pick-sheet"
+          onClose={() => setOpen(false)}
+          closeTestID="league-pick-close"
+        >
           <View style={{ gap: 16 }}>
             <Txt v="h3" bold accessibilityRole="header">
               {L.pickLeague}
@@ -250,9 +255,6 @@ export function LeaguePicker({
                 </View>
               </View>
             ))}
-            <Btn block onPress={() => setOpen(false)} testID="league-pick-close">
-              {L.sheetClose}
-            </Btn>
           </View>
         </PopSheet>
       ) : null}

@@ -153,14 +153,15 @@
 <style>
   .coach-ring {
     position: fixed;
-    z-index: 40;
+    /* 시트 안 자리도 비추므로 시트 층(--z-sheet) 위. */
+    z-index: calc(var(--z-sheet) + 1);
     border-radius: 14px;
     box-shadow: 0 0 0 3px var(--accent);
     pointer-events: none;
   }
   .coach-dim {
     position: fixed;
-    z-index: 40;
+    z-index: calc(var(--z-sheet) + 1);
     background: var(--scrim);
     pointer-events: none;
   }
@@ -184,7 +185,7 @@
   }
   .coach-bubble {
     position: fixed;
-    z-index: 41;
+    z-index: calc(var(--z-sheet) + 2);
     width: min(320px, calc(100vw - 32px));
     display: grid;
     gap: 6px;
