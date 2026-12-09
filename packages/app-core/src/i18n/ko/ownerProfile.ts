@@ -94,6 +94,9 @@ const ko = {
   titleSeasons: '꾸준한 구단주',
   titleDivisionElite: '엘리트 구단',
   titleDivisionMaster: '마스터 구단',
+  /** T-11-834 크리스마스 이벤트 한정 칭호. */
+  titleXmas: (p: { year: number }) => `${p.year} 크리스마스`,
+  titleEvent: '이벤트 칭호',
   titleTourClear: '원정 완주',
   titleTourPodium: '원정 시상대',
   conditionYouthKingdom: '직접 키운 선수를 30세 이상까지 육성해 100명 은퇴',

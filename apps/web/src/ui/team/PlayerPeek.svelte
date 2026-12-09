@@ -173,7 +173,7 @@
   .peek-slot b {font-size:14px;}
   .peek-close {min-width:120px;min-height:44px;padding:0 18px;border:1px solid #ffffff55;border-radius:var(--radius-pill);background:#0006;color:#fff;font:inherit;font-weight:600;cursor:pointer;animation:peek-fade .25s ease-out;}
   .peek-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;}
-  .peek-share {background:var(--accent);border-color:var(--accent);color:var(--on-accent,#10231a);}
+  .peek-share {background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
   .peek-close:focus-visible {outline:3px solid var(--accent);outline-offset:3px;}
   @keyframes peek-fade {from {opacity:0;}}
   @media(prefers-reduced-motion:reduce) { .peek-backdrop,.peek-close {animation:none;} .peek-3d {transform:none;transition:none;cursor:auto;animation:none;} .peek-edge {display:none;} }

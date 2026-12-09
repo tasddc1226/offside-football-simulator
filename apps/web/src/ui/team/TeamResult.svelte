@@ -365,7 +365,7 @@
     margin-left: 4px;
     padding: 0 5px;
     border-radius: 999px;
-    font-size: var(--fs-xs);
+    font-size: var(--fs-caption);
     color: var(--on-pitch);
     border: 1px solid color-mix(in srgb, var(--on-pitch) 60%, transparent);
   }

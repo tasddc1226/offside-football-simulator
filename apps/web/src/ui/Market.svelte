@@ -1539,7 +1539,7 @@
     z-index: 60;
     border: 0;
     padding: 0;
-    background: rgb(0 0 0 / 0.45);
+    background: var(--scrim);
   }
   .mk-sheet {
     position: fixed;

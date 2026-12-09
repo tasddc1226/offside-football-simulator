@@ -253,7 +253,7 @@
   .lg-links { display: flex; justify-content: center; gap: 16px; margin-top: -6px; }
   .lg-link { min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: var(--fs-body2); font-weight: 600; cursor: pointer; }
   .lg-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; }
-  .lg-arrow { min-height: 52px; border: 0; border-radius: var(--radius-sm, 8px); background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+  .lg-arrow { min-height: 52px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
   .lg-arrow:disabled { opacity: 0.3; cursor: default; }
   .lg-now { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; text-align: center; }
   .lg-now small { font-size: var(--fs-caption); }
