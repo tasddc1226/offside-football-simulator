@@ -8,7 +8,7 @@ export const adminPush = {
   yesterday: 'Yesterday',
   week: '7 days',
   month: '30 days',
-  quarter: '90 days',
+  days60: '60 days',
   category: 'Notification type',
   all: 'All',
   tests: 'Include test pushes',
@@ -51,7 +51,7 @@ export const adminPush = {
   targetHelp:
     'Target opens count navigation from a notification within 24 hours of a push click, not actual play or purchases.',
   trackingHelp:
-    'Clicks and target opens are collected by updated apps. Cohorts use notification creation date; older results may be incomplete. Records are kept for 90 days and deleted with the account.',
+    'Clicks and target opens are collected by updated apps. Cohorts use notification creation date; older results may be incomplete. Records are kept for 60 days and deleted with the account.',
   trackingStart: 'Tracking started',
   queued: 'Target device deliveries',
   notice: 'Notices',

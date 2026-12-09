@@ -1,0 +1,26 @@
+{
+  "id": "t-11-896-inbox-60-days",
+  "title": "알림함 보관 기간 60일",
+  "items": [
+    "알림함에는 최근 60일의 알림이 남아요. 60일이 지난 알림은 읽지 않았어도 차례로 지워져요. 받은 보상은 알림과 따로 들어와 있어서 그대로예요."
+  ],
+  "en": {
+    "title": "Inbox now keeps 60 days",
+    "items": [
+      "Your inbox keeps notifications from the last 60 days. Older notifications are removed over time, even if unread. Rewards you already received are kept separately and stay with you."
+    ]
+  },
+  "ja": {
+    "title": "通知の保管期間を60日に",
+    "items": [
+      "通知には直近60日間のお知らせが残ります。60日を過ぎたお知らせは、未読でも順次削除されます。受け取った報酬はお知らせとは別に保存されているので、そのまま残ります。"
+    ]
+  },
+  "zh": {
+    "title": "通知匣保存 60 天",
+    "items": [
+      "通知匣會保留最近 60 天的通知。超過 60 天的通知即使未讀也會陸續刪除。已領取的獎勵與通知分開保存，不受影響。"
+    ]
+  },
+  "availability": "web-app"
+}
