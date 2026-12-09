@@ -247,7 +247,7 @@
     margin-left: 6px;
     padding: 1px 5px;
     border-radius: 4px;
-    background: var(--bad, #e5484d);
+    background: var(--bad);
     color: #fff;
     font-style: normal;
     font-size: var(--fs-caption2);

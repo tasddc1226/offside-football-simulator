@@ -70,7 +70,7 @@ export function CardPhysique({
     }
   }
   return (
-    <PopSheet label={L.physiqueTitle} onClose={onClose}>
+    <PopSheet label={L.physiqueTitle} onClose={onClose} closeX={false}>
       <Txt v="h3">
         {name} · {L.physiqueTitle}
       </Txt>

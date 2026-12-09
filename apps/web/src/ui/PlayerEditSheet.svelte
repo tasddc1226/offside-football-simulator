@@ -55,7 +55,7 @@
   }
 </script>
 
-<PopSheet label={L.title} {onclose}>
+<PopSheet label={L.title} {onclose} closeX={false}>
   <form class="pe" data-player-edit onsubmit={submit}>
     <h2>{L.title}</h2>
     <p class="muted fs-sm">{L.lead}</p>

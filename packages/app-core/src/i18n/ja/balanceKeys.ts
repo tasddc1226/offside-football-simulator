@@ -91,6 +91,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   onboardingOpen: '最初の3日間ガイドカード',
   enhanceOpen: 'カード強化を開く',
   tourOpen: '遠征ツアーを開く',
+  xmasEvent: 'クリスマスイベントをオンにする',
   dailyOpen: '今日のキャリアを開く',
   guildOpen: 'ギルドを開く',
   guildRewardScout: 'ギルド週間ミッションのスカウト券上限',

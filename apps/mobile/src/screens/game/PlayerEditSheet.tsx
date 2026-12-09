@@ -66,7 +66,7 @@ export function PlayerEditSheet({ close }: { close: () => void }) {
   };
 
   return (
-    <PopSheet label={L.title} testID="player-edit-sheet" onClose={close}>
+    <PopSheet label={L.title} testID="player-edit-sheet" onClose={close} closeX={false}>
       <Txt v="h3" bold accessibilityRole="header">
         {L.title}
       </Txt>

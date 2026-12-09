@@ -598,8 +598,8 @@
 {/if}
 
 {#if confirm}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (confirm = null)}></button>
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={M.confirmTitle({ name: managerName(confirm, local) })} data-manager-confirm>
+  <PopSheet label={M.confirmTitle({ name: managerName(confirm, local) })} onclose={() => (confirm = null)}>
+  <div class="mg-sheet" data-manager-confirm>
     <div class="mg-confirm-head">
       <span class="mg-face mg-face-lg" aria-hidden="true"><PixelAvatar spec={managerAvatarSpec(confirm.careerId, preview?.age ?? 36, confirm.look)} portrait /></span>
       <h2>{M.confirmTitle({ name: managerName(confirm, local) })}</h2>
@@ -627,25 +627,27 @@
       <button class="btn btn-primary" data-act="manager-start" disabled={busy} onclick={() => confirm && void start(confirm)}>{T3.resumeStart}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 
 {#if confirmAbandon}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (confirmAbandon = false)}></button>
   {@const undo = st?.phase === 'done'}
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={undo ? M.undo : M.abandon} data-manager-abandon>
+  <PopSheet label={undo ? M.undo : M.abandon} onclose={() => (confirmAbandon = false)}>
+  <div class="mg-sheet" data-manager-abandon>
     <h2>{undo ? M.undo : M.abandon}</h2>
     <p>{undo ? M.undoConfirm : M.abandonConfirm}</p>
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmAbandon = false)}>{M.cancel}</button>
-      <button class="btn mg-danger" data-act="manager-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{undo ? M.undoOk : M.abandonOk}</button>
+      <button class="btn btn-danger" data-act="manager-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{undo ? M.undoOk : M.abandonOk}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 
 {#if confirmFinish}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (confirmFinish = false)}></button>
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={M.finishTitle} data-manager-finish>
+  <PopSheet label={M.finishTitle} onclose={() => (confirmFinish = false)}>
+  <div class="mg-sheet" data-manager-finish>
     <h2>{M.finishTitle}</h2>
     <ul class="mg-lines">{#each finishConfirmLines() as line, i (i)}<li>{line}</li>{/each}</ul>
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
@@ -654,13 +656,14 @@
       <button class="btn btn-primary" data-act="manager-finish-confirm" disabled={busy} onclick={() => void finish()}>{M.finishOk}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 
 {#if confirmRelease}
   {@const m = confirmRelease}
   {@const seated = data?.coachId === m.careerId}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (confirmRelease = null)}></button>
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={M.releaseTitle({ name: nameOf(m) })} data-manager-release>
+  <PopSheet label={M.releaseTitle({ name: nameOf(m) })} onclose={() => (confirmRelease = null)}>
+  <div class="mg-sheet" data-manager-release>
     <h2>{M.releaseTitle({ name: nameOf(m) })}</h2>
     <ul class="mg-lines">
       <li>{m.releaseValue ? M.releasePay({ amount: fundsText(m.releaseValue) }) : M.releaseNoPay}</li>
@@ -671,9 +674,10 @@
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmRelease = null)}>{M.cancel}</button>
-      <button class="btn mg-danger" data-act="manager-release-confirm" disabled={busy || seated} onclick={() => void release(m)}>{M.releaseOk}</button>
+      <button class="btn btn-danger" data-act="manager-release-confirm" disabled={busy || seated} onclick={() => void release(m)}>{M.releaseOk}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 
 {#if styleFor && styleFor.result && data?.styleShop}
@@ -682,8 +686,8 @@
   {@const shop = data.styleShop}
   {@const seated = data.coachId === m.careerId}
   {@const short = shop.balance < shop.price}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (styleFor = null)}></button>
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={M.styleTitle({ name: nameOf(m) })} data-manager-style>
+  <PopSheet label={M.styleTitle({ name: nameOf(m) })} onclose={() => (styleFor = null)}>
+  <div class="mg-sheet" data-manager-style>
     <h2>{M.styleTitle({ name: nameOf(m) })}</h2>
     <p class="fs-sm">{M.styleLead}</p>
     <p class="fs-sm">{M.styleNow({ style: styleName(cur) })}</p>
@@ -701,6 +705,7 @@
       <button class="btn btn-primary" data-act="manager-style-confirm" disabled={busy || seated || short || !styleTo} onclick={() => void changeStyle(m)}>{M.styleOk}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 
 <style>
@@ -899,7 +904,7 @@
   :global(.mg-chip[aria-checked='true']),
   :global(.mg-chip.on) {
     border-color: var(--accent);
-    background: var(--accent-soft, var(--surface-2));
+    background: var(--surface-2);
   }
   :global(.mg-static) {
     cursor: default;
@@ -939,7 +944,7 @@
   }
   :global(.mg-up) {
     font-weight: 700;
-    color: var(--accent-text, var(--accent));
+    color: var(--accent-text);
   }
   :global(.mg-grade-pop) {
     display: inline-block;
@@ -972,7 +977,7 @@
   }
   :global(.mg-grade) {
     font-weight: 700;
-    color: var(--accent-text, var(--accent));
+    color: var(--accent-text);
   }
   :global(.mg-badge) {
     padding: 2px 8px;
@@ -995,31 +1000,11 @@
     color: var(--bad);
     font-weight: 600;
   }
-  :global(.mg-scrim) {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    border: 0;
-    padding: 0;
-    background: rgb(0 0 0 / 0.45);
-  }
+  /* T-11-895c 틀은 공용 PopSheet(손잡이 · 오른쪽 위 × · 바깥 누르기 · Esc), 여기는 안쪽 배치만. */
   :global(.mg-sheet) {
-    position: fixed;
-    z-index: 61;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    width: min(100%, 560px);
-    max-height: 92vh;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 16px 20px calc(16px + var(--safe-b));
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: var(--shadow);
   }
   :global(.mg-sheet h2),
   :global(.mg-sheet p) {
@@ -1052,10 +1037,5 @@
   :global(.mg-release) {
     margin-left: auto;
     color: var(--bad);
-  }
-  :global(.mg-danger) {
-    border: 0;
-    background: var(--bad);
-    color: #fff;
   }
 </style>

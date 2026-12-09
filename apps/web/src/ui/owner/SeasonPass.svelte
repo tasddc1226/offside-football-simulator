@@ -121,7 +121,7 @@
   {/if}
 {/snippet}
 
-<PopSheet label={L.title} step={pass ? 'pass' : 'load'} {onclose}>
+<PopSheet label={L.title} step={pass ? 'pass' : 'load'} {onclose} closeX={false}>
   <div class="stack sp" data-season-pass aria-busy={busy}>
     <div class="sp-head">
       <h2>{L.title}</h2>

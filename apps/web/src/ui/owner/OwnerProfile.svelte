@@ -146,12 +146,12 @@
   .op-crest {position:absolute; right:-8px; bottom:-6px; display:inline-flex;}
   .op-who {display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0;}
   .op-eyebrow {color:var(--tier-text);}
-  .op-who h1 {margin:0; font-size:var(--fs-title1, 28px); line-height:1.15; overflow-wrap:anywhere;}
+  .op-who h1 {margin:0; font-size:var(--fs-title1); line-height:1.15; overflow-wrap:anywhere;}
   .op-strip {display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); margin:0; padding:12px 0; border-radius:var(--radius-md); background:var(--surface-2);}
   .op-strip div {display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; padding:0 6px; text-align:center;}
   .op-strip div + div {border-left:1px solid var(--line);}
-  .op-strip dd {margin:0; font-family:var(--display); font-size:var(--fs-title2, 24px); font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums;}
-  .op-strip dt {font-size:var(--fs-caption, 12px); color:var(--muted);}
+  .op-strip dd {margin:0; font-family:var(--display); font-size:var(--fs-title2); font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums;}
+  .op-strip dt {font-size:var(--fs-caption); color:var(--muted);}
   .op-strip small {display:block; font-size:11px; color:var(--tier-text);}
   .op-links {display:flex; flex-direction:column; border-radius:var(--radius-md); background:var(--surface-2); overflow:hidden;}
   .op-row {display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:10px 14px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer;}
@@ -161,8 +161,8 @@
   .op-row-text {display:flex; flex-direction:column; min-width:0; flex:1;}
   .op-row-text b {overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .op-go {color:var(--muted); font-size:20px; line-height:1;}
-  .op-table {width:100%; border-collapse:collapse; font-size:var(--fs-label, 14px);}
-  .op-table th {font-size:var(--fs-caption, 12px); font-weight:600; color:var(--muted); text-align:left; padding:0 4px 6px;}
+  .op-table {width:100%; border-collapse:collapse; font-size:var(--fs-label);}
+  .op-table th {font-size:var(--fs-caption); font-weight:600; color:var(--muted); text-align:left; padding:0 4px 6px;}
   .op-table td {padding:8px 4px; border-top:1px solid var(--line);}
   .op-table .num {text-align:right; font-variant-numeric:tabular-nums;}
   .op-team-cell {max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}

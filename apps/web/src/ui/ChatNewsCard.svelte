@@ -18,7 +18,7 @@
 </button>
 
 <style>
-  .news {display:flex;flex-direction:column;gap:8px;width:280px;max-width:100%;padding:10px;border:1px solid var(--line);border-top:3px solid var(--text);border-radius:var(--radius-md,12px);background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;}
+  .news {display:flex;flex-direction:column;gap:8px;width:280px;max-width:100%;padding:10px;border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:var(--radius-md);background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;}
   .tag {display:flex;justify-content:space-between;gap:6px;align-items:baseline;}
   .tag b {font-family:var(--display);font-size:13px;}
   .tag small {color:var(--muted);font-size:11px;}

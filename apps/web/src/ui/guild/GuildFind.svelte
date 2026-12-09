@@ -195,7 +195,7 @@
   <PopSheet label={L.cardMenu({ name: guildName(g) })} onclose={() => (menu = null)}>
     <div class="stack" style="gap:8px" data-guild-card-sheet>
       <b>{guildName(g)}</b>
-      <button class="btn guild-danger" data-act="guild-report" disabled={busy} onclick={() => void report(g)}>{L.reportGuild}</button>
+      <button class="btn btn-danger" data-act="guild-report" disabled={busy} onclick={() => void report(g)}>{L.reportGuild}</button>
       <button class="btn" onclick={() => (menu = null)}>{L.cancel}</button>
     </div>
   </PopSheet>
@@ -221,5 +221,4 @@
   .guild-welcome {color:var(--good);font-weight:600;}
   .guild-more {flex:none;width:44px;padding:0;display:grid;place-items:center;}
   .guild-h {margin:0;font-size:var(--fs-body1);font-weight:700;}
-  .guild-danger {color:var(--bad);}
 </style>

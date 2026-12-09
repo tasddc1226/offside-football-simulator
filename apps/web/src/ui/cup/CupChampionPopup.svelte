@@ -137,7 +137,8 @@
   .ccp-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 11;
+    /* 시트(--z-sheet) 바로 위, 이용 분석 동의(+2) 아래. */
+    z-index: calc(var(--z-sheet) + 1);
     display: flex;
     align-items: center;
     justify-content: center;

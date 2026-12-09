@@ -83,6 +83,7 @@
   import Topbar from './Topbar.svelte';
   import PlayerCard from './team/PlayerCard.svelte';
   import Tabs from './Tabs.svelte';
+  import PopSheet from './PopSheet.svelte';
   import MarketChart from './MarketChart.svelte';
   import MarketFind from './MarketFind.svelte';
   import { CHART_COPY, marketIndex } from '@offside/app-core/marketChart';
@@ -292,7 +293,7 @@
         <span>{L.funds}</span>
         <b>{me ? fundsText(me.balance) : '–'}</b>
       </div>
-      <button class="mk-make" data-act="open-release" aria-pressed={view === 'release'} onclick={() => open('release')}>{L.makeFunds}</button>
+      <button class="btn btn-accent btn-sm mk-make" data-act="open-release" aria-pressed={view === 'release'} onclick={() => open('release')}>{L.makeFunds}</button>
     </div>
     {#if me}
       <dl class="mk-hero-stats">
@@ -311,12 +312,12 @@
     <section class="mk-pane" aria-label={L.releasePane}>
       <div class="mk-pane-head">
         <h2>{L.releasePane}</h2>
-        <button class="mk-link" onclick={() => open('market')}>{L.backToMarket}</button>
+        <button class="text-btn" onclick={() => open('market')}>{L.backToMarket}</button>
       </div>
       <p class="muted fs-sm">{L.releaseIntro}</p>
       <div class="mk-chips-row">
         {#if team && team.seasons.length > 1}<div class="mk-season"><SeasonSelect compact label={L.seasonGroup} value={team.season} seasons={team.seasons} onpick={(v) => ((teamSeason = Number(v)), (picked = new Set()))} data-market-season /></div>{/if}
-        {#if releasable.length > 0}<button class="mk-link" data-act="pick-all" onclick={pickAll}>{pickAllLabel(releasable.length, allPicked)}</button>{/if}
+        {#if releasable.length > 0}<button class="text-btn" data-act="pick-all" onclick={pickAll}>{pickAllLabel(releasable.length, allPicked)}</button>{/if}
       </div>
       {#if guest}
         {@render guestPane('release')}
@@ -336,7 +337,7 @@
                 </span>
                 {#if !lock && me}<b class="mk-rel-value">{fundsText(releaseValue(p, me.rules.releaseRate))}</b>{/if}
               </label>
-              {#if p.locked && p.raised}<button class="mk-link mk-unlock" data-act="unlock" data-unlock={p.careerId} disabled={busy} onclick={() => run(() => setCardLock(p.careerId, false), MARKET_TOAST.unlocked)}>{L.playerUnlock}</button>{/if}
+              {#if p.locked && p.raised}<button class="text-btn mk-unlock" data-act="unlock" data-unlock={p.careerId} disabled={busy} onclick={() => run(() => setCardLock(p.careerId, false), MARKET_TOAST.unlocked)}>{L.playerUnlock}</button>{/if}
             </li>
           {:else}
             <li class="muted">{L.noRetired({ season: seasonName })}</li>
@@ -348,7 +349,7 @@
       <div class="mk-dock" aria-label={L.dockLabel}>
         <div class="mk-dock-sum"><span>{L.dockSum({ n: pickedPlayers.length })}</span><b>+{fundsText(pickedAmount)}</b></div>
         <p class="mk-warn">{L.dockWarn}</p>
-        <button class="btn btn-block mk-danger" data-act="release" onclick={() => ((confirmRelease = true), (error = null))}>{L.releaseBtn({ n: pickedPlayers.length })}</button>
+        <button class="btn btn-block btn-danger" data-act="release" onclick={() => ((confirmRelease = true), (error = null))}>{L.releaseBtn({ n: pickedPlayers.length })}</button>
       </div>
     {/if}
   {:else}
@@ -525,7 +526,7 @@
                   <span class="mk-pick-name">{nameOfPlayer(p)}</span>
                   <small>{selling?.careerId === p.careerId ? L.sellSelected : note}</small>
                 </button>
-                {#if p.locked}<button class="mk-link" data-act="unlock" data-unlock={p.careerId} disabled={busy} onclick={() => run(() => setCardLock(p.careerId, false), MARKET_TOAST.unlocked)}>{L.playerUnlock}</button>{/if}
+                {#if p.locked}<button class="text-btn" data-act="unlock" data-unlock={p.careerId} disabled={busy} onclick={() => run(() => setCardLock(p.careerId, false), MARKET_TOAST.unlocked)}>{L.playerUnlock}</button>{/if}
               </div>
             {/each}
           </div>
@@ -594,9 +595,7 @@
   {@const own = !!me && myListingIds.has(buying.id)}
   {@const block = !me || own ? null : buyBlock(buying.price, me.balance)}
   {@const diff = priceDiff(buying.price, tradeValue(buying.card.cardValue, buying.card.enhance))}
-  <button class="mk-scrim" aria-label={L.close} onclick={closeSheets}></button>
-  <div class="mk-sheet" role="dialog" aria-modal="true" aria-label={L.sheetBuy}>
-    <button class="mk-x" aria-label={L.close} data-act="market-sheet-close" onclick={closeSheets}><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  <PopSheet label={L.sheetBuy} onclose={closeSheets} closeAct="market-sheet-close" cls="mk-buy">
     <div class="mk-detail">
       <div class="mk-detail-card">
         <PlayerCard player={asPlayer(buying.card)} name={marketName(buying.card, local)} rating={buying.card.peak} role={detailPosOf(buying.card)} />
@@ -636,7 +635,7 @@
         {/if}
       </div>
     </div>
-  </div>
+  </PopSheet>
 {/if}
 
 {#if finding}
@@ -644,19 +643,20 @@
 {/if}
 
 {#if confirmRelease && me}
-  <button class="mk-scrim" aria-label={L.close} onclick={closeSheets}></button>
-  <div class="mk-sheet mk-confirm" role="dialog" aria-modal="true" aria-label={L.sheetRelease}>
+  <PopSheet label={L.sheetRelease} onclose={closeSheets}>
+  <div class="mk-confirm flat">
     <h2>{L.sheetRelease}</h2>
     <p>{releaseConfirmText(pickedPlayers.length, pickedAmount)}</p>
     {#if enhanceLossNote(pickedPlayers)}<p class="fs-sm" data-enhance-loss>{enhanceLossNote(pickedPlayers)}</p>{/if}
     {#if error}<p class="mk-err" role="alert">{error}</p>{/if}
     <div class="mk-actions">
       <button class="btn" onclick={closeSheets}>{L.close}</button>
-      <button class="btn mk-danger" data-act="release-confirm" disabled={busy} onclick={() => run(() => releaseCards(pickedPlayers.map((p) => p.careerId)), MARKET_TOAST.released(pickedPlayers.length))}>
+      <button class="btn btn-danger" data-act="release-confirm" disabled={busy} onclick={() => run(() => releaseCards(pickedPlayers.map((p) => p.careerId)), MARKET_TOAST.released(pickedPlayers.length))}>
         {L.releaseBtn({ n: pickedPlayers.length })}
       </button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 
 <style>
@@ -707,18 +707,14 @@
     color: var(--pitch-accent);
     overflow-wrap: anywhere;
   }
+  /* 초록 머리 위라 금색은 pitch-accent(두 테마 대비 보장). 모양은 .btn-accent.btn-sm 그대로. */
   .mk-make {
     flex: none;
-    min-height: 40px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: var(--radius-pill);
     background: var(--pitch-accent);
-    color: var(--accent-ink);
-    font: inherit;
-    font-size: var(--fs-label);
-    font-weight: 700;
-    cursor: pointer;
+    border-color: var(--pitch-accent);
+  }
+  .mk-make:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--pitch-accent) 88%, var(--ink));
   }
   .mk-hero-stats {
     display: grid;
@@ -782,17 +778,6 @@
   }
   .mk-pane p {
     margin: 0;
-  }
-  .mk-link {
-    min-height: 34px;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    color: var(--accent-text);
-    font: inherit;
-    font-size: var(--fs-label);
-    font-weight: 600;
-    cursor: pointer;
   }
 
   /* 방금 이적 — 살아 있는 점 + 한 줄씩 넘어가는 최근 거래 */
@@ -1277,9 +1262,13 @@
     gap: 2px;
     min-width: 0;
   }
-  .mk-pick-cell .mk-link {
+  .mk-pick-cell .text-btn {
     min-height: 32px;
     font-size: var(--fs-caption);
+  }
+  /* 바로 위 카드 아래 가장자리를 덮지 않게 터치 확장을 줄인다. */
+  .mk-pick-cell .text-btn::after {
+    inset: -2px;
   }
   .mk-pick {
     min-height: 104px;
@@ -1431,7 +1420,7 @@
     position: relative;
   }
   .mk-rel.unlockable {
-    padding-right: 92px;
+    padding-right: 100px;
   }
   .mk-unlock {
     position: absolute;
@@ -1501,41 +1490,30 @@
     font-size: var(--fs-caption);
     color: var(--bad);
   }
-  .mk-danger {
-    border: 0;
-    background: var(--bad);
-    color: #fff;
-  }
 
   /* 내 거래 */
   .mk-row-static .icon-btn {
     flex: none;
   }
 
-  /* 시트 — 영입(카드 상세 + 확인) · 방출 확인 */
-  .mk-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    border: 0;
+  /* 시트 — 영입(카드 상세 + 확인) · 방출 확인. 틀은 공용 PopSheet, 영입 시트만 초록 상세가 가장자리까지 닿게 안쪽 여백을 뺀다. */
+  :global(.sheet.mk-buy) {
+    gap: 0;
     padding: 0;
-    background: rgb(0 0 0 / 0.45);
   }
-  .mk-sheet {
-    position: fixed;
-    z-index: 61;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    width: min(100%, 560px);
-    max-height: 92vh;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: var(--shadow);
+  /* 초록 상세가 시트 맨 위까지 닿게 머리 줄은 높이 0으로 겹쳐 둔다(×는 스크롤해도 그대로). */
+  :global(.sheet.mk-buy .sheet-top) {
+    min-height: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+  :global(.sheet.mk-buy .sheet-handle) {
+    display: none;
+  }
+  :global(.sheet.mk-buy .sheet-x) {
+    top: 10px;
   }
   .mk-detail {
     display: flex;
@@ -1585,6 +1563,9 @@
   .mk-confirm p {
     margin: 0;
   }
+  .mk-confirm.flat {
+    padding: 0;
+  }
   .mk-note {
     padding: 10px 12px;
     border-radius: var(--radius-sm);
@@ -1601,28 +1582,7 @@
   .mk-actions .btn {
     min-height: 50px;
   }
-  /* 구매창: 닫기는 오른쪽 위에 늘 보이고, 구매 · 로그인 버튼은 스크롤해도 아래에 붙어 있다. */
-  .mk-x {
-    position: sticky;
-    top: 8px;
-    z-index: 2;
-    flex: none;
-    display: grid;
-    place-items: center;
-    align-self: flex-end;
-    width: 44px;
-    height: 44px;
-    margin: 8px 8px -52px 0;
-    border: 0;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--surface) 80%, transparent);
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .mk-x:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+  /* 구매창: 구매 · 로그인 버튼은 스크롤해도 아래에 붙어 있다. */
   .mk-foot {
     position: sticky;
     bottom: 0;

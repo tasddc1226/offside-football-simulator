@@ -1,5 +1,6 @@
 <script lang="ts">
   // T-11-648 감독 커리어 3(감독 키우기) 진행 화면. 커리어는 기기에서 돌고(세이브 ft_mgr3_save), 끝나면 감독 카드로 확정한다.
+  import PopSheet from './PopSheet.svelte';
   import type { ManagerCareer } from '@offside/contracts';
   import type { ManagerStyle } from '@offside/contracts/manager-rules';
   import { tn } from '@offside/game/i18n/names';
@@ -281,7 +282,7 @@
           </span>
           <span class="m3-btns">
             <button class="btn btn-sm" onclick={() => act((s) => listPlayer(s, p.id, p.listed === null ? playerValue(p) : null))}>{p.listed === null ? T.list : T.unlist}</button>
-            <button class="btn btn-sm mg-danger" onclick={() => act((s) => releasePlayer(s, p.id))}>{T.release}</button>
+            <button class="btn btn-sm btn-danger" onclick={() => act((s) => releasePlayer(s, p.id))}>{T.release}</button>
           </span>
         </div>
       {/each}
@@ -504,8 +505,8 @@
 {/if}
 
 {#if confirmRetire}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (confirmRetire = false)}></button>
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={T.retire} data-manager3-retire>
+  <PopSheet label={T.retire} onclose={() => (confirmRetire = false)}>
+  <div class="mg-sheet" data-manager3-retire>
     <h2>{T.retire}</h2>
     <p>{T.retireConfirm}</p>
     <div class="mg-actions">
@@ -513,18 +514,20 @@
       <button class="btn btn-primary" data-act="m3-retire-confirm" onclick={() => ((confirmRetire = false), act(retire))}>{T.retire}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 {#if confirmAbandon}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (confirmAbandon = false)}></button>
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={M.abandon} data-manager-abandon>
+  <PopSheet label={M.abandon} onclose={() => (confirmAbandon = false)}>
+  <div class="mg-sheet" data-manager-abandon>
     <h2>{M.abandon}</h2>
     <p>{M.abandonConfirm}</p>
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmAbandon = false)}>{M.cancel}</button>
-      <button class="btn mg-danger" data-act="m3-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{M.abandonOk}</button>
+      <button class="btn btn-danger" data-act="m3-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{M.abandonOk}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 
 <style>
@@ -568,17 +571,17 @@
     font-weight: 700;
   }
   .m3-list .win {
-    color: var(--good, inherit);
+    color: var(--good);
   }
   .m3-list .loss {
-    color: var(--bad, inherit);
+    color: var(--bad);
   }
   .m3-event {
     display: grid;
     gap: 0.5rem;
     padding: 0.75rem;
     border-radius: 12px;
-    background: var(--surface-2, rgba(127, 127, 127, 0.08));
+    background: var(--surface-2);
   }
   .m3-attrs {
     display: grid;
@@ -593,12 +596,12 @@
   .m3-bar {
     height: 6px;
     border-radius: 3px;
-    background: var(--line, rgba(127, 127, 127, 0.2));
+    background: var(--line);
     overflow: hidden;
   }
   .m3-bar i {
     display: block;
     height: 100%;
-    background: var(--accent, currentColor);
+    background: var(--accent);
   }
 </style>
