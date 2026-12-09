@@ -28,8 +28,8 @@
   /* T-10-117 가로 모드 노치·둥근 모서리: 본문 좌우 여백(16px)을 안전 영역 이하로 줄이지 않는다(세로에선 그대로 16px). */
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
-  --pad-l: max(16px, var(--safe-l));
-  --pad-r: max(16px, var(--safe-r));
+  --pad-l: max(var(--gap-gutter), var(--safe-l));
+  --pad-r: max(var(--gap-gutter), var(--safe-r));
 }
 * {
   box-sizing: border-box;
@@ -227,8 +227,8 @@ select:focus-visible {
 }
 .funds-badge-bought,
 .funds-badge-spent {
-  background: color-mix(in srgb, #1f4f8f 14%, var(--surface));
-  color: color-mix(in srgb, #1f4f8f 80%, var(--ink));
+  background: color-mix(in srgb, var(--down) 14%, var(--surface));
+  color: color-mix(in srgb, var(--down) 80%, var(--ink));
 }
 .funds-badge-sold,
 .funds-badge-bonus {
@@ -2146,7 +2146,7 @@ body:has(.main-nav) .wrap {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--bad, #e5484d);
+  background: var(--bad);
   box-shadow: 0 0 0 2px var(--surface);
 }
 .btn:has(> .btn-dot) {
@@ -2169,7 +2169,7 @@ body:has(.main-nav) .wrap {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--bad, #e5484d);
+  background: var(--bad);
   box-shadow: 0 0 0 2px var(--surface);
 }
 /* T-11-031 하단 메뉴가 세 벌(메인 · 게임 · 내 팀)이라 바뀐 걸 알아보게 한다. 메뉴가 새로 붙으면 칸들이 왼쪽부터 차례로
@@ -2925,7 +2925,7 @@ details[open] > summary .disc-chev,
 }
 .role-line .on,
 .role-line .on b {
-  color: var(--accent-text, var(--accent));
+  color: var(--accent-text);
 }
 .stat-list {
   columns: 2;
@@ -3003,7 +3003,7 @@ details[open] > summary .disc-chev,
 }
 .growth-slow {
   margin-top: 6px;
-  color: var(--warn, var(--muted));
+  color: var(--warn);
 }
 @media (max-width: 330px) {
   .stat-list {
@@ -3168,7 +3168,7 @@ th.n {
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(8, 14, 11, 0.55);
+  background: var(--scrim);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -4590,7 +4590,7 @@ th.n {
   padding: 2px 6px;
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 22%, var(--surface));
-  color: var(--accent-text, var(--accent));
+  color: var(--accent-text);
   border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .fan-feed {
@@ -4763,7 +4763,7 @@ th.n {
 }
 .os-screen nav a,
 .os-screen p a {
-  color: var(--accent-text, var(--accent));
+  color: var(--accent-text);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;

@@ -568,17 +568,17 @@
     font-weight: 700;
   }
   .m3-list .win {
-    color: var(--good, inherit);
+    color: var(--good);
   }
   .m3-list .loss {
-    color: var(--bad, inherit);
+    color: var(--bad);
   }
   .m3-event {
     display: grid;
     gap: 0.5rem;
     padding: 0.75rem;
     border-radius: 12px;
-    background: var(--surface-2, rgba(127, 127, 127, 0.08));
+    background: var(--surface-2);
   }
   .m3-attrs {
     display: grid;
@@ -593,12 +593,12 @@
   .m3-bar {
     height: 6px;
     border-radius: 3px;
-    background: var(--line, rgba(127, 127, 127, 0.2));
+    background: var(--line);
     overflow: hidden;
   }
   .m3-bar i {
     display: block;
     height: 100%;
-    background: var(--accent, currentColor);
+    background: var(--accent);
   }
 </style>

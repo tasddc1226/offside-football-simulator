@@ -288,7 +288,7 @@
   .guild-row {gap:8px;align-items:center;}
   .guild-pending-who {gap:2px;}
   .guild-pending-name {overflow-wrap:anywhere;}
-  .guild-code {font-size:var(--fs-lg);letter-spacing:.12em;}
+  .guild-code {font-size:var(--fs-title3);letter-spacing:.12em;}
   .guild-pill {margin-left:2px;}
   .guild-intro {margin:0;overflow-wrap:anywhere;}
   .guild-more {flex:none;width:44px;padding:0;display:grid;place-items:center;}

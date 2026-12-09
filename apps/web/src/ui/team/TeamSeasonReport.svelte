@@ -59,6 +59,6 @@
     text-align: right;
   }
   .tm-season-pairs dd.neg {
-    color: var(--bad, var(--muted));
+    color: var(--bad);
   }
 </style>
