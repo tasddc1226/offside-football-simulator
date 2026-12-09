@@ -19,7 +19,7 @@ import {
   type NotificationTarget,
 } from '@offside/contracts';
 import { inboxState, inbox, loadInbox, openInbox, openInboxTarget } from '../../platform/inbox';
-import { Btn, Card, Press, Screen, Txt as BaseTxt } from '../../ui';
+import { Btn, Card, Chip, Press, Screen, Txt as BaseTxt } from '../../ui';
 import type { TxtProps } from '../../ui/Txt';
 import { useColors } from '../../theme/useColors';
 import { inboxText as L } from '@offside/app-core/i18n/ko/inbox';
@@ -330,31 +330,21 @@ export default function Inbox() {
           const selected = state.group === group;
           const label = group ? groupLabels()[group] : L.groupAll;
           return (
-            <Press
+            // T-11-895d 공용 칩(36 알약, 고른 칩은 잉크 면). 글자는 알림함 글자 크기 키우기를 따르는 InboxText.
+            <Chip
               key={group ?? 'all'}
-              scale={1}
+              role="tab"
+              on={selected}
+              label={label}
               testID={`inbox-group-${group ?? 'all'}`}
-              accessibilityRole="tab"
               accessibilityLabel={group ? L.groupAria({ title: label }) : label}
-              accessibilityState={{ selected, disabled: state.busy }}
               disabled={state.busy}
               onPress={() => void loadInbox({ group })}
-              style={{
-                minHeight: 40,
-                paddingHorizontal: 14,
-                borderRadius: RADIUS.pill,
-                borderWidth: 1,
-                borderColor: selected ? c.pitch : c.line,
-                backgroundColor: selected ? c.pitch : 'transparent',
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: state.busy ? 0.6 : 1,
-              }}
             >
-              <InboxText bold={selected} v="sm" style={{ color: selected ? c.onPitch : c.muted }}>
+              <InboxText bold={selected} v="sm" style={{ color: selected ? c.surface : c.ink }}>
                 {label}
               </InboxText>
-            </Press>
+            </Chip>
           );
         })}
       </ScrollView>
