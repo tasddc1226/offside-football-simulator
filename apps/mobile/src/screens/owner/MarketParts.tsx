@@ -34,7 +34,7 @@ import { useColors } from '../../theme/useColors';
 import { mix, type Colors } from '../../theme/colors';
 import { alpha } from '../../theme/colors';
 import { DISPLAY, rem } from '../../theme/type';
-import { Press, Txt } from '../../ui';
+import { Chip, Press, Txt } from '../../ui';
 
 import { PlayerCard } from '../../components/PlayerCard';
 
@@ -557,6 +557,17 @@ export function FilterChip({
   a11yLabel?: string;
 }) {
   const c = useColors();
+  // T-11-895d 포지션 칩은 공용 Chip(36 알약, 잉크 면). 세부 칩(small)만 강조색 톤으로 위계를 나눈다.
+  if (!sm)
+    return (
+      <Chip
+        on={on}
+        label={label}
+        onPress={onPress}
+        testID={testID}
+        accessibilityLabel={a11yLabel}
+      />
+    );
   return (
     <Press
       testID={testID}

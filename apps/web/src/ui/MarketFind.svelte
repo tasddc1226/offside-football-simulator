@@ -4,6 +4,7 @@
   import { untrack } from 'svelte';
   import Skeleton from './Skeleton.svelte';
   import ClubMark from './ClubMark.svelte';
+  import Tabs from './Tabs.svelte';
   import PopSheet from './PopSheet.svelte';
   import { fetchMarketFacets, type MarketFacetsResponse } from '@offside/app-core/api/market';
   import {
@@ -60,14 +61,17 @@
 <PopSheet label={L.findTitle} {onclose} cls="mf-sheet">
 <div class="mf-wrap" data-market-find>
   <h2 class="mf-title">{L.findTitle}</h2>
-  <div class="mf-tabs" role="tablist">
-    <button role="tab" aria-selected={tab === 'nation'} data-find-tab="nation" onclick={() => switchTab('nation')}>
-      {filter.nation ? L.findTabNationOn({ name: nationName(filter.nation) }) : L.findTabNation}
-    </button>
-    <button role="tab" aria-selected={tab === 'team'} data-find-tab="team" onclick={() => switchTab('team')}>
-      {filter.club ? L.findTabTeamOn({ name: clubName(filter.club) }) : filter.league ? L.findTabTeamOn({ name: leagueName(filter.league) }) : L.findTabTeam}
-    </button>
-  </div>
+  <Tabs
+    tabs={[
+      { key: 'nation' as const, label: filter.nation ? L.findTabNationOn({ name: nationName(filter.nation) }) : L.findTabNation },
+      { key: 'team' as const, label: filter.club ? L.findTabTeamOn({ name: clubName(filter.club) }) : filter.league ? L.findTabTeamOn({ name: leagueName(filter.league) }) : L.findTabTeam },
+    ]}
+    value={tab}
+    label={L.findTitle}
+    onpick={switchTab}
+    data="find-tab"
+    cls="mf-tabs"
+  />
   <label class="mf-search">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
     <input type="search" bind:value={query} placeholder={tab === 'nation' ? L.findNationSearch : L.findTeamSearch} aria-label={tab === 'nation' ? L.findNationSearch : L.findTeamSearch} data-find-query />
@@ -137,6 +141,11 @@
 </PopSheet>
 
 <style>
+  :global(.hof-tabs.mf-tabs) {
+    position: static;
+    margin: 0;
+    background: none;
+  }
   :global(.sheet.mf-sheet) {
     height: min(88dvh, 760px);
     padding-bottom: 0;
@@ -151,33 +160,6 @@
   .mf-title {
     margin: 0;
     font-size: var(--fs-title3);
-  }
-  .mf-tabs {
-    display: flex;
-    gap: 4px;
-    padding: 4px;
-    border-radius: var(--radius-md);
-    background: var(--bg);
-  }
-  .mf-tabs button {
-    flex: 1;
-    min-width: 0;
-    min-height: 38px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    font-size: var(--fs-label);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .mf-tabs button[aria-selected='true'] {
-    background: var(--surface-2);
-    color: var(--ink);
-    font-weight: 700;
   }
   .mf-search {
     display: flex;

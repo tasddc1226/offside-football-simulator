@@ -93,7 +93,7 @@ import { toast } from '../../game/host';
 import { useColors } from '../../theme/useColors';
 
 import { DISPLAY, rem } from '../../theme/type';
-import { ActionBar, Btn, Press, Screen, Topbar, Txt } from '../../ui';
+import { ActionBar, Btn, Press, Screen, Tabs, Topbar, Txt } from '../../ui';
 import { useOnPull } from '../../ui/refresh';
 import { PlayerCard } from '../../components/PlayerCard';
 import { LoginButtons } from './LoginButtons';
@@ -585,43 +585,19 @@ export default function Market() {
           </View>
         ) : (
           <>
-            {/* 밑줄 탭 */}
-            <View
-              accessibilityRole="tablist"
+            {/* 밑줄 탭(공용 Tabs, T-11-895d) — 흰 카드 머리 자리 */}
+            <Tabs
+              tabs={marketTabs().map(([key, label]) => ({ key, label }))}
+              value={view}
+              label={L.menu}
+              onPick={(k) => open(k)}
+              testIDPrefix="market-tab"
               style={{
-                flexDirection: 'row',
                 borderTopLeftRadius: 14,
                 borderTopRightRadius: 14,
                 backgroundColor: c.surface,
-                borderBottomWidth: 1,
-                borderBottomColor: c.line,
               }}
-            >
-              {marketTabs().map(([k, label]) => (
-                <Press
-                  key={k}
-                  testID={`market-tab-${k}`}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: view === k }}
-                  onPress={() => open(k)}
-                  style={{
-                    flex: 1,
-                    minHeight: 46,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderBottomWidth: 3,
-                    borderBottomColor: view === k ? c.accent : 'transparent',
-                  }}
-                >
-                  <Txt
-                    tone={view === k ? 'ink' : 'muted'}
-                    style={{ ...small, fontWeight: view === k ? '700' : '400' }}
-                  >
-                    {label}
-                  </Txt>
-                </Press>
-              ))}
-            </View>
+            />
 
             {view === 'market' ? (
               <View testID="market-list" style={{ gap: 10 }}>

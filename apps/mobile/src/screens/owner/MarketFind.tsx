@@ -23,7 +23,7 @@ import { intlLocale } from '@offside/app-core/i18n/core';
 import { prefs } from '../../store';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
-import { Btn, Press, Txt } from '../../ui';
+import { Btn, Press, Tabs, Txt } from '../../ui';
 import { ClubMark } from '../../ui/ClubBadge';
 import { Skeleton } from '../../ui/Skeleton';
 
@@ -142,34 +142,6 @@ export function MarketFind({
       ) : null}
     </View>
   );
-  const tabBtn = (t: 'nation' | 'team', label: string) => (
-    <Press
-      testID={`market-find-tab-${t}`}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: tab === t }}
-      onPress={() => {
-        setTab(t);
-        setQuery('');
-      }}
-      style={{
-        flex: 1,
-        minHeight: 38,
-        borderRadius: RADIUS.sm,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingHorizontal: 6,
-        backgroundColor: tab === t ? c.surface2 : 'transparent',
-      }}
-    >
-      <Txt
-        numberOfLines={1}
-        tone={tab === t ? 'ink' : 'muted'}
-        style={{ fontSize: rem(FONT.label), fontWeight: tab === t ? '700' : '400' }}
-      >
-        {label}
-      </Txt>
-    </Press>
-  );
 
   return (
     <Modal
@@ -231,31 +203,32 @@ export function MarketFind({
               </Svg>
             </Press>
           </View>
-          <View
-            accessibilityRole="tablist"
-            style={{
-              flexDirection: 'row',
-              gap: 4,
-              padding: 4,
-              borderRadius: RADIUS.md,
-              backgroundColor: c.bg,
+          {/* T-11-895d 공용 밑줄 탭(높이 38 → 44) */}
+          <Tabs
+            tabs={[
+              {
+                key: 'nation' as const,
+                label: filter.nation
+                  ? L.findTabNationOn({ name: nationName(filter.nation) })
+                  : L.findTabNation,
+              },
+              {
+                key: 'team' as const,
+                label: filter.club
+                  ? L.findTabTeamOn({ name: clubName(filter.club) })
+                  : filter.league
+                    ? L.findTabTeamOn({ name: leagueName(filter.league) })
+                    : L.findTabTeam,
+              },
+            ]}
+            value={tab}
+            label={L.findTitle}
+            onPick={(t) => {
+              setTab(t);
+              setQuery('');
             }}
-          >
-            {tabBtn(
-              'nation',
-              filter.nation
-                ? L.findTabNationOn({ name: nationName(filter.nation) })
-                : L.findTabNation,
-            )}
-            {tabBtn(
-              'team',
-              filter.club
-                ? L.findTabTeamOn({ name: clubName(filter.club) })
-                : filter.league
-                  ? L.findTabTeamOn({ name: leagueName(filter.league) })
-                  : L.findTabTeam,
-            )}
-          </View>
+            testIDPrefix="market-find-tab"
+          />
           <View
             style={{
               flexDirection: 'row',
