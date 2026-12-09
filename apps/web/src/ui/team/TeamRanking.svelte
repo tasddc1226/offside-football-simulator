@@ -27,6 +27,7 @@
   import TitleBadge from '../cup/TitleBadge.svelte';
   import SupporterBadge from '../SupporterBadge.svelte';
   import OwnerProfile from '../owner/OwnerProfile.svelte';
+  import ResultState from '../ResultState.svelte';
 
   /** T-11-510 시즌 2부터 레이팅 칸은 RP다. */
   const ratingLabel = (rp: boolean) => (rp ? L.sortRp : L.sortRating);
@@ -191,7 +192,7 @@
     {/if}
     <p class="team-form-guide muted">{L.formGuide}</p>
     {#if failed}
-      <p class="empty">{L.rankFail}</p>
+      <ResultState variant="error" title={L.rankFail} compact />
     {:else if loading || !data}
       <Skeleton rows={6} />
     {:else if data.items.length}

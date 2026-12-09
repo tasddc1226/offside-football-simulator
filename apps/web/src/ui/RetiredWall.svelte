@@ -33,6 +33,7 @@
 
   import { hofRnText as L } from '@offside/app-core/i18n/ko/hofRn';
   import { seasonLabel, teamSeasonLabel } from '@offside/app-core/seasonName';
+  import ResultState from './ResultState.svelte';
   type Item = RetiredNumbersResponse['items'][number];
   type Wall = NonNullable<RetiredNumbersSummary['wall']>[number];
 
@@ -175,7 +176,7 @@
   {#if upcoming}
     <div class="empty hof-season-note" data-rn-upcoming><b>{L.opens({ name: seasonLabel(upcoming.id, upcoming.name), when: kstMonthDayHour(upcoming.startsAt) })}</b></div>
   {:else if failed || (view.screen !== 'home' && listFailed)}
-    <p class="empty">{L.loadFailed}</p>
+    <ResultState variant="error" title={L.loadFailed} compact />
   {:else if view.screen === 'home'}
     {#if summary === null}
       <Skeleton rows={5} />
@@ -213,7 +214,7 @@
         </div>
       {/each}
     {:else}
-      <p class="empty">{L.empty({ season: teamSeasonLabel(season) })}</p>
+      <ResultState body={L.empty({ season: teamSeasonLabel(season) })} compact />
     {/if}
   {:else}
     <button class="link-btn rn-back" data-rn-back onclick={goHome}>{L.backWeb}</button>

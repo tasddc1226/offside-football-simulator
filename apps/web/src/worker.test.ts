@@ -6,7 +6,7 @@ const assets = {
   fetch: async (req: Request) => {
     const { pathname } = new URL(req.url);
     if (pathname === '/' || pathname === '/app-shell')
-      return new Response('<!doctype html>', {
+      return new Response('<!doctype html><html lang="ko"></html>', {
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       });
     if (pathname === '/assets/index-abc.js')
@@ -32,6 +32,17 @@ describe('T-10-037 preconnect 헤더', () => {
 
   it('번들 같은 정적 파일에는 붙이지 않는다', async () => {
     expect((await get('/assets/index-abc.js')).headers.get('Link')).toBeNull();
+  });
+});
+
+describe('T-11-895e 없는 경로', () => {
+  it('셸을 404로 내리고 없는 화면 표시를 단다(아는 앱 경로 · 홈은 달지 않는다)', async () => {
+    const res = await get('/no-such-page');
+    expect(res.status).toBe(404);
+    expect(res.headers.get('Content-Length')).toBeNull();
+    expect(await res.text()).toContain('<html data-not-found="1"');
+    expect(await (await get('/')).text()).not.toContain('data-not-found');
+    expect(await (await get('/settings')).text()).not.toContain('data-not-found');
   });
 });
 
@@ -183,7 +194,7 @@ describe('T-11-621 친구 초대 링크 미리보기', () => {
 
   it('형식이 틀린 코드는 평소 첫 화면이다', async () => {
     const html = await (await open('/?friend=<script>')).text();
-    expect(html).toBe('<!doctype html>');
+    expect(html).toBe('<!doctype html><html lang="ko"></html>');
   });
 });
 

@@ -51,6 +51,7 @@ import { TitleBadge } from '../../../components/TitleBadge';
 import { useSeasonNow } from '../../../ui/useSeasonNow';
 import { useRefresh } from '../../../ui/refresh';
 import { seasonOptions } from '../../../ui/seasonOptions';
+import { ResultState } from '../../../ui/ResultState';
 
 /** T-11-510 시즌 2부터 레이팅 칸은 RP다. */
 const ratingLabel = (rp: boolean) => (rp ? L.sortRp : L.sortRating);
@@ -208,11 +209,13 @@ export default function TeamRanking() {
       <TeamProfile id={snap.hof.team} />
     );
 
-  const empty = (text: string) => (
-    <Txt tone="muted" style={{ fontSize: rem(FONT.body2), paddingVertical: 8 }}>
-      {text}
-    </Txt>
-  );
+  // T-11-895e 빈 칸 · 실패는 결과 틀 한 벌(ui/ResultState).
+  const empty = (text: string, error = false) =>
+    error ? (
+      <ResultState variant="error" title={text} compact />
+    ) : (
+      <ResultState body={text} compact />
+    );
   return (
     <Card gap={0} style={{ paddingHorizontal: 12, paddingVertical: 16 }}>
       <View
@@ -300,7 +303,7 @@ export default function TeamRanking() {
         {L.formGuide}
       </Txt>
       {failed ? (
-        empty(L.rankFail)
+        empty(L.rankFail, true)
       ) : loading || !data ? (
         <Skeleton rows={6} />
       ) : data.items.length ? (
