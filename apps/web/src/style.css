@@ -374,6 +374,46 @@ p {
     color: var(--accent);
   }
 }
+/* T-11-895b 되돌리기 어려운 동작(방출 · 포기 · 추방 · 신고 · 탈퇴)은 흰 면 + 빨간 테두리 · 글자 한 벌(앱 Btn kind="danger"와 같다).
+   확인 단계도 같은 모양을 쓴다 — 빨간 면으로 채우지 않는다. 글자만 빨간 링크(.link-btn.bad)는 약한 위험 동작(나가기 · 삭제 메뉴)에만. */
+.btn-danger {
+  background: var(--surface);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bad) 8%, var(--surface));
+}
+/* T-11-895b 낮은 위계 보조 동작 — 투명 면 + 옅은 테두리(앱 Btn kind="ghost"). 채운 버튼 옆에는 두지 않는다. */
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+/* T-11-895b 글자만 있는 동작 버튼(취소 · 선수 비우기 · 모두 고르기). 보이는 높이는 글자만큼, 눌리는 자리는 ::after로 44px. */
+.text-btn {
+  position: relative;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--fs-body2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.text-btn::after {
+  content: '';
+  position: absolute;
+  inset: -5px -2px;
+}
+.text-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .btn-badge {
   padding: 1px 6px;
   border-radius: var(--radius-xs);
