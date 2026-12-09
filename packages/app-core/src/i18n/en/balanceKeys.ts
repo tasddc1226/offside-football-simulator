@@ -91,6 +91,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   onboardingOpen: 'First-3-days guide card',
   enhanceOpen: 'Card enhance: open',
   tourOpen: 'Away tour: open',
+  xmasEvent: 'Christmas event: on',
   dailyOpen: "Today's Career: open",
   guildOpen: 'Guilds: open',
   guildRewardScout: 'Guild weekly mission: scout ticket cap',
