@@ -47,6 +47,7 @@ import {
   cupTeamNote,
   isPreseasonLegacy,
   matchHintOf,
+  rookieLoanLine,
   preseasonTeamNote,
   synergyFocus,
   teamEditableIn,
@@ -156,6 +157,8 @@ export default function Team() {
   /** 보고 있는 시즌 · 지금 고치고 겨루는 시즌(휴식기면 null) · 고를 수 있는 시즌. */
   const [season, setSeason] = useState(0);
   const [fatigue, setFatigue] = useState<OwnerTeamResponse['fatigue'] | null>(null);
+  // T-11-901 새 구단주 임대 선수(서버가 기간 안일 때만 보낸다).
+  const [rookieLoan, setRookieLoan] = useState<OwnerTeamResponse['rookieLoan'] | null>(null);
   const [synFocus, setSynFocus] = useState<string | null>(null);
   const [current, setCurrent] = useState<number | null>(null);
   // T-11-552 끝나지 않은 컵에 참가 중인 지난 시즌(그 시즌 팀은 컵 명단으로 고친다).
@@ -391,6 +394,10 @@ export default function Team() {
         : {}),
     };
   });
+  const rookieLoanText = rookieLoanLine(
+    rookieLoan,
+    team?.slots.filter((x) => x.careerId).length ?? 0,
+  );
   const matchHint = matchHintOf(
     team,
     dirty,
@@ -483,6 +490,7 @@ export default function Team() {
     setPerDay(d.matchesPerDay);
     setEnhanceOpen(!!d.enhanceOpen);
     setFatigue(d.fatigue ?? null);
+    setRookieLoan(d.rookieLoan ?? null);
     if (silent) {
       if (JSON.stringify(d.team) !== JSON.stringify(teamNow.current)) {
         if (dirtyNow.current) setTeam(d.team);
@@ -1084,6 +1092,11 @@ export default function Team() {
     body = (
       <>
         <OppSwitch value={oppTab} onPick={pickOppTab} pending={friendReq} />
+        {rookieLoanText ? (
+          <Txt v="sm" tone="muted" testID="rookie-loan" style={{ marginTop: 8 }}>
+            {rookieLoanText}
+          </Txt>
+        ) : null}
         {oppTab === 'friends' ? (
           <TeamFriends
             friends={friends}

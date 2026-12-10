@@ -677,6 +677,10 @@ export const BALANCE_SPEC = {
   // T-11-864c 첫 팀을 만든 뒤 rookieEnhanceDays일 동안 강화 +1~+4 시도 비용에 곱하는 배율(로그인 구단주, 서버가 계산). 0일이면 끔(기본값, 배포 뒤 운영 도구에서 30으로 켠다).
   rookieEnhanceDays: { def: 0, min: 0, max: 90, step: 1 },
   rookieEnhanceScale: { def: 0.5, min: 0.1, max: 1, step: 0.05, unit: 'x' },
+  // T-11-901 첫 팀을 만든 뒤 rookieLoanDays일 동안 랭크 · 친선 경기의 빈 선발 자리를 이 OVR의 임대 선수로 채운다(서버가 계산).
+  // 50(유스 선수와 같음)이면 끔(기본값). 팀 OVR · 매칭 · 판매 · 강화 · 가치 · 시너지에는 넣지 않는다.
+  rookieLoanOvr: { def: 50, min: 50, max: 70, step: 1 },
+  rookieLoanDays: { def: 30, min: 0, max: 60, step: 1 },
   teamDivReward3: {
     def: 1,
     min: 0,

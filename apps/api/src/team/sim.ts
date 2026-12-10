@@ -68,17 +68,21 @@ export type LineupSlot = {
   publicName: string | null;
   /** T-11-105 시너지를 따질 선수 정보(유스 선수 자리는 null). */
   syn: SynergyPlayer | null;
+  /** T-11-901 새 구단주 임대 선수가 채운 빈 자리. 줄 힘에만 들고 팀 OVR(lineupOvr)에는 유스 선수로 센다. */
+  loan?: true;
 };
 
 /**
  * 포메이션 11자리에 선수를 놓는다. eligible에 없는 커리어(남의 선수·아직 뛰는 선수·지워진 선수)와 빈 자리는
- * 유스 선수(YOUTH_OVR, 적합도 1)가 채운다.
+ * 유스 선수(YOUTH_OVR, 적합도 1)가 채운다. T-11-901 fill을 주면(새 구단주 임대 선수) 빈 자리 실력을 그 값으로 둔다.
+ * 임대 선수는 커리어가 아니라서 filledCount · 시너지(syn null) · 판매 · 강화 · 가치에 들지 않는다.
  */
 export function buildLineup(
   formation: FormationId,
   slotIds: readonly (string | null)[],
   eligible: ReadonlyMap<string, LineupCareer>,
   layout?: TeamLayout | null,
+  fill: number = YOUTH_OVR,
 ): LineupSlot[] {
   const xs = (layout ?? presetLayout(formation)).map((p) => p.x);
   return (layout?.map((p) => p.slot) ?? FORMATIONS[formation]).map((slot, i) => {
@@ -89,11 +93,12 @@ export function buildLineup(
         slot,
         careerId: null,
         pos: null,
-        rating: YOUTH_OVR,
+        rating: fill,
         fit: 1,
         ref: { careerId: null, anon: YOUTH_NAME },
         publicName: null,
         syn: null,
+        ...(fill > YOUTH_OVR ? { loan: true as const } : {}),
       };
     }
     const rating = slotRating(slot, c);
@@ -112,7 +117,9 @@ export function buildLineup(
 
 export const filledCount = (lineup: readonly LineupSlot[]) =>
   lineup.filter((s) => s.careerId !== null).length;
-export const lineupOvr = (lineup: readonly LineupSlot[]) => teamOvr(lineup.map((s) => s.rating));
+/** 팀 OVR. T-11-901 임대 선수 자리는 유스 선수로 센다(저장 · 매칭 · 순위 · 경기 기록의 팀 OVR이 임대로 바뀌지 않게). */
+export const lineupOvr = (lineup: readonly LineupSlot[]) =>
+  teamOvr(lineup.map((s) => (s.loan ? YOUTH_OVR : s.rating)));
 
 /** 선발의 시너지(T-11-105). season은 그 경기 · 팀의 서비스 시즌(T-11-542 시즌 2 규칙은 시즌 2부터, 모르면 지금 규칙). */
 export const lineupSynergy = (lineup: readonly LineupSlot[], season?: number): TeamSynergy =>

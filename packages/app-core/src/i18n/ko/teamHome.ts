@@ -52,6 +52,9 @@ const ko = {
   matchKindLabel: '경기 종류',
   modeRanked: '랭크 경기',
   modeFriends: '친구',
+  /** T-11-901 새 구단주 임대 선수(첫 팀 뒤 기간 안, 빈 자리가 있을 때). */
+  rookieLoan: (p: { n: number; ovr: number; days: number }) =>
+    `빈 자리 ${p.n}곳은 임대 선수(OVR ${p.ovr})가 랭크 · 친선 경기에서 뛰어요 · D-${p.days}`,
   // 머리(웹 TeamHead)
   seasonSelect: '시즌 선택',
   teamMenu: '팀 메뉴',

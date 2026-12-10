@@ -193,6 +193,24 @@ export function firstTeamNote(filled: number, named: boolean): string | null {
   return named ? TH.prefilledNameNote : null;
 }
 
+/**
+ * T-11-901 새 구단주 임대 선수 안내. 기간이 남았고 저장된 팀에 빈 자리가 있을 때만 문구(남은 날은 올림, 마지막 날은 D-1).
+ */
+export function rookieLoanLine(
+  loan: { ovr: number; until: string } | null | undefined,
+  filled: number,
+  now: number = Date.now(),
+): string | null {
+  const left = loan ? Date.parse(loan.until) - now : 0;
+  const empty = LINEUP_SIZE - filled;
+  if (!loan || !(left > 0) || empty <= 0) return null;
+  return TH.rookieLoan({
+    n: empty,
+    ovr: loan.ovr,
+    days: Math.max(1, Math.ceil(left / 86_400_000)),
+  });
+}
+
 /** 실력이 같으면 먼저 채울 자리(스트라이커·골키퍼·센터백 …). */
 const FILL_ORDER = ['ST', 'GK', 'CB', 'CM', 'AM', 'DM', 'W', 'FB'];
 

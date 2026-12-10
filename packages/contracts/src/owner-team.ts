@@ -157,6 +157,23 @@ export function rankPoints(
 /** 빈 자리를 채우는 유스 선수의 OVR. */
 export const YOUTH_OVR = 50;
 export const YOUTH_NAME = '유스 선수';
+
+/**
+ * T-11-901 새 구단주 임대 선수. 첫 팀(가장 이른 owner_teams.created_at)을 만든 뒤 days일 안이고 ovr이 유스 선수보다 높으면
+ * 랭크 · 친선 경기의 빈 선발 자리를 그 실력으로 채운다. 기간 · 실력은 늘 서버가 이 값으로 센다(화면 값을 믿지 않는다).
+ */
+export function rookieLoanOf(
+  firstTeamAt: string | null | undefined,
+  days: number,
+  ovr: number,
+  now: string,
+): { until: string; ovr: number } | undefined {
+  if (!firstTeamAt || !(days > 0) || !(ovr > YOUTH_OVR)) return undefined;
+  const start = Date.parse(firstTeamAt);
+  if (!Number.isFinite(start)) return undefined;
+  const until = new Date(start + days * 86_400_000).toISOString();
+  return now < until ? { until, ovr: Math.round(ovr) } : undefined;
+}
 /** 구단주 한 명이 한국 시각 하루(자정 기준)에 치를 수 있는 경기 수. */
 export const TEAM_MATCHES_PER_DAY = 10;
 /** 하루 경기를 다 치른 뒤 1경기가 더 열리는 간격(분). BALANCE_SPEC.teamMatchRechargeMin.def와 같다. */

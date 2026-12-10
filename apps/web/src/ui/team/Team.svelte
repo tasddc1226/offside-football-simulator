@@ -64,7 +64,7 @@
   import type { ReportLine } from '@offside/contracts/owner-team';
   import { cupText as CT } from '@offside/app-core/i18n/ko/cup';
   import { cardSeasonBadge } from '@offside/app-core/format';
-  import { assignSlot, autoFillSlots, firstTeamDefaults, firstTeamNote, keeperEmpty, matchHintOf, seasonCupSlots, teamEditableIn } from '@offside/app-core/teamOwner';
+  import { assignSlot, autoFillSlots, firstTeamDefaults, firstTeamNote, keeperEmpty, matchHintOf, rookieLoanLine, seasonCupSlots, teamEditableIn } from '@offside/app-core/teamOwner';
   import { accountCache } from '../account-state.svelte.js';
   import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
   import { managerText as MG } from '@offside/app-core/i18n/ko/manager';
@@ -150,6 +150,9 @@
   const localNames = localCareerNames();
   const byId = $derived(new Map(players.map((p) => [p.careerId, p])));
   let fatigue = $state<OwnerTeamResponse['fatigue'] | null>(null);
+  // T-11-901 새 구단주 임대 선수(서버가 기간 안일 때만 보낸다).
+  let rookieLoan = $state<OwnerTeamResponse['rookieLoan'] | null>(null);
+  const rookieLoanText = $derived(rookieLoanLine(rookieLoan, team?.slots.filter((x) => x.careerId).length ?? 0));
   const nameOf = (p: TeamPlayer) => marketName(p, localNames);
   const eventName = (id: string | null, fallback: string) => (id && localNames.get(id)) || fallback;
   // T-11-266 익명으로 은퇴한 내 선수 중 이 기기가 이름을 아는 카드(이적시장에 팔린 선수 포함) — 한꺼번에 이름을 공개할 수 있다.
@@ -314,6 +317,7 @@
     perDay = r.data.matchesPerDay;
     enhanceOpen = !!r.data.enhanceOpen;
     fatigue = r.data.fatigue ?? null;
+    rookieLoan = r.data.rookieLoan ?? null;
     needLogin = false;
     // T-11-792 이번 시즌 팀이 아직 없는 구단주가 팀 화면을 받았다(탭마다 한 번, 시즌이 바뀌면 기존 구단주도 다시 잡힌다).
     if (!r.data.team && season === current) trackFunnel({ kind: 'team_view', players: players.length });
@@ -641,6 +645,7 @@
         <button class="hof-sort" aria-pressed={friendsUi.mode === 'ranked'} data-match-mode="ranked" onclick={() => { if (friendsUi.mode === 'ranked') return; friendsUi.mode = 'ranked'; if (!matchHint && !ladder && matches.state.oppStatus !== 'ready') void matches.loadOpponents(); }}>{L.modeRanked}</button>
         <button class="hof-sort" aria-pressed={friendsUi.mode === 'friends'} data-match-mode="friends" onclick={() => (friendsUi.mode = 'friends')}>{L.modeFriends}{#if appState.friendReq}<span class="btn-dot" data-friend-dot><span class="sr-only">{S.friendReq({ n: appState.friendReq })}</span></span>{/if}</button>
       </div>
+      {#if rookieLoanText && team}<p class="muted fs-sm" data-rookie-loan>{rookieLoanText}</p>{/if}
       {#if friendsUi.mode === 'friends'}
         <TeamFriends season={current ?? season} onplayed={(m, left) => matches.openFriendly(m, left, true)} onopen={(m, left) => matches.openFriendly(m, left, false)} onpreseason={() => pickSeason(0)} />
       {:else}

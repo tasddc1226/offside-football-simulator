@@ -103,6 +103,8 @@ const ko = {
   enhanceRateScale: '카드 강화 확률 배율',
   rookieEnhanceDays: '새 구단주 강화 할인 기간',
   rookieEnhanceScale: '새 구단주 강화 할인 배율',
+  rookieLoanOvr: '새 구단주 임대 선수 OVR',
+  rookieLoanDays: '새 구단주 임대 선수 기간',
   teamDivReward3: '프로 II 시즌 보상 리롤권',
   teamDivReward4: '프로 I 시즌 보상 리롤권',
   teamDivReward5: '엘리트 II 시즌 보상 리롤권',

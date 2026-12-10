@@ -43,6 +43,7 @@ import {
   teamRequired,
 } from './matchPolicy.js';
 import { rankedMatchProgress } from './rankedMatchProgress.js';
+import { loanFill, rookieLoansOf } from './rookieLoan.js';
 
 type MatchEffects = {
   background(work: Promise<unknown>): void;
@@ -117,10 +118,14 @@ export async function startRankedMatch(
     );
   }
 
-  const [lineups, [met]] = await Promise.all([
-    lineupsOf(db, season, mine, opp.team),
+  // T-11-901 새 구단주 임대 선수(꺼져 있으면 쿼리하지 않는다). 저장된 팀 OVR · 레이팅은 그대로라 매칭 · 순위는 바뀌지 않는다.
+  const [loans, [met]] = await Promise.all([
+    rookieLoansOf(db, [mine.profileId, opp.team.profileId], activeBalance, now),
     meetingsSince(db, mine.id, opp.team.id, repeatWindowStart(now)),
   ]);
+  const lineups = await lineupsOf(db, season, mine, opp.team, {
+    loan: loanFill(loans, mine, opp.team),
+  });
   if (filledCount(lineups.home) === 0) {
     throw conflictError('은퇴 선수를 한 명 이상 넣어야 경기할 수 있어요.', 'TEAM_EMPTY');
   }

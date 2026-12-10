@@ -1960,6 +1960,121 @@ describe('/v1/owner-team (T-10-092 구단주 팀)', () => {
     });
   });
 
+  describe('T-11-901 새 구단주 임대 선수', () => {
+    const loanOn = async (values: Record<string, number> = { rookieLoanOvr: 68 }) => {
+      const now = new Date().toISOString();
+      await ctx.db.insert(balanceVersions).values({
+        status: 'active',
+        valuesJson: JSON.stringify(values),
+        createdBy: 'test',
+        createdAt: now,
+        updatedAt: now,
+        activatedAt: now,
+      });
+    };
+    const play = async (cookie: string, opponentTeamId: string) => {
+      const res = await call('POST', '/v1/owner-team/matches', {
+        cookie,
+        headers: idem(),
+        body: { opponentTeamId },
+      });
+      expect(res.status).toBe(201);
+      return PlayRes.parse(await res.json()).data.match;
+    };
+    const getTeam = async (cookie: string) =>
+      GetRes.parse(await (await call('GET', '/v1/owner-team', { cookie })).json()).data;
+    const age = (teamId: string, days: number) =>
+      ctx.db
+        .update(ownerTeams)
+        .set({ createdAt: new Date(Date.now() - days * 86_400_000).toISOString() })
+        .where(eq(ownerTeams.id, teamId));
+
+    it('기본값(50)이면 팀 응답에 없고 빈 자리는 유스 선수 실력 그대로', async () => {
+      const me = await ownerWithTeam(3, 80);
+      const rival = await ownerWithTeam(11, 80);
+      expect(BALANCE_SPEC.rookieLoanOvr.def).toBe(50);
+      expect((await getTeam(me.cookie)).rookieLoan).toBeUndefined();
+      const m = await play(me.cookie, rival.team.id);
+      const [row] = await ctx.db.select().from(ownerTeams).where(eq(ownerTeams.id, me.team.id));
+      // 경기 OVR(선발 11자리 평균)이 저장된 팀 OVR(빈 자리 = 유스)과 같다.
+      expect(m.home.ovr).toBe(row!.ovr);
+    });
+
+    it('켜면 첫 팀 30일 안의 빈 자리를 임대 선수로 채워 줄 힘만 오르고, 팀 OVR · 선수 수 저장값은 그대로', async () => {
+      const me = await ownerWithTeam(3, 80);
+      const r1 = await ownerWithTeam(11, 80);
+      const r2 = await ownerWithTeam(11, 80);
+      await age(r1.team.id, 40);
+      await age(r2.team.id, 40);
+      const off = await play(me.cookie, r1.team.id);
+      await loanOn();
+      const view = await getTeam(me.cookie);
+      expect(view.rookieLoan?.ovr).toBe(68);
+      expect(Date.parse(view.rookieLoan!.until)).toBeGreaterThan(Date.now() + 29 * 86_400_000);
+      const on = await play(me.cookie, r2.team.id);
+      // 빈 8자리(수비 · 골키퍼 포함)가 50 → 68이라 수비 · 골키퍼 힘이 오른다.
+      expect(on.home.lines!.def).toBeGreaterThan(off.home.lines!.def + 10);
+      expect(on.home.lines!.gk).toBe(68);
+      expect(off.home.lines!.gk).toBe(50);
+      // 경기에 적는 팀 OVR과 저장된 팀 OVR(매칭 · 순위가 읽는 값)은 임대로 바뀌지 않는다.
+      const [row] = await ctx.db.select().from(ownerTeams).where(eq(ownerTeams.id, me.team.id));
+      expect([on.home.ovr, off.home.ovr, row!.ovr]).toEqual([
+        me.team.ovr,
+        me.team.ovr,
+        me.team.ovr,
+      ]);
+      expect(row!.filled).toBe(3);
+      // 11명이 다 찬 40일 지난 팀은 임대 선수가 없다(줄 힘 그대로).
+      expect(on.away.lines).toEqual(off.away.lines);
+    });
+
+    it('첫 팀을 만든 지 기간이 지났으면 임대 선수가 없다(기기 시각 · 화면 값과 무관하게 서버 생성 시각으로)', async () => {
+      const me = await ownerWithTeam(3, 80);
+      const rival = await ownerWithTeam(3, 80);
+      await age(me.team.id, 31);
+      await age(rival.team.id, 31);
+      await loanOn();
+      expect((await getTeam(me.cookie)).rookieLoan).toBeUndefined();
+      const m = await play(me.cookie, rival.team.id);
+      const [row] = await ctx.db.select().from(ownerTeams).where(eq(ownerTeams.id, me.team.id));
+      expect(m.home.lines!.gk).toBe(50);
+      expect(m.home.ovr).toBe(row!.ovr);
+      // rookieLoanDays 0이면 새 팀도 끈다.
+      await ctx.db
+        .update(balanceVersions)
+        .set({ valuesJson: JSON.stringify({ rookieLoanOvr: 68, rookieLoanDays: 0 }) });
+      const fresh = await ownerWithTeam(3, 80);
+      expect((await getTeam(fresh.cookie)).rookieLoan).toBeUndefined();
+    });
+
+    it('임대 선수를 켜도 기존 팀의 상대 매칭 목록 · 레이팅 · 팀 OVR은 바뀌지 않는다', async () => {
+      const top = await ownerWithTeam(11, 95);
+      const rookies = await Promise.all([1, 2, 3].map(() => ownerWithTeam(3, 80)));
+      const others = await Promise.all([1, 2].map(() => ownerWithTeam(11, 90)));
+      await age(top.team.id, 60);
+      for (const o of others) await age(o.team.id, 60);
+      const list = async () =>
+        OppRes.parse(
+          await (await call('GET', '/v1/owner-team/opponents', { cookie: top.cookie })).json(),
+        )
+          .data.items.map(({ teamId, ovr, rating, record }) => ({ teamId, ovr, rating, record }))
+          // 같은 레이팅끼리의 순서는 정해져 있지 않다 — 목록 자체만 비교한다.
+          .sort((x, y) => x.teamId.localeCompare(y.teamId));
+      const before = await list();
+      const teamsBefore = (await ctx.db.select().from(ownerTeams)).map((t) => [
+        t.id,
+        t.ovr,
+        t.rating,
+      ]);
+      await loanOn();
+      expect(await list()).toEqual(before);
+      expect((await ctx.db.select().from(ownerTeams)).map((t) => [t.id, t.ovr, t.rating])).toEqual(
+        teamsBefore,
+      );
+      expect(rookies).toHaveLength(3);
+    });
+  });
+
   it('프로필을 지우면 팀과 그 팀의 경기도 지워진다', async () => {
     const me = await ownerWithTeam(1);
     const rival = await ownerWithTeam(1);
@@ -2135,6 +2250,31 @@ describe('/v1/owner-team (T-10-092 구단주 팀)', () => {
       expect(blocked.status).toBe(403);
       expect(await reason(blocked)).toBe('FRIEND_UNAVAILABLE');
       expect(await ctx.db.select().from(friends)).toEqual([]);
+    });
+
+    it('T-11-901 친선전도 새 구단주의 빈 자리를 임대 선수로 채운다', async () => {
+      const a = await ownerWithTeam(3, 80);
+      const b = await ownerWithTeam(11, 80);
+      await ctx.db
+        .update(ownerTeams)
+        .set({ createdAt: '2026-08-01T00:00:00.000Z' })
+        .where(eq(ownerTeams.id, b.team.id));
+      const now = new Date().toISOString();
+      await ctx.db.insert(balanceVersions).values({
+        status: 'active',
+        valuesJson: JSON.stringify({ rookieLoanOvr: 68 }),
+        createdBy: 'test',
+        createdAt: now,
+        updatedAt: now,
+        activatedAt: now,
+      });
+      const { bCode } = await befriend(a, b);
+      const res = await friendly(a.cookie, bCode);
+      expect(res.status).toBe(201);
+      const { match } = FriendlyRes.parse(await res.json()).data;
+      expect(match.home.lines!.gk).toBe(68);
+      expect(match.home.ovr).toBe(a.team.ovr);
+      expect(match.away.ovr).toBe(b.team.ovr);
     });
 
     it.each([0, 1])(
