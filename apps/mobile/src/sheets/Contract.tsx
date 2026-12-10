@@ -19,8 +19,8 @@ import {
   STAMP_MS,
   signFlourish,
 } from '@offside/app-core/signature';
-import { packInk } from '@offside/app-core/lastSign';
-import { saveLastSign } from '../platform/lastSign';
+import { fitInk, inkPaths, inkPoints, packInk } from '@offside/app-core/lastSign';
+import { loadLastSign, saveLastSign } from '../platform/lastSign';
 import { appState, prefs } from '../store';
 import { useColors } from '../theme/useColors';
 import { DISPLAY, rem } from '../theme/type';
@@ -220,6 +220,23 @@ export function Contract({ v }: { v: ContractView }) {
     raf.current = requestAnimationFrame(step);
   }
 
+  // T-11-915 이 커리어에서 전에 그린 손 사인이 있으면 '지난 사인'으로 그대로 다시 쓴다(이름 사인은 버튼이 따로 있다).
+  const [prev] = useState(() => {
+    const cid = appState.G?.cid;
+    const m = cid ? loadLastSign(cid)?.mark : null;
+    return m?.kind === 'ink' ? m : null;
+  });
+  function lastSign() {
+    if (sealedRef.current || W === 0 || !prev) return;
+    clear();
+    const mark = fitInk(prev, W, H);
+    setDone(inkPaths(mark).map((p) => p.d));
+    pts.current = inkPoints(mark);
+    ink.current = MIN_INK;
+    setInked(true);
+    setEnough(true);
+  }
+
   function seal() {
     if (!ready || sealedRef.current) return;
     sealedRef.current = true;
@@ -273,12 +290,19 @@ export function Contract({ v }: { v: ContractView }) {
       <Terms club={s.club} terms={s.terms} />
       {/* T-11-221 사인 보조(다시 쓰기 · 이름 사인)는 사인 칸 오른쪽 위 글자 버튼으로(웹 .sign-tools). 아래엔 주 버튼 하나. */}
       <View
-        style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 16, marginVertical: -8 }}
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'flex-end',
+          columnGap: 16,
+          marginVertical: -8,
+        }}
       >
         {(
           [
             ['sign-clear', L.clear, clear],
             ['sign-name', L.nameSign, nameSign],
+            ...(prev ? ([['sign-last', L.lastSign, lastSign]] as const) : []),
           ] as const
         ).map(([id, label, fn]) => (
           <Press

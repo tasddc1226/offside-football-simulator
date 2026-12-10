@@ -390,6 +390,14 @@ export default function League() {
   const p = me?.placement;
   const mine = p && p.tier && p.league ? { tier: p.tier, league: p.league } : null;
 
+  const openTeamProfile = (teamId: string, at: LeaguePick) => {
+    if (!data) return;
+    const season = data.league.teamSeason ?? data.league.season;
+    rememberLeagueReturn({ season: data.league.season, pick: { ...at }, round });
+    appState.hof = { ...hofStart(), tab: 'teams', team: teamId, season };
+    go('hof');
+  };
+
   if (detail && data)
     return (
       <Screen>
@@ -428,6 +436,32 @@ export default function League() {
         )
       ) : (
         <>
+          {/* T-11-913 순위표가 가장 먼저 보이게 리그 고르기와 순위표를 맨 위에 둔다(내 경기 · 라운드는 아래 그대로). */}
+          {pick && data.tiers ? (
+            <>
+              <LeaguePicker
+                tiers={data.tiers}
+                pick={pick}
+                mine={mine}
+                onpick={(x) => {
+                  picked.current = true;
+                  setPick(x);
+                }}
+              />
+              <LeagueBoard
+                part="table"
+                season={data.league.season}
+                pick={pick}
+                bottomTier={data.tiers.at(-1)?.tier ?? 1}
+                mineId={mineId}
+                round={round}
+                thisRound={leagueDefaultRound(data)}
+                setRound={setRound}
+                onopen={() => {}}
+                onteam={(teamId) => openTeamProfile(teamId, pick)}
+              />
+            </>
+          ) : null}
           <Card gap={8} testID="league-head">
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Txt v="sm" bold style={{ flex: 1 }}>
@@ -492,16 +526,8 @@ export default function League() {
           ) : null}
           {pick && data.tiers ? (
             <>
-              <LeaguePicker
-                tiers={data.tiers}
-                pick={pick}
-                mine={mine}
-                onpick={(x) => {
-                  picked.current = true;
-                  setPick(x);
-                }}
-              />
               <LeagueBoard
+                part="rest"
                 season={data.league.season}
                 pick={pick}
                 bottomTier={data.tiers.at(-1)?.tier ?? 1}
@@ -513,12 +539,7 @@ export default function League() {
                   setDetail({ m, table });
                   scrollTo(0);
                 }}
-                onteam={(teamId) => {
-                  const season = data.league.teamSeason ?? data.league.season;
-                  rememberLeagueReturn({ season: data.league.season, pick: { ...pick }, round });
-                  appState.hof = { ...hofStart(), tab: 'teams', team: teamId, season };
-                  go('hof');
-                }}
+                onteam={(teamId) => openTeamProfile(teamId, pick)}
               />
             </>
           ) : null}

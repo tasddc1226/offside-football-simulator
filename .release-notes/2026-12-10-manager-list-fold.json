@@ -1,0 +1,26 @@
+{
+  "id": "t-11-914-manager-list-fold",
+  "title": "내 감독 칸 접기",
+  "items": [
+    "감독 화면의 '내 감독' 제목을 누르면 다 키운 감독 목록을 접었다 펼 수 있어요. 접은 상태는 이 기기에 남아요."
+  ],
+  "en": {
+    "title": "Collapse your managers",
+    "items": [
+      "Tap the 'My managers' heading on the manager screen to collapse or expand your finished managers. This device remembers your choice."
+    ]
+  },
+  "ja": {
+    "title": "自分の監督の欄をたためます",
+    "items": [
+      "監督画面の「自分の監督」の見出しを押すと、育て終えた監督の一覧をたたんだり広げたりできます。たたんだ状態はこの端末に残ります。"
+    ]
+  },
+  "zh": {
+    "title": "可收合我的總教練",
+    "items": [
+      "點選總教練畫面的「我的總教練」標題，就能收合或展開培養完成的總教練列表。收合狀態會保留在這台裝置上。"
+    ]
+  },
+  "availability": "web-app"
+}
