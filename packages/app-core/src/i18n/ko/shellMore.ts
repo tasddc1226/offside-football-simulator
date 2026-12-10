@@ -20,6 +20,10 @@ const ko = {
   keepLoginTitle: '로그인하고 기록 지키기',
   keepLoginBody:
     '로그인하면 은퇴 기록을 다른 기기에서도 볼 수 있어요. 공유 링크는 로그인 없이 만들어요.',
+  // T-11-898 은퇴 화면 → 팀 다리가 켜져 있을 때의 로그인 카드.
+  keepLoginTeamTitle: '로그인하고 팀 만들기',
+  keepLoginTeamBody:
+    '로그인하면 은퇴 선수로 내 팀을 만들고 랭크 경기를 할 수 있어요. 은퇴 기록도 다른 기기에서 볼 수 있어요.',
   keepLoginGoogle: '구글로 로그인',
   // 앱 스토어 열기 실패(앱 platform/review.ts)
   storeUnavailable: '이 기기에서는 스토어를 열 수 없어요.',

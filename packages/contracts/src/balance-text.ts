@@ -471,6 +471,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '첫 3일 안내 카드', // i18n-ignore 운영 도구 설명
     desc: '1이면 가입 3일 안의 사용자 홈에 "오늘 할 3가지"(선수 은퇴 → 팀 만들기 → 랭크 경기) 단계 카드를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
   },
+  retireTeamBridge: {
+    group: 'team',
+    label: '은퇴 화면 팀 만들기 카드', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
+    desc: '1이면 이번 시즌 팀이 없는 사람의 은퇴 첫 화면에 "이 선수로 내 팀 만들기" 카드를 두고, 첫 은퇴 3회까지는 다음 선수 버튼보다 먼저 보인다. 로그인 카드 문구도 팀 만들기로 바꾼다. 0이면 지금 화면 그대로다', // i18n-ignore 운영 도구 설명
+  },
   enhanceOpen: {
     group: 'team',
     label: '카드 강화 열기',
