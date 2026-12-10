@@ -49,7 +49,8 @@
     if (!el) return;
     el.scrollTop = 0;
     // 첫 초점은 본문 첫 버튼(주 행동). 본문에 버튼이 없을 때만 오른쪽 위 ×.
-    (el.querySelector<HTMLButtonElement>('button:not(.sheet-x)') ?? el.querySelector<HTMLButtonElement>('button'))?.focus({ preventScroll: true });
+    // tabindex=-1 버튼(Tabs의 고르지 않은 탭 등 Tab 키로 닿지 않는 버튼)은 건너뛴다. 탭 줄이면 골라진 탭에 간다.
+    (el.querySelector<HTMLButtonElement>('button:not(.sheet-x):not([tabindex="-1"])') ?? el.querySelector<HTMLButtonElement>('button'))?.focus({ preventScroll: true });
   });
 </script>
 

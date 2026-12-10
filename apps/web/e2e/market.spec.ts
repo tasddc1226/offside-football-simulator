@@ -758,4 +758,11 @@ test('T-11-500 국적 · 팀으로 찾기 — 시트를 열 때만 고를 거리
   await page.locator('[data-market-find-chip="nation"]').click();
   await expect.poll(() => lists.at(-1)).toBe('?sort=new&pos=FW&club=ll-1');
   expect(facetCalls).toBe(1);
+  // 팀을 고른 채로 열면 팀 탭이 골라져 있고 첫 초점도 그 탭에 간다(고르지 않은 국적 탭이 아니다).
+  await page.locator('[data-act="market-find"]').click();
+  await expect(sheet.locator('[data-find-tab="team"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(sheet.locator('[data-find-tab="team"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  expect(facetCalls).toBe(1);
 });
