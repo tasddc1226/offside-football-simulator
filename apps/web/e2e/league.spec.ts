@@ -352,6 +352,20 @@ test('T-11-418b 배치 뒤: 내 배치 · 순위표 · 라운드 경기 · 경�
   );
   const board = page.locator('[data-league-table="1-1"]');
   await expect(board.locator('tbody tr')).toHaveCount(8);
+  // T-11-913 순위표가 리그 화면 맨 위(참가 카드 · 내 경기보다 앞)에 온다.
+  const order = await page.evaluate(() => {
+    const at = (sel: string) => document.querySelector(sel);
+    const before = (a: Element | null, b: Element | null) =>
+      !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const table = at('[data-league-table]');
+    return {
+      hero: before(table, at('[data-league-hero]')),
+      my: before(table, at('[data-league-my]')),
+      rounds: before(table, at('[data-league-rounds]')),
+    };
+  });
+  expect(order).toEqual({ hero: true, my: true, rounds: true });
+  await expect(page.locator('[data-league-table]')).toHaveCount(1);
   await expect(board.locator('tr.down')).toHaveCount(2);
   await expect(board).toContainText('기권 1/3');
   // T-11-430 내 줄에는 기권이 없어도 기권 0/3을 보인다.

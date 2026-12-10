@@ -1,0 +1,24 @@
+{
+  "id": "t-11-913-league-standings-first",
+  "title": "리그 화면 순위표를 맨 위로",
+  "items": [
+    "리그 화면에서 순위표가 가장 먼저 보여요. 시즌 안내 · 신문 · 내 경기는 그 아래에 있어요."
+  ],
+  "en": {
+    "title": "League standings at the top",
+    "items": [
+      "The league screen now shows the standings first. Season info, the daily paper and your matches are below."
+    ]
+  },
+  "ja": {
+    "title": "リーグ画面の順位表をいちばん上に",
+    "items": [
+      "リーグ画面で順位表がいちばん最初に表示されます。シーズン案内・新聞・自分の試合はその下にあります。"
+    ]
+  },
+  "zh": {
+    "title": "聯賽畫面積分榜移到最上方",
+    "items": ["聯賽畫面會先顯示積分榜。賽季說明、報紙和我的比賽在下方。"]
+  },
+  "availability": "web-app"
+}
