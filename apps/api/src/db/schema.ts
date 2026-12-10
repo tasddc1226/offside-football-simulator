@@ -2330,6 +2330,8 @@ export const managerCareers = sqliteTable(
     resultJson: text('result_json'),
     // 끝낸 시각의 서비스 시즌(감독 업적). 진행 중이면 NULL.
     serviceSeason: integer('service_season'),
+    // T-11-886 구단 자금으로 바꾼 성향(감독 카드 · 감독 칸이 쓴다). 결과(result_json)의 원래 성향은 그대로 둔다. 안 바꿨으면 NULL.
+    styleEdit: text('style_edit'),
     createdAt: text('created_at').notNull(),
     finishedAt: text('finished_at'),
   },

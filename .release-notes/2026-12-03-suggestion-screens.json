@@ -1,0 +1,38 @@
+{
+  "id": "t-11-877a-suggestion-screens",
+  "title": "건의함 의견을 반영했어요",
+  "items": [
+    "다른 팀 프로필의 공격 · 중원 · 수비 수치가 내 팀 화면 · 실제 경기 값과 1 다르게 보이던 문제를 고쳤어요. 팀 공유 카드에도 감독 보정이 들어가요.",
+    "예상보다 드물게 진 경기의 한 줄에서 확률을 다시 말하지 않아요. '바꾸기' 버튼은 그 자리에 더 나은 대기 선수가 있을 때만 보여요.",
+    "성장 특성(조기 성장 · 강철 체력 · 스타성) 설명에 실제 효과를 적었어요. 효과는 그대로예요.",
+    "앱의 +4 강화 카드에서 그림 오류처럼 보이던 세로줄을 은은한 빛 띠로 바꿨어요."
+  ],
+  "en": {
+    "title": "Changes from your suggestions",
+    "items": [
+      "Fixed attack, midfield and defence numbers on other teams' profiles that could differ by 1 from your team screen and the actual match values. The team share card now includes the manager bonus too.",
+      "The line shown after an unlikely loss no longer repeats the odds. The Change button only appears when you have a better player on the bench for that slot.",
+      "Growth trait descriptions (Early developer, Iron body, Star quality) now state their actual effects. The effects have not changed.",
+      "On +4 enhanced cards in the app, the vertical line that looked like a drawing error is now a soft band of light."
+    ]
+  },
+  "ja": {
+    "title": "ご意見箱の声を反映しました",
+    "items": [
+      "他チームのプロフィールの攻撃・中盤・守備の数値が、自分のチーム画面や実際の試合の値と1ずれて見える問題を修正しました。チーム共有カードにも監督補正が入ります。",
+      "予想より珍しい負け方をした試合の一行で、確率を繰り返さないようにしました。「替える」ボタンは、その枠により良い控え選手がいるときだけ表示されます。",
+      "成長特性(早熟・鉄人・スター性)の説明に実際の効果を書きました。効果は変わりません。",
+      "アプリの+4強化カードで、描画エラーのように見えていた縦線をやわらかな光の帯に変えました。"
+    ]
+  },
+  "zh": {
+    "title": "已反映意見箱的建議",
+    "items": [
+      "修正了其他球隊資料頁的攻擊・中場・防守數值可能與我的球隊畫面及實際比賽數值相差 1 的問題。球隊分享卡片也會計入教練加成。",
+      "預測之外落敗的比賽，那一行不再重複機率。只有在該位置有更好的替補球員時才會顯示「更換」按鈕。",
+      "成長特性(早熟・鐵人・明星特質)的說明寫上了實際效果。效果不變。",
+      "App 的 +4 強化卡片上，看起來像繪圖錯誤的直線改成了柔和的光帶。"
+    ]
+  },
+  "availability": "web-app"
+}

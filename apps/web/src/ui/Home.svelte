@@ -72,6 +72,8 @@
       <button class="btn btn-accent btn-block" data-act="new" data-coach="new" onclick={goNew} onpointerenter={warmGame} onfocus={warmGame}>{L.kickoffBtn}</button>
     </section>
   {/if}
+  <!-- T-11-834 크리스마스 카드: 기간 판정은 작은 입구 청크 안에서 한다(첫 화면 번들 예산). -->
+  {#await import('./HomeXmasGate.svelte') then { default: HomeXmasGate }}<HomeXmasGate />{/await}
   <!-- T-11-435 히어로 아래 블록 순서는 app-core homeOrder 한 곳에서 정한다(앱과 같다). 받을 선물 · 오늘 출석이 있으면 그 블록이
        히어로 바로 아래로 올라온다. 키 있는 each라 순서가 바뀌어도 블록을 다시 만들지 않고 옮기기만 한다. -->
   {#each order as block (block)}
@@ -92,6 +94,9 @@
     {:else if block === 'seasonGauge'}
       <!-- 시즌 진행 게이지: 유저들이 끝까지 뛴 커리어로 시즌이 차고, 90%면 마감 카운트다운. 첫 화면 번들 밖(지연 청크). -->
       {#await import('./SeasonGauge.svelte') then { default: SeasonGauge }}<SeasonGauge />{/await}
+    {:else if block === 'onboarding'}
+      <!-- T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 출석과 같은 메모 조회). 첫 화면 번들 밖 지연 청크. -->
+      {#await import('./HomeOnboarding.svelte') then { default: HomeOnboarding }}<HomeOnboarding />{/await}
     {:else if block === 'cup'}
       <!-- T-11-145 · T-11-418 컵 · 리그 소식은 한 줄 두 칸으로(하나만 있으면 한 칸). 신청은 각 대회 화면. 첫 화면 번들 밖 지연 청크. -->
       <div class="home-events">
@@ -104,6 +109,9 @@
     {:else if block === 'attendance'}
       <!-- T-11-360 출석 체크 한 줄 입구 + 하루 한 번 뜨는 출석 창(보상은 로그인한 구단주만). 첫 화면 번들 밖 지연 청크. -->
       {#await import('./HomeAttendance.svelte')}<div class="card" style="min-height:52px;box-sizing:border-box" aria-hidden="true"></div>{:then { default: HomeAttendance }}<HomeAttendance auto={firstHome} />{/await}
+    {:else if block === 'teamRank'}
+      <!-- T-11-864a 내 팀 구간 순위 한 줄(출석과 같은 메모 조회, 팀이 없으면 없다). 첫 화면 번들 밖 지연 청크. -->
+      {#await import('./HomeTeamRank.svelte') then { default: HomeTeamRank }}<HomeTeamRank />{/await}
     {:else if block === 'live'}
       <!-- T-10-122 이적 · 서버 최초 기록 전광판은 같은 서버 소식인 라이브 현황 바로 위에 둔다. -->
       <HomeTicker />

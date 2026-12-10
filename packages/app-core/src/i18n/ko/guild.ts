@@ -10,7 +10,8 @@ const ko = {
   loadFail: '길드를 불러오지 못했어요.',
   retry: '다시 시도',
   closedTitle: '길드는 준비 중이에요',
-  loginLead: '길드는 로그인한 구단주만 들어갈 수 있어요.',
+  loginLead:
+    '가입 · 길드 채팅 · 보상은 로그인한 구단주만 할 수 있어요. 길드 목록은 아래에서 볼 수 있어요.',
   leagueSoon: '길드 리그를 준비하고 있어요',
 
   tabFind: '찾기',
@@ -63,6 +64,11 @@ const ko = {
   reportConfirm: '이 길드의 이름과 소개를 신고할까요?',
   reported: '신고했어요',
   view: '보기',
+  browseOthers: '다른 길드 보기',
+  browseTitle: '다른 길드',
+  browseNote: '이미 길드에 있어서 다른 길드에는 가입하거나 신청할 수 없어요.',
+  backToMine: '내 길드로 돌아가기',
+  myGuildTag: '내 길드',
 
   createTitle: '길드 만들기',
   nameLabel: '이름',

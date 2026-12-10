@@ -441,15 +441,35 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '디비전 보상 최소 경기 수',
     desc: '시즌 마감 디비전 보상을 받으려면 그 시즌 팀이 치른 랭크 경기(건 경기 + 받은 경기) 수가 이만큼 있어야 한다',
   },
+  rankGroupsOpen: {
+    group: 'division',
+    label: '팀 랭킹 구간 · 루키 탭', // i18n-ignore 운영 도구 설명
+    desc: '1이면 팀 랭킹에 OVR 구간(90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭을 보이고 홈 · 팀 화면에 구간 순위를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
+  },
   retiredPhysiqueOpen: {
     group: 'team',
     label: '은퇴 카드 체격 변경권', // i18n-ignore 운영 도구 설명
     desc: '1이면 체격 변경권을 판매하고 카드 표시 체격을 편집할 수 있다', // i18n-ignore 운영 도구 설명
   },
+  managerStyleOpen: {
+    group: 'team',
+    label: '감독 성향 바꾸기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 끝낸 감독 카드의 성향을 구단 자금으로 바꿀 수 있다. 0으로 닫아도 이미 바꾼 성향은 그대로', // i18n-ignore 운영 도구 설명
+  },
+  managerStylePrice: {
+    group: 'team',
+    label: '감독 성향 바꾸기 가격', // i18n-ignore 운영 도구 설명
+    desc: '한 번 바꿀 때 드는 구단 자금(만 원)', // i18n-ignore 운영 도구 설명
+  },
   starterHomeCard: {
     group: 'team',
     label: '홈 스타터팩 카드', // i18n-ignore 운영 도구 설명
     desc: '0이면 끔, 1이면 12/6 00:00 ~ 12/7 23:59(한국 시각)만, 2면 12/6부터 계속 앱 홈에 스타터팩 카드를 보인다. 아직 안 산 로그인 구단주에게만 보인다', // i18n-ignore 운영 도구 설명
+  },
+  onboardingOpen: {
+    group: 'team',
+    label: '첫 3일 안내 카드', // i18n-ignore 운영 도구 설명
+    desc: '1이면 가입 3일 안의 사용자 홈에 "오늘 할 3가지"(선수 은퇴 → 팀 만들기 → 랭크 경기) 단계 카드를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
   },
   enhanceOpen: {
     group: 'team',
@@ -460,6 +480,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'team',
     label: '원정 투어 열기',
     desc: '1이면 원정 투어 도전과 주간 순위를 받는다. 0이면 닫는다(쌓인 진행 · 순위는 그대로 남는다)',
+  },
+  xmasEvent: {
+    group: 'team',
+    label: '크리스마스 이벤트 켜기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 정해진 기간(12/19~1/4)에 크리스마스 이벤트를 연다. 0이면 기간이어도 닫는다(받은 보상 · 칭호는 그대로 남는다)', // i18n-ignore 운영 도구 설명
   },
   dailyOpen: {
     group: 'team',
@@ -505,6 +530,16 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'team',
     label: '카드 강화 확률 배율',
     desc: '카드 강화 단계별 성공 확률표(90% · 75% · 60% · 45% · 30%)에 곱하는 배율. 정수 퍼센트로 자르고 100%를 넘지 않는다. 단계별 확정 천장은 그대로다',
+  },
+  rookieEnhanceDays: {
+    group: 'team',
+    label: '새 구단주 강화 할인 기간', // i18n-ignore 운영 도구 설명
+    desc: '첫 팀을 만든 뒤 이 날수 동안 카드 강화 +1~+4 시도 비용을 rookieEnhanceScale배로 받는다(로그인 구단주만, 서버 계산). 0이면 끈다. 판매 · 유료 상품과 섞지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  rookieEnhanceScale: {
+    group: 'team',
+    label: '새 구단주 강화 할인 배율', // i18n-ignore 운영 도구 설명
+    desc: '새 구단주 강화 할인 기간에 +1~+4 시도 비용에 곱하는 배율(0.5 = 반값). 카드 강화 비용 배율과 함께 곱한다', // i18n-ignore 운영 도구 설명
   },
   teamDivReward3: {
     group: 'division',

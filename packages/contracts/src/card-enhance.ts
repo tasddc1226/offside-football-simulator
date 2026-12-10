@@ -43,7 +43,32 @@ export type EnhanceRules = {
   open: boolean;
   costScale: number;
   rateScale: number;
+  /**
+   * T-11-864c 새 구단주 강화 할인. 첫 팀을 만든 뒤 rookieEnhanceDays일 동안(until 전까지) +1~+4 시도(지금 단계 0~3) 비용에
+   * scale을 더 곱한다. 서버가 그 구단주에게만 계산해 넣고, 기간 밖 · 다른 구단주에게는 없다. 확률 · 강화 가치 · 판매 가격엔 영향이 없다.
+   */
+  rookie?: { until: string; scale: number } | undefined;
 };
+
+/** T-11-864c 새 구단주 할인을 받는 단계 수(지금 단계 0~3 = +1~+4 시도). */
+export const ROOKIE_ENHANCE_LEVELS = 4;
+
+/**
+ * T-11-864c 새 구단주 강화 할인 기간. firstTeamAt: 그 구단주가 처음 팀을 만든 시각(없으면 할인 없음). days 0 · scale 1 이상이면 끈다.
+ * now가 기간 안일 때만 돌려준다.
+ */
+export function rookieEnhanceOf(
+  firstTeamAt: string | null | undefined,
+  days: number,
+  scale: number,
+  now: string,
+): { until: string; scale: number } | undefined {
+  if (!firstTeamAt || !(days > 0) || !(scale > 0 && scale < 1)) return undefined;
+  const start = Date.parse(firstTeamAt);
+  if (!Number.isFinite(start)) return undefined;
+  const until = new Date(start + days * 86_400_000).toISOString();
+  return now < until ? { until, scale } : undefined;
+}
 
 export const DEFAULT_ENHANCE_RULES: EnhanceRules = {
   open: false,
@@ -96,10 +121,15 @@ export function enhanceRateBp(level: number, r: Pick<EnhanceRules, 'rateScale'>)
   return Math.min(100, Math.max(1, Math.round(base * r.rateScale * 100))) * 100;
 }
 
-/** 지금 단계에서 한 번 시도하는 비용(만 원, 100 단위). +10이면 null. */
-export function enhanceCost(level: number, r: Pick<EnhanceRules, 'costScale'>): number | null {
+/** 지금 단계에서 한 번 시도하는 비용(만 원, 100 단위). +10이면 null. T-11-864c 새 구단주 할인(rookie)이 있으면 +1~+4에 더 곱한다. */
+export function enhanceCost(
+  level: number,
+  r: Pick<EnhanceRules, 'costScale'> & Pick<Partial<EnhanceRules>, 'rookie'>,
+): number | null {
   const base = ENHANCE_COSTS[level];
-  return base === undefined ? null : Math.max(100, Math.round((base * r.costScale) / 100) * 100);
+  if (base === undefined) return null;
+  const rookie = r.rookie && level < ROOKIE_ENHANCE_LEVELS ? r.rookie.scale : 1;
+  return Math.max(100, Math.round((base * r.costScale * rookie) / 100) * 100);
 }
 
 /**
@@ -120,7 +150,8 @@ export type EnhanceCardState = { level: number; fails: number; tier: EnhanceTier
  */
 export function enhanceExpectedCost(
   target: number,
-  r: Pick<EnhanceRules, 'costScale' | 'rateScale'> = DEFAULT_ENHANCE_RULES,
+  r: Pick<EnhanceRules, 'costScale' | 'rateScale'> &
+    Pick<Partial<EnhanceRules>, 'rookie'> = DEFAULT_ENHANCE_RULES,
 ): { cost: number; tries: number } {
   let cost = 0;
   let tries = 0;

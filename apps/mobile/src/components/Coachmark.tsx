@@ -229,7 +229,7 @@ export function Coachmark({ layer }: { layer: Layer }) {
         )
       : null;
   const last = at?.idx === COACH_STEPS.length - 1;
-  const dim = { position: 'absolute', backgroundColor: 'rgba(8,14,11,0.55)' } as const;
+  const dim = { position: 'absolute', backgroundColor: c.scrim } as const;
   const [title, body] = step ? copyOf(step.id) : ['', ''];
 
   return (

@@ -34,7 +34,10 @@ const member = (key: string, name: string, role: string, ovr: number | null) => 
   profileTeamId: ovr === null ? null : `t_${key}`,
 });
 
-async function stub(page: Page, opts: { open?: boolean; joined?: boolean } = {}) {
+async function stub(
+  page: Page,
+  opts: { open?: boolean; joined?: boolean; others?: (typeof card)[]; guest?: boolean } = {},
+) {
   const s = {
     me: 0,
     list: 0,
@@ -53,7 +56,7 @@ async function stub(page: Page, opts: { open?: boolean; joined?: boolean } = {})
     r.fulfill(
       ok({
         id: 'u1',
-        linked: { google: true, toss: false },
+        linked: { google: !opts.guest, toss: false },
         nickname: '길드구단주',
         createdAt: '2026-01-01T00:00:00Z',
       }),
@@ -88,7 +91,7 @@ async function stub(page: Page, opts: { open?: boolean; joined?: boolean } = {})
     return r.fulfill(
       ok({
         open: true,
-        owner: true,
+        owner: !opts.guest,
         guild: joined
           ? { ...card, role: 'member', key: KEY_ME, code: 'ABC234', renameAt: null }
           : null,
@@ -124,6 +127,13 @@ async function stub(page: Page, opts: { open?: boolean; joined?: boolean } = {})
       }),
     );
   });
+  // T-11-892 로그인하지 않으면 내 팀 응답이 없어, 길드 입구는 공개 밸런스 설정의 guildOpen을 본다.
+  if (opts.guest)
+    await page.route(`${API}/v1/balance`, (r) =>
+      r.fulfill(
+        ok({ version: 12, values: { guildOpen: 1 }, activatedAt: '2026-12-01T00:00:00.000Z' }),
+      ),
+    );
   await page.route(`${API}/v1/guilds/missions/2026-11-30/claim`, (r) => {
     s.claims++;
     claimed = true;
@@ -133,7 +143,9 @@ async function stub(page: Page, opts: { open?: boolean; joined?: boolean } = {})
     (u) => u.href.startsWith(API) && u.pathname === '/v1/guilds',
     (r) => {
       s.list++;
-      return r.fulfill(ok({ open: true, items: [card], more: false }));
+      const q = new URL(r.request().url()).searchParams.get('q');
+      const items = [card, ...(opts.others ?? [])].filter((g) => !q || g.name.startsWith(q));
+      return r.fulfill(ok({ open: true, items, more: false }));
     },
   );
   await page.route(`${API}/v1/guilds/${GID}/join`, (r) => {
@@ -349,4 +361,101 @@ test('길드: 주간 미션 진행과 지난주 보상 받기(T-11-860e)', async
   expect(s.claims).toBe(1);
   expect(s.me).toBe(2);
   await expect(mission).toBeVisible();
+});
+
+test('길드: 가입한 구단주도 정보 탭의 다른 길드 보기로 목록 · 검색을 보고, 가입 버튼은 없다(T-11-891)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const OTHER = 'gld_00000000-0000-4000-8000-000000000002';
+  const other = { ...card, id: OTHER, name: '월드클래스', joinMode: 'apply', members: 5 };
+  const { s } = await stub(page, { joined: true, others: [other] });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  const root = page.locator('[data-guild]');
+  await root.locator('[data-guild-tab="manage"]').click();
+  // 목록은 '다른 길드 보기'를 누를 때만 부른다.
+  expect(s.list).toBe(0);
+  await root.locator('[data-act="guild-browse"]').click();
+
+  await expect(page.locator('[data-guild] h1')).toHaveText('다른 길드');
+  await expect(root.locator('[data-guild-browse-note]')).toContainText(
+    '가입하거나 신청할 수 없어요',
+  );
+  await expect(root.locator(`[data-guild-card="${OTHER}"]`)).toContainText('월드클래스');
+  await expect(root.locator(`[data-guild-card="${GID}"] [data-guild-mine]`)).toHaveText('내 길드');
+  // 내 길드 카드에는 신고 메뉴가 없고, 다른 길드 카드에는 있다.
+  await expect(root.locator(`[data-guild-card="${GID}"] [data-act="guild-card-menu"]`)).toHaveCount(
+    0,
+  );
+  await expect(
+    root.locator(`[data-guild-card="${OTHER}"] [data-act="guild-card-menu"]`),
+  ).toHaveCount(1);
+  // 한 사람 한 길드: 가입 · 신청 · 초대 코드 · 만들기는 없다.
+  await expect(root.locator('[data-act="guild-join"]')).toHaveCount(0);
+  await expect(root.locator('[data-guild-code]')).toHaveCount(0);
+  await expect(root.locator('[data-guild-tab="create"]')).toHaveCount(0);
+  expect(s.list).toBe(1);
+  const axe = await new AxeBuilder({ page }).include('[data-guild]').analyze();
+  expect(axe.violations).toEqual([]);
+
+  // 검색 · 필터도 그대로 쓴다. 맞는 길드가 없어도 만들기 버튼은 없다.
+  await root.locator('[data-guild-q]').fill('월드');
+  await root.locator('[data-act="guild-search"]').click();
+  await expect(root.locator('[data-guild-card]')).toHaveCount(1);
+  await expect(root.locator(`[data-guild-card="${OTHER}"]`)).toBeVisible();
+  await root.locator('[data-guild-q]').fill('없는길드');
+  await root.locator('[data-act="guild-search"]').click();
+  await expect(root.locator('[data-guild-empty]')).toBeVisible();
+  await expect(root.locator('[data-act="guild-empty-create"]')).toHaveCount(0);
+
+  // 돌아가면 보던 정보 탭이다. 내 길드 상태는 다시 부르지 않는다.
+  await page.locator('[data-act="guild-browse-back"]').click();
+  await expect(root.locator('[data-guild-tab="manage"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(root.locator('[data-guild-code-value]')).toHaveText('ABC234');
+  expect(s.me).toBe(1);
+  expect(s.joins).toBe(0);
+});
+
+test('길드: 로그인하지 않은 구단주도 입구에서 목록 · 검색을 보고, 가입은 로그인 안내만 있다(T-11-892)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const OTHER = 'gld_00000000-0000-4000-8000-000000000002';
+  const other = { ...card, id: OTHER, name: '월드클래스', joinMode: 'apply', members: 5 };
+  const { s } = await stub(page, { guest: true, others: [other] });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-owner-guild]').click();
+  const root = page.locator('[data-guild]');
+
+  await expect(root.locator('[data-guild-login]')).toContainText(
+    '길드 목록은 아래에서 볼 수 있어요',
+  );
+  await expect(root.locator(`[data-guild-card="${GID}"]`)).toContainText('새벽축구회');
+  await expect(root.locator(`[data-guild-card="${OTHER}"]`)).toContainText('월드클래스');
+  // 가입 · 신청 · 초대 코드 · 만들기 · 신고 메뉴는 없고, 내 길드 표시도 없다.
+  await expect(root.locator('[data-act="guild-join"]')).toHaveCount(0);
+  await expect(root.locator('[data-guild-code]')).toHaveCount(0);
+  await expect(root.locator('[data-guild-tab="create"]')).toHaveCount(0);
+  await expect(root.locator('[data-guild-mine]')).toHaveCount(0);
+  await expect(root.locator('[data-guild-browse-note]')).toHaveCount(0);
+  await expect(root.locator('[data-act="guild-card-menu"]')).toHaveCount(0);
+  expect(s.me).toBe(1);
+  expect(s.list).toBe(1);
+  const axe = await new AxeBuilder({ page }).include('[data-guild]').analyze();
+  expect(axe.violations).toEqual([]);
+
+  // 검색도 쓴다. 맞는 길드가 없어도 만들기 버튼은 없다.
+  await root.locator('[data-guild-q]').fill('월드');
+  await root.locator('[data-act="guild-search"]').click();
+  await expect(root.locator('[data-guild-card]')).toHaveCount(1);
+  await root.locator('[data-guild-q]').fill('없는길드');
+  await root.locator('[data-act="guild-search"]').click();
+  await expect(root.locator('[data-guild-empty]')).toBeVisible();
+  await expect(root.locator('[data-act="guild-empty-create"]')).toHaveCount(0);
+  expect(s.joins).toBe(0);
 });

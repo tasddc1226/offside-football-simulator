@@ -4,6 +4,7 @@
   import Topbar from './Topbar.svelte';
   import AppConversion from './AppConversion.svelte';
   import LoginButtons from './LoginButtons.svelte';
+  import ResultState from './ResultState.svelte';
   import BoostShop from './cup/BoostShop.svelte';
   import RenameShop from './cup/RenameShop.svelte';
   import ScoutShop from './cup/ScoutShop.svelte';
@@ -64,8 +65,9 @@
     </details>
   {:else if guest}
     <section class="card" data-shop-guest>
-      <p class="muted">{L.shopLoginNeeded}</p>
-      <LoginButtons back={null} place="shop" />
+      <ResultState variant="loginGate" body={L.shopLoginNeeded}>
+        {#snippet action()}<LoginButtons back={null} place="shop" />{/snippet}
+      </ResultState>
     </section>
   {/if}
 </div>

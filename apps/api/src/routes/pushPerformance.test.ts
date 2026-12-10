@@ -257,6 +257,33 @@ describe('push performance and private interactions', () => {
       '2026-09-29T15:00:00.000Z',
     );
   });
+  // T-11-882 push_results는 지우지 않아 계속 커진다. 집계는 기간 안 알림에서 출발해야 하고 push_results · 알림 표를 통째로 훑으면 안 된다.
+  it('starts every cohort statement from the notification date range, never a full push_results scan', async () => {
+    const sqls: string[] = [];
+    const spy = {
+      prepare: (sql: string) => {
+        sqls.push(sql);
+        return ctx.env.DB.prepare(sql);
+      },
+    };
+    await getPushPerformance(spy, { days: '7', page: 0 });
+    const cohort = sqls.filter((sql) => sql.includes('FROM cohort n'));
+    expect(cohort).toHaveLength(3);
+    for (const sql of cohort) {
+      const binds = ['2026-11-27T15:00:00.000Z', '2026-12-04T00:35:00.000Z', 0, null, null];
+      const plan = await ctx.env.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .bind(...binds)
+        .all<{ detail: string }>();
+      const details = plan.results.map((row) => row.detail);
+      expect(details).toContain(
+        'SEARCH n USING INDEX notifications_created_idx (created_at>? AND created_at<?)',
+      );
+      expect(details).toContain(
+        'SEARCH r USING INDEX push_results_notification_idx (notification_id=?)',
+      );
+      expect(details.filter((d) => /^SCAN (r|n)\b/.test(d))).toEqual([]);
+    }
+  });
   it('mirrors news results and groups a shared announcement without merging recipient clicks', async () => {
     const a = await identity(true),
       b = await identity();

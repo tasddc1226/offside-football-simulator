@@ -8,6 +8,8 @@ import {
   CareerUpsertResponseSchema,
   CareerYearParamSchema,
   MyCareersResponseSchema,
+  MyActiveCareerResponseSchema,
+  MY_ACTIVE_CAREER_DAYS,
   PutCareerSeasonBodySchema,
   PutRetirementBodySchema,
   PutCareerNamesBodySchema,
@@ -36,6 +38,7 @@ import {
   getCareerHead,
   groupStoredSeasons,
   listOwnHof,
+  latestOwnActive,
   putCareerSeason,
   listAnonRetiredIds,
   publishCareerNames,
@@ -134,6 +137,12 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
   app.get('/v1/careers/mine', requireProfile, async (c) => {
     const db = getDb(c);
     const session = getSessionOrThrow(c);
+    // T-11-889 ?active=1: 로그인 직후 기기에 세이브가 없을 때만 부른다. 은퇴 목록 대신 최근 진행 중 커리어 하나만.
+    if (c.req.query('active') === '1') {
+      const since = new Date(Date.now() - MY_ACTIVE_CAREER_DAYS * 86_400_000).toISOString();
+      const active = await latestOwnActive(db, session.profileId, since);
+      return ok(c, MyActiveCareerResponseSchema, { active }, 200, 'private, no-store');
+    }
     const profile = await getProfile(db, session.profileId);
     const linked = !!profile && isLinked(profile);
     const entries = linked ? await listOwnHof(db, session.profileId) : [];

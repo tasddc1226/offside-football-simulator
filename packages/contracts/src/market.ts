@@ -324,6 +324,8 @@ export const EnhanceRulesSchema = z.strictObject({
   open: z.boolean(),
   costScale: z.number(),
   rateScale: z.number(),
+  /** T-11-864c 새 구단주 강화 할인(첫 팀 뒤 기간 안인 로그인 구단주에게만). until 전까지 +1~+4 시도 비용 × scale. */
+  rookie: z.strictObject({ until: z.string(), scale: z.number() }).optional(),
 });
 
 /** 카드 하나의 강화 상태. */

@@ -18,6 +18,9 @@ const ko = {
   perkTenure: '연속 구독 선물',
   perkTenureSub:
     '2개월째부터 출석할 때 달마다 선물을 받아요. 잠재력 강화권이 한 달에 1장씩 늘어 6장까지, 3개월마다 프리미엄 스카우트권도 1장 받아요.',
+  perkFast: '감독 빠른 진행',
+  perkFastSub:
+    '감독 커리어에서 이야기 · 이적시장 · 시즌 결산이 나올 때까지 한 번에 이어서 치러요. 결과는 직접 진행할 때와 같아요.',
   /** T-11-818 이어서 구독한 개월(구독 중일 때). */
   streak: (p: { months: number }) => `연속 ${p.months}개월째 구독하고 있어요`,
   nextGift: (p: { months: number; reward: string }) => `${p.months}개월째 선물 · ${p.reward}`,

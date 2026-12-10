@@ -4,6 +4,7 @@ import {
   achGradeAt,
   achGradeCutoff,
   seasonRecordRewardOf,
+  type DetailPos,
   type SeasonRecordFacts,
   ACH_GRADES,
   DETAIL_GROUP,
@@ -18,6 +19,7 @@ import {
   matchShape,
   shapeOf,
   LINE_BASE,
+  LINE_PRESENCE_S3,
   LINES,
   YOUTH_OVR,
   fit,
@@ -128,13 +130,38 @@ describe('T-10-092 자리별 실력·줄 무게', () => {
   it('줄 기준 인원의 합은 필드 10명이라 포메이션은 무게만 옮긴다', () => {
     expect(LINES.reduce((t, l) => t + LINE_BASE[l], 0)).toBeCloseTo(10);
     for (const id of FORMATION_IDS) {
-      const l = lineStrength(FORMATIONS[id], Array(11).fill(70));
+      const l = lineStrength(FORMATIONS[id], Array(11).fill(70), null, 2);
       expect(l.gk).toBe(70);
       expect(LINES.reduce((t, k) => t + (l[k] - 70), 0)).toBeCloseTo(0);
     }
   });
+  it('T-11-874 인원 보정은 시즌 2까지 그대로, 시즌 3부터 줄마다 다르다', () => {
+    const at = (slots: readonly DetailPos[], season: number) =>
+      lineStrength(slots, Array(11).fill(70), null, season);
+    expect(at(FORMATIONS['4-4-2'], 0)).toEqual(at(FORMATIONS['4-4-2'], 2));
+    const s2 = at(FORMATIONS['4-4-2'], 2);
+    const s3 = at(FORMATIONS['4-4-2'], 3);
+    expect(s3.atk - 70).toBeCloseTo(((s2.atk - 70) * 3) / 4);
+    expect(s3.mid - 70).toBeCloseTo(((s2.mid - 70) * 6) / 4);
+    expect(s3.def - 70).toBeCloseTo(s2.def - 70);
+    expect(at(FORMATIONS['4-4-2'], 4)).toEqual(s3);
+  });
+  it('T-11-874 시즌 3 인원 보정은 어떤 배치든 정한 폭 안이다', () => {
+    const roles = ['ST', 'W', 'AM', 'CM', 'DM', 'FB', 'CB'] as const;
+    for (const a of roles)
+      for (const b of roles)
+        for (let n = 0; n <= 10; n++) {
+          const slots: DetailPos[] = ['GK', ...Array(n).fill(a), ...Array(10 - n).fill(b)];
+          // 빈 줄은 유스 실력이 바탕이라 모두 유스 실력으로 두고 인원 보정만 본다.
+          const l = lineStrength(slots, Array(11).fill(YOUTH_OVR), null, 3);
+          for (const k of LINES)
+            expect(Math.abs(l[k] - YOUTH_OVR)).toBeLessThanOrEqual(
+              LINE_PRESENCE_S3[k].k * LINE_PRESENCE_S3[k].range + 1e-9,
+            );
+        }
+  });
   it('빈 자리는 유스 선수로 센다', () => {
-    const l = lineStrength(FORMATIONS['4-3-3'], Array(11).fill(null));
+    const l = lineStrength(FORMATIONS['4-3-3'], Array(11).fill(null), null, 2);
     expect(l.gk).toBe(YOUTH_OVR);
   });
 });

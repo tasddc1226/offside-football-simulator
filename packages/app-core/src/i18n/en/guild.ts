@@ -10,7 +10,8 @@ export const guild: Translation<GuildMsgs> = {
   loadFail: 'Could not load guilds.',
   retry: 'Try again',
   closedTitle: 'Guilds are coming soon',
-  loginLead: 'Only signed-in owners can join a guild.',
+  loginLead:
+    'Only signed-in owners can join a guild, use guild chat, and get rewards. You can browse the guild list below.',
   leagueSoon: 'A guild league is on the way',
 
   tabFind: 'Find',
@@ -63,6 +64,11 @@ export const guild: Translation<GuildMsgs> = {
   reportConfirm: "Report this guild's name and intro?",
   reported: 'Reported',
   view: 'View',
+  browseOthers: 'Browse other guilds',
+  browseTitle: 'Other guilds',
+  browseNote: "You're already in a guild, so you can't join or apply to another one.",
+  backToMine: 'Back to my guild',
+  myGuildTag: 'My guild',
 
   createTitle: 'Create a guild',
   nameLabel: 'Name',

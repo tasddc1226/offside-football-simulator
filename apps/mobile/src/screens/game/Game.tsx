@@ -375,7 +375,7 @@ export default function Game() {
           {renameOpen && freeEdit ? (
             <PlayerEditSheet close={() => setRenameOpen(false)} />
           ) : renameOpen ? (
-            <RenameSheet careerId={s.cid} name={s.name} close={() => setRenameOpen(false)} />
+            <RenameSheet careerId={s.cid} name={s.name} live close={() => setRenameOpen(false)} />
           ) : null}
           <PitchCard gap={12} style={{ paddingTop: 18, paddingHorizontal: 18, paddingBottom: 16 }}>
             <View style={{ flexDirection: 'row', gap: 12 }}>

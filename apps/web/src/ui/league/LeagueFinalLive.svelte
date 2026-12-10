@@ -46,7 +46,7 @@
     !!matches.find((m) => m.id === id)?.goals?.some((g) => g.minute <= minute && g.minute > minute - 2);
 </script>
 
-<PopSheet label={L.finalLive} {onclose}>
+<PopSheet label={L.finalLive} {onclose} closeX={false}>
   <div class="fl" data-league-live>
     <div class="fl-head">
       <h2>{L.finalLive}</h2>

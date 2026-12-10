@@ -5,7 +5,7 @@ import { M3_ROLES, acceptOffer, renewalEventWage, type M3Event } from '@offside/
 import { setStorage } from '@offside/game/storage';
 import { fmtValue } from './format.js';
 import { loadManager3State } from './manager3.js';
-import { eventView, playerLine, sortSquad } from './manager3View.js';
+import { eventView, fastSummary, playerLine, sortSquad } from './manager3View.js';
 
 const career: ManagerCareer = {
   id: 'mgr_00000000-0000-4000-8000-000000000689',
@@ -101,5 +101,41 @@ describe('감독 커리어 3 화면 (T-11-689)', () => {
     expect(eventView(s, ev).detail).toBe(playerLine(p));
     s.squad = s.squad.filter((x) => x.id !== p.id);
     expect(eventView(s, { ...ev, choice: 0 }).detail).toBeNull();
+  });
+});
+
+describe('T-11-885 빠른 진행 알림', () => {
+  const match = (gf: number, ga: number, pens?: boolean) => ({
+    oppId: 'o',
+    oppName: 'o',
+    home: true,
+    gf,
+    ga,
+    scorers: [],
+    ...(pens !== undefined && { pens }),
+  });
+  const rep = (block: number, matches: ReturnType<typeof match>[]) => ({
+    block,
+    matches,
+    rankBefore: 1,
+    rankAfter: 1,
+    injuries: [],
+    morale: 60,
+    event: null,
+  });
+
+  it('치른 구간 수 · 전적(승부차기는 승패로)과 멈춘 까닭을 한 줄로', () => {
+    const r = {
+      stop: 'event' as const,
+      reports: [rep(0, [match(2, 1), match(1, 1)]), rep(1, [match(0, 1), match(1, 1, true)])],
+    };
+    expect(fastSummary(r as never)).toBe(
+      '2구간을 치렀어요. 2승 1무 1패예요. 선택지 이야기가 나와서 멈췄어요.',
+    );
+  });
+
+  it('구간을 치르지 않았으면 까닭만', () => {
+    expect(fastSummary({ stop: 'window', reports: [] })).toBe('겨울 이적시장이 열려서 멈췄어요.');
+    expect(fastSummary({ stop: 'other', reports: [] })).toBe('');
   });
 });

@@ -930,6 +930,28 @@ export async function listOwnHof(
   return rows.map(toPublicEntry);
 }
 
+/** T-11-889 since 이후에 시즌을 올린 진행 중 커리어 중 가장 최근 하나. careers_owner_title_updated_idx
+ * (profile_id, status, updated_at)를 거꾸로 한 줄만 읽는다. */
+export async function latestOwnActive(
+  db: Db,
+  profileId: string,
+  since: string,
+): Promise<{ careerId: string; updatedAt: string } | null> {
+  const [row] = await db
+    .select({ careerId: careers.id, updatedAt: careers.updatedAt })
+    .from(careers)
+    .where(
+      and(
+        eq(careers.profileId, profileId),
+        eq(careers.status, 'active'),
+        gte(careers.updatedAt, since),
+      ),
+    )
+    .orderBy(desc(careers.updatedAt))
+    .limit(1);
+  return row ?? null;
+}
+
 /** Same visibility/order/cap as listOwnHof, without player display fields or JSON decoding. */
 export async function listOwnSummary(db: Db, profileId: string) {
   const rows = await db
@@ -1185,10 +1207,12 @@ export async function getCareer(db: Db, careerId: string): Promise<CareerRow | u
 
 /**
  * T-11-243 retired_look_used holds the art round a change was spent in. Round 1 was the dot
- * character; the layered character is round 2, so every retiree gets one more free change.
- * Older rounds read as unused without rewriting existing rows.
+ * character, the layered character was round 2 and the T-11-869 redraw was round 3, so every retiree got one
+ * more free change. Older rounds read as unused without rewriting existing rows. T-11-872 put the round-2 drawing
+ * back but keeps the round at 3: changes already spent in round 3 stay spent and the extra change that was
+ * announced stays open for everyone else. Never lower this value.
  */
-export const RETIRED_LOOK_ROUND = 2;
+export const RETIRED_LOOK_ROUND = 3;
 
 /** Appearance-only update. Retirement dates, snapshots, rankings and financial values stay untouched. */
 export async function retiredLookPolicy(db: Db, careerId: string) {

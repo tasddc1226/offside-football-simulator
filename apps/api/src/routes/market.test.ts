@@ -505,6 +505,47 @@ describe('이적시장 · 구단 자금 · 방출 (T-11-080)', () => {
     },
   );
 
+  it('판매자가 더 이상 가진 카드가 아니면 영입과 자금 이동을 함께 막는다', async () => {
+    const seller = await issueGoogleCookie(ctx);
+    const buyer = await issueGoogleCookie(ctx);
+    const owner = await issueGoogleCookie(ctx);
+    const card = await addCard(seller.profileId);
+    await ctx.db
+      .update(careers)
+      .set({ mainLeague: 'pl', mainClub: 'ars' })
+      .where(eq(careers.id, card));
+    const price = 1_000_000;
+    const listing = await list(seller.cookie, card, price);
+    const { data } = (await listing.json()) as { data: { listing: { id: string } } };
+    await fund(buyer.profileId, price);
+    await ctx.db.update(cards).set({ ownerId: owner.profileId }).where(eq(cards.careerId, card));
+
+    const bought = await call('POST', `/v1/market/listings/${data.listing.id}/buy`, {
+      cookie: buyer.cookie,
+      headers: idem(),
+      body: { price },
+    });
+    expect(bought.status).toBe(409);
+    expect(await reason(bought)).toBe('LISTING_GONE');
+    const market = ListRes.parse(await (await call('GET', '/v1/market')).json()).data;
+    expect(market.items).toEqual([]);
+    const facets = FacetsRes.parse(await (await call('GET', '/v1/market/facets')).json()).data;
+    expect(facets).toEqual({ nations: [], leagues: [], clubs: [] });
+    expect(await reason(await call('GET', `/v1/market/listings/${data.listing.id}`))).toBe(
+      'LISTING_GONE',
+    );
+    expect((await me(buyer.cookie)).balance).toBe(price);
+    expect((await me(seller.cookie)).balance).toBe(0);
+    expect(await ctx.db.select().from(marketListings)).toMatchObject([
+      { status: 'open', buyerId: null },
+    ]);
+    expect(await ctx.db.select().from(cards)).toMatchObject([
+      { ownerId: owner.profileId, transfers: 0 },
+    ]);
+    expect(await ctx.db.select().from(marketDaily)).toEqual([]);
+    expect(await ctx.db.select().from(notifications)).toEqual([]);
+  });
+
   it('내놓고 사면 자금이 오가고 카드 주인이 바뀐다(수수료는 판매자 몫에서 뗀다)', async () => {
     const seller = await issueGoogleCookie(ctx);
     const buyer = await issueGoogleCookie(ctx);

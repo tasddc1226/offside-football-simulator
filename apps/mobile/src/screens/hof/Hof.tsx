@@ -8,11 +8,7 @@ import { GameCenterEntry } from '../../components/GameCenterEntry';
 import { appState } from '../../store';
 import { Screen } from '../../ui/Screen';
 import { Topbar } from '../../ui/Topbar';
-import { View } from 'react-native';
-import { Press } from '../../ui/Press';
-import { Txt } from '../../ui/Txt';
-import { useColors } from '../../theme/useColors';
-import { RECORDS_TOUCH } from './RecordsControls';
+import { Tabs } from '../../ui/Tabs';
 import RetiredWall from './RetiredWall';
 import { hofText as L } from '@offside/app-core/i18n/ko/hof';
 import { best11Text as B } from '@offside/app-core/i18n/ko/best11';
@@ -32,53 +28,23 @@ const tabs = (): Record<HofTab, string> => ({
 });
 
 export default function Hof() {
-  const c = useColors();
   const { hof } = useSnapshot(appState);
   return (
     <Screen>
       <Topbar />
-      <View
-        accessibilityRole="tablist"
-        accessibilityLabel={L.tabsLabel}
-        style={{
-          flexDirection: 'row',
-          marginBottom: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: c.line,
+      <Tabs
+        tabs={(Object.entries(tabs()) as [HofTab, string][]).map(([key, label]) => ({
+          key,
+          label,
+        }))}
+        value={hof.tab}
+        label={L.tabsLabel}
+        onPick={(key) => {
+          appState.hof.tab = key;
         }}
-      >
-        {(Object.entries(tabs()) as [HofTab, string][]).map(([key, label]) => (
-          <Press
-            key={key}
-            testID={`hof-tab-${key}`}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: hof.tab === key }}
-            scale={1}
-            onPress={() => {
-              appState.hof.tab = key;
-            }}
-            style={{
-              flex: 1,
-              minHeight: RECORDS_TOUCH,
-              justifyContent: 'center',
-              paddingVertical: 10,
-              borderBottomWidth: 2,
-              borderBottomColor: hof.tab === key ? c.tabOn : 'transparent',
-            }}
-          >
-            <Txt
-              center
-              style={{
-                fontSize: 12,
-                fontWeight: hof.tab === key ? '700' : '500',
-                color: hof.tab === key ? c.ink : c.muted,
-              }}
-            >
-              {label}
-            </Txt>
-          </Press>
-        ))}
-      </View>
+        testIDPrefix="hof-tab"
+        style={{ marginBottom: 12 }}
+      />
       {hof.tab === 'rn' ? (
         <RetiredWall />
       ) : hof.tab === 'daily' ? (

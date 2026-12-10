@@ -60,9 +60,14 @@ vi.mock('../game/host', () => ({
   refreshAccount: async () => {},
   syncClubCustom: async () => {},
   syncCompCustom: async () => {},
+  sheet: { showSheet: () => {}, closeSheet: () => {} },
   toast: (m) => f.toasts.push(m),
 }));
-vi.mock('../game/nav', () => ({ openBoard: () => {} }));
+vi.mock('../game/nav', () => ({ goBackup: () => {}, openBoard: () => {} }));
+vi.mock('@offside/app-core/lostSave', () => ({
+  noLocalCareer: () => false,
+  showLostSaveNotice: async () => false,
+}));
 vi.mock('./session', () => ({
   ensureSession: async () => true,
   setSessionToken: async (t) => void f.tokens.push(t),

@@ -1,4 +1,12 @@
-import { DEFAULT_ENHANCE_RULES, enhanceExpectedCost } from '@offside/contracts/card-enhance';
+import {
+  DEFAULT_ENHANCE_RULES,
+  ENHANCE_COSTS,
+  enhanceCost,
+  enhanceExpectedCost,
+  enhanceValue,
+  rookieEnhanceOf,
+} from '@offside/contracts/card-enhance';
+import { fmtValue } from './format.js';
 import type { EnhanceAutoBody, EnhanceAutoResponse } from '@offside/contracts';
 import { describe, expect, it } from 'vitest';
 import {
@@ -328,5 +336,46 @@ describe('T-11-758 강화 실제 결과 표', () => {
     expect(now).toContain('7,322');
     expect(enhanceStatsNow(data, 9000)).toBeNull();
     expect(enhanceStatsNow(data, null)).toBeNull();
+  });
+});
+
+describe('T-11-864c 새 구단주 강화 할인 표시', () => {
+  const card = { level: 0, fails: 0, tier: 'normal' as const };
+  const base = { open: true, costScale: 1, rateScale: 1 };
+  const now = Date.parse('2026-12-01T00:00:00.000Z');
+  const rookie = { ...base, rookie: { until: '2026-12-24T12:00:00.000Z', scale: 0.5 } };
+
+  it('기간 안이면 +1~+4는 할인 비용 · 정가 · 남은 날을 보이고, 본 값은 할인 비용이다', () => {
+    const v = enhanceView(card, rookie, 1_000_000, false, now);
+    expect(v.cost).toBe(ENHANCE_COSTS[0] / 2);
+    expect(v.body?.cost).toBe(ENHANCE_COSTS[0] / 2);
+    expect(v.listCostText).toBe(L.rookieList({ cost: fmtValue(ENHANCE_COSTS[0]) }));
+    expect(v.rookieText).toBe(L.rookie({ off: 50, days: 24 }));
+    // +5 시도부터는 정가(정가 줄 없음), 안내 줄은 기간 동안 남는다.
+    const at4 = enhanceView({ ...card, level: 4 }, rookie, 10_000_000, false, now);
+    expect(at4).toMatchObject({ cost: ENHANCE_COSTS[4], listCostText: null });
+    expect(at4.rookieText).not.toBeNull();
+  });
+
+  it('할인이 없으면(일반 구단주) 비용 · 문구가 전과 같고, 강화 가치는 기본 표다', () => {
+    const v = enhanceView(card, base, 1_000_000, false, now);
+    expect(v).toMatchObject({ cost: ENHANCE_COSTS[0], listCostText: null, rookieText: null });
+    expect([0, 1, 2, 3, 4].map((l) => enhanceCost(l, base))).toEqual(ENHANCE_COSTS.slice(0, 5));
+    expect(enhanceCost(3, rookie)).toBe(ENHANCE_COSTS[3] / 2);
+    expect(enhanceCost(4, rookie)).toBe(ENHANCE_COSTS[4]);
+    expect(enhanceValue(4)).toBe(Math.round(enhanceExpectedCost(4).cost / 2 / 100) * 100);
+    expect(enhanceExpectedCost(4, rookie).cost).toBeCloseTo(enhanceExpectedCost(4, base).cost / 2);
+  });
+
+  it('rookieEnhanceOf: 첫 팀 · 날수 · 배율로 기간을 정한다', () => {
+    const at = '2026-12-01T00:00:00.000Z';
+    expect(rookieEnhanceOf('2026-11-15T00:00:00.000Z', 30, 0.5, at)).toEqual({
+      until: '2026-12-15T00:00:00.000Z',
+      scale: 0.5,
+    });
+    expect(rookieEnhanceOf('2026-11-01T00:00:00.000Z', 30, 0.5, at)).toBeUndefined();
+    expect(rookieEnhanceOf(null, 30, 0.5, at)).toBeUndefined();
+    expect(rookieEnhanceOf('2026-11-15T00:00:00.000Z', 0, 0.5, at)).toBeUndefined();
+    expect(rookieEnhanceOf('2026-11-15T00:00:00.000Z', 30, 1, at)).toBeUndefined();
   });
 });

@@ -174,11 +174,11 @@ export class WorkCard extends DurableObject<Env> {
     return this.save(card);
   }
 
-  /** 카드가 없으면 아무것도 하지 않고 undefined. */
-  async patch(p: CardPatch): Promise<Card | undefined> {
+  /** 카드가 없으면 아무것도 하지 않고 undefined. post가 false면 스레드의 카드 글은 건드리지 않는다(T-11-876 옛 슬랙 스레드). */
+  async patch(p: CardPatch, post = true): Promise<Card | undefined> {
     const card = await this.get();
     if (!card) return undefined;
-    return this.save(applyPatch(card, p));
+    return this.save(applyPatch(card, p), post);
   }
 
   async addCost(role: Role, usd: number): Promise<void> {

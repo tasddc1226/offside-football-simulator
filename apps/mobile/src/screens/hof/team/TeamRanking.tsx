@@ -17,6 +17,15 @@ import {
 import { divisionName, TEAM_DIVISION_KEYS } from '@offside/app-core/teamDivision';
 import { teamDivisionText as LD } from '@offside/app-core/i18n/ko/teamDivision';
 import { DivisionEmblem } from '../../../components/DivisionEmblem';
+import {
+  TEAM_RANK_GROUPS,
+  rankGroupEmpty,
+  rankGroupTab,
+  rankGroupsOpen,
+  type TeamRankGroup,
+} from '@offside/app-core/teamRankGroup';
+import { teamRankGroupText as LG } from '@offside/app-core/i18n/ko/teamRankGroup';
+import { trackFunnel } from '../../../analytics';
 import { num as n } from '@offside/app-core/teamText';
 import { fmtValue } from '@offside/app-core/format';
 import { teamAchText as L } from '@offside/app-core/i18n/ko/teamAch';
@@ -42,6 +51,7 @@ import { TitleBadge } from '../../../components/TitleBadge';
 import { useSeasonNow } from '../../../ui/useSeasonNow';
 import { useRefresh } from '../../../ui/refresh';
 import { seasonOptions } from '../../../ui/seasonOptions';
+import { ResultState } from '../../../ui/ResultState';
 
 /** T-11-510 시즌 2부터 레이팅 칸은 RP다. */
 const ratingLabel = (rp: boolean) => (rp ? L.sortRp : L.sortRating);
@@ -96,6 +106,12 @@ export default function TeamRanking() {
   /** T-11-375 디비전 탭(레이팅순에만, undefined = 전체). */
   const [division, setDivision] = useState<number | undefined>(undefined);
   const [divisions, setDivisions] = useState<TeamDivisionsResponse | null>(null);
+  /** T-11-864a 구간 · 루키 탭(레이팅순에만). 홈 · 팀 화면의 '구간 n위' 줄에서 열면 그 탭으로 연다. 고르면 디비전 탭을 숨긴다. */
+  const [groupsOpen] = useState(() => rankGroupsOpen());
+  const [group, setGroup] = useState<TeamRankGroup | undefined>(
+    groupsOpen ? appState.hof.teamGroup : undefined,
+  );
+  const gr = sort === 'rating' ? group : undefined;
   const [data, setData] = useState<TeamRankResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -127,7 +143,7 @@ export default function TeamRanking() {
   }, [jumpTick, data]);
   async function jumpToMe() {
     setJumping(true);
-    const j = myRankJump(await fetchMyTeamRank(season, sort), 'team');
+    const j = myRankJump(await fetchMyTeamRank(season, sort, gr), gr ? 'teamGroup' : 'team');
     setJumping(false);
     if (!j.ok) return toast(j.message);
     setMyTeam(j.data.me?.teamId ?? null);
@@ -144,22 +160,21 @@ export default function TeamRanking() {
     if (pulled && snap.hof.team) return;
     const p0 = preset.current;
     preset.current = null;
-    if (p0 && p0.page === page && p0.sort === sort && !pulled) return;
+    if (p0 && p0.page === page && p0.sort === sort && p0.group === gr && !pulled) return;
     setFailed(false);
     if (!pulled) setLoading(true);
     let live = true; // 더 늦게 고른 조건의 응답만 쓴다.
-    void track(fetchTeamRanking(season, sort, page, sort === 'rating' ? division : undefined)).then(
-      (r) => {
-        if (!live) return;
-        setLoading(false);
-        if (r.ok) setData(r.data);
-        else setFailed(true);
-      },
-    );
+    const dv = sort === 'rating' && !gr ? division : undefined;
+    void track(fetchTeamRanking(season, sort, page, dv, gr)).then((r) => {
+      if (!live) return;
+      setLoading(false);
+      if (r.ok) setData(r.data);
+      else setFailed(true);
+    });
     return () => {
       live = false;
     };
-  }, [season, sort, page, division, shownSeason, tick, track]);
+  }, [season, sort, page, division, gr, shownSeason, tick, track]);
 
   // 디비전별 팀 수는 레이팅순을 볼 때만 받는다(5분 엣지 캐시 · 1분 메모).
   useEffect(() => {
@@ -194,11 +209,13 @@ export default function TeamRanking() {
       <TeamProfile id={snap.hof.team} />
     );
 
-  const empty = (text: string) => (
-    <Txt tone="muted" style={{ fontSize: rem(FONT.body2), paddingVertical: 8 }}>
-      {text}
-    </Txt>
-  );
+  // T-11-895e 빈 칸 · 실패는 결과 틀 한 벌(ui/ResultState).
+  const empty = (text: string, error = false) =>
+    error ? (
+      <ResultState variant="error" title={text} compact />
+    ) : (
+      <ResultState body={text} compact />
+    );
   return (
     <Card gap={0} style={{ paddingHorizontal: 12, paddingVertical: 16 }}>
       <View
@@ -229,7 +246,30 @@ export default function TeamRanking() {
           setPage(1);
         }}
       />
-      {sort === 'rating' && ladder ? (
+      {sort === 'rating' && groupsOpen ? (
+        <View style={{ marginTop: 8 }} testID="rank-groups">
+          <RecordsChips
+            label={LG.tabsAria}
+            testIDPrefix="rank-group"
+            scroll
+            value={group ?? 'all'}
+            items={[
+              { key: 'all', label: LG.tabAll },
+              ...TEAM_RANK_GROUPS.map((g) => ({ key: g, label: rankGroupTab(g) })),
+            ]}
+            onPick={(key) => {
+              const g = key === 'all' ? undefined : (key as TeamRankGroup);
+              setGroup(g);
+              setDivision(undefined);
+              setMyTeam(null);
+              setPage(1);
+              appState.hof = { ...appState.hof, teamGroup: g };
+              if (g) trackFunnel({ kind: 'rank_group', group: g, from: 'tab' });
+            }}
+          />
+        </View>
+      ) : null}
+      {sort === 'rating' && ladder && !gr ? (
         <View style={{ marginTop: 8 }} testID="rank-divisions">
           <RecordsChips
             label={LD.tabsAria}
@@ -263,7 +303,7 @@ export default function TeamRanking() {
         {L.formGuide}
       </Txt>
       {failed ? (
-        empty(L.rankFail)
+        empty(L.rankFail, true)
       ) : loading || !data ? (
         <Skeleton rows={6} />
       ) : data.items.length ? (
@@ -447,11 +487,22 @@ export default function TeamRanking() {
           ) : null}
         </>
       ) : (
-        empty(division !== undefined && sort === 'rating' ? LD.emptyDivision : L.teamsEmpty)
+        empty(
+          gr
+            ? rankGroupEmpty(gr)
+            : division !== undefined && sort === 'rating'
+              ? LD.emptyDivision
+              : L.teamsEmpty,
+        )
       )}
       <Txt tone="muted" style={{ fontSize: rem(FONT.caption), marginTop: 10 }}>
         {sort === 'value' ? L.valueFoot : ladder ? L.teamsFootRp : L.teamsFoot}
       </Txt>
+      {gr ? (
+        <Txt tone="muted" style={{ fontSize: rem(FONT.caption), marginTop: 4 }}>
+          {LG.foot}
+        </Txt>
+      ) : null}
     </Card>
   );
 }

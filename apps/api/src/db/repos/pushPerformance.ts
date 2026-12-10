@@ -39,6 +39,9 @@ export async function recordPushInteraction(
 }
 
 // One row per notification/recipient, then aggregate delivery counts separately from unique clicks.
+// T-11-882 기간 안 알림(INDEXED BY notifications_created_idx)에서 출발해 push_results를 알림마다 인덱스로 찾게 CROSS JOIN으로
+// 순서를 고정한다. 그냥 JOIN이면 플래너가 지우지 않는 push_results 전체(12-04 운영 30만 행 안팎)를 문장마다 훑었고, CROSS JOIN만
+// 두면 GROUP BY n.id 정렬을 아끼려고 알림 표 전체를 id 순으로 훑는다.
 const CTE = `WITH candidates AS (
   SELECT n.*,
     CASE WHEN n.kind = 'news' THEN json_extract(n.target_json, '$.board')
@@ -46,7 +49,8 @@ const CTE = `WITH candidates AS (
       WHEN n.source_key LIKE 'friend-accepted:%' THEN 'friend-accepted'
       WHEN n.source_key LIKE 'friendly:%' THEN 'friendly' ELSE n.kind END AS category,
     CASE WHEN n.kind = 'news' OR n.source_key LIKE 'cup-complete:%' THEN n.source_key ELSE n.id END AS campaign
-  FROM notifications n WHERE n.created_at >= ? AND n.created_at <= ? AND (? = 1 OR n.kind <> 'test')
+  FROM notifications n INDEXED BY notifications_created_idx
+  WHERE n.created_at >= ? AND n.created_at <= ? AND (? = 1 OR n.kind <> 'test')
 ), cohort AS (
   SELECT * FROM candidates WHERE (? IS NULL OR category = ?)
 ), facts AS (
@@ -67,7 +71,7 @@ const CTE = `WITH candidates AS (
     MAX(CASE WHEN r.accepted_at IS NOT NULL THEN 1 ELSE 0 END) AS acceptedRecipients,
     MAX(CASE WHEN r.accepted_at IS NOT NULL AND i.clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS clicked,
     MAX(CASE WHEN r.accepted_at IS NOT NULL AND i.target_opened_at IS NOT NULL THEN 1 ELSE 0 END) AS targetOpened
-  FROM cohort n JOIN push_results r ON r.notification_id = n.id
+  FROM cohort n CROSS JOIN push_results r ON r.notification_id = n.id
   LEFT JOIN push_interactions i ON i.notification_id = n.id
   LEFT JOIN career_reminder_outcomes o ON o.notification_id = n.id GROUP BY n.id
 )`;

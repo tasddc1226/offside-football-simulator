@@ -25,6 +25,8 @@ const ko = {
   colPre: '프리시즌 시작',
   atLeastOne: (p: { grade: string; season: string; pre: string }) =>
     `후보 3명 중 ${p.grade} 등급이 1명 이상 나올 확률은 시즌 중 ${p.season}, 프리시즌 ${p.pre}예요.`,
+  rerollStreak: (p: { every: number; streak: number; miss: string }) =>
+    `다시 뽑을 때마다 확률은 같고 앞선 결과와 상관없어요. 시즌 중 시작이면 평균 ${p.every}번에 한 번꼴로 S 후보가 나오고, ${p.streak}번 연속 S 후보가 없을 확률도 ${p.miss}예요.`,
   premium: (p: { season: string; pre: string; mult: number }) =>
     `프리미엄 스카우트권으로 뽑으면 후보 3명 중 1명은 A 이상이 보장돼요. 모든 후보의 S 확률은 일반의 ${p.mult}배라 시즌 중 ${p.season}, 프리시즌 ${p.pre}예요. 나머지 후보의 A~D는 위 표의 비율을 그대로 따라요.`,
   premiumPity: (p: { sure: number; elite: number; floor?: number }) =>
@@ -45,6 +47,8 @@ const ko = {
   enhanceColCost: '비용',
   enhanceNote:
     '실패하면 한 단계 내려가지만 카드는 파괴되지 않아요. +0에서는 내려가지 않고 천장은 없어요. 최고 OVR 90~94 카드는 성공 확률이 0.9배, 95 이상은 0.8배이고, 줄어든 몫은 유지로 가요. 레전드 점수는 확률에 영향을 주지 않아요.',
+  enhanceRookie: (p: { days: number; off: number }) =>
+    `로그인한 구단주는 첫 팀을 만든 뒤 ${p.days}일 동안 +1~+4 시도 비용이 ${p.off}% 할인돼요. 확률은 그대로예요.`,
   enhanceClosed: '지금은 카드 강화를 쉬고 있어요. 다시 열리면 지금 표의 값이 적용돼요.',
   hiddenTitle: '숨겨 둔 것과 이유',
   hiddenPotTerm: '실제 잠재력',

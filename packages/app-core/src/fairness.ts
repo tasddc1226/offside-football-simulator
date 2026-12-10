@@ -42,6 +42,9 @@ export function gradeOdds(mean: number, sd: number): Record<Grade, number> {
   return out;
 }
 
+/** '확률과 공정성'에 적는 연속 다시 뽑기 횟수. */
+const REROLL_STREAK = 10;
+
 /** 후보 셋 중 하나 이상이 그 등급 이상일 확률. */
 export const atLeastOneOf3 = (p: number) => 1 - (1 - p) ** 3;
 
@@ -81,6 +84,12 @@ export function fairnessView(): FairnessView {
         season: oddsPct(atLeastOneOf3(season.S)),
         pre: oddsPct(atLeastOneOf3(pre.S)),
       }),
+      // 다시 뽑기는 매번 독립이다. 평균 횟수와 연속으로 S가 없을 확률을 같이 보여 준다(라운지 '패치했나' 체감, 12-05).
+      L.rerollStreak({
+        every: Math.round(1 / atLeastOneOf3(season.S)),
+        streak: REROLL_STREAK,
+        miss: oddsPct((1 - atLeastOneOf3(season.S)) ** REROLL_STREAK),
+      }),
       // T-11-196 프리미엄 스카우트권: 모든 후보의 S 확률 premiumSMult배 · 1명 A 이상 보장(premiumScout.ts scoutOdds와 같은 식).
       L.premium({
         season: oddsPct(Math.min(1, values.premiumSMult * season.S)),
@@ -119,7 +128,19 @@ export function fairnessView(): FairnessView {
         fmtValue(enhanceCost(level, rules) ?? 0),
       ] as const;
     }),
-    enhanceNotes: values.enhanceOpen ? [L.enhanceNote] : [L.enhanceNote, L.enhanceClosed],
+    enhanceNotes: [
+      L.enhanceNote,
+      // T-11-864c 새 구단주 할인(밸런스로 켰을 때만).
+      ...(values.rookieEnhanceDays > 0 && values.rookieEnhanceScale < 1
+        ? [
+            L.enhanceRookie({
+              days: values.rookieEnhanceDays,
+              off: Math.round((1 - values.rookieEnhanceScale) * 100),
+            }),
+          ]
+        : []),
+      ...(values.enhanceOpen ? [] : [L.enhanceClosed]),
+    ],
     hidden: [
       [L.hiddenPotTerm, L.hiddenPot],
       [L.hiddenBloomTerm, L.hiddenBloom],

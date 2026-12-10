@@ -67,4 +67,10 @@ export {
   type Manager3Result,
 } from './manager3/result.js';
 export { squadDisplayName, squadName } from './manager3/names.js';
+export {
+  canFastForward,
+  fastForward,
+  type M3FastResult,
+  type M3FastStop,
+} from './manager3/auto.js';
 export * from './manager3/stories.js';

@@ -39,6 +39,8 @@ const ko = {
   nationalTitle: '국가대표',
   natGa: (p: { goals: number; assists: number }) => `${p.goals}골 · ${p.assists}도움`,
   honoursTitle: '우승 연혁',
+  /** T-11-888 수상 목록에서 잘린 상 종류 수. */
+  awardsMore: (p: { n: number }) => `외 ${p.n}개 수상`,
   // 은퇴 시점 잠재력
   potTitle: '은퇴 시점 잠재력 평가',
   potLine: (p: { value: number }) => `잠재력 ${p.value} · 은퇴 시점에 기록한 값`,

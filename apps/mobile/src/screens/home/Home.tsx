@@ -30,6 +30,9 @@ import { HomeFirsts } from './HomeFirsts';
 import { HomeGift } from './HomeGift';
 import { HomeStarter } from './HomeStarter';
 import { HomeAttendance } from './HomeAttendance';
+import { HomeXmas } from './HomeXmas';
+import { xmasPhase } from '@offside/contracts/xmas-dates';
+import { HomeTeamRank } from './HomeTeamRank';
 import { HomeEvents } from './HomeEvents';
 import { HomeDaily } from './HomeDaily';
 import { HomeLive } from './HomeLive';
@@ -37,12 +40,13 @@ import { HomeNews } from './HomeNews';
 import { HomeVoice } from './HomeVoice';
 import { HomeTicker } from './HomeTicker';
 import { SeasonGauge } from './SeasonGauge';
+import { HomeOnboarding } from './HomeOnboarding';
 import { Tile } from './Tile';
 import { PushOptInCard } from './PushOptInCard';
 import { ManagerResume } from '../owner/ManagerResume';
 import { InboxButton } from '../../components/InboxButton';
 import { openFriends } from '../../platform/inbox';
-import { INVITE_REROLLS, INVITE_SCOUTS } from '@offside/contracts/owner-team';
+import { inviteReward } from '@offside/app-core/friendText';
 import { friendText as LF } from '@offside/app-core/i18n/ko/friend';
 import { tn } from '@offside/game/i18n/names';
 import {
@@ -117,6 +121,8 @@ export default function Home() {
     // T-11-338 진행 중인 감독 커리어 이어 하기(기기 세이브가 있을 때만).
     managerResume: <ManagerResume />,
     seasonGauge: <SeasonGauge />,
+    // T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 출석과 같은 메모 조회).
+    onboarding: <HomeOnboarding />,
     // T-11-145 · T-11-418 컵 · 리그 소식은 한 줄 두 칸으로(하나만 있으면 한 칸). 신청은 각 대회 화면에서 한다.
     // T-11-865 오늘의 커리어(열려 있을 때만 보인다)는 대회 소식 바로 위에 둔다.
     cup: (
@@ -135,6 +141,8 @@ export default function Home() {
       </>
     ),
     attendance: <HomeAttendance auto={firstHome} />,
+    // T-11-864a 내 팀 구간 순위 한 줄(출석 조회에 실려 온다, 팀이 없으면 그리지 않는다).
+    teamRank: <HomeTeamRank />,
     // T-10-122 이적 · 서버 최초 기록 전광판은 같은 서버 소식인 라이브 현황 바로 위에 둔다(웹과 같다).
     live: (
       <>
@@ -275,6 +283,8 @@ export default function Home() {
         )}
         {/* T-11-435 히어로 아래 블록 순서는 app-core homeOrder 한 곳에서 정한다(웹과 같다). 받을 선물 · 오늘 출석이 있으면
             그 블록이 히어로 바로 아래로 올라온다. 키로 그려서 순서가 바뀌어도 블록을 다시 만들지 않고 옮기기만 한다. */}
+        {/* T-11-834 크리스마스 이벤트 카드는 기기 시계로 기간(12/19~1/4 KST) 안일 때만 그린다. */}
+        {xmasPhase(Date.now()) === 'open' ? <HomeXmas /> : null}
         {order.map((b) => (
           <Fragment key={b}>{blocks[b]}</Fragment>
         ))}
@@ -319,7 +329,7 @@ export default function Home() {
           testID="home-invite"
           eyebrow="Invite event"
           title={LF.eventTitle}
-          sub={L.inviteSub({ n: INVITE_REROLLS, s: INVITE_SCOUTS })}
+          sub={L.inviteSub(inviteReward())}
           onPress={openFriends}
         />
         {/* 공지 · 릴리즈 노트를 합친 최근 글(최근 공지 1개 + 최신 글). */}

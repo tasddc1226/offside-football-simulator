@@ -17,6 +17,9 @@
   import { seasonNow } from '../seasonNow.svelte.js';
   import { appState } from '../state.svelte.js';
   import TeamProfile from './TeamProfile.svelte';
+  import { TEAM_RANK_GROUPS, rankGroupEmpty, rankGroupTab, rankGroupsOpen, type TeamRankGroup } from '@offside/app-core/teamRankGroup';
+  import { teamRankGroupText as LG } from '@offside/app-core/i18n/ko/teamRankGroup';
+  import { trackFunnel } from '../../analytics/index.js';
   import TeamLogo from './TeamLogo.svelte';
   import { num as n } from '@offside/app-core/teamText';
   import { fmtValue } from '@offside/app-core/format';
@@ -24,6 +27,7 @@
   import TitleBadge from '../cup/TitleBadge.svelte';
   import SupporterBadge from '../SupporterBadge.svelte';
   import OwnerProfile from '../owner/OwnerProfile.svelte';
+  import ResultState from '../ResultState.svelte';
 
   /** T-11-510 시즌 2부터 레이팅 칸은 RP다. */
   const ratingLabel = (rp: boolean) => (rp ? L.sortRp : L.sortRating);
@@ -48,6 +52,9 @@
   let page = $state(1);
   /** T-11-375 디비전 탭(레이팅순에만, undefined = 전체). */
   let division = $state<number | undefined>(undefined);
+  /** T-11-864a 구간 · 루키 탭(레이팅순에만, undefined = 전체). 홈 '구간 n위' 줄에서 열면 그 탭으로 연다. 고르면 디비전 탭은 숨긴다. */
+  const groupsOpen = rankGroupsOpen();
+  let group = $state<TeamRankGroup | undefined>(groupsOpen ? appState.hof.teamGroup : undefined);
   let divisions = $state<TeamDivisionsResponse | null>(null);
   let data = $state<TeamRankResponse | null>(null);
   let failed = $state(false);
@@ -76,7 +83,8 @@
   let preset: TeamRankResponse | null = null;
   async function jumpToMe() {
     jumping = true;
-    const j = myRankJump(await fetchMyTeamRank(season, sort), 'team');
+    const g = sort === 'rating' ? group : undefined;
+    const j = myRankJump(await fetchMyTeamRank(season, sort, g), g ? 'teamGroup' : 'team');
     jumping = false;
     if (!j.ok) return toast(j.message);
     myTeam = j.data.me?.teamId ?? null;
@@ -89,9 +97,10 @@
 
   $effect(() => {
     const [se, so, p] = [season, sort, page];
-    const dv = so === 'rating' ? division : undefined;
+    const gr = so === 'rating' ? group : undefined;
+    const dv = so === 'rating' && !gr ? division : undefined;
     void shownSeason;
-    if (preset && preset.page === p && preset.sort === so) {
+    if (preset && preset.page === p && preset.sort === so && preset.group === gr) {
       preset = null;
       loading = false;
       failed = false;
@@ -101,8 +110,8 @@
     let live = true;
     failed = false;
     loading = true;
-    void fetchTeamRanking(se, so, p, dv).then((r) => {
-      if (!live || se !== season || so !== sort || p !== page || dv !== (sort === 'rating' ? division : undefined)) return;
+    void fetchTeamRanking(se, so, p, dv, gr).then((r) => {
+      if (!live || se !== season || so !== sort || p !== page || gr !== (sort === 'rating' ? group : undefined) || dv !== (sort === 'rating' && !group ? division : undefined)) return;
       loading = false;
       if (r.ok) data = r.data;
       else failed = true;
@@ -123,6 +132,14 @@
   function pickDivision(d: number | undefined) {
     division = d;
     page = 1;
+  }
+  function pickGroup(g: TeamRankGroup | undefined) {
+    group = g;
+    division = undefined;
+    page = 1;
+    myTeam = null;
+    appState.hof = { ...appState.hof, teamGroup: g };
+    if (g) trackFunnel({ kind: 'rank_group', group: g, from: 'tab' });
   }
 
   const pages = $derived(data ? Math.max(1, Math.ceil(data.total / TEAM_RANK_PER_PAGE)) : 1);
@@ -155,7 +172,15 @@
         <button class="hof-sort" aria-pressed={sort === k} data-rank-sort={k} onclick={() => ((sort = k), (page = 1))}>{label}</button>
       {/each}
     </div>
-    {#if sort === 'rating' && ladder}
+    {#if sort === 'rating' && groupsOpen}
+      <div class="hof-sorts team-group-tabs" role="group" aria-label={LG.tabsAria} data-rank-groups>
+        <button class="hof-sort" aria-pressed={group === undefined} data-rank-group="all" onclick={() => pickGroup(undefined)}>{LG.tabAll}</button>
+        {#each TEAM_RANK_GROUPS as g (g)}
+          <button class="hof-sort" aria-pressed={group === g} data-rank-group={g} onclick={() => pickGroup(g)}>{rankGroupTab(g)}</button>
+        {/each}
+      </div>
+    {/if}
+    {#if sort === 'rating' && ladder && !group}
       <div class="hof-sorts team-div-tabs" role="group" aria-label={LD.tabsAria} data-rank-divisions>
         <button class="hof-sort" aria-pressed={division === undefined} data-rank-division="all" onclick={() => pickDivision(undefined)}>{LD.tabAll}</button>
         {#each TEAM_DIVISION_KEYS.map((_, i) => TEAM_DIVISION_KEYS.length - 1 - i) as d (d)}
@@ -167,7 +192,7 @@
     {/if}
     <p class="team-form-guide muted">{L.formGuide}</p>
     {#if failed}
-      <p class="empty">{L.rankFail}</p>
+      <ResultState variant="error" title={L.rankFail} compact />
     {:else if loading || !data}
       <Skeleton rows={6} />
     {:else if data.items.length}
@@ -209,9 +234,10 @@
         </nav>
       {/if}
     {:else}
-      <p class="empty">{division !== undefined ? LD.emptyDivision : L.teamsEmpty}</p>
+      <p class="empty">{group && sort === 'rating' ? rankGroupEmpty(group) : division !== undefined ? LD.emptyDivision : L.teamsEmpty}</p>
     {/if}
     <p class="muted fs-xs" style="margin-top:10px">{sort === 'value' ? L.valueFoot : ladder ? L.teamsFootRp : L.teamsFoot}</p>
+    {#if sort === 'rating' && group}<p class="muted fs-xs" style="margin-top:4px" data-rank-group-foot>{LG.foot}</p>{/if}
 </section>
 {/if}
 
@@ -359,8 +385,16 @@
     gap: 2px;
     padding-left: 26px;
   }
-  .team-div-tabs {
+  .team-div-tabs,
+  .team-group-tabs {
     margin: -4px 0 12px;
+  }
+  /* T-11-864a 구간 탭은 6개라 좁은 화면에서 밀어 보지 않게 줄을 바꾼다(100+가 화면 밖에 숨지 않게). */
+  .team-group-tabs {
+    flex-wrap: wrap;
+    padding: 0;
+    overflow: visible;
+    mask-image: none;
   }
   .team-div-tab {
     display: inline-flex;

@@ -3,14 +3,19 @@
 // 하나씩 그려 그림 1장에 0.7초쯤 걸렸다. 처음 여는 화면에서 스크롤이 끊기고 팀 그라운드 카드 그림이 하나씩 떴다.
 // 아틀라스 픽셀은 한 번만 풀어 두고, 색칠 · 겹치기 · PNG 만들기를 JS에서 끝내 화면 스레드를 쓰지 않는다.
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { Unzlib, zlibSync } from '../vendor/fflate';
+import { Unzlib } from '../vendor/fflate';
 import type { AvatarImagePlan, ImageLayer } from '@offside/game/avatar-image';
 import { avatarAtlasBase64 } from './avatarImageSources';
+import { encodePng, toBase64 } from './png';
 
 /** 합성한 그림 캐시(PNG 한 장 수십 KB). 한 화면의 선수 수보다 넉넉하게 둔다. */
 const MAX = 160;
-/** 색칠한 층 캐시. 피부 · 머리색 · 유니폼이 같은 선수끼리 같은 층을 다시 쓴다. */
-const MAX_LAYERS = 240;
+/**
+ * 색칠한 층 캐시. 피부 · 머리색 · 유니폼이 같은 선수끼리 같은 층을 다시 쓴다.
+ * 층은 Float32 RGBA라 240개면 수십 MB여서 120으로 줄였다(T-11-869). 합성한 그림은 위 캐시에 남으므로,
+ * 층을 다시 칠하는 일은 새 선수를 처음 그릴 때만 생긴다.
+ */
+const MAX_LAYERS = 120;
 /** 한 번에 이어서 합성할 시간(ms). 넘으면 다음 차례로 미뤄 터치 · 애니메이션이 밀리지 않게 한다. */
 const BUDGET = 12;
 
@@ -24,20 +29,6 @@ const B64_INDEX = (() => {
   for (let i = 0; i < 64; i++) t[B64.charCodeAt(i)] = i;
   return t;
 })();
-function toBase64(b: Uint8Array): string {
-  let s = '';
-  let i = 0;
-  for (; i + 2 < b.length; i += 3) {
-    const n = (b[i]! << 16) | (b[i + 1]! << 8) | b[i + 2]!;
-    s += B64[n >> 18]! + B64[(n >> 12) & 63]! + B64[(n >> 6) & 63]! + B64[n & 63]!;
-  }
-  if (i < b.length) {
-    const n = (b[i]! << 16) | ((b[i + 1] ?? 0) << 8);
-    s +=
-      B64[n >> 18]! + B64[(n >> 12) & 63]! + (i + 1 < b.length ? B64[(n >> 6) & 63]! : '=') + '=';
-  }
-  return s;
-}
 const u32 = (b: Uint8Array, i: number) =>
   ((b[i]! << 24) | (b[i + 1]! << 16) | (b[i + 2]! << 8) | b[i + 3]!) >>> 0;
 
@@ -134,50 +125,6 @@ function unfilterRow(raw: Uint8Array, data: Uint8Array, y: number, stride: numbe
       data[o + x] = (raw[s + x]! + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
     }
   }
-}
-
-const CRC = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[n] = c >>> 0;
-  }
-  return t;
-})();
-function chunk(type: string, body: Uint8Array): Uint8Array {
-  const out = new Uint8Array(12 + body.length);
-  const dv = new DataView(out.buffer);
-  dv.setUint32(0, body.length);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(body, 8);
-  let c = 0xffffffff;
-  for (let i = 4; i < 8 + body.length; i++) c = CRC[(c ^ out[i]!) & 255]! ^ (c >>> 8);
-  dv.setUint32(8 + body.length, (c ^ 0xffffffff) >>> 0);
-  return out;
-}
-function encodePng(rgba: Uint8ClampedArray, width: number, height: number): Uint8Array {
-  const raw = new Uint8Array((width * 4 + 1) * height);
-  for (let y = 0; y < height; y++)
-    raw.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);
-  const ihdr = new Uint8Array(13);
-  const dv = new DataView(ihdr.buffer);
-  dv.setUint32(0, width);
-  dv.setUint32(4, height);
-  ihdr.set([8, 6, 0, 0, 0], 8);
-  const parts = [
-    new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', ihdr),
-    chunk('IDAT', zlibSync(raw, { level: 1 })),
-    chunk('IEND', new Uint8Array(0)),
-  ];
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.length;
-  }
-  return out;
 }
 
 // ───────── 합성 ─────────

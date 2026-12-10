@@ -22,6 +22,7 @@
   import SupporterBadge from '../SupporterBadge.svelte';
   import AchGradeBadge from './AchGradeBadge.svelte';
   import GradeEmblem from './GradeEmblem.svelte';
+  import ResultState from '../ResultState.svelte';
 
   const PREVIEW_KEY = 'offside:achievement-grade-preview';
   const canPreview = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -138,7 +139,7 @@
     <button class="btn btn-sm rank-jump" data-act="my-rank" disabled={jumping} onclick={() => void jumpToMe()}>{L.myRank}</button>
   {/if}
   {#if failed}
-    <p class="empty">{L.rankFail}</p>
+    <ResultState variant="error" title={L.rankFail} compact />
   {:else if loading || !data}
     <Skeleton rows={6} />
   {:else if data.items.length}
@@ -180,7 +181,7 @@
       </nav>
     {/if}
   {:else}
-    <p class="empty">{L.ownersEmpty}</p>
+    <ResultState body={L.ownersEmpty} compact />
   {/if}
   <div class="achievement-notes">
     <details class="ach-grades">

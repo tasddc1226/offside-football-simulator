@@ -15,6 +15,7 @@ import { createApp } from '../app.js';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  balanceVersions,
   cards,
   careers,
   ownerAchievements,
@@ -529,18 +530,19 @@ describe('/v1/teams (T-10-092 라이브 랭킹 · 팀 프로필)', () => {
       expect(odd.seasons).toEqual(ko.seasons);
       expect(en.items).toEqual(ko.items);
       const base = 'http://localhost/v1/teams?season=0&sort=rating&page=1&form=5&logo=1';
-      expect([...edge.store.keys()].sort()).toEqual([base]);
+      const countKey = 'http://localhost/_count/team-ranked?season=0';
+      expect([...edge.store.keys()].sort()).toEqual([countKey, base]);
       const ach = await call('GET', '/v1/achievements/ranking?lang=en');
       expect(ach.status).toBe(200);
       await flushEdge();
       expect([...edge.store.keys()].filter((k) => k.includes('achievements'))).toEqual([
         'http://localhost/v1/achievements/ranking?season=0&page=1&logo=1',
       ]);
-      // 팀을 저장하면 그 키 하나를 지운다.
+      // 팀을 저장하면 첫 페이지와 전체 참가 팀 수가 함께 갱신된다.
       edge.purged.length = 0;
       await team(1, 70);
       await flushEdge();
-      expect(edge.purged).toEqual(expect.arrayContaining([base]));
+      expect(edge.purged).toEqual(expect.arrayContaining([base, countKey]));
       expect(edge.store.has(base)).toBe(false);
     } finally {
       edge.uninstall();
@@ -668,6 +670,103 @@ describe('/v1/teams (T-10-092 라이브 랭킹 · 팀 프로필)', () => {
     expect(mine.me).toEqual({ rank: 2 });
     expect(mine.items.map((i) => i.rank)).toEqual([1, 2]);
     expect((await me(none.cookie)).me).toBeNull();
+  });
+
+  it('T-11-864a: 구간 탭은 팀 OVR 구간 팀만 레이팅순으로, 루키 탭은 지난 시즌 팀이 없는 구단주만 보인다', async () => {
+    const a = await team(1, 80);
+    const b = await team(1, 80);
+    const c = await team(1, 80);
+    const set = (id: string, v: Partial<typeof ownerTeams.$inferInsert>) =>
+      ctx.db.update(ownerTeams).set(v).where(eq(ownerTeams.id, id));
+    await set(a.team.id, { ovr: 96, rating: 1010 });
+    await set(b.team.id, { ovr: 97, rating: 1030 });
+    await set(c.team.id, { ovr: 85, rating: 1050 });
+    const edge = installFakeEdgeCache();
+    try {
+      const top = (await rank('?group=ovr95')).data;
+      expect(top.group).toBe('ovr95');
+      expect(top.total).toBe(2);
+      expect(top.items.map((i) => [i.rank, i.teamId])).toEqual([
+        [1, b.team.id],
+        [2, a.team.id],
+      ]);
+      expect((await rank('?group=ovr0')).data.items.map((i) => i.teamId)).toEqual([c.team.id]);
+      expect((await rank('?group=ovr100')).data.total).toBe(0);
+      // 레이팅순이 아니면 탭을 무시한다(캐시 키를 늘리지 않는다).
+      const byOvr = (await rank('?sort=ovr&group=ovr0')).data;
+      expect(byOvr.group).toBeUndefined();
+      expect(byOvr.total).toBe(3);
+      expect((await call('GET', '/v1/teams?group=ovr50')).status).toBe(400);
+      // 내 순위로: 내 팀이 든 탭에서만 순위가 있다.
+      const mine = async (q: string, cookie: string) =>
+        RankRes.parse(await (await call('GET', `/v1/teams?me=1${q}`, { cookie })).json()).data;
+      expect((await mine('&group=ovr95', a.cookie)).me).toEqual({ teamId: a.team.id, rank: 2 });
+      expect((await mine('&group=ovr0', a.cookie)).me).toBeNull();
+      await flushEdge();
+      expect(
+        edge.controls.get(
+          'http://localhost/v1/teams?season=0&sort=rating&page=1&form=5&logo=1&group=ovr95',
+        ),
+      ).toBe('public, max-age=300');
+    } finally {
+      edge.uninstall();
+    }
+    // 내 팀 화면 · 홈 출석 조회의 구간 순위.
+    const owner = async (cookie: string) =>
+      (await (await call('GET', '/v1/owner-team', { cookie })).json()) as {
+        data: { groupRank?: unknown };
+      };
+    expect((await owner(a.cookie)).data.groupRank).toEqual({ group: 'ovr95', rank: 2, rookie: 3 });
+    expect((await owner(c.cookie)).data.groupRank).toEqual({ group: 'ovr0', rank: 1, rookie: 1 });
+    const att = (await (await call('GET', '/v1/attendance', { cookie: b.cookie })).json()) as {
+      data: { teamGroup?: unknown };
+    };
+    expect(att.data.teamGroup).toEqual({ season: 0, group: 'ovr95', rank: 1, rookie: 2 });
+  });
+
+  it('T-11-864a: 루키 탭은 이번 시즌에 처음 팀을 만든 구단주만, 밸런스로 닫으면 전체 목록 · 구간 순위 없음', async () => {
+    const vet = await team(1, 80);
+    const rookie = await team(1, 80);
+    // 두 팀을 시즌 1 팀으로 옮기고, vet에게만 프리시즌 팀을 하나 더 둔다.
+    await ctx.db.update(ownerTeams).set({ season: 1 });
+    await ctx.db.update(ownerTeams).set({ rating: 1100 }).where(eq(ownerTeams.id, vet.team.id));
+    await ctx.db.insert(ownerTeams).values({
+      id: `tm_prev_${++seq}`,
+      profileId: vet.profileId,
+      season: 0,
+      name: '옛 팀',
+      formation: '4-3-3',
+      slotsJson: JSON.stringify(Array(11).fill(null)),
+      filled: 0,
+      ovr: 0,
+      createdAt: '2026-09-20T00:00:00.000Z',
+      updatedAt: '2026-09-20T00:00:00.000Z',
+    });
+    vi.setSystemTime(new Date('2026-10-10T00:00:00.000Z'));
+    const list = (await rank('?season=1&group=rookie')).data;
+    expect(list.items.map((i) => i.teamId)).toEqual([rookie.team.id]);
+    const owner = async (cookie: string) =>
+      (
+        (await (await call('GET', '/v1/owner-team?season=1', { cookie })).json()) as {
+          data: { groupRank?: unknown };
+        }
+      ).data.groupRank;
+    expect(await owner(vet.cookie)).toEqual({ group: 'ovr0', rank: 1 });
+    expect(await owner(rookie.cookie)).toEqual({ group: 'ovr0', rank: 2, rookie: 1 });
+    // 운영 도구에서 닫으면 탭을 무시하고 구간 순위를 싣지 않는다.
+    await ctx.db.insert(balanceVersions).values({
+      version: 99,
+      status: 'active',
+      valuesJson: JSON.stringify({ rankGroupsOpen: 0 }),
+      note: 'test',
+      createdBy: 'test',
+      createdAt: '2026-10-10T00:00:00.000Z',
+      updatedAt: '2026-10-10T00:00:00.000Z',
+    });
+    const closed = (await rank('?season=1&group=rookie&page=1')).data;
+    expect(closed.group).toBeUndefined();
+    expect(closed.total).toBe(2);
+    expect(await owner(rookie.cookie)).toBeUndefined();
   });
 
   it('팀 랭킹은 모든 정렬을 엣지에 5분 담는다', async () => {
