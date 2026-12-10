@@ -36,10 +36,10 @@ describe('T-11-435 홈 블록 순서', () => {
     expect([...order].sort()).toEqual([...HOME_BLOCKS].sort());
   });
 
-  it('T-11-606 커리어가 없으면 서버 현황이 받을 것 바로 아래로 온다', () => {
-    expect(homeOrder(NO_HOME_TODO, false).slice(0, 2)).toEqual(['onboarding', 'live']);
+  it('T-11-606 커리어가 없으면 서버 현황이 받을 것 바로 아래로, T-11-900 안내 카드는 그 아래(미리 그린 첫 화면을 밀지 않게)', () => {
+    expect(homeOrder(NO_HOME_TODO, false).slice(0, 2)).toEqual(['live', 'onboarding']);
     const order = homeOrder({ gift: true, attendance: true }, false);
-    expect(order.slice(0, 4)).toEqual(['onboarding', 'gift', 'attendance', 'live']);
+    expect(order.slice(0, 4)).toEqual(['gift', 'attendance', 'live', 'onboarding']);
     expect([...order].sort()).toEqual([...HOME_BLOCKS].sort());
   });
 

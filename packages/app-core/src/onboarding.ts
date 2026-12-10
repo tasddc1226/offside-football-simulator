@@ -12,8 +12,8 @@ import { loadKey, saveKey, storage } from '@offside/game/storage';
 import { ONBOARD_STEPS, type OnboardStep } from './funnelEvents.js';
 import type { AttendanceCard } from './api/attendance.js';
 
-export const ONBOARD_KEY = 'ft_onboard';
-export const ONBOARD_DAYS = 3;
+import { ONBOARD_DAYS, ONBOARD_KEY, ONBOARD_UNTIL_KEY } from './onboardSlot.js';
+export { ONBOARD_DAYS, ONBOARD_KEY, ONBOARD_UNTIL_KEY, onboardLikely } from './onboardSlot.js';
 const DAY = 86_400_000;
 
 export type OnboardLocal = {
@@ -119,7 +119,6 @@ export function retireProgress(
 /** 지금 안내가 떠 있는가(가입 · 기기 첫 방문 3일 안이고 닫지 않음). 홈 카드가 정한 값을 기억해 첫날 팝업 정리에 쓴다. */
 let lastView: OnboardView | null = null;
 /** 안내가 끝나는 시각(ms)을 기기에 적어 둔다. 홈 팝업(homePopup.ts)이 응답을 기다리지 않고 다음 방문부터 바로 읽는다. */
-export const ONBOARD_UNTIL_KEY = 'ft_onboard_until';
 export const noteOnboardView = (v: OnboardView | null): void => {
   lastView = v;
   try {

@@ -10,11 +10,14 @@
   import { appState } from './state.svelte.js';
   import { go, goContinue, goNew } from './nav.js';
 
+  // T-11-900 onsettled: 안내를 불러왔다(있든 없든). Home이 비워 둔 자리를 놓는다.
+  let { onsettled }: { onsettled?: () => void } = $props();
   let view = $state<OnboardView | null>(null);
   let sent = false;
   $effect(() => {
-    void loadHomeOnboard().then((v) => {
+    void loadHomeOnboard().catch(() => null).then((v) => {
       view = v;
+      onsettled?.();
       if (!v || sent) return;
       sent = true;
       trackFunnel({ kind: 'onboard', action: 'view', doneN: v.doneN });

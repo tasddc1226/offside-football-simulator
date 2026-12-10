@@ -2,6 +2,7 @@ import { setStorage } from '@offside/game/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Attendance } from '@offside/contracts';
 import { funnelParams, ovrGroupBucket, signupDaysBucket, teamDoneContext } from './funnelEvents';
+import { onboardLikely } from './onboardSlot.js';
 import {
   closeOnboard,
   markOnboardOld,
@@ -215,5 +216,26 @@ describe('T-11-900 지금 할 1가지 · 첫날 팝업 정리', () => {
     );
     expect(onboardBeforeTeam()).toBe(false);
     noteOnboardView(null);
+  });
+});
+
+describe('T-11-900 onboardLikely(홈 안내 카드 자리)', () => {
+  const now = Date.parse('2026-12-10T00:00:00.000Z');
+  const reader = (m: Record<string, string>) => ({ getItem: (k: string) => m[k] ?? null });
+  it('지난 방문의 안내 끝 시각이 남았으면 true, 빈 값 · 지난 시각이면 false', () => {
+    expect(onboardLikely(now, reader({ ft_onboard_until: String(now + 1000) }))).toBe(true);
+    expect(onboardLikely(now, reader({ ft_onboard_until: '' }))).toBe(false);
+    expect(onboardLikely(now, reader({ ft_onboard_until: String(now - 1) }))).toBe(false);
+  });
+  it('처음 온 기기는 세이브 · 명예의 전당이 없을 때만, 비로그인 기기는 3일 안 · 닫지 않았을 때만', () => {
+    expect(onboardLikely(now, reader({}))).toBe(true);
+    expect(onboardLikely(now, reader({ ft_save: '{}' }))).toBe(false);
+    const seen = (d: string, closed = false) =>
+      reader({ ft_onboard: JSON.stringify({ v: 1, seen: d, ...(closed ? { closed } : {}) }) });
+    expect(onboardLikely(now, seen('2026-12-08T00:00:00.000Z'))).toBe(true);
+    expect(onboardLikely(now, seen('2026-12-06T00:00:00.000Z'))).toBe(false);
+    expect(onboardLikely(now, seen('2026-12-09T00:00:00.000Z', true))).toBe(false);
+    expect(onboardLikely(now, seen('old'))).toBe(false);
+    expect(onboardLikely(now, undefined)).toBe(false);
   });
 });
