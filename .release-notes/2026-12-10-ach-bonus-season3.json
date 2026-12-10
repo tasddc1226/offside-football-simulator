@@ -1,0 +1,35 @@
+{
+  "id": "t-11-899-ach-bonus-season3",
+  "title": "서비스 시즌 3 업적 점수 보너스 · 랭크 감점 안내",
+  "items": [
+    "서비스 시즌 3부터 업적 점수 보너스(잠재력 강화권 1장 · 리롤권 2장)를 1,500점이 아니라 2,000점마다 받아요. 프리미엄 스카우트권은 6,000점마다에서 8,000점마다로 바뀌어요. 지금 서비스 시즌 2에는 1,500점 · 6,000점마다 그대로 받아요.",
+    "서비스 시즌 3부터 단계 업적의 정해 둔 단계를 넘은 뒤에는 잠재력 강화권을 첫째 · 셋째 단계처럼 한 칸 걸러 받아요. 넘은 단계마다 더해지는 점수는 그대로예요.",
+    "11월 26일부터 랭크 경기에서 RP가 낮은 상대에게 져도 추가 감점 없이 디비전 기본 감점만 받아요(마스터 −26 → −22). 그때 가이드만 고치고 릴리즈 노트를 내지 않아 이번에 함께 알려요."
+  ],
+  "en": {
+    "title": "Season 3 achievement score bonus and rank point changes",
+    "items": [
+      "From service season 3, you get the achievement score bonus (1 potential boost ticket and 2 reroll tickets) every 2,000 points instead of every 1,500. The premium scout ticket changes from every 6,000 points to every 8,000. In the current service season 2, you still get them every 1,500 and 6,000 points.",
+      "From service season 3, after you pass the set stages of a stage achievement, you get a potential boost ticket on every other stage, such as the first and third. The points added for each stage you pass stay the same.",
+      "Since November 26, losing a ranked match to an opponent with lower RP only costs the division's base deduction, with no extra penalty (Master −26 → −22). We only updated the guide at the time and did not post a release note, so we are sharing it here."
+    ]
+  },
+  "ja": {
+    "title": "サービスシーズン3の実績スコアボーナス・ランク減点のお知らせ",
+    "items": [
+      "サービスシーズン3から、実績スコアボーナス(ポテンシャル強化券1枚・リロール券2枚)は1,500点ごとではなく2,000点ごとにもらえます。プレミアムスカウト券は6,000点ごとから8,000点ごとに変わります。今のサービスシーズン2では、これまでどおり1,500点・6,000点ごとにもらえます。",
+      "サービスシーズン3から、段階実績の決まった段階を超えたあとは、ポテンシャル強化券を1段階目・3段階目のように1段階おきにもらえます。超えた段階ごとに加わるスコアは変わりません。",
+      "11月26日から、ランク戦でRPが低い相手に負けても追加の減点はなく、ディビジョンの基本減点だけになりました(マスター −26 → −22)。当時はガイドだけを直してリリースノートを出していなかったため、今回あわせてお知らせします。"
+    ]
+  },
+  "zh": {
+    "title": "服務賽季 3 成就分數獎勵 · 排位扣分說明",
+    "items": [
+      "從服務賽季 3 開始，成就分數獎勵（潛力強化券 1 張 · 重抽券 2 張）改為每 2,000 分領取一次，不再是每 1,500 分。高級球探券也從每 6,000 分改為每 8,000 分。目前的服務賽季 2 仍然是每 1,500 分 · 6,000 分領取。",
+      "從服務賽季 3 開始，階段成就超過既定階段後，潛力強化券改為像第 1、第 3 階段那樣隔一階段領取。每超過一個階段增加的分數不變。",
+      "從 11 月 26 日起，排位賽輸給 RP 較低的對手時不再額外扣分，只扣分組的基本分數（大師 −26 → −22）。當時只修改了指南、沒有發布更新說明，這次一併告知。"
+    ]
+  },
+  "availability": "web-app",
+  "balance": true
+}
