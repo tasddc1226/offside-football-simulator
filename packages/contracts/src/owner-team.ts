@@ -157,6 +157,8 @@ export function rankPoints(
 /** 빈 자리를 채우는 유스 선수의 OVR. */
 export const YOUTH_OVR = 50;
 export const YOUTH_NAME = '유스 선수';
+/** T-11-901 임대 선수 자리의 익명 표기(경기 기록에 저장되는 값). */
+export const LOAN_NAME = '임대 선수'; // i18n-ignore 저장값
 
 /**
  * T-11-901 새 구단주 임대 선수. 첫 팀(가장 이른 owner_teams.created_at)을 만든 뒤 days일 안이고 ovr이 유스 선수보다 높으면

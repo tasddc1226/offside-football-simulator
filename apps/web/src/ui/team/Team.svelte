@@ -64,7 +64,7 @@
   import type { ReportLine } from '@offside/contracts/owner-team';
   import { cupText as CT } from '@offside/app-core/i18n/ko/cup';
   import { cardSeasonBadge } from '@offside/app-core/format';
-  import { assignSlot, autoFillSlots, firstTeamDefaults, firstTeamNote, keeperEmpty, matchHintOf, rookieLoanLine, seasonCupSlots, teamEditableIn } from '@offside/app-core/teamOwner';
+  import { assignSlot, autoFillSlots, firstTeamDefaults, firstTeamNote, keeperEmpty, matchHintOf, activeLoanOvr, rookieLoanLine, seasonCupSlots, teamEditableIn } from '@offside/app-core/teamOwner';
   import { accountCache } from '../account-state.svelte.js';
   import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
   import { managerText as MG } from '@offside/app-core/i18n/ko/manager';
@@ -152,6 +152,7 @@
   let fatigue = $state<OwnerTeamResponse['fatigue'] | null>(null);
   // T-11-901 새 구단주 임대 선수(서버가 기간 안일 때만 보낸다).
   let rookieLoan = $state<OwnerTeamResponse['rookieLoan'] | null>(null);
+  const loanOvr = $derived(activeLoanOvr(rookieLoan));
   const rookieLoanText = $derived(rookieLoanLine(rookieLoan, team?.slots.filter((x) => x.careerId).length ?? 0));
   const nameOf = (p: TeamPlayer) => marketName(p, localNames);
   const eventName = (id: string | null, fallback: string) => (id && localNames.get(id)) || fallback;
@@ -204,6 +205,8 @@
   const cells = $derived(
     slots.map((id, i) => {
       const p = id ? byId.get(id) : undefined;
+      // T-11-901 임대 기간이면 빈 자리는 임대 선수(그 실력)로 그린다.
+      if (!p && loanOvr !== null) return { rating: loanOvr, name: L.loanName, youth: true, player: p };
       return { rating: ratings[i] ?? YOUTH_OVR, name: p ? nameOf(p) : YOUTH_NAME, youth: !p, player: p };
     }),
   );

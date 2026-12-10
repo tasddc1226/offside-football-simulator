@@ -49,6 +49,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   matchKindLabel: 'Match type',
   modeRanked: 'Ranked match',
   modeFriends: 'Friends',
+  loanName: 'Loan player',
   rookieLoan: (p: { n: number; ovr: number; days: number }) =>
     `Loan players (OVR ${p.ovr}) fill your ${p.n} empty ${p.n === 1 ? 'spot' : 'spots'} in ranked and friendly matches · D-${p.days}`,
   seasonSelect: 'Select season',

@@ -49,6 +49,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   matchKindLabel: '試合の種類',
   modeRanked: 'ランクマッチ',
   modeFriends: 'フレンド',
+  loanName: '期限付き選手',
   rookieLoan: (p: { n: number; ovr: number; days: number }) =>
     `空き${p.n}枠はランク戦 · 親善試合で期限付き選手(OVR ${p.ovr})が出場します · D-${p.days}`,
   seasonSelect: 'シーズン選択',

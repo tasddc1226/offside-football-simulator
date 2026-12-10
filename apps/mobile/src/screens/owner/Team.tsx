@@ -47,6 +47,7 @@ import {
   cupTeamNote,
   isPreseasonLegacy,
   matchHintOf,
+  activeLoanOvr,
   rookieLoanLine,
   preseasonTeamNote,
   synergyFocus,
@@ -371,11 +372,13 @@ export default function Team() {
   const nameOk =
     between(name, TEAM_NAME_MIN, TEAM_NAME_MAX) &&
     between(manager, MANAGER_NAME_MIN, MANAGER_NAME_MAX);
+  // T-11-901 임대 기간이면 빈 자리는 임대 선수(그 실력)로 그린다.
+  const loanOvr = activeLoanOvr(rookieLoan);
   const cells = slots.map((id, i) => {
     const p = id ? byId.get(id) : undefined;
     return {
-      rating: ratings[i] ?? YOUTH_OVR,
-      name: p ? nameOf(p) : YOUTH_NAME,
+      rating: !p && loanOvr !== null ? loanOvr : (ratings[i] ?? YOUTH_OVR),
+      name: p ? nameOf(p) : loanOvr !== null ? L.loanName : YOUTH_NAME,
       youth: !p,
       ...(p
         ? {

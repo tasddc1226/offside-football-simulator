@@ -20,6 +20,7 @@ import {
   synergyEffectText,
   synergyFocus,
   synergyNote,
+  activeLoanOvr,
   rookieLoanLine,
 } from './teamOwner.js';
 import { presetLayout } from '@offside/contracts/owner-team';
@@ -326,6 +327,11 @@ describe('T-11-757 골키퍼 빈자리 알림', () => {
 
 describe('T-11-901 rookieLoanLine', () => {
   const now = Date.parse('2026-12-10T00:00:00.000Z');
+  it('activeLoanOvr: 기간 안이면 실력, 끝났거나 없으면 null', () => {
+    expect(activeLoanOvr({ ovr: 68, until: '2026-12-21T00:00:00.000Z' }, now)).toBe(68);
+    expect(activeLoanOvr({ ovr: 68, until: '2026-12-09T00:00:00.000Z' }, now)).toBeNull();
+    expect(activeLoanOvr(null, now)).toBeNull();
+  });
   it('기간이 남고 빈 자리가 있을 때만, 남은 날은 올림', () => {
     expect(rookieLoanLine({ ovr: 68, until: '2026-12-21T12:00:00.000Z' }, 3, now)).toBe(
       '빈 자리 8곳은 임대 선수(OVR 68)가 랭크 · 친선 경기에서 뛰어요 · D-12',

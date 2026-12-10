@@ -4,6 +4,7 @@ import { addLines, managerLines, type ManagerCardRules } from '@offside/contract
 import {
   FORMATIONS,
   LINEUP_SIZE,
+  LOAN_NAME,
   YOUTH_NAME,
   YOUTH_OVR,
   anonName,
@@ -95,7 +96,7 @@ export function buildLineup(
         pos: null,
         rating: fill,
         fit: 1,
-        ref: { careerId: null, anon: YOUTH_NAME },
+        ref: { careerId: null, anon: fill > YOUTH_OVR ? LOAN_NAME : YOUTH_NAME },
         publicName: null,
         syn: null,
         ...(fill > YOUTH_OVR ? { loan: true as const } : {}),

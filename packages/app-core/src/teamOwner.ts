@@ -193,6 +193,14 @@ export function firstTeamNote(filled: number, named: boolean): string | null {
   return named ? TH.prefilledNameNote : null;
 }
 
+/** T-11-901 임대 선수가 아직 뛰는 기간이면 그 실력, 아니면 null(빈 자리 표시를 유스 선수 대신 임대 선수로 그릴 때). */
+export function activeLoanOvr(
+  loan: { ovr: number; until: string } | null | undefined,
+  now: number = Date.now(),
+): number | null {
+  return loan && Date.parse(loan.until) - now > 0 ? loan.ovr : null;
+}
+
 /**
  * T-11-901 새 구단주 임대 선수 안내. 기간이 남았고 저장된 팀에 빈 자리가 있을 때만 문구(남은 날은 올림, 마지막 날은 D-1).
  */
