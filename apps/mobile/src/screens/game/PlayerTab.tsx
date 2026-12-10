@@ -58,8 +58,8 @@ import { AttrCard } from './AttrCard';
 import { TrophyRow } from './TrophyTab';
 import { tn } from '@offside/game/i18n/names';
 import { appFormatText } from '@offside/app-core/i18n/ko/appFormat';
-import { firstSeasonEditOpen, nationEditable } from '@offside/game/player-edit';
-import { latestBalance } from '@offside/game/balance';
+import { firstSeasonEditOpen } from '@offside/game/player-edit';
+import { playerEditHint } from '@offside/app-core/player-edit-view';
 import { playerEditText as PE } from '@offside/app-core/i18n/ko/playerEdit';
 import { PlayerEditSheet } from './PlayerEditSheet';
 
@@ -597,8 +597,7 @@ export function PlayerTab({ s }: { s: GameState }) {
   // T-11-804 첫 시즌 결산 전에는 이름 · 주발 · 체격을 무료로 고친다.
   const editOpen = firstSeasonEditOpen(s);
   // T-11-918 국적을 아직 바꿀 수 있으면 안내에 함께 적는다.
-  const editHint =
-    nationEditable(s) && latestBalance().values.nationEditOpen >= 1 ? PE.hintNation : PE.hint;
+  const editHint = playerEditHint(s);
   const [editing, setEditing] = useState(false);
   // T-11-079 보상형 광고로 이번 시즌 스카우트 평가 보기. 광고 단위도 광고 제거도 없으면 예전 안내만 둔다.
   const owned = adsOff(useSnapshot(adFree));

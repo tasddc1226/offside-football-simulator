@@ -14,8 +14,10 @@ import {
   nationEditFlag,
   nationField,
   playerEditDraft,
+  playerEditHint,
   playerEditInput,
 } from './player-edit-view';
+import { playerEditText } from './i18n/ko/playerEdit';
 
 const stored = new Map<string, string>();
 
@@ -192,11 +194,16 @@ describe('T-11-804 첫 시즌 선수 정보 고치기 화면 규칙', () => {
 
   it('T-11-918 대표팀 기록 · 선택 대기 중에는 이유를 보이고 국적을 싣지 않는다', () => {
     const s = game(12);
+    expect(playerEditHint(s, true)).toBe(playerEditText.hintNation);
+    expect(playerEditHint(s, false)).toBe(playerEditText.hint);
     s.pending = { type: 'event', id: 'x' };
     expect(nationField(s, true)).toBe('waiting');
+    // 잠깐 막힌 동안에도 시트에 국적 칸이 보이므로 안내는 그대로 둔다.
+    expect(playerEditHint(s, true)).toBe(playerEditText.hintNation);
     s.pending = null;
     s.nat.caps = 2;
     expect(nationField(s, true)).toBe('national');
+    expect(playerEditHint(s, true)).toBe(playerEditText.hint);
     expect(playerEditDraft(s, { ...playerEditInput(s), nation: 'JP' })).toMatchObject({
       ok: false,
       field: 'nation',

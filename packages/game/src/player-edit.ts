@@ -98,7 +98,12 @@ export function playerEditError(
   }
   if (e.foot !== undefined && !FEET.includes(e.foot)) return 'foot';
   if (e.body !== undefined && (!bodyEditable(s) || bodyError(e.body) !== null)) return 'body';
-  if (e.nation !== undefined && (!NATION_BY_CODE.has(e.nation) || !nationEditable(s)))
+  // 지금 국적을 그대로 보내면 바꾸는 것이 아니므로 막지 않는다(이미 바꾼 선수도 다른 칸은 고칠 수 있게).
+  if (
+    e.nation !== undefined &&
+    e.nation !== nationOf(s).code &&
+    (!NATION_BY_CODE.has(e.nation) || !nationEditable(s))
+  )
     return 'nation';
   return null;
 }
@@ -159,7 +164,7 @@ export function editPlayerInfo(s: GameState, e: PlayerEdit): boolean {
     if (isKorean({ nation: e.nation })) delete s.nation;
     else s.nation = e.nation;
     // 2026 월드컵 본선 진출은 만들 때 나라 전력으로 정한다(RNG 없음). 아직 그 해면 새 나라 기준으로 다시 정한다.
-    if (s.year <= 2026 && s.nat.qual[2026] !== undefined) s.nat.qual[2026] = nationOf(s).str >= 70;
+    if (s.year <= 2026) s.nat.qual[2026] = nationOf(s).str >= 70;
     s.flags.nationEdited = true;
     changed = true;
   }

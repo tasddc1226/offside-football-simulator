@@ -57,6 +57,12 @@ export function nationField(s: GameState, flag = nationEditFlag()): NationField 
   return b ?? 'open';
 }
 
+/** 선수 탭 고치기 안내(T-11-918). 국적을 바꿀 수 있거나 잠깐만 막힌(기다리는 선택) 동안에는 국적도 함께 적어 시트와 맞춘다. */
+export function playerEditHint(s: GameState, flag = nationEditFlag()): string {
+  const f = nationField(s, flag);
+  return f === 'open' || f === 'waiting' ? L.hintNation : L.hint;
+}
+
 /** 국적 칸 아래 한 줄(바꿀 수 없을 때). */
 export function nationFieldNote(f: NationField): string {
   if (f === 'used') return L.nationUsed;

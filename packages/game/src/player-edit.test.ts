@@ -4,6 +4,7 @@ import { DETAIL_GROUP, SELECTABLE_DETAIL_POSITIONS } from '@offside/contracts/po
 import { ATTR_KEYS, LAST_PHASE, TRAITS, TYPES, type Pos } from './data.js';
 import { mainRole, ovr, ovrRole, roleChoices } from './attributes.js';
 import { newGame, resolveChoice } from './engine.js';
+import { nationOf } from './nation.js';
 import { eventById } from './events-data.js';
 import { endSeason } from './season.js';
 import { playPhase } from './turn.js';
@@ -342,6 +343,13 @@ describe('첫 시즌 국적 바꾸기 (T-11-918)', () => {
     }
   });
 
+  it('2026 본선 진출 칸이 없는 옛 세이브도 새 나라 전력으로 다시 정한다', () => {
+    const s = make(setupOf(3, lcg(3)), B);
+    delete s.nat.qual[2026];
+    editPlayerInfo(s, { nation: 'JP' });
+    expect(s.nat.qual[2026]).toBe(nationOf(s).str >= 70);
+  });
+
   it('대한민국으로 바꾸면 국적 필드를 지운다', () => {
     const s = make(setupOf(1, lcg(1)), B, '오른발', 'EDIT', 'JP');
     editPlayerInfo(s, { nation: 'KR' });
@@ -356,6 +364,9 @@ describe('첫 시즌 국적 바꾸기 (T-11-918)', () => {
     expect(playerEditError(s, { nation: 'BR' })).toBe('nation');
     expect(editPlayerInfo(s, { nation: 'BR', foot: '왼발' })).toBe(false);
     expect(JSON.stringify(s)).toBe(snap);
+    // 이미 바꾼 뒤에도 지금 국적을 그대로 실어 다른 칸을 고칠 수 있다.
+    expect(editPlayerInfo(s, { nation: 'JP', foot: '왼발' })).toBe(true);
+    expect(s.foot).toBe('왼발');
     // 지금 국적과 같으면 바꾼 것이 아니라 횟수를 쓰지 않는다.
     const t = make(setupOf(2, lcg(2)), B);
     expect(editPlayerInfo(t, { nation: 'KR', foot: '왼발' })).toBe(true);

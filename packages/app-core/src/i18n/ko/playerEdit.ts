@@ -37,8 +37,9 @@ const ko = {
   nationOnce: '국적은 첫 시즌 결산 전에 한 번만 무료로 바꿀 수 있어요.',
   nationConfirm: (p: { nation: string }) =>
     `저장하면 ${p.nation} 국적으로 바뀌고, 다시 바꿀 수 없어요.`,
-  nationAfterForeign: (p: { nation: string }) => `${p.nation} 대표팀에 뽑히고, 병역은 없어요.`,
-  nationAfterHome: '대한민국 대표팀에 뽑히고, 병역 의무가 있어요.',
+  nationAfterForeign: (p: { nation: string }) =>
+    `${p.nation} 대표팀에 뽑힐 수 있고, 병역은 없어요.`,
+  nationAfterHome: '대한민국 대표팀에 뽑힐 수 있고, 병역 의무가 있어요.',
   nationUsed: '국적은 이미 한 번 바꿨어요.',
   nationNational: '대표팀에 뽑힌 기록이 있어 국적을 바꿀 수 없어요.',
   nationMilitary: '병역이 정해져서 국적을 바꿀 수 없어요.',

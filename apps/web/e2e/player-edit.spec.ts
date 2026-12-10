@@ -70,7 +70,7 @@ test('첫 시즌 선수 정보 고치기: 후보 화면에 주발 · 체격을 �
   await dialog.locator('#pe-nation').fill('일본');
   await page.keyboard.press('Enter');
   await expect(nationNote).toHaveText(
-    '저장하면 일본 국적으로 바뀌고, 다시 바꿀 수 없어요. 일본 대표팀에 뽑히고, 병역은 없어요.',
+    '저장하면 일본 국적으로 바뀌고, 다시 바꿀 수 없어요. 일본 대표팀에 뽑힐 수 있고, 병역은 없어요.',
   );
   await dialog.locator('[data-pe-name]').fill('  고친이름 ');
   await dialog.locator('[data-pe-foot="왼발"]').click();
