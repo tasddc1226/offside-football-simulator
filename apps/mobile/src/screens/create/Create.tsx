@@ -954,7 +954,16 @@ export default function Create() {
                             shadow,
                           ]}
                         >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          {/* T-11-911 칩(보장 · 고름)이 길면 칩째 다음 줄로 넘긴다(웹 .cc-head). */}
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              flexWrap: 'wrap',
+                              alignItems: 'center',
+                              columnGap: 8,
+                              rowGap: 6,
+                            }}
+                          >
                             <Txt
                               style={{
                                 fontFamily: DISPLAY[700],
