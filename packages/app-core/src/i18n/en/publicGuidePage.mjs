@@ -63,6 +63,7 @@ export default (guideCopy) => {
         'Depending on your league, you also play in the domestic cup, the super cup and continental club competitions (Champions League and so on). When the season ends you can go for individual awards such as Top scorer, MVP and the Ballon d’Or. If you finish first in K League 2, you are promoted to K League 1 together with your club the next season.',
         guideCopy.eraRival,
         "Cup and continental knockout rounds are each decided on their own, so even a much stronger team can go out. Goalkeepers rarely top the Ballon d'Or because they have few goals and assists, and a goalkeeper who makes the Ballon d'Or ranking can win the Yashin Trophy.",
+        'Continental knockout opponents get stronger each round. Compared with the competition average, they are +2 in the round of 16, +5 in the quarter-finals, +8 in the semi-finals and +10 in the final, and the final is a single match. In domestic cups, the final opponent is +5 compared with the league average.',
       ],
     ],
     [
@@ -83,6 +84,7 @@ export default (guideCopy) => {
         guideCopy.ntRetirement,
         guideCopy.refuseCallup,
         'If you are named to a tournament squad and win an Asian Games gold medal or an Olympic medal, you receive a service exemption and are placed in sports service. You keep playing without joining Sangmu or active duty, fill your service time season by season, and the service ends when 34 months are complete.',
+        'If you apply to Sangmu during the season by choosing Apply, the estimated acceptance rate on screen is the value at the time you apply. The result is decided at the end of the season with the rate recalculated from your OVR, fame, league and age at that time. Potential does not affect the acceptance rate.',
       ],
     ],
     [
