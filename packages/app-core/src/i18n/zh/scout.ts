@@ -10,7 +10,7 @@ export const scout: Translation<ScoutMsgs> = {
   action: '高級球探',
   done: (p) => `已選出高級候選。高級球探券剩餘 ${p.n} 張。`,
   fail: '無法使用高級球探券。',
-  sure: '保證 A 以上',
+  sure: '保證潛力 A 以上',
   premiumNote: '這是高級球探的候選，3 人的潛力都已公開。',
   premiumHelp:
     '這是初始潛力等級範圍，可能因訓練與強化而改變。高級球探候選的機率和一般球探不同，機率請見上方表格。',
@@ -29,7 +29,7 @@ export const scout: Translation<ScoutMsgs> = {
   oddsHide: '收起機率',
   oddsTitle: '單一候選的潛力等級機率',
   oddsNormal: '一般球探 · 重抽券',
-  oddsSure: '高級 · 保證 A 以上的候選 1 名',
+  oddsSure: '高級 · 保證潛力 A 以上的候選 1 名',
   oddsRest: '高級 · 其餘候選 2 名',
   oddsNote: '依目前營運設定計算的機率。賽季開幕前後的機率不同，等級以實際潛力為準。',
   pitySure: (p) => (p.n <= 1 ? '下一張必得 S' : `距離必得 S 還有 ${p.n} 張`),

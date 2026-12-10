@@ -11,7 +11,7 @@ export const scout: Translation<ScoutMsgs> = {
   action: 'Premium scout',
   done: (p) => `Premium candidates are in. ${p.n} premium scout tickets left.`,
   fail: "Couldn't use the premium scout ticket.",
-  sure: 'A or higher',
+  sure: 'Potential A+ guaranteed',
   premiumNote: 'Premium scout candidates. Potential is shown for all three.',
   premiumHelp:
     'Starting potential grade ranges. Training and boosts can change them. These are premium scout candidates, so the odds differ from a normal scout. See the table above.',
@@ -30,7 +30,7 @@ export const scout: Translation<ScoutMsgs> = {
   oddsHide: 'Hide odds',
   oddsTitle: 'Potential grade odds per candidate',
   oddsNormal: 'Regular scout · reroll',
-  oddsSure: 'Premium · guaranteed candidate (1)',
+  oddsSure: 'Premium · potential A+ guaranteed (1)',
   oddsRest: 'Premium · other candidates (2)',
   oddsNote:
     'Calculated from the current game settings. Odds differ before and after the season opens. Grades are based on true potential.',
