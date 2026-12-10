@@ -16,27 +16,30 @@ describe('T-11-435 홈 블록 순서', () => {
 
   it('받을 선물이 있으면 선물만 히어로 바로 아래로 올린다', () => {
     const order = homeOrder({ gift: true, attendance: false });
-    expect(order[0]).toBe('gift');
+    // T-11-900 안내 카드(3일 안에만 있다)는 늘 맨 앞.
+    expect(order.slice(0, 2)).toEqual(['onboarding', 'gift']);
     expect(order.indexOf('attendance')).toBeGreaterThan(order.indexOf('league'));
   });
 
   it('선물과 출석이 모두 있으면 선물 · 출석 순으로 맨 앞', () => {
     const order = homeOrder({ gift: true, attendance: true });
-    expect(order.slice(0, 2)).toEqual(['gift', 'attendance']);
-    expect(order.slice(2)).toEqual(HOME_BLOCKS.filter((b) => b !== 'gift' && b !== 'attendance'));
+    expect(order.slice(0, 3)).toEqual(['onboarding', 'gift', 'attendance']);
+    expect(order.slice(3)).toEqual(
+      HOME_BLOCKS.filter((b) => b !== 'onboarding' && b !== 'gift' && b !== 'attendance'),
+    );
   });
 
   it('출석만 남았으면 출석이 맨 앞이고 블록이 빠지거나 겹치지 않는다', () => {
     const order = homeOrder({ gift: false, attendance: true });
-    expect(order[0]).toBe('attendance');
+    expect(order.slice(0, 2)).toEqual(['onboarding', 'attendance']);
     expect(new Set(order).size).toBe(HOME_BLOCKS.length);
     expect([...order].sort()).toEqual([...HOME_BLOCKS].sort());
   });
 
   it('T-11-606 커리어가 없으면 서버 현황이 받을 것 바로 아래로 온다', () => {
-    expect(homeOrder(NO_HOME_TODO, false)[0]).toBe('live');
+    expect(homeOrder(NO_HOME_TODO, false).slice(0, 2)).toEqual(['onboarding', 'live']);
     const order = homeOrder({ gift: true, attendance: true }, false);
-    expect(order.slice(0, 3)).toEqual(['gift', 'attendance', 'live']);
+    expect(order.slice(0, 4)).toEqual(['onboarding', 'gift', 'attendance', 'live']);
     expect([...order].sort()).toEqual([...HOME_BLOCKS].sort());
   });
 

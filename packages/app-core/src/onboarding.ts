@@ -8,7 +8,7 @@
  *   사용자가 아니라고 적어 두고 보이지 않는다. 팀 · 랭크 경기는 로그인해야 하므로 은퇴 단계만 기기 기록으로 채운다.
  * - 닫으면 이 기기에서 다시 보이지 않는다. 화면을 밀지 않게 시즌 게이지 아래 작은 카드로 둔다(T-11-669).
  */
-import { loadKey, saveKey } from '@offside/game/storage';
+import { loadKey, saveKey, storage } from '@offside/game/storage';
 import { ONBOARD_STEPS, type OnboardStep } from './funnelEvents.js';
 import type { AttendanceCard } from './api/attendance.js';
 
@@ -30,6 +30,8 @@ export interface OnboardView {
   doneN: number;
   /** 남은 날(올림, 1 이상). */
   daysLeft: number;
+  /** 안내가 끝나는 시각(ms). */
+  until: number;
 }
 
 /** 기기 기록을 읽고, 처음이면 적는다. hasHistory: 은퇴 기록 · 진행 중인 세이브가 이미 있는가. */
@@ -93,5 +95,41 @@ export function onboardView(
     next,
     doneN: steps.filter((s) => s.done).length,
     daysLeft: Math.max(1, Math.ceil((until - now) / DAY)),
+    until,
   };
 }
+
+// ───────── T-11-900 '지금 할 1가지' ─────────
+/** 가장 빨리 은퇴할 수 있는 나이(game season.ts MIN_RETIRE_AGE와 같다, onboarding.test가 고정한다). 엔진을 이 청크에 싣지 않으려고 따로 둔다. */
+export const ONBOARD_RETIRE_AGE = 25;
+
+/**
+ * 진행 중인 커리어의 첫 은퇴까지 진행. 끝낸 시즌 수(n) / 빠르면 은퇴할 수 있는 시즌까지의 수(total).
+ * total = 끝낸 시즌 + (25세까지 남은 해). 18세 시작이면 0/7에서 7/7까지 간다. 커리어가 없거나 끝났으면 null.
+ */
+export function retireProgress(
+  g: { age?: unknown; career?: unknown; retired?: unknown } | null | undefined,
+): { n: number; total: number } | null {
+  if (!g || g.retired || typeof g.age !== 'number' || !Number.isFinite(g.age)) return null;
+  const n = Array.isArray(g.career) ? g.career.length : 0;
+  const total = n + Math.max(0, ONBOARD_RETIRE_AGE - Math.floor(g.age));
+  return { n: Math.min(n, total), total: Math.max(1, total) };
+}
+
+/** 지금 안내가 떠 있는가(가입 · 기기 첫 방문 3일 안이고 닫지 않음). 홈 카드가 정한 값을 기억해 첫날 팝업 정리에 쓴다. */
+let lastView: OnboardView | null = null;
+/** 안내가 끝나는 시각(ms)을 기기에 적어 둔다. 홈 팝업(homePopup.ts)이 응답을 기다리지 않고 다음 방문부터 바로 읽는다. */
+export const ONBOARD_UNTIL_KEY = 'ft_onboard_until';
+export const noteOnboardView = (v: OnboardView | null): void => {
+  lastView = v;
+  try {
+    if (v) storage().setItem(ONBOARD_UNTIL_KEY, String(v.until));
+    else storage().setItem(ONBOARD_UNTIL_KEY, '');
+  } catch {
+    // 저장소가 막혔으면 하루 팝업 하나 규칙 없이 원래대로(방문마다 하나) 띄운다.
+  }
+};
+export const onboardActive = (): boolean => lastView !== null;
+/** 아직 첫 팀을 만들지 않은 새 사용자(안내 중이고 팀 단계 전). 제휴 팝업을 띄우지 않는다. */
+export const onboardBeforeTeam = (): boolean =>
+  !!lastView && !lastView.steps.some((s) => s.id === 'team' && s.done);
