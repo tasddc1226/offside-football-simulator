@@ -270,6 +270,8 @@ export interface Flags {
   agent?: boolean;
   coachOffer?: boolean;
   natCall?: boolean;
+  /** T-11-918 첫 시즌 국적 바꾸기를 썼다(커리어당 한 번). 옛 세이브엔 없다. */
+  nationEdited?: boolean;
   rivalName?: string;
   lastEvent?: string;
   evSeen?: Record<string, { t: number; n: number }>;

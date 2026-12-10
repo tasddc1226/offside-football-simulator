@@ -1,0 +1,31 @@
+{
+  "id": "t-11-918-first-season-nation",
+  "title": "첫 시즌 국적 바꾸기",
+  "items": [
+    "국적을 잘못 골랐다면 첫 시즌 결산 전까지 선수 탭의 고치기에서 한 번 무료로 바꿀 수 있어요. 바꾼 국적은 다시 바꿀 수 없어요.",
+    "대표팀에 뽑힌 기록이 있거나 병역이 정해졌으면 국적을 바꿀 수 없어요. 능력치 · 잠재력 · 시작 학교는 그대로예요."
+  ],
+  "en": {
+    "title": "Change nationality in your first season",
+    "items": [
+      "If you picked the wrong nationality, you can change it once for free from Edit on the Player tab before your first season is settled. You can't change it again after that.",
+      "You can't change it once you've been called up to a national team or your military service is decided. Attributes, potential and starting school stay the same."
+    ]
+  },
+  "ja": {
+    "title": "最初のシーズンに国籍を変更",
+    "items": [
+      "国籍を間違えて選んだときは、最初のシーズンの決算前まで選手タブの「編集」から1回だけ無料で変更できます。変更した国籍はもう変えられません。",
+      "代表に選ばれた記録があるか、兵役が決まったあとは国籍を変更できません。能力値・ポテンシャル・最初の学校はそのままです。"
+    ]
+  },
+  "zh": {
+    "title": "第一季更改國籍",
+    "items": [
+      "如果選錯了國籍，可以在第一季結算前，從球員分頁的「修改」免費更改一次。更改後的國籍不能再改。",
+      "曾入選國家隊或兵役已確定時，無法更改國籍。能力值、潛力和起始學校不變。"
+    ]
+  },
+  "availability": "web-app",
+  "balance": true
+}
