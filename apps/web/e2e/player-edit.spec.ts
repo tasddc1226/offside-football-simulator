@@ -31,7 +31,7 @@ test('첫 시즌 선수 정보 고치기: 후보 화면에 주발 · 체격을 �
   await page.locator('[data-tab="player"]').click();
   const entry = page.locator('[data-player-edit-entry]');
   await expect(entry).toContainText(
-    '첫 시즌 결산 전까지 이름 · 주발 · 체격을 무료로 고칠 수 있어요.',
+    '첫 시즌 결산 전까지 이름 · 주발 · 체격을 무료로 고칠 수 있고, 국적은 한 번 바꿀 수 있어요.',
   );
   const before = calls.length;
 
@@ -63,6 +63,15 @@ test('첫 시즌 선수 정보 고치기: 후보 화면에 주발 · 체격을 �
   await expect(dialog.locator('[data-pe-preview]')).toContainText('헤딩');
   // 기본 역할이 하나인 선수는 'OVR은 그대로예요', 타깃맨처럼 두 역할 중 높은 쪽으로 재는 선수는 바뀌는 OVR을 보인다.
   await expect(dialog.locator('[data-pe-body-note]')).toHaveText(/^OVR/);
+  // T-11-918 국적은 한 번만 바꾼다. 고르면 저장 뒤 다시 못 바꾼다고 알린다.
+  const nationNote = dialog.locator('[data-pe-nation-note]');
+  await expect(nationNote).toHaveText('국적은 첫 시즌 결산 전에 한 번만 무료로 바꿀 수 있어요.');
+  await dialog.locator('#pe-nation').click();
+  await dialog.locator('#pe-nation').fill('일본');
+  await page.keyboard.press('Enter');
+  await expect(nationNote).toHaveText(
+    '저장하면 일본 국적으로 바뀌고, 다시 바꿀 수 없어요. 일본 대표팀에 뽑히고, 병역은 없어요.',
+  );
   await dialog.locator('[data-pe-name]').fill('  고친이름 ');
   await dialog.locator('[data-pe-foot="왼발"]').click();
   await dialog.locator('[data-act="player-edit-save"]').click();
@@ -75,12 +84,20 @@ test('첫 시즌 선수 정보 고치기: 후보 화면에 주발 · 체격을 �
     name: '고친이름',
     foot: '왼발',
     body: { h: 195, w: 88 },
+    nation: 'JP',
+    flags: { nationEdited: true },
     career: [],
   });
 
   // 이름 옆 연필도 같은 창을 연다.
   await page.locator('[data-act="player-edit-name"]').click();
   await expect(dialog.locator('[data-pe-name]')).toHaveValue('고친이름');
+  // 한 번 바꾼 국적은 고르기 대신 지금 나라와 이유만 보인다. 선수 탭 안내에서도 국적이 빠진다.
+  await expect(dialog.locator('#pe-nation')).toHaveCount(0);
+  await expect(nationNote).toHaveText('국적은 이미 한 번 바꿨어요.');
+  await expect(entry).toContainText(
+    '첫 시즌 결산 전까지 이름 · 주발 · 체격을 무료로 고칠 수 있어요.',
+  );
   await dialog.locator('[data-act="player-edit-close"]').click();
   await expect(dialog).toBeHidden();
 

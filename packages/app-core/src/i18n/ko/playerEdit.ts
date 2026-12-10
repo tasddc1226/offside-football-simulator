@@ -6,6 +6,8 @@ const ko = {
   entry: '고치기',
   entryLabel: (p: { name: string }) => `${p.name} 선수 정보 고치기`,
   hint: '첫 시즌 결산 전까지 이름 · 주발 · 체격을 무료로 고칠 수 있어요.',
+  hintNation:
+    '첫 시즌 결산 전까지 이름 · 주발 · 체격을 무료로 고칠 수 있고, 국적은 한 번 바꿀 수 있어요.',
   lead: '첫 시즌 결산 전까지 무료로, 몇 번이든 고칠 수 있어요. 결산이 끝나면 이름은 변경권으로만 바꿀 수 있어요.',
   name: '이름',
   nameRule: (p: { max: number }) =>
@@ -31,6 +33,16 @@ const ko = {
   foot: '주발',
   footNote:
     '주발은 선수 경기 결과에 영향이 없어요. 구단 경기에서 선수 카드를 풀백 · 윙어 자리에 세울 때만 쓰여요.',
+  nation: '국적',
+  nationOnce: '국적은 첫 시즌 결산 전에 한 번만 무료로 바꿀 수 있어요.',
+  nationConfirm: (p: { nation: string }) =>
+    `저장하면 ${p.nation} 국적으로 바뀌고, 다시 바꿀 수 없어요.`,
+  nationAfterForeign: (p: { nation: string }) => `${p.nation} 대표팀에 뽑히고, 병역은 없어요.`,
+  nationAfterHome: '대한민국 대표팀에 뽑히고, 병역 의무가 있어요.',
+  nationUsed: '국적은 이미 한 번 바꿨어요.',
+  nationNational: '대표팀에 뽑힌 기록이 있어 국적을 바꿀 수 없어요.',
+  nationMilitary: '병역이 정해져서 국적을 바꿀 수 없어요.',
+  nationWaiting: '기다리는 선택이 있어 지금은 국적을 바꿀 수 없어요.',
   save: '저장',
   close: '닫기',
   same: '바뀐 내용이 없어요.',

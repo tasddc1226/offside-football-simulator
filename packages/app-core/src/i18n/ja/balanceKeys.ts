@@ -84,6 +84,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   teamDivRewardFrom: 'ディビジョン報酬の開始シーズン',
   teamDivMinMatches: 'ディビジョン報酬の最低試合数',
   rankGroupsOpen: 'チームランキングのOVR帯・ルーキータブ',
+  nationEditOpen: '最初のシーズンの国籍変更',
   retiredPhysiqueOpen: '引退カード体格変更券',
   managerStyleOpen: '監督スタイル変更',
   managerStylePrice: '監督スタイル変更の価格',

@@ -13,6 +13,8 @@ import {
   bodyWaiting,
   editPlayerInfo,
   firstSeasonEditOpen,
+  nationBlock,
+  nationEditable,
   playerEditError,
 } from './player-edit.js';
 import { migrateSave } from './save.js';
@@ -64,6 +66,7 @@ function make(
   body: Body | undefined,
   foot: GameState['foot'] = '오른발',
   name = 'EDIT',
+  nation?: string,
 ): GameState {
   setActiveRng(createRng(o.seed));
   const s = newGame(
@@ -74,6 +77,7 @@ function make(
       dpos: o.dpos,
       body,
       foot,
+      ...(nation && { nation }),
       type: o.type,
       trait: TRAITS[o.seed % TRAITS.length]!.id,
       cid: '00000000-0000-4000-8000-000000000804',
@@ -311,5 +315,105 @@ describe('첫 시즌 선수 정보 고치기 (T-11-804)', () => {
     getActiveRng().setState(st);
     playPhases(b, LAST_PHASE + 1);
     expect(b.season).toEqual(a.season);
+  });
+});
+
+describe('첫 시즌 국적 바꾸기 (T-11-918)', () => {
+  const B: Body = { h: 180, w: 74 };
+
+  it('첫 경기 전에 바꾼 선수는 처음부터 그 국적으로 만든 선수와 같다 (시드 40개 · 나라 넷)', () => {
+    const r = lcg(918);
+    for (let i = 0; i < 40; i++) {
+      const o = setupOf(i, r);
+      for (const [from, to] of [
+        [undefined, 'JP'],
+        ['JP', 'KR'],
+        ['BR', 'GB-ENG'],
+        [undefined, 'AU'],
+      ] as const) {
+        const a = make(o, B, '오른발', 'EDIT', from);
+        expect(editPlayerInfo(a, { nation: to })).toBe(true);
+        const b = make(o, B, '오른발', 'EDIT', to);
+        const { flags: fa, ...ra } = a;
+        const { flags: fb, ...rb } = b;
+        expect(ra).toEqual(rb);
+        expect(fa).toEqual({ ...fb, nationEdited: true });
+      }
+    }
+  });
+
+  it('대한민국으로 바꾸면 국적 필드를 지운다', () => {
+    const s = make(setupOf(1, lcg(1)), B, '오른발', 'EDIT', 'JP');
+    editPlayerInfo(s, { nation: 'KR' });
+    expect('nation' in s).toBe(false);
+  });
+
+  it('커리어당 한 번만 바꾼다', () => {
+    const s = make(setupOf(2, lcg(2)), B);
+    expect(editPlayerInfo(s, { nation: 'JP' })).toBe(true);
+    expect(nationBlock(s)).toBe('used');
+    const snap = JSON.stringify(s);
+    expect(playerEditError(s, { nation: 'BR' })).toBe('nation');
+    expect(editPlayerInfo(s, { nation: 'BR', foot: '왼발' })).toBe(false);
+    expect(JSON.stringify(s)).toBe(snap);
+    // 지금 국적과 같으면 바꾼 것이 아니라 횟수를 쓰지 않는다.
+    const t = make(setupOf(2, lcg(2)), B);
+    expect(editPlayerInfo(t, { nation: 'KR', foot: '왼발' })).toBe(true);
+    expect(t.flags.nationEdited).toBeUndefined();
+  });
+
+  it('없는 나라 코드 · 결산 뒤 · 선택 대기 · 오늘의 커리어는 막는다', () => {
+    const s = make(setupOf(3, lcg(3)), B);
+    expect(playerEditError(s, { nation: 'XX' })).toBe('nation');
+    s.pending = { type: 'event', id: 'x' };
+    expect(nationBlock(s)).toBe('waiting');
+    s.pending = null;
+    expect(nationEditable(s)).toBe(true);
+    const d = { ...s, daily: { day: '2026-12-13', seed: 1 } } as GameState;
+    expect(nationBlock(d)).toBe('daily');
+    playPhases(s, LAST_PHASE + 1);
+    endSeason(s);
+    expect(nationBlock(s)).toBe('closed');
+  });
+
+  it('대표팀 발탁 · 경기 기록이나 병역 결정이 있으면 막는다', () => {
+    const o = setupOf(4, lcg(4));
+    const cases: ((s: GameState) => void)[] = [
+      (s) => (s.nat.caps = 1),
+      (s) => (s.nat.debutYear = 2026),
+      (s) =>
+        s.nat.tours.push({ key: 'ag', name: '아시안게임', stage: '조별', inSquad: false } as never),
+      (s) => (s.nat.captain = true),
+    ];
+    for (const f of cases) {
+      const s = make(o, B);
+      f(s);
+      expect(nationBlock(s)).toBe('national');
+      expect(editPlayerInfo(s, { nation: 'JP' })).toBe(false);
+    }
+    const mil: ((s: GameState) => void)[] = [
+      (s) => (s.mil.exempt = '아시안게임 금메달'),
+      (s) => (s.mil.serving = true),
+      (s) => (s.mil.served = true),
+      (s) => (s.mil.type = 'sangmu'),
+    ];
+    for (const f of mil) {
+      const s = make(o, B);
+      f(s);
+      expect(nationBlock(s)).toBe('military');
+    }
+  });
+
+  it('국적을 바꾸면 커리어 첫 소식의 나라도 바뀌고, 저장했다 읽어도 그대로다', () => {
+    const o = setupOf(6, lcg(6));
+    const s = make(o, B);
+    playPhases(s, 1);
+    editPlayerInfo(s, { nation: 'JP', name: '새이름' });
+    expect(s.log.at(-1)!.text).toBe(make(o, B, '오른발', '새이름', 'JP').log.at(-1)!.text);
+    const saved = JSON.parse(JSON.stringify(s)) as GameState;
+    migrateSave(saved);
+    expect(saved.nation).toBe('JP');
+    expect(saved.flags.nationEdited).toBe(true);
+    expect(nationBlock(saved)).toBe('used');
   });
 });
