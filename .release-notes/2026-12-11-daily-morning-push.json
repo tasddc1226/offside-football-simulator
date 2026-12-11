@@ -1,0 +1,26 @@
+{
+  "id": "t-11-865e-daily-morning-push",
+  "title": "오늘의 커리어 아침 알림",
+  "items": [
+    "오늘의 커리어 순위를 다음 날 아침에 알려 드려요. 로그인하고 출석 알림을 켠 구단주가 받아요."
+  ],
+  "en": {
+    "title": "Today's Career morning alert",
+    "items": [
+      "We'll let you know your Today's Career rank the next morning. Signed-in owners with attendance alerts on will get it."
+    ]
+  },
+  "ja": {
+    "title": "今日のキャリアの朝のお知らせ",
+    "items": [
+      "今日のキャリアの順位を翌朝お知らせします。ログインして出席通知をオンにしたオーナーに届きます。"
+    ]
+  },
+  "zh": {
+    "title": "今日生涯早晨通知",
+    "items": [
+      "隔天早上會通知你今日生涯的排名。已登入並開啟出席通知的老闆會收到。"
+    ]
+  },
+  "availability": "web-app"
+}
