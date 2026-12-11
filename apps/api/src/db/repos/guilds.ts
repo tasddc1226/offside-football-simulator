@@ -52,7 +52,8 @@ export type MemberRow = {
   joined_at: string;
   seen_at: string;
 };
-export type MemberView = MemberRow & { nickname: string | null };
+/** last_seen_at은 프로필 접속 기록(앱 · 웹을 열 때 한 시간에 한 번 갱신). */
+export type MemberView = MemberRow & { nickname: string | null; last_seen_at: string | null };
 
 export const emblemOf = (row: Pick<GuildRow, 'emblem_json'>): GuildEmblem => {
   try {
@@ -119,11 +120,11 @@ export const guildMemberQuery = (db: Db, profileId: string) =>
     .limit(1);
 export type GuildMemberBrief = { guildId: string; joinedAt: string; memberCount: number };
 
-/** 길드원 모두(닉네임 포함, 많아야 GUILD_MAX_MEMBERS명). */
+/** 길드원 모두(닉네임 · 프로필 접속 기록 포함, 많아야 GUILD_MAX_MEMBERS명). */
 export async function membersOf(db: Db, guildId: string): Promise<MemberView[]> {
   const { results } = await d1(db)
     .prepare(
-      `SELECT m.profile_id, m.guild_id, m.role, m.joined_at, m.seen_at, p.nickname
+      `SELECT m.profile_id, m.guild_id, m.role, m.joined_at, m.seen_at, p.nickname, p.last_seen_at
        FROM guild_members m LEFT JOIN profiles p ON p.id = m.profile_id
        WHERE m.guild_id = ? ORDER BY m.joined_at LIMIT ?`,
     )

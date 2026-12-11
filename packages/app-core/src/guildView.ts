@@ -87,20 +87,52 @@ export function guildSystemText(s: ChatSystem): string {
   return s.tier === 'icon' ? L.sysRetireIconAnon({ name }) : L.sysRetireLegendAnon({ name });
 }
 
-export const GUILD_SORTS = ['ovr', 'rating', 'joined'] as const;
+export const GUILD_SORTS = ['ovr', 'rating', 'joined', 'seen'] as const;
 export type GuildSort = (typeof GUILD_SORTS)[number];
 export const guildSortLabel = (s: GuildSort): string =>
-  s === 'ovr' ? L.sortOvr : s === 'rating' ? L.sortRating : L.sortJoined;
+  s === 'ovr'
+    ? L.sortOvr
+    : s === 'rating'
+      ? L.sortRating
+      : s === 'joined'
+        ? L.sortJoined
+        : L.sortSeen;
+
+const HOUR = 3_600_000;
+const SEEN_LONG_DAYS = 30;
+/**
+ * T-11-926 길드원 마지막 접속 문장('1시간 안 접속' · '5시간 전 접속' · '3일 전 접속' · '30일 넘게 접속 안 함').
+ * 서버가 시 단위로 내린 값이라 2시간 안은 '1시간 안'으로 묶는다. seenAt이 없는 옛 응답은 7일 미접속일 때만 그 문장을 낸다.
+ */
+export function guildSeenText(
+  m: Pick<GuildMember, 'seenAt' | 'active'>,
+  now: number = Date.now(),
+): string | null {
+  if (!m.seenAt) return m.active ? null : L.inactive;
+  const hours = Math.max(0, Math.floor((now - Date.parse(m.seenAt)) / HOUR));
+  if (hours < 2) return L.seenRecent;
+  if (hours < 24) return L.seenHours({ n: hours });
+  const days = Math.floor(hours / 24);
+  return days < SEEN_LONG_DAYS ? L.seenDays({ n: days }) : L.seenLong({ n: SEEN_LONG_DAYS });
+}
 
 /**
  * 길드 안 순위. 팀 OVR · 랭크 점수 순이면 이번 시즌 팀이 있는 사람만 순위를 매기고(같으면 같은 순위), 팀이 없는 사람은
- * 순위 없이 이름 순으로 아래에 둔다(0점으로 망신 주지 않는다). 가입 순이면 순위를 매기지 않는다.
+ * 순위 없이 이름 순으로 아래에 둔다(0점으로 망신 주지 않는다). 가입 순 · 최근 접속 순이면 순위를 매기지 않는다.
  */
 export function guildRanked(
   members: readonly GuildMember[],
   sort: GuildSort,
 ): { member: GuildMember; rank: number | null }[] {
   const nameOf = (m: GuildMember) => m.name ?? '';
+  if (sort === 'seen')
+    // 최근 접속 순(접속 기록이 없는 옛 응답은 아래로). 순위는 매기지 않는다.
+    return [...members]
+      .sort(
+        (a, b) =>
+          (b.seenAt ?? '').localeCompare(a.seenAt ?? '') || nameOf(a).localeCompare(nameOf(b)),
+      )
+      .map((member) => ({ member, rank: null }));
   if (sort === 'joined')
     return [...members]
       .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt))

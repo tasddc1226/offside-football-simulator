@@ -34,7 +34,7 @@
     type GuildMeResponse,
     type GuildPageResponse,
   } from '@offside/app-core/api/guild';
-  import { GUILD_SORTS, guildDateTime, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSortLabel, type GuildSort } from '@offside/app-core/guildView';
+  import { GUILD_SORTS, guildDateTime, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSeenText, guildSortLabel, type GuildSort } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
   import { guildCan, type GuildRole } from '@offside/contracts/guild';
   import { lastClosedSeason } from '@offside/contracts/service-seasons';
@@ -173,12 +173,13 @@
     <LoadState status={pageStatus} failText={L.loadFail} retry={() => void loadPage()} rows={5}>
       <ol class="guild-members">
         {#each ranked as { member: m, rank } (m.key)}
+          {@const seen = guildSeenText(m)}
           <li class="guild-member" class:me={m.key === g.key} data-guild-member={m.key} data-rank={rank ?? ''}>
             <span class="guild-rank num" aria-label={rank ? L.rankNo({ n: rank }) : undefined}>{rank ?? '–'}</span>
             <TeamLogo logo={m.team?.logo} name={m.team?.name ?? nameOf(m)} size={36} decorative />
             <div class="stack guild-grow">
               <b class="guild-member-name">{nameOf(m)}{#if m.tier}<TierBadge tag={{ tier: m.tier, season: tierSeason }} />{/if}{#if m.role !== 'member'}<span class="pill good guild-pill">{guildRoleLabel(m.role)}</span>{/if}</b>
-              <span class="muted fs-xs">{m.team ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}` : L.noTeam}{#if !m.active}{` · ${L.inactive}`}{/if}</span>
+              <span class="muted fs-xs">{m.team ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}` : L.noTeam}{#if seen}{` · ${seen}`}{/if}</span>
             </div>
             {#if m.key !== g.key && (m.profileTeamId || guildCan.kick(role, m.role) || guildCan.appoint(role))}
               <button class="icon-btn guild-more" aria-haspopup="dialog" aria-label={L.memberMenu({ name: nameOf(m) })} data-act="guild-member-menu" onclick={() => (picked = m)}><MoreIcon /></button>

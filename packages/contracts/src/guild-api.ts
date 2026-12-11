@@ -82,6 +82,11 @@ export const GuildMemberSchema = z.strictObject({
   role: GuildRoleSchema,
   joinedAt: IsoUtcSchema,
   active: z.boolean(),
+  /**
+   * T-11-926 마지막 접속(앱 · 웹을 연 시각과 길드 화면을 연 시각 중 늦은 쪽, 시 단위로 내림). 공개 페이지라 분까지 내지 않는다.
+   * 배포 직후 옛 캐시 응답에는 없다.
+   */
+  seenAt: IsoUtcSchema.optional(),
   tier: OwnerTierSchema.nullable(),
   team: z
     .strictObject({

@@ -68,6 +68,7 @@ import {
   transferLeader,
   type GuildRow,
   type MemberRow,
+  type MemberView,
 } from '../db/repos/guilds.js';
 import { reportName } from '../db/repos/nameReports.js';
 import { postGuildSystem } from './guildChat.js';
@@ -143,10 +144,17 @@ const activeOf = (members: readonly MemberRow[], now: string) => {
   return members.filter((m) => m.seen_at > since).length;
 };
 
+/** 마지막 접속 — 프로필 접속 기록과 길드 화면 기록 중 늦은 쪽을 시 단위로 내린다(공개 페이지라 분까지 내지 않는다). */
+const HOUR_MS = 3_600_000;
+const seenHour = (m: Pick<MemberView, 'seen_at' | 'last_seen_at'>): string => {
+  const at = m.last_seen_at && m.last_seen_at > m.seen_at ? m.last_seen_at : m.seen_at;
+  return new Date(Math.floor(Date.parse(at) / HOUR_MS) * HOUR_MS).toISOString();
+};
+
 /** 길드원 카드(이번 시즌 팀 · 티어 · 프로필을 여는 팀). 길드원이 20명 남짓이라 쿼리 3~4번. */
 async function memberCards(
   db: Db,
-  members: readonly (MemberRow & { nickname: string | null })[],
+  members: readonly MemberView[],
   now: string,
 ): Promise<GuildMember[]> {
   const ids = members.map((m) => m.profile_id);
@@ -173,6 +181,7 @@ async function memberCards(
       role: m.role,
       joinedAt: m.joined_at,
       active: m.seen_at > since,
+      seenAt: seenHour(m),
       tier: tiers.get(m.profile_id)?.tier ?? null,
       team: t ? { id: t.id, name: t.name, logo: logoOf(t), ovr: t.ovr, rating: t.rating } : null,
       profileTeamId: latest.get(m.profile_id) ?? null,

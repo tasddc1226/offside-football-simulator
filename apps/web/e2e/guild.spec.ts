@@ -22,12 +22,19 @@ const card = {
 };
 const KEY_ME = 'aaaaaaaaaaaaaaaa';
 const KEY_LEADER = 'bbbbbbbbbbbbbbbb';
-const member = (key: string, name: string, role: string, ovr: number | null) => ({
+const member = (
+  key: string,
+  name: string,
+  role: string,
+  ovr: number | null,
+  seenAt = '2026-12-07T02:00:00.000Z',
+) => ({
   key,
   name,
   role,
   joinedAt: '2026-12-01T00:00:00.000Z',
   active: true,
+  seenAt,
   tier: null,
   team:
     ovr === null ? null : { id: `t_${key}`, name: `${name} FC`, logo: null, ovr, rating: ovr * 10 },
@@ -161,7 +168,7 @@ async function stub(
         members: [
           member(KEY_LEADER, '길드장', 'leader', 80),
           member(KEY_ME, '길드구단주', 'member', 85),
-          member('cccccccccccccccc', '새내기', 'member', null),
+          member('cccccccccccccccc', '새내기', 'member', null, '2026-12-04T01:00:00.000Z'),
         ],
       }),
     );
@@ -297,9 +304,14 @@ test('길드: 내 구단 칸 → 찾기 · 가입 → 채팅 · 길드원 순위
   await expect(rows.nth(0)).toHaveAttribute('data-rank', '1');
   await expect(rows.nth(2)).toHaveAttribute('data-rank', '');
   await expect(rows.nth(2)).toContainText('이번 시즌 팀 없음');
+  // T-11-926 마지막 접속(시 단위).
+  await expect(rows.nth(0)).toContainText('1시간 안 접속');
+  await expect(rows.nth(2)).toContainText('3일 전 접속');
   // 내 줄에는 관리 메뉴가 없다.
   await expect(rows.nth(0).locator('[data-act="guild-member-menu"]')).toHaveCount(0);
   await root.locator('[data-guild-sort="joined"]').click();
+  await root.locator('[data-guild-sort="seen"]').click();
+  await expect(rows.nth(2)).toHaveAttribute('data-guild-member', 'cccccccccccccccc');
   await root.locator('[data-guild-tab="chat"]').click();
   await root.locator('[data-guild-tab="members"]').click();
   await expect(rows).toHaveCount(3);
