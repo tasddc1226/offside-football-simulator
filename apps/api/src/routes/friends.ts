@@ -73,6 +73,9 @@ import { idempotency } from '../middleware/idempotency.js';
 import { getSessionOrThrow, requireProfile } from '../middleware/requireProfile.js';
 import { lineupsOf, matchDetailOf, matchViews, playedMatch } from '../team/match.js';
 import { filledCount, simulateMatch } from '../team/sim.js';
+import { loanFill, rookieLoansOf } from '../team/rookieLoan.js';
+import { activeBalanceQuery, balanceVersionOf } from '../db/repos/balance.js';
+import { resolveBalance } from '@offside/contracts/balance';
 import { reqLang, type Lang } from '../lang.js';
 
 // T-11-098 친구 · 친선전. 로그인한 구단주끼리 친구 코드(초대 링크)나 팀 프로필에서 신청하고 수락하면 친구가 된다. 친선전은
@@ -442,11 +445,12 @@ export function registerFriendRoutes(app: Hono<AppEnv>): void {
     const preseason = c.req.query('season') === '0';
     const season = preseason ? 0 : currentSeasonOrThrow(now);
     const teamWord = preseason ? '프리시즌 팀' : '이번 시즌 팀';
-    const [[link], [myRow], [theirRow], [played]] = await db.batch([
+    const [[link], [myRow], [theirRow], [played], [active]] = await db.batch([
       friendRowOf(db, me.id, target.id),
       myTeamIn(db, me.id, season),
       myTeamIn(db, target.id, season),
       countFriendliesSince(db, me.id, kstTodayStart(now)),
+      activeBalanceQuery(db),
     ]);
     // 프리시즌 친선전은 친선전용 편성으로 겨룬다.
     const asPlayed = (t: OwnerTeamRow | undefined) => (t && preseason ? friendlyTeamOf(t) : t);
@@ -467,7 +471,12 @@ export function registerFriendRoutes(app: Hono<AppEnv>): void {
       throw conflictError(`친구가 아직 ${teamWord}을 꾸리지 않았어요.`, 'FRIEND_TEAM_REQUIRED');
     }
 
-    const lineups = await lineupsOf(db, season, mine, theirs);
+    // T-11-901 새 구단주 임대 선수(꺼져 있으면 쿼리하지 않는다).
+    const bal = resolveBalance(active ? balanceVersionOf(active).values : undefined);
+    const loans = await rookieLoansOf(db, [mine.profileId, theirs.profileId], bal, now);
+    const lineups = await lineupsOf(db, season, mine, theirs, {
+      loan: loanFill(loans, mine, theirs),
+    });
     if (filledCount(lineups.home) === 0) {
       throw conflictError('은퇴 선수를 한 명 이상 넣어야 경기할 수 있어요.', 'TEAM_EMPTY');
     }

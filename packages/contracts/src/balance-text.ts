@@ -546,6 +546,16 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '새 구단주 강화 할인 배율', // i18n-ignore 운영 도구 설명
     desc: '새 구단주 강화 할인 기간에 +1~+4 시도 비용에 곱하는 배율(0.5 = 반값). 카드 강화 비용 배율과 함께 곱한다', // i18n-ignore 운영 도구 설명
   },
+  rookieLoanOvr: {
+    group: 'team',
+    label: '새 구단주 임대 선수 OVR', // i18n-ignore 운영 도구 설명
+    desc: '첫 팀을 만든 뒤 rookieLoanDays일 동안 랭크 · 친선 경기의 빈 선발 자리를 이 실력의 임대 선수로 채운다(서버 계산). 50이면 유스 선수와 같아 꺼진다. 팀 OVR · 매칭 · 순위 · 판매 · 강화 · 가치 · 시너지에는 넣지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  rookieLoanDays: {
+    group: 'team',
+    label: '새 구단주 임대 선수 기간', // i18n-ignore 운영 도구 설명
+    desc: '임대 선수가 뛰는 날수(첫 팀을 만든 시각부터). 0이면 끈다', // i18n-ignore 운영 도구 설명
+  },
   teamDivReward3: {
     group: 'division',
     label: '프로 II 시즌 보상 리롤권',

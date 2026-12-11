@@ -104,6 +104,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   enhanceRateScale: 'Card enhance: success rate multiplier',
   rookieEnhanceDays: 'New owner enhance discount days',
   rookieEnhanceScale: 'New owner enhance discount rate',
+  rookieLoanOvr: 'New owner loan player OVR',
+  rookieLoanDays: 'New owner loan player days',
   teamDivReward3: 'Pro II season reward rerolls',
   teamDivReward4: 'Pro I season reward rerolls',
   teamDivReward5: 'Elite II season reward rerolls',

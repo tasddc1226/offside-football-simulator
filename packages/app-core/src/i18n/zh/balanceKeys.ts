@@ -104,6 +104,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   enhanceRateScale: '卡牌強化成功率倍率',
   rookieEnhanceDays: '新老闆強化折扣天數',
   rookieEnhanceScale: '新老闆強化折扣倍率',
+  rookieLoanOvr: '新老闆租借球員 OVR',
+  rookieLoanDays: '新老闆租借球員天數',
   teamDivReward3: '職業 II 賽季獎勵重抽券',
   teamDivReward4: '職業 I 賽季獎勵重抽券',
   teamDivReward5: '菁英 II 賽季獎勵重抽券',

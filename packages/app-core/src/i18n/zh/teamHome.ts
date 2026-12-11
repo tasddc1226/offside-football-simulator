@@ -47,6 +47,9 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   matchKindLabel: '比賽類型',
   modeRanked: '排位賽',
   modeFriends: '好友',
+  loanName: '租借球員',
+  rookieLoan: (p: { n: number; ovr: number; days: number }) =>
+    `${p.n} 個空位會由租借球員(OVR ${p.ovr})出戰排位賽 · 友誼賽 · D-${p.days}`,
   seasonSelect: '選擇賽季',
   teamMenu: '球隊選單',
   menuLogo: '隊徽設定',

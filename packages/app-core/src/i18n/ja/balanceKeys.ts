@@ -104,6 +104,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   enhanceRateScale: 'カード強化の成功確率倍率',
   rookieEnhanceDays: '新規オーナー強化割引の期間',
   rookieEnhanceScale: '新規オーナー強化割引の倍率',
+  rookieLoanOvr: '新規オーナー期限付き選手のOVR',
+  rookieLoanDays: '新規オーナー期限付き選手の期間',
   teamDivReward3: 'プロIIシーズン報酬のリロール券',
   teamDivReward4: 'プロIシーズン報酬のリロール券',
   teamDivReward5: 'エリートIIシーズン報酬のリロール券',

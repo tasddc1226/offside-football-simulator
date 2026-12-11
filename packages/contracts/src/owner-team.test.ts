@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { rookieLoanOf } from './owner-team.js';
 import { BALANCE_SPEC } from './balance-spec.js';
 import {
   achGradeAt,
@@ -493,5 +494,24 @@ describe('teamMatchAllowance', () => {
       left: 0,
       nextAt: null,
     });
+  });
+});
+
+describe('T-11-901 새 구단주 임대 선수', () => {
+  const at = '2026-12-01T00:00:00.000Z';
+  it('첫 팀 뒤 days일 안이고 유스보다 높은 실력이면 기간 끝 시각과 실력을 준다', () => {
+    expect(rookieLoanOf(at, 30, 68, '2026-12-10T00:00:00.000Z')).toEqual({
+      until: '2026-12-31T00:00:00.000Z',
+      ovr: 68,
+    });
+  });
+  it('기본값(50) · 0일 · 기간 지남 · 팀 없음 · 잘못된 시각이면 없다', () => {
+    const now = '2026-12-10T00:00:00.000Z';
+    expect(BALANCE_SPEC.rookieLoanOvr.def).toBe(YOUTH_OVR);
+    expect(rookieLoanOf(at, 30, BALANCE_SPEC.rookieLoanOvr.def, now)).toBeUndefined();
+    expect(rookieLoanOf(at, 0, 68, now)).toBeUndefined();
+    expect(rookieLoanOf(at, 30, 68, '2026-12-31T00:00:00.000Z')).toBeUndefined();
+    expect(rookieLoanOf(null, 30, 68, now)).toBeUndefined();
+    expect(rookieLoanOf('nope', 30, 68, now)).toBeUndefined();
   });
 });
