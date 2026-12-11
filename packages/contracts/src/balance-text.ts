@@ -219,7 +219,7 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
   offerEliteFloor: {
     group: 'transfer',
     label: '최상위 오퍼 하한 폭', // i18n-ignore 운영 도구 설명
-    desc: '평가값이 아주 높은 선수의 제의 하한을 최상위 구단 전력에서 이만큼 뺀 값까지 내린다. 클수록 최상위 선수에게 오는 구단이 다양해진다. 6이 예전 값', // i18n-ignore 운영 도구 설명
+    desc: '평가값이 아주 높은 선수의 제의 하한을 최상위 구단 전력에서 이만큼 뺀 값까지 내린다. 새로 들어온 구단은 전력 차가 커서 오퍼 구단 폭(offerSpread)을 함께 넓혀야 실제로 제의가 온다. 6이 예전 값', // i18n-ignore 운영 도구 설명
   },
   offerPlayedMult: {
     group: 'transfer',

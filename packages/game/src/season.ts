@@ -342,12 +342,15 @@ export function makeOffers(s: GameState) {
           ? BAL.braPull
           : 1;
   const center = Math.min(value - 3, TOP_STR);
-  // T-11-925 가중치 폭(기본 20)과 이미 뛴 구단 배수(기본 1)는 밸런스로 연다. 뽑기마다 난수 한 번은 그대로다.
-  const played = new Set(s.career.filter((r) => r.pro && !r.mil && r.clubId).map((r) => r.clubId!));
+  // T-11-925 가중치 폭(기본 20)과 이미 뛴 구단 배수(기본 1)는 밸런스로 연다. 뽑기마다 난수 한 번은 그대로다(하한을 넓혀
+  // 후보가 늘면 제의 수 n이 커질 수 있다 — 기본값에선 예전과 같다). 이미 뛴 구단은 임대 시즌을 빼고 센다. clubId가 없는
+  // 옛 시즌 기록(T-10-066 전)은 구단 이름으로 맞춘다.
+  const playedRecs = s.career.filter((r) => r.pro && !r.mil && !r.loan);
+  const played = new Set(playedRecs.map((r) => r.clubId ?? r.club));
   const wt = (c: (typeof CLUBS)[number]) =>
     pull(c) *
     Math.exp(-((c.str - center) ** 2) / BAL.offerSpread) *
-    (played.has(c.id) ? BAL.offerPlayedMult : 1);
+    (played.has(c.id) || played.has(c.name) ? BAL.offerPlayedMult : 1);
   const n = Math.min(pool.length, value >= 60 ? ri(1, 3) : ri(0, 2));
   const chosen: (typeof CLUBS)[number][] = [];
   for (let i = 0; i < n; i++) {

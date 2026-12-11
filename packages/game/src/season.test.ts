@@ -353,9 +353,11 @@ describe('T-11-925 오퍼 다양화 밸런스', () => {
     expect(below).toBeGreaterThan(0);
   });
 
-  it('켠 값에서도 뽑기마다 난수를 한 번만 쓴다(제의 수 · 뒤따르는 난수가 기본값과 같다)', async () => {
+  it('켠 값에서도 뽑기마다 난수를 한 번만 쓴다(제의 수가 같으면 뒤따르는 난수도 같다)', async () => {
     const { makeOffers } = await import('./season.js');
     const { rnd } = await import('./rng.js');
+    // 기본 후보가 이미 3곳 넘게 있는 최상위 선수라 하한을 넓혀도 제의 수(ri(1,3))가 같다. 후보가 3곳보다 적은 선수는
+    // 하한을 넓히면 제의가 늘 수 있다(그때는 뒤 난수가 밀린다 — 기본값에선 생기지 않는다).
     for (let seed = 1; seed <= 20; seed++) {
       const a = await topPlayer(seed);
       const base = makeOffers(a.s).length;
@@ -390,6 +392,29 @@ describe('T-11-925 오퍼 다양화 밸런스', () => {
     const low = await count({ offerPlayedMult: 0.1 }, played);
     expect(base).toBeGreaterThan(20);
     expect(low).toBeLessThan(base * 0.6);
+  });
+
+  it('이미 뛴 구단 배수: clubId 없는 옛 시즌은 이름으로 맞추고, 임대 시즌은 세지 않는다', async () => {
+    const { makeOffers } = await import('./season.js');
+    const { CLUBS } = await import('./data.js');
+    const top = Math.max(...CLUBS.map((c) => c.str));
+    const targets = CLUBS.filter((c) => c.str >= top - 3 && c.leagueId !== 'sa');
+    const run = async (rec: (c: (typeof CLUBS)[number]) => Record<string, unknown>) => {
+      let hits = 0;
+      for (let seed = 1; seed <= 150; seed++) {
+        const { s } = await topPlayer(seed);
+        for (const c of targets)
+          s.career.push({ ...s.career[0], pro: true, mil: false, age: 22, ...rec(c) } as never);
+        const offers = await withBal({ offerPlayedMult: 0.1 }, () => makeOffers(s));
+        hits += offers.filter((o) => targets.some((c) => c.id === o.clubId)).length;
+      }
+      return hits;
+    };
+    const byId = await run((c) => ({ clubId: c.id, club: c.name }));
+    const byName = await run((c) => ({ clubId: undefined, club: c.name }));
+    const loan = await run((c) => ({ clubId: c.id, club: c.name, loan: true }));
+    expect(byName).toBe(byId);
+    expect(loan).toBeGreaterThan(byId * 2);
   });
 });
 
