@@ -5,6 +5,7 @@ import { fetchAchievementNotifications } from '@offside/app-core/api/team';
 import { go } from './nav.js';
 import { closeSheet, sheetState, showSheet } from './sheetState.svelte.js';
 import { appState } from './state.svelte.js';
+import { toast } from './helpers.js';
 
 export const achNudge = createAchNudge({
   state: appState,
@@ -12,6 +13,8 @@ export const achNudge = createAchNudge({
   sheetOpen: () => sheetState.open,
   showSheet: (v, buttons) => void showSheet(v, buttons),
   closeSheet,
+  // T-11-900 새 사용자 안내 중에는 시트 대신 토스트.
+  toast,
   openAchievements: () => {
     appState.teamView = 'achievements';
     go('team');

@@ -8,7 +8,7 @@ export const adminPush = {
   yesterday: '昨天',
   week: '7 天',
   month: '30 天',
-  quarter: '90 天',
+  days60: '60 天',
   category: '通知類型',
   all: '全部',
   tests: '包含測試推播',
@@ -50,7 +50,7 @@ export const adminPush = {
   targetHelp:
     '前往連結畫面是指點擊推播後 24 小時內按下通知中前往按鈕的次數，與實際遊玩・購買次數不同。',
   trackingHelp:
-    '從已更新的 App 收集點擊・前往資料。以通知建立日為準，先前的發送只顯示留存的結果。紀錄保存 90 天，刪除帳號時一併刪除。',
+    '從已更新的 App 收集點擊・前往資料。以通知建立日為準，先前的發送只顯示留存的結果。紀錄保存 60 天，刪除帳號時一併刪除。',
   trackingStart: '開始追蹤',
   queued: '發送對象裝置筆數',
   notice: '公告',

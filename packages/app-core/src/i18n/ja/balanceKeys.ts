@@ -89,6 +89,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   managerStylePrice: '監督スタイル変更の価格',
   starterHomeCard: 'ホームのスターターパックカード',
   onboardingOpen: '最初の3日間ガイドカード',
+  retireTeamBridge: '引退画面のチーム作成カード',
   enhanceOpen: 'カード強化を開く',
   tourOpen: '遠征ツアーを開く',
   xmasEvent: 'クリスマスイベントをオンにする',

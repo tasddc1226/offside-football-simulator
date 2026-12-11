@@ -172,7 +172,7 @@ export const pushDeliveries = sqliteTable(
   ],
 );
 
-/** 토큰·기기·세션을 복사하지 않는 발송 결과. 알림함과 함께 90일 보관한다. */
+/** 토큰·기기·세션을 복사하지 않는 발송 결과. 알림함과 함께 60일 보관한다(알림을 지우면 CASCADE). */
 export const pushResults = sqliteTable(
   'push_results',
   {
@@ -2245,7 +2245,7 @@ export const careerActivity = sqliteTable(
   ],
 );
 
-/** Immutable stage cohort; conversion signals expire with the notification (90 days). */
+/** Immutable stage cohort; conversion signals are deleted with the notification (60 days, T-11-896). */
 export const careerReminderOutcomes = sqliteTable('career_reminder_outcomes', {
   notificationId: text('notification_id')
     .primaryKey()

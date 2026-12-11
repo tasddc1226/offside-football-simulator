@@ -23,6 +23,8 @@ export type Bindings = {
   API_FOOTBALL_KEY?: string;
   /** Emergency pause for automatic moderation; manual restore remains available. */
   AUTOMATION_HIDE_DISABLED?: string;
+  /** T-11-896 '1'이면 알림함 정리(일일 작업 notifications 단계)를 건너뛴다. */
+  NOTIFICATIONS_TRIM_DISABLED?: string;
   /** T-11-802 '1'이면 게임 안 의견 보내기(POST /v1/voices)를 세션 · DB를 읽기 전에 503으로 막는다. 운영 목록은 그대로다. */
   VOICE_DISABLED?: string;
   /** 공지·릴리즈 노트 하루 첫 게시 자동 푸시. 운영에만 켠다. */
@@ -42,6 +44,8 @@ export type Bindings = {
   CAREER_REMINDER_ENABLED?: string;
   /** T-11-378 출석 독려 푸시. */
   ATTENDANCE_REMINDER_ENABLED?: string;
+  /** T-11-865d 오늘의 커리어 아침 결과 푸시(기본 꺼짐). */
+  DAILY_PUSH_ENABLED?: string;
   /** T-11-501 리텐션 푸시(쉬는 사람 사다리 · 첫 주 안내). 켜면 옛 커리어 독려 · 재방문 안내는 쌓지 않는다. */
   RETENTION_PUSH_ENABLED?: string;
   /** T-11-501 이 시각(ISO) 전까지 프로필 약 10%를 비교군으로 두고 알림 없이 원장만 남긴다. */

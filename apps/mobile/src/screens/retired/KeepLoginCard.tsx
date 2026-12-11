@@ -13,6 +13,8 @@ import { accountCache } from '../../store';
 import { Card } from '../../ui/Card';
 import { Txt } from '../../ui/Txt';
 import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
+import { latestBalance } from '@offside/game/balance';
+import { retireTeamBridgeOn } from '@offside/app-core/retireTeamBridge';
 
 export function KeepLoginCard({ id }: { id: string }) {
   const { value: profile } = useSnapshot(accountCache);
@@ -23,16 +25,18 @@ export function KeepLoginCard({ id }: { id: string }) {
   }, []);
 
   if (!profile || profile === 'error' || isMember(profile)) return null;
+  // T-11-898 은퇴 화면 → 팀 다리가 켜져 있으면 로그인하는 이유를 팀으로 말한다.
+  const team = retireTeamBridgeOn(latestBalance());
   return (
     <Card>
       <View>
         <Txt v="eyebrow">Account</Txt>
         <Txt v="h2" accessibilityRole="header">
-          {shellMoreText.keepLoginTitle}
+          {team ? shellMoreText.keepLoginTeamTitle : shellMoreText.keepLoginTitle}
         </Txt>
       </View>
       <Txt v="sm" tone="muted">
-        {shellMoreText.keepLoginBody}
+        {team ? shellMoreText.keepLoginTeamBody : shellMoreText.keepLoginBody}
       </Txt>
       <GoogleLoginButton
         testID="share-login"

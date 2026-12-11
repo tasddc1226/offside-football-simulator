@@ -64,7 +64,8 @@ async function stub(
         json({
           data: {
             version: 9,
-            values: { retireExpShare: o.share },
+            // T-11-898 팀 다리 카드는 retire-team-bridge.spec이 따로 본다.
+            values: { retireExpShare: o.share, retireTeamBridge: 0 },
             activatedAt: '2026-11-08T00:00:00.000Z',
           },
         }),
@@ -120,8 +121,9 @@ test('꺼짐(기본): 서버 값을 못 받으면 지금 화면 그대로이고 
   await expect(page.locator('[data-act="my-club"]')).toHaveText('내 구단 만들기');
   await page.waitForTimeout(800);
   await expect(page.locator('[data-retire-exp]')).toHaveCount(0);
-  // 은퇴 업로드 큐가 보내기 전에 하는 세션 확인(outbox.ts) 한 번 말고는 은퇴 화면이 계정을 새로 묻지 않는다.
-  expect(calls.profile - atRetire).toBeLessThanOrEqual(1);
+  // 은퇴 업로드 큐가 보내기 전에 하는 세션 확인(outbox.ts) 한 번과, 팀 다리 카드(T-11-898, 기본 켬)가 로그인 여부를 아는
+  // 한 번 말고는 은퇴 화면이 계정을 새로 묻지 않는다.
+  expect(calls.profile - atRetire).toBeLessThanOrEqual(2);
 });
 
 test('비율 0이면 실험군 ID여도 지금 화면이다', async ({ page }) => {

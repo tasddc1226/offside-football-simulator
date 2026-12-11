@@ -22,8 +22,11 @@ const content = {
 let ctx: TestD1;
 beforeEach(async () => {
   ctx = await createTestD1();
+  // 알림은 NOW에 만들고 서버는 시계로 만료를 거른다. 시계를 NOW에 맞춰야 보관 기간(60일)이 지난 뒤에도 같은 결과가 나온다.
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
 });
 afterEach(async () => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   await ctx.dispose();
 });

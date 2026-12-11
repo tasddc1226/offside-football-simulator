@@ -1201,6 +1201,10 @@ test('시즌별 팀 — 지난 시즌 팀은 보기만 하고, 라이브 랭킹�
 test('업적 달성 알림 — 쓰기 뒤 홈에서 승급 시트, 업적 보기로 NEW를 보고 점이 사라진다', async ({
   page,
 }) => {
+  // T-11-900 새 사용자 안내 3일 동안은 업적 달성을 시트 대신 토스트로 알린다. 이 테스트는 시트 길을 보므로 옛 기기로 둔다.
+  await page.addInitScript(() =>
+    localStorage.setItem('ft_onboard', JSON.stringify({ v: 1, seen: 'old' })),
+  );
   await stubOwner(page, true);
   await page.route(ownerTeamUrl, (route) =>
     route.fulfill(ownerTeam({ season: 1, current: 1, seasons: SEASONS })),
@@ -1279,6 +1283,10 @@ test('업적 달성 알림 — 쓰기 뒤 홈에서 승급 시트, 업적 보기
 test('시트를 닫는 동안 늦게 온 본문 청크가 비워진 시트를 읽지 않는다', async ({ page }) => {
   // T-11-447 닫기는 open · view를 함께 비우고 시트는 220ms 동안 내려가며 사라진다. 그 사이 도착한 지연 청크
   // (업적 · 경기 평점 · 비행)가 빈 view를 읽다 오류를 냈다(운영 클라이언트 오류 'reading from/rated/done').
+  // T-11-900 새 사용자 안내 3일 동안은 업적 달성을 시트 대신 토스트로 알린다. 이 테스트는 시트 길을 보므로 옛 기기로 둔다.
+  await page.addInitScript(() =>
+    localStorage.setItem('ft_onboard', JSON.stringify({ v: 1, seen: 'old' })),
+  );
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await stubOwner(page, true);
