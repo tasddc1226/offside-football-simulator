@@ -310,6 +310,114 @@ describe('최상위 선수 자유계약 제의', () => {
   });
 });
 
+// T-11-925 오퍼 다양화(건의 vox_9570): 밸런스 offerSpread · offerEliteFloor · offerPlayedMult. 기본값은 예전 동작 그대로다
+// (golden · daily 스냅샷이 지킨다). 여기서는 켠 값에서의 동작과 난수 소비가 같다는 것을 본다.
+describe('T-11-925 오퍼 다양화 밸런스', () => {
+  const topPlayer = async (seed: number) => {
+    await import('./index.js');
+    const { CLUBS } = await import('./data.js');
+    const top = Math.max(...CLUBS.map((c) => c.str));
+    const roma = CLUBS.find((c) => c.leagueId === 'sa' && c.str < top - 5)!;
+    setActiveRng(createRng(seed));
+    const s = newGame(
+      { name: '전성기', number: 3, pos: 'FW', foot: '왼발', type: 'poacher', trait: 'normal' },
+      seed,
+    );
+    Object.assign(s, { club: { ...roma }, leagueId: 'sa', age: 27, contract: null, fame: 100 });
+    for (const key of Object.keys(s.sub)) s.sub[key] = 99;
+    s.career.push({ ...s.career[0], age: 26, apps: 34, rating: 7.8, mil: false } as never);
+    return { s, top };
+  };
+  const withBal = async <T>(values: Record<string, number>, fn: () => T | Promise<T>) => {
+    const { applyBalance } = await import('./balance.js');
+    applyBalance(values);
+    try {
+      return await fn();
+    } finally {
+      applyBalance({});
+    }
+  };
+
+  it('offerEliteFloor를 넓히면 최상위 선수에게 전력 최상위-6 아래 구단도 제의한다(하한은 그 폭까지)', async () => {
+    const { makeOffers } = await import('./season.js');
+    let below = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const { s, top } = await topPlayer(seed);
+      const offers = await withBal({ offerEliteFloor: 12, offerSpread: 60 }, () => makeOffers(s));
+      expect(offers.length).toBeGreaterThan(0);
+      for (const o of offers) {
+        expect(o.str).toBeGreaterThanOrEqual(top - 12);
+        if (o.str < top - 6) below++;
+      }
+    }
+    expect(below).toBeGreaterThan(0);
+  });
+
+  it('켠 값에서도 뽑기마다 난수를 한 번만 쓴다(제의 수가 같으면 뒤따르는 난수도 같다)', async () => {
+    const { makeOffers } = await import('./season.js');
+    const { rnd } = await import('./rng.js');
+    // 기본 후보가 이미 3곳 넘게 있는 최상위 선수라 하한을 넓혀도 제의 수(ri(1,3))가 같다. 후보가 3곳보다 적은 선수는
+    // 하한을 넓히면 제의가 늘 수 있다(그때는 뒤 난수가 밀린다 — 기본값에선 생기지 않는다).
+    for (let seed = 1; seed <= 20; seed++) {
+      const a = await topPlayer(seed);
+      const base = makeOffers(a.s).length;
+      const nextBase = rnd();
+      const b = await topPlayer(seed);
+      const wide = await withBal(
+        { offerSpread: 60, offerEliteFloor: 12, offerPlayedMult: 0.1 },
+        () => makeOffers(b.s).length,
+      );
+      expect(wide).toBe(base);
+      expect(rnd()).toBe(nextBase);
+    }
+  });
+
+  it('offerPlayedMult를 낮추면 이미 뛴 구단의 제의가 줄어든다', async () => {
+    const { makeOffers } = await import('./season.js');
+    const { CLUBS } = await import('./data.js');
+    const count = async (values: Record<string, number>, played: string[]) => {
+      let hits = 0;
+      for (let seed = 1; seed <= 150; seed++) {
+        const { s } = await topPlayer(seed);
+        for (const id of played)
+          s.career.push({ ...s.career[0], clubId: id, pro: true, mil: false, age: 22 } as never);
+        const offers = await withBal(values, () => makeOffers(s));
+        hits += offers.filter((o) => played.includes(o.clubId)).length;
+      }
+      return hits;
+    };
+    const top = Math.max(...CLUBS.map((c) => c.str));
+    const played = CLUBS.filter((c) => c.str >= top - 3 && c.leagueId !== 'sa').map((c) => c.id);
+    const base = await count({}, played);
+    const low = await count({ offerPlayedMult: 0.1 }, played);
+    expect(base).toBeGreaterThan(20);
+    expect(low).toBeLessThan(base * 0.6);
+  });
+
+  it('이미 뛴 구단 배수: clubId 없는 옛 시즌은 이름으로 맞추고, 임대 시즌은 세지 않는다', async () => {
+    const { makeOffers } = await import('./season.js');
+    const { CLUBS } = await import('./data.js');
+    const top = Math.max(...CLUBS.map((c) => c.str));
+    const targets = CLUBS.filter((c) => c.str >= top - 3 && c.leagueId !== 'sa');
+    const run = async (rec: (c: (typeof CLUBS)[number]) => Record<string, unknown>) => {
+      let hits = 0;
+      for (let seed = 1; seed <= 150; seed++) {
+        const { s } = await topPlayer(seed);
+        for (const c of targets)
+          s.career.push({ ...s.career[0], pro: true, mil: false, age: 22, ...rec(c) } as never);
+        const offers = await withBal({ offerPlayedMult: 0.1 }, () => makeOffers(s));
+        hits += offers.filter((o) => targets.some((c) => c.id === o.clubId)).length;
+      }
+      return hits;
+    };
+    const byId = await run((c) => ({ clubId: c.id, club: c.name }));
+    const byName = await run((c) => ({ clubId: undefined, club: c.name }));
+    const loan = await run((c) => ({ clubId: c.id, club: c.name, loan: true }));
+    expect(byName).toBe(byId);
+    expect(loan).toBeGreaterThan(byId * 2);
+  });
+});
+
 describe('T-11-257 임대', () => {
   const setup = async () => {
     await import('./index.js');
