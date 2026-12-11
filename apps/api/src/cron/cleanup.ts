@@ -14,7 +14,7 @@ const MAX_CHUNKS = 40;
  * (auth_attempts는 (kind, subject)당 한 행이라 작다). */
 const TARGETS: readonly { table: string; column: string; keepMs: number; ops?: true }[] = [
   { table: 'push_deliveries', column: 'expires_at', keepMs: 30 * DAY_MS },
-  { table: 'notifications', column: 'expires_at', keepMs: 0 },
+  // notifications는 T-11-896부터 일일 작업의 notifications 단계(notificationsTrim.ts)가 보관 기간 · 만료로 지운다.
   // 만료 30일 뒤 토큰·접수 번호를 정리한다. day PK가 지워져도 과거 글을 재발송하지 않는다.
   { table: 'push_news_events', column: 'expires_at', keepMs: 30 * DAY_MS },
   { table: 'push_devices', column: 'updated_at', keepMs: 90 * DAY_MS },

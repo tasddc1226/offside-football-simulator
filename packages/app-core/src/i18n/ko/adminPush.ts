@@ -9,7 +9,7 @@ export const adminPush = ns('adminPush', {
   yesterday: '어제',
   week: '7일',
   month: '30일',
-  quarter: '90일',
+  days60: '60일',
   category: '알림 종류',
   all: '전체',
   tests: '테스트 푸시 포함',
@@ -52,7 +52,7 @@ export const adminPush = ns('adminPush', {
   targetHelp:
     '연결 화면 이동은 푸시 클릭 후 24시간 안에 알림의 이동 버튼을 누른 수예요. 실제 플레이·구매 수와는 달라요.',
   trackingHelp:
-    '업데이트된 앱에서 클릭·이동을 수집해요. 알림 생성일 기준이며, 이전 발송은 남은 결과만 보여요. 기록은 90일 보관하고 계정 삭제 시 지워져요.',
+    '업데이트된 앱에서 클릭·이동을 수집해요. 알림 생성일 기준이며, 이전 발송은 남은 결과만 보여요. 기록은 60일 보관하고 계정 삭제 시 지워져요.',
   trackingStart: '추적 시작',
   queued: '발송 대상 기기 건수',
   notice: '공지',

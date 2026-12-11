@@ -76,6 +76,14 @@ function start() {
   // T-11-098 친구 초대 링크(`/invite/코드`, 옛 `/?friend=코드`)로 들어왔으면 친구 화면을 연다.
   routeFriendInvite();
   const newsLink = new URLSearchParams(location.search);
+  // T-11-865d 오늘의 커리어 공개 페이지의 '하러 가기'(/?daily=1).
+  // 연 뒤에는 주소에서 지워 새로 고침이 다시 이 화면을 열지 않게 한다.
+  if (newsLink.has('daily')) {
+    appState.screen = 'daily';
+    const clean = new URL(location.href);
+    clean.searchParams.delete('daily');
+    history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
+  }
   if (newsLink.has('news')) {
     openBoard(newsLink.get('board') === 'release' ? 'release' : 'notice', newsLink.get('news'));
   }

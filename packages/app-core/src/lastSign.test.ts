@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inkPaths, packInk, parseLastSign } from './lastSign';
+import { fitInk, inkPaths, inkPoints, packInk, parseLastSign } from './lastSign';
 
 describe('마지막 계약서 사인 (T-11-412)', () => {
   it('손 사인은 정수로 줄이고 가까운 점은 버린다', () => {
@@ -55,5 +55,39 @@ describe('마지막 계약서 사인 (T-11-412)', () => {
     expect(a!.d).toBe('M0,0Q0,0 15,20Q30,40 60,80');
     expect(a!.len).toBe(100);
     expect(b!.d).toBe('M5,5l0.1,0');
+  });
+});
+
+describe('T-11-915 지난 사인 다시 쓰기', () => {
+  it('패드 크기가 달라도 비율을 지켜 가운데로 맞춘다', () => {
+    const m = { kind: 'ink' as const, w: 300, h: 150, strokes: [[0, 0, 300, 150]] };
+    expect(fitInk(m, 300, 150)).toEqual(m);
+    // 폭이 두 배여도 높이에 맞춰 1배, 가로 가운데.
+    expect(fitInk(m, 600, 150)).toEqual({
+      kind: 'ink',
+      w: 600,
+      h: 150,
+      strokes: [[150, 0, 450, 150]],
+    });
+    // 좁아지면 폭에 맞춰 줄이고 세로 가운데.
+    expect(fitInk(m, 150, 150)).toEqual({
+      kind: 'ink',
+      w: 150,
+      h: 150,
+      strokes: [[0, 38, 150, 113]],
+    });
+  });
+
+  it('점 목록으로 풀었다가 다시 묶으면 같은 획이다', () => {
+    const m = {
+      kind: 'ink' as const,
+      w: 300,
+      h: 150,
+      strokes: [
+        [10, 10, 40, 50, 90, 60],
+        [5, 5],
+      ],
+    };
+    expect(packInk(m.w, m.h, inkPoints(m))).toEqual(m);
   });
 });

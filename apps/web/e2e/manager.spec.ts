@@ -303,6 +303,23 @@ test('옛 방식 진행 중 감독 커리어를 끝까지 하고 감독 칸에 �
   await card.locator('[data-act="manager-unseat"]').click();
   await expect(card.locator('[data-act="manager-seat"]')).toBeVisible();
   await expect.poll(() => s.coachPuts).toEqual([A, null]);
+
+  // T-11-914 '내 감독' 칸은 접을 수 있고, 다시 들어와도 접힌 채로 남는다.
+  const toggle = page.locator('[data-act="manager-list-toggle"]');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(card).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('ft_mgr_list_folded'))).toBe('true');
+  await page.reload();
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="manager"]').click();
+  await expect(page.locator('[data-act="manager-list-toggle"]')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await page.locator('[data-act="manager-list-toggle"]').click();
+  await expect(page.locator(`[data-manager-card="${A}"]`)).toBeVisible();
 });
 
 test('감독 커리어를 포기하면 원래 선수로 돌아온다', async ({ page }) => {

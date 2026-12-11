@@ -45,7 +45,7 @@ export const inbox: Translation<InboxMsgs> = {
   notFoundBody: '保管期間が過ぎたか、削除された通知の可能性があります。',
   unreadAriaN: (p) => `未読、${p.n}件`,
   allAria: 'すべての通知',
-  recent90: '最近90日間の通知',
+  recent60: '最近60日間の通知',
   itemHint: '通知の全文を開いて既読にします。',
   emptyUnreadBody: '受け取った通知は「すべて」でもう一度見られます。',
   emptyBody: '受け取ったアプリ通知とテスト通知がここにたまります。',

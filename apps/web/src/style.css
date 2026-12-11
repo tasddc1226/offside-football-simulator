@@ -4599,8 +4599,13 @@ th.n {
 }
 .cc-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
+}
+/* T-11-911 칩(보장 · 고름)이 길어 한 줄에 안 들어가면 글자를 쪼개지 않고 칩째 다음 줄로 넘긴다. */
+.cc-head > * {
+  white-space: nowrap;
 }
 .cc-no {
   font-family: var(--display);

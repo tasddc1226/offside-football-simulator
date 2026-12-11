@@ -1,5 +1,6 @@
 <script lang="ts">
   // T-11-418b 리그 하나: 순위표(승격권 · 강등권 · 기권 수)와 라운드별 경기. 끝난 경기는 스코어를 눌러 상세를 연다.
+  // T-11-913 리그 화면은 순위표를 맨 위에 둔다: part='table'(순위표만) · 'rest'(내 경기 · 라운드 · 기록). 같은 표를 메모로 한 번만 부른다.
   // T-11-418d 확정 배지(우승 · 승격 · 잔류 · 강등), 리그 기록(득점 순위 · 최다 연승 · 최장 무패), 마지막 라운드 동시 중계.
   import { onMount } from 'svelte';
   import { fetchLeagueTable, type LeagueMatch, type LeagueTableResponse } from '@offside/app-core/api/league';
@@ -31,7 +32,7 @@
   import TeamLogo from '../team/TeamLogo.svelte';
   import LeagueFinalLive from './LeagueFinalLive.svelte';
 
-  let { season, tier, league, bottomTier, mineId, round = $bindable(), thisRound, onopen, onteam }: {
+  let { season, tier, league, bottomTier, mineId, round = $bindable(), thisRound, onopen, onteam, part = 'all' }: {
     season: number;
     tier: number;
     league: number;
@@ -42,6 +43,7 @@
     thisRound: number;
     onopen: (m: LeagueMatch, table: LeagueTableResponse) => void;
     onteam: (teamId: string) => void;
+    part?: 'table' | 'rest' | 'all';
   } = $props();
 
   let status = $state<LoadStatus>('loading');
@@ -103,7 +105,7 @@
 
 <LoadState {status} failText={L.tableFail} retry={load} rows={8}>
   {#if table}
-    {#if my}
+    {#if my && part !== 'table'}
       <section class="card lg-sec" data-league-my>
         <h2>{L.myMatchTitle}</h2>
         {#if my.last}
@@ -123,6 +125,7 @@
       </section>
     {/if}
 
+    {#if part !== 'rest'}
     <section class="card lg-sec" data-league-table={`${tier}-${league}`}>
       <h2>{L.standingsTitle}</h2>
       <div class="lg-scroll">
@@ -157,7 +160,9 @@
         {#if clinches.size}<span>{L.clinchNote}</span>{/if}
       </p>
     </section>
+    {/if}
 
+    {#if part !== 'table'}
     <section class="card lg-sec" data-league-rounds>
       <div class="lg-step">
         <button class="lg-arrow" type="button" data-act="league-round-prev" aria-label={L.roundPrev} disabled={round <= 1} onclick={() => pickRound(round - 1)}>‹</button>
@@ -244,6 +249,7 @@
       </PopSheet>
     {/if}
     {#if live}<LeagueFinalLive {table} {mineId} onclose={() => (live = false)} />{/if}
+    {/if}
   {/if}
 </LoadState>
 

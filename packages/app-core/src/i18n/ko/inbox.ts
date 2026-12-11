@@ -46,7 +46,7 @@ const ko = {
   notFoundBody: '보관 기간이 지났거나 삭제된 알림일 수 있어요.',
   unreadAriaN: (p: { n: number }) => `읽지 않음, ${p.n}개`,
   allAria: '전체 알림',
-  recent90: '최근 90일의 알림',
+  recent60: '최근 60일의 알림',
   itemHint: '알림 전문을 열고 읽음으로 표시해요.',
   emptyUnreadBody: '받은 알림은 전체에서 다시 볼 수 있어요.',
   emptyBody: '받은 앱 알림과 테스트 알림이 여기에 쌓여요.',

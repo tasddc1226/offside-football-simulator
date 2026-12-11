@@ -83,3 +83,32 @@ export function inkPaths(mark: Extract<SignMark, { kind: 'ink' }>): { d: string;
     return { d, len: Math.max(1, len) };
   });
 }
+
+type InkMark = Extract<SignMark, { kind: 'ink' }>;
+
+/**
+ * T-11-915 '지난 사인': 저장한 손 사인을 지금 패드 크기(w·h, px)에 비율을 지켜 가운데로 맞춘다(건의 vox_9d99).
+ * 이적 때마다 같은 사인을 다시 그리지 않게 한다.
+ */
+export function fitInk(mark: InkMark, w: number, h: number): InkMark {
+  const k = Math.min(w / mark.w, h / mark.h);
+  const ox = (w - mark.w * k) / 2,
+    oy = (h - mark.h * k) / 2;
+  return {
+    kind: 'ink',
+    w: Math.round(w),
+    h: Math.round(h),
+    strokes: mark.strokes.map((s) =>
+      s.map((v, i) => Math.round(i % 2 === 0 ? ox + v * k : oy + v * k)),
+    ),
+  };
+}
+
+/** 획 배열([x, y, x, y, …])을 점 목록으로(다시 저장할 때 packInk에 넘긴다). */
+export function inkPoints(mark: InkMark): { x: number; y: number }[][] {
+  return mark.strokes.map((s) => {
+    const out: { x: number; y: number }[] = [];
+    for (let i = 0; i + 1 < s.length; i += 2) out.push({ x: s[i]!, y: s[i + 1]! });
+    return out;
+  });
+}
