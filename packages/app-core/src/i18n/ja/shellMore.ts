@@ -20,6 +20,9 @@ export const shellMore: Translation<ShellMoreMsgs> = {
   keepLoginTitle: 'ログインして記録を守る',
   keepLoginBody:
     'ログインすると、引退記録をほかの端末でも見られます。共有リンクはログインなしで作れます。',
+  keepLoginTeamTitle: 'ログインしてチームを作る',
+  keepLoginTeamBody:
+    'ログインすると引退選手でマイチームを作り、ランク戦ができます。引退記録はほかの端末でも見られます。',
   keepLoginGoogle: 'Googleでログイン',
   storeUnavailable: 'この端末ではストアを開けません。',
 };

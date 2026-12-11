@@ -167,6 +167,7 @@ async function claim(
         WHEN n.source_key LIKE 'attendance-reminder:%' THEN NOT EXISTS (SELECT 1 FROM owner_attendance o
           WHERE o.profile_id=q.profile_id AND o.last_day = substr(n.source_key, 21, 10))
         WHEN n.source_key LIKE 'gift-reminder:%' THEN 0
+        WHEN n.source_key LIKE 'daily-result:%' THEN 1
         WHEN n.source_key LIKE 'ops:%' THEN NOT EXISTS (SELECT 1 FROM push_devices active
             WHERE active.profile_id=q.profile_id AND active.updated_at > n.created_at)
           AND NOT EXISTS (SELECT 1 FROM career_activity a WHERE a.profile_id=q.profile_id AND a.last_active_at > n.created_at)

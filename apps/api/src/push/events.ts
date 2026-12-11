@@ -6,6 +6,7 @@ import {
 import type { Db } from '../db/client.js';
 import { newId } from '../db/ids.js';
 import { prefAllows } from './prefs.js';
+import { notificationExpiry } from '../notificationRetention.js';
 
 type Input = {
   profileId: string;
@@ -40,7 +41,7 @@ export function eventNotificationStatements(
         content.body,
         JSON.stringify(content.target),
         input.now,
-        new Date(Date.parse(input.now) + 90 * 86400_000).toISOString(),
+        notificationExpiry(input.now),
         input.profileId,
         ...(guard.params ?? []),
       ),

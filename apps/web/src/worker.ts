@@ -2,6 +2,7 @@ import { withCampaignBanner } from './app-banner.js';
 import { consentRegion, consentRegionCookie } from './consent-region.js';
 import { storeRedirect } from './store-redirect.js';
 import { serveNews, newsSitemap } from './public-news.js';
+import { serveDaily } from './public-daily.js';
 import {
   LEGENDS_TTL,
   legendsSitemapPaths,
@@ -244,8 +245,16 @@ async function route(request: Request, env: Env, url: URL, ctx: Ctx): Promise<Re
       'noindex, nofollow',
     );
   }
+  // T-11-865d 오늘의 커리어 공개 페이지의 '하러 가기'(/?daily=1). 홈과 같은 주소가 색인되지 않게 앱 셸을 noindex로 준다.
+  if (url.pathname === '/' && url.searchParams.has('daily'))
+    return withRobots(
+      await env.ASSETS.fetch(new Request(new URL('/app-shell', url.origin))),
+      'noindex, nofollow',
+    );
   const isNews = url.pathname === '/news' || url.pathname.startsWith('/news/');
   const isLegends = /^\/legends(\/|$)/i.test(url.pathname);
+  // T-11-865d 오늘의 커리어 공개 페이지(공유 링크).
+  const isDaily = /^\/daily(\/|$)/.test(url.pathname);
   const asset = await env.ASSETS.fetch(request);
   const isPublicPage =
     PUBLIC_PATHS.has(url.pathname) || (asset.status === 200 && GUIDE_ARTICLE.test(url.pathname));
@@ -264,7 +273,7 @@ async function route(request: Request, env: Env, url: URL, ctx: Ctx): Promise<Re
   // T-10-023: 새 배포 감지용 — 항상 최신 값을 받아야 한다.
   if (url.pathname === '/version.json' && asset.status === 200)
     return withCacheControl(asset, 'no-store');
-  if (!isNews && !isLegends && !isPublicPage && !isDiscovery && asset.status !== 404)
+  if (!isNews && !isLegends && !isDaily && !isPublicPage && !isDiscovery && asset.status !== 404)
     return withRobots(asset, 'noindex, nofollow');
   const appShell = () => env.ASSETS.fetch(new Request(new URL('/app-shell', url.origin), request));
   const shareId = asset.status === 404 ? SHARE_PATH.exec(url.pathname)?.[1] : undefined;
@@ -289,6 +298,16 @@ async function route(request: Request, env: Env, url: URL, ctx: Ctx): Promise<Re
     /* Fail closed: indexing stays disabled. */
   }
 
+  if (isDaily) {
+    if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 });
+    const template = await env.ASSETS.fetch(new Request(new URL('/news-shell', url.origin)));
+    if (!template.ok)
+      return new Response('Service Unavailable', {
+        status: 503,
+        headers: { 'X-Robots-Tag': 'noindex, nofollow' },
+      });
+    return serveDaily(request, await template.text());
+  }
   if (isNews) {
     if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 });
     const template = await env.ASSETS.fetch(new Request(new URL('/news-shell', url.origin)));

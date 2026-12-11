@@ -89,6 +89,7 @@ const ko = {
   managerStylePrice: '감독 성향 바꾸기 가격',
   starterHomeCard: '홈 스타터팩 카드',
   onboardingOpen: '첫 3일 안내 카드',
+  retireTeamBridge: '은퇴 화면 팀 만들기 카드',
   enhanceOpen: '카드 강화 열기',
   tourOpen: '원정 투어 열기',
   xmasEvent: '크리스마스 이벤트 켜기',

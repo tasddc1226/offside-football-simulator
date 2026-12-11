@@ -84,6 +84,8 @@ import { Manager3 } from './Manager3';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
 import { ActionBar, Btn, Card, Opt, Press, Screen, Topbar, Txt } from '../../ui';
+import { Chevron } from '../../ui/Disclosure';
+import { managerListFolded, setManagerListFolded } from '@offside/app-core/managerListFold';
 import { DISPLAY } from '../../theme/type';
 import { ProgBar } from '../../sheets/parts';
 import { PopSheet } from '../../ui/PopSheet';
@@ -209,6 +211,11 @@ export default function Manager() {
   const [error, setError] = useState<string | null>(null);
   // T-11-345 방금 경질한 감독 알림.
   const [released, setReleased] = useState<string | null>(null);
+  const [listFolded, setListFolded] = useState(managerListFolded);
+  const toggleList = () => {
+    setListFolded(!listFolded);
+    setManagerListFolded(!listFolded);
+  };
   // T-11-886 성향을 바꿀 끝낸 감독 · 고른 성향 · 한 번의 '바꾸기' 시도에 쓰는 멱등 키.
   const [styleFor, setStyleFor] = useState<ManagerCareer | null>(null);
   const [styleTo, setStyleTo] = useState<ManagerStyle | null>(null);
@@ -1043,111 +1050,135 @@ export default function Manager() {
           )}
 
           <Card gap={10} testID="manager-list">
-            <Txt v="h2">{M.myManagers}</Txt>
-            {data.managers.length ? (
-              <Txt tone="muted" style={small}>
-                {M.effectNote}
+            {/* T-11-914 다 키운 감독이 많으면 길어져 '내 감독' 칸을 접을 수 있다(기기에 기억). */}
+            <Press
+              onPress={toggleList}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: !listFolded }}
+              testID="manager-list-toggle"
+              style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            >
+              <Txt v="h2" accessibilityRole="header" style={{ flex: 1 }}>
+                {M.myManagers}
+                {data.managers.length ? (
+                  <Txt v="h2" tone="muted">{`  ${data.managers.length}`}</Txt>
+                ) : null}
               </Txt>
-            ) : null}
-            {!data.hasTeam && data.managers.length ? (
-              <Txt tone="muted" style={small}>
-                {M.needTeam}
-              </Txt>
-            ) : null}
-            {data.managers.length ? (
-              data.managers.map((m) => {
-                const r = m.result!;
-                const seated = data.coachId === m.careerId;
-                return (
-                  <View
-                    key={m.id}
-                    testID={`manager-card-${m.careerId}`}
-                    style={{
-                      gap: 6,
-                      padding: 12,
-                      borderRadius: RADIUS.md,
-                      borderWidth: 1,
-                      borderColor: c.line,
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <PixelAvatar
-                        spec={managerAvatarSpec(
-                          m.careerId,
-                          (m.origin.retireAge ?? 35) + r.seasons,
-                          m.look,
-                        )}
-                        width={36}
-                        portrait
-                      />
-                      <Txt bold>{nameOf(m)}</Txt>
-                      <Txt bold tone="accent">
-                        {M.grade({ grade: r.grade })}
-                      </Txt>
-                      {seated ? (
-                        <Txt tone="muted" bold style={tiny}>
-                          {M.coachNow}
-                        </Txt>
-                      ) : null}
-                    </View>
-                    <Txt style={small}>
-                      {`${endingName(r.ending)} · ${M.seasons({ n: r.seasons })} · ${M.honors({
-                        titles: r.titles,
-                        cups: r.cups,
-                        promotions: r.promotions,
-                      })}`}
-                    </Txt>
-                    <CardBody r={r} />
-                    {/* 감독 칸 버튼은 왼쪽, T-11-345 경질은 오른쪽 끝에 한 줄로. */}
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        marginTop: 4,
-                      }}
-                    >
-                      {data.hasTeam ? (
-                        <Btn
-                          sm
-                          kind={seated ? 'default' : 'primary'}
-                          testID={seated ? 'manager-unseat' : 'manager-seat'}
-                          disabled={busy}
-                          onPress={() => void seat(seated ? null : m.careerId)}
-                        >
-                          {seated ? M.unseat : M.seat}
-                        </Btn>
-                      ) : null}
-                      {data.styleShop ? (
-                        <Btn sm testID="manager-style" disabled={busy} onPress={() => openStyle(m)}>
-                          {M.styleChange}
-                        </Btn>
-                      ) : null}
-                      <Btn
-                        sm
-                        kind="danger"
-                        testID="manager-release"
-                        disabled={busy}
-                        style={{ marginLeft: 'auto' }}
-                        onPress={() => askRelease(m)}
+              <Chevron open={!listFolded} />
+            </Press>
+            {listFolded ? null : (
+              <>
+                {data.managers.length ? (
+                  <Txt tone="muted" style={small}>
+                    {M.effectNote}
+                  </Txt>
+                ) : null}
+                {!data.hasTeam && data.managers.length ? (
+                  <Txt tone="muted" style={small}>
+                    {M.needTeam}
+                  </Txt>
+                ) : null}
+                {data.managers.length ? (
+                  data.managers.map((m) => {
+                    const r = m.result!;
+                    const seated = data.coachId === m.careerId;
+                    return (
+                      <View
+                        key={m.id}
+                        testID={`manager-card-${m.careerId}`}
+                        style={{
+                          gap: 6,
+                          padding: 12,
+                          borderRadius: RADIUS.md,
+                          borderWidth: 1,
+                          borderColor: c.line,
+                        }}
                       >
-                        {M.release}
-                      </Btn>
-                    </View>
-                  </View>
-                );
-              })
-            ) : (
-              <Txt tone="muted" style={small}>
-                {M.noManagers}
-              </Txt>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <PixelAvatar
+                            spec={managerAvatarSpec(
+                              m.careerId,
+                              (m.origin.retireAge ?? 35) + r.seasons,
+                              m.look,
+                            )}
+                            width={36}
+                            portrait
+                          />
+                          <Txt bold>{nameOf(m)}</Txt>
+                          <Txt bold tone="accent">
+                            {M.grade({ grade: r.grade })}
+                          </Txt>
+                          {seated ? (
+                            <Txt tone="muted" bold style={tiny}>
+                              {M.coachNow}
+                            </Txt>
+                          ) : null}
+                        </View>
+                        <Txt style={small}>
+                          {`${endingName(r.ending)} · ${M.seasons({ n: r.seasons })} · ${M.honors({
+                            titles: r.titles,
+                            cups: r.cups,
+                            promotions: r.promotions,
+                          })}`}
+                        </Txt>
+                        <CardBody r={r} />
+                        {/* 감독 칸 버튼은 왼쪽, T-11-345 경질은 오른쪽 끝에 한 줄로. */}
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            marginTop: 4,
+                          }}
+                        >
+                          {data.hasTeam ? (
+                            <Btn
+                              sm
+                              kind={seated ? 'default' : 'primary'}
+                              testID={seated ? 'manager-unseat' : 'manager-seat'}
+                              disabled={busy}
+                              onPress={() => void seat(seated ? null : m.careerId)}
+                            >
+                              {seated ? M.unseat : M.seat}
+                            </Btn>
+                          ) : null}
+                          {data.styleShop ? (
+                            <Btn
+                              sm
+                              testID="manager-style"
+                              disabled={busy}
+                              onPress={() => openStyle(m)}
+                            >
+                              {M.styleChange}
+                            </Btn>
+                          ) : null}
+                          <Btn
+                            sm
+                            kind="danger"
+                            testID="manager-release"
+                            disabled={busy}
+                            style={{ marginLeft: 'auto' }}
+                            onPress={() => askRelease(m)}
+                          >
+                            {M.release}
+                          </Btn>
+                        </View>
+                      </View>
+                    );
+                  })
+                ) : (
+                  <Txt tone="muted" style={small}>
+                    {M.noManagers}
+                  </Txt>
+                )}
+                {released ? (
+                  <Txt tone="muted" style={small} testID="manager-released">
+                    {released}
+                  </Txt>
+                ) : null}
+              </>
             )}
-            {released ? (
-              <Txt tone="muted" style={small} testID="manager-released">
-                {released}
-              </Txt>
-            ) : null}
             {play && st?.phase !== 'done' && !styleFor ? errLine : null}
           </Card>
         </>

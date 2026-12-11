@@ -89,6 +89,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   managerStylePrice: '總教練風格變更價格',
   starterHomeCard: '首頁新手組合包卡片',
   onboardingOpen: '前 3 天新手指引卡',
+  retireTeamBridge: '退役畫面的建立球隊卡片',
   enhanceOpen: '開放卡牌強化',
   tourOpen: '開放遠征巡迴賽',
   xmasEvent: '開啟聖誕活動',

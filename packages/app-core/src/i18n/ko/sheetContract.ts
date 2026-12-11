@@ -8,6 +8,7 @@ const ko = {
   signNote: '게임 속 선수의 가상 사인이에요',
   clear: '다시 쓰기',
   nameSign: '이름 사인 사용',
+  lastSign: '지난 사인',
   flightA11y: (p: { from: string; to: string }) => `${p.from}에서 ${p.to}까지 비행 경로`,
 };
 
