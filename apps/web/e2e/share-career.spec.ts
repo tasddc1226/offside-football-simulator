@@ -106,7 +106,8 @@ test('로그인하지 않아도 공유 버튼이 화면 아래에 고정돼 링�
   expect(uploaded.has(new URL(url).pathname.split('/').pop()!)).toBe(true);
 
   const card = page.locator('[data-share="login"]');
-  await expect(card).toContainText('로그인하고 기록 지키기');
+  // T-11-898 팀 다리가 켜져 있으면(기본) 로그인 이유를 팀으로 말한다.
+  await expect(card).toContainText('로그인하고 팀 만들기');
   await card.getByRole('button', { name: '구글로 로그인' }).click();
   await expect(page.getByText('구글 계정을 연결했어요.')).toBeVisible();
   await expect(page).toHaveURL(/\/$/);

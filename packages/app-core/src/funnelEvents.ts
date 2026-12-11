@@ -53,6 +53,8 @@ export const LOGIN_PLACES = [
   'team',
   'rename',
   'guild',
+  // T-11-898 은퇴 화면 첫 카드 '이 선수로 내 팀 만들기'.
+  'retire_team',
   'other',
 ] as const;
 export type LoginPlace = (typeof LOGIN_PLACES)[number];

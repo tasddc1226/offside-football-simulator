@@ -24,4 +24,13 @@ export const retired: Translation<RetiredMsgs> = {
     `引退した選手と同じ条件（${p.pos} · 主力 ${p.focus}）で候補をすぐに見られます。`,
   nextSame: 'この条件で候補を見る',
   nextOther: '別のポジションで',
+  bridgeEyebrow: 'マイチーム',
+  bridgeTitle: 'この選手でマイチームを作る',
+  bridgeLoginBody:
+    'ログインすると、引退したばかりの選手をマイチームのスタメンに入れて、ほかのオーナーとランク戦ができます。',
+  bridgeLoginNote: 'GoogleかAppleでログインすると、そのままチーム作成画面に進みます。',
+  bridgeTeamBody: '引退したばかりの選手をスタメンに入れて、最初のランク戦を始めます。',
+  bridgeTeamBtn: 'マイチームを作る →',
+  bridgeWaiting: '記録をアップロード中です。終わるとチームに入れられます。',
+  bridgeLater: '先に次の選手へ',
 };
