@@ -8,6 +8,7 @@ import {
   guildMissionText,
   guildRanked,
   guildRewardItems,
+  guildSeenText,
   guildStageRewardLines,
   guildSystemText,
 } from './guildView.js';
@@ -48,6 +49,34 @@ describe('T-11-860 길드 화면 규칙', () => {
       ['a', null],
       ['c', null],
       ['d', null],
+    ]);
+  });
+
+  it('T-11-926 마지막 접속 문장 · 최근 접속 순', () => {
+    const now = Date.parse('2026-12-12T10:30:00.000Z');
+    const at = (seenAt: string | undefined, active = true) =>
+      guildSeenText({ seenAt, active }, now);
+    expect(at('2026-12-12T09:00:00.000Z')).toBe('1시간 안 접속');
+    expect(at('2026-12-12T08:00:00.000Z')).toBe('2시간 전 접속');
+    expect(at('2026-12-11T11:00:00.000Z')).toBe('23시간 전 접속');
+    expect(at('2026-12-11T10:00:00.000Z')).toBe('1일 전 접속');
+    expect(at('2026-11-13T10:00:00.000Z')).toBe('29일 전 접속');
+    expect(at('2026-11-12T10:00:00.000Z')).toBe('30일 넘게 접속 안 함');
+    // 기기 시계가 조금 늦어도 음수로 나오지 않는다.
+    expect(at('2026-12-12T11:00:00.000Z')).toBe('1시간 안 접속');
+    // 옛 응답(seenAt 없음)은 7일 미접속만 알린다.
+    expect(at(undefined)).toBeNull();
+    expect(at(undefined, false)).toBe('7일 넘게 접속 안 함');
+
+    const seen = [
+      { ...member('a', '가', 80, '2026-12-01T00:00:00.000Z'), seenAt: '2026-12-10T00:00:00.000Z' },
+      { ...member('b', '나', 80, '2026-12-02T00:00:00.000Z'), seenAt: '2026-12-12T00:00:00.000Z' },
+      member('c', '다', 80, '2026-12-03T00:00:00.000Z'),
+    ];
+    expect(guildRanked(seen, 'seen').map((r) => [r.member.key, r.rank])).toEqual([
+      ['b', null],
+      ['a', null],
+      ['c', null],
     ]);
   });
 

@@ -11,7 +11,14 @@ import { teamSeasonAt } from '@offside/contracts/service-seasons';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
-import { balanceVersions, careers, guildMembers, guilds, ownerTeams } from '../db/schema.js';
+import {
+  balanceVersions,
+  careers,
+  guildMembers,
+  guilds,
+  ownerTeams,
+  profiles,
+} from '../db/schema.js';
 import { createTestD1, spyDb, type TestD1 } from '../test/d1.js';
 import { callJson, deleteProfile, issueCookie, issueGoogleCookie } from '../test/http.js';
 
@@ -460,6 +467,36 @@ describe('길드 (T-11-860)', () => {
     const solo = await createOk(d.cookie, { name: '혼자길드' });
     expect((await deleteProfile(ctx.env, d.cookie, 'idem-guild-del-d')).status).toBe(204);
     expect((await call('GET', `/v1/guilds/${solo}`)).status).toBe(404);
+  });
+
+  it('T-11-926 길드원 마지막 접속은 프로필 · 길드 화면 기록 중 늦은 쪽을 시 단위로 내린다', async () => {
+    await open();
+    const a = await owner('가', true);
+    const id = await createOk(a.cookie);
+    const b = await owner('나', true);
+    await call('POST', `/v1/guilds/${id}/join`, { cookie: b.cookie });
+    // 가: 앱은 최근에 열었지만 길드 화면은 오래전 → 프로필 기록. 나: 프로필 기록이 더 오래됨 → 길드 화면 기록.
+    await ctx.db
+      .update(profiles)
+      .set({ lastSeenAt: '2026-12-07T02:41:09.000Z' })
+      .where(eq(profiles.id, a.profileId));
+    await ctx.db
+      .update(guildMembers)
+      .set({ seenAt: '2026-11-20T00:00:00.000Z' })
+      .where(eq(guildMembers.profileId, a.profileId));
+    await ctx.db
+      .update(profiles)
+      .set({ lastSeenAt: '2026-12-01T00:00:00.000Z' })
+      .where(eq(profiles.id, b.profileId));
+    await ctx.db
+      .update(guildMembers)
+      .set({ seenAt: '2026-12-05T13:59:59.000Z' })
+      .where(eq(guildMembers.profileId, b.profileId));
+    const p = await page(id);
+    expect(p.members.map((m) => [m.name, m.seenAt, m.active])).toEqual([
+      ['가', '2026-12-07T02:00:00.000Z', false],
+      ['나', '2026-12-05T13:00:00.000Z', true],
+    ]);
   });
 
   it('공개 목록 · 길드 페이지는 쿠키가 있어도 세션을 읽지 않는다', async () => {

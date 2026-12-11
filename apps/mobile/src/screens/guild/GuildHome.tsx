@@ -20,6 +20,7 @@ import {
 } from '@offside/app-core/api/guild';
 import {
   GUILD_SORTS,
+  guildSeenText,
   guildDateTime,
   guildModeLabel,
   guildName,
@@ -278,6 +279,7 @@ export function GuildHome({
                 <View style={{ gap: 4 }}>
                   {ranked.map(({ member: m, rank }) => {
                     const isMe = m.key === g.key;
+                    const seen = guildSeenText(m);
                     const menu =
                       !isMe &&
                       (!!m.profileTeamId || guildCan.kick(role, m.role) || guildCan.appoint(role));
@@ -321,7 +323,7 @@ export function GuildHome({
                           <Txt v="xs" tone="muted">
                             {(m.team
                               ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}`
-                              : L.noTeam) + (m.active ? '' : ` · ${L.inactive}`)}
+                              : L.noTeam) + (seen ? ` · ${seen}` : '')}
                           </Txt>
                         </View>
                         {menu ? (
