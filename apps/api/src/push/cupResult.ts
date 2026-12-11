@@ -4,6 +4,7 @@ import { cupKo, cupTitle } from '../cupText.js';
 import { runPersonalPush } from './personal.js';
 import { publishPushWork } from './queuePublish.js';
 import { prefAllows } from './prefs.js';
+import { notificationExpiry } from '../notificationRetention.js';
 
 export const cupResultSource = (cupId: string) => `cup-complete:${cupId}`;
 const validCup = (id: unknown): id is string =>
@@ -37,7 +38,7 @@ export function cupResultStatements(db: D1Database, cup: CupDef, now: string) {
         cupKo('predictionRewardBody'),
         cupKo('predictionResultBody'),
         now,
-        new Date(Date.parse(now) + 90 * 86400_000).toISOString(),
+        notificationExpiry(now),
         cup.id,
         cup.id,
       ),

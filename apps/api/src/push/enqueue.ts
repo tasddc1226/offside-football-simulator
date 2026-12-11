@@ -1,4 +1,5 @@
 import type { BoardKey } from '@offside/contracts';
+import { notificationExpiry } from '../notificationRetention.js';
 
 /** 글 저장과 반드시 같은 D1 batch에 넣는다. 날짜별 PK로 동시 게시·재실행을 막는다.
  * T-11-688 받는 사람(알림함 · 발송 대상)은 여기서 만들지 않는다. 기기 전체를 한 batch에서 쓰면 게시 요청 하나가
@@ -77,7 +78,7 @@ export async function fanoutNewsPage(
   if (!event) return null;
   const sessionExpiry = now;
   const activeSince = new Date(Date.parse(now) - 90 * 86400_000).toISOString();
-  const inboxExpiry = new Date(Date.parse(now) + 90 * 86400_000).toISOString();
+  const inboxExpiry = notificationExpiry(now);
   let devices = 0;
   for (let n = 0; n < maxChunks; n++) {
     const page = await db

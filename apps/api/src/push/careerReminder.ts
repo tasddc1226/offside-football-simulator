@@ -2,6 +2,7 @@ import type { Bindings } from '../env.js';
 import { careerReminderText as text } from '../i18n/ko/careerReminder.js';
 import { runPersonalPush } from './personal.js';
 import { publishPushWork } from './queuePublish.js';
+import { notificationExpiry } from '../notificationRetention.js';
 
 const DAY = 86400_000;
 const iso = (time: number) => new Date(time).toISOString();
@@ -70,7 +71,7 @@ export async function queueCareerReminders(env: Bindings, time = Date.now()) {
       text[1].body,
       text[2].body,
       now,
-      iso(time + 90 * DAY),
+      notificationExpiry(time),
       batchId,
     ),
     env.DB.prepare(
