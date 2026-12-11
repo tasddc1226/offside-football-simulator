@@ -22,6 +22,7 @@
   import { DC_GALLERY_URL } from '@offside/app-core/links';
   import { homeText as L } from '@offside/app-core/i18n/ko/home';
   import { homeOrder, NO_HOME_TODO, type HomeBlock, type HomeTodo } from '@offside/app-core/homeOrder';
+  import { onboardLikely } from '@offside/app-core/onboardSlot';
 
   const firstHome = !homeShown.seen;
   homeShown.seen = true;
@@ -30,6 +31,8 @@
   let todo = $state<HomeTodo>(NO_HOME_TODO);
   // 커리어가 없으면 시즌 · 대회 소식보다 서버 현황을 먼저 보여 준다(받을 것 바로 아래, 앱과 같은 homeOrder).
   const order = $derived<HomeBlock[]>(homeOrder(todo, live));
+  // T-11-900 안내 카드 자리(첫 화면에서 한 번만 센다). 카드가 안내를 불러오면(있든 없든) 자리를 놓는다.
+  let onboardHold = $state(onboardLikely());
   $effect(() => {
     void import('@offside/app-core/homeTodo').then(({ loadHomeTodo }) => loadHomeTodo()).then((t) => (todo = t));
   });
@@ -96,7 +99,10 @@
       {#await import('./SeasonGauge.svelte') then { default: SeasonGauge }}<SeasonGauge />{/await}
     {:else if block === 'onboarding'}
       <!-- T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 출석과 같은 메모 조회). 첫 화면 번들 밖 지연 청크. -->
-      {#await import('./HomeOnboarding.svelte') then { default: HomeOnboarding }}<HomeOnboarding />{/await}
+      <!-- T-11-900 맨 위라 늦게 들어오면 아래를 민다 — 안내 기간일 것 같은 기기는 자리를 먼저 비워 둔다(style.css .onboard-slot). -->
+      <div class="onboard-wrap" class:onboard-slot={onboardHold} class:tall={onboardHold && live}>
+        {#await import('./HomeOnboarding.svelte') then { default: HomeOnboarding }}<HomeOnboarding onsettled={() => (onboardHold = false)} />{/await}
+      </div>
     {:else if block === 'cup'}
       <!-- T-11-145 · T-11-418 컵 · 리그 소식은 한 줄 두 칸으로(하나만 있으면 한 칸). 신청은 각 대회 화면. 첫 화면 번들 밖 지연 청크. -->
       <div class="home-events">

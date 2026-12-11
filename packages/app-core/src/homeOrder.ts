@@ -20,12 +20,13 @@ export type HomeBlock =
 
 /** 받을 게 없을 때의 순서(T-11-435 전 홈 순서 그대로). */
 export const HOME_BLOCKS: readonly HomeBlock[] = [
+  // T-11-900 가입 · 기기 첫 방문 3일 안 '지금 할 1가지'. 진행 중인 커리어가 있으면 히어로 바로 아래 맨 앞, 없으면 서버 현황 바로 아래
+  // (첫 화면은 세이브 없는 홈을 미리 그려 두므로 그 위에 끼어들면 화면 전체가 밀린다, T-11-669). 그 밖에는 카드가 없어 자리도 없다.
+  'onboarding',
   'pushOptIn',
   'ownerConflict',
   'managerResume',
   'seasonGauge',
-  // T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 시즌 게이지 바로 아래 — 히어로 바로 아래 큰 카드로 화면을 밀지 않는다, T-11-669).
-  'onboarding',
   'cup',
   'league',
   'gift',
@@ -56,7 +57,9 @@ export function homeTodoOf(gift: unknown, attendance: AttendanceCard | null): Ho
  */
 export function homeOrder(todo: HomeTodo, career = true): HomeBlock[] {
   const up = (['gift', 'attendance'] as const).filter((k) => todo[k]);
-  const rest = HOME_BLOCKS.filter((b) => !(up as readonly HomeBlock[]).includes(b));
-  if (career) return [...up, ...rest];
-  return [...up, 'live', ...rest.filter((b) => b !== 'live')];
+  const rest = HOME_BLOCKS.filter(
+    (b) => b !== 'onboarding' && !(up as readonly HomeBlock[]).includes(b),
+  );
+  if (career) return ['onboarding', ...up, ...rest];
+  return [...up, 'live', 'onboarding', ...rest.filter((b) => b !== 'live')];
 }
