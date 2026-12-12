@@ -596,11 +596,12 @@ describe('길드 (T-11-860)', () => {
       expect(list.items[0]?.level).toBe(3);
     });
 
-    it('정산 전 · 순위 없음(0)이면 지난주 순위는 null이다', async () => {
+    it('정산 전이면 지난주 순위를 싣지 않고, 정산했는데 순위 없음(0)이면 null이다', async () => {
       await setBalance({ guildLevel: 1 });
       const a = await owner('가', true);
       const id = await createOk(a.cookie);
-      expect((await page(id)).guild.lastRank).toBeNull();
+      expect((await page(id)).guild).not.toHaveProperty('lastRank');
+      expect((await me(a.cookie)).guild).not.toHaveProperty('lastRank');
       await settled(id, 0, 0, 0);
       expect((await me(a.cookie)).guild?.lastRank).toBeNull();
     });
