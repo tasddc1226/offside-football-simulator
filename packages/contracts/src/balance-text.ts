@@ -531,6 +531,16 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '길드 자리 정리 열기', // i18n-ignore 운영 도구 설명
     desc: '1이면 길드장 · 부길드장이 14일 넘게 접속하지 않은 길드원을 재가입 제한 없이 내보낼 수 있다(지난 2주 미션 기여자는 남는다). 0이면 닫는다', // i18n-ignore 운영 도구 설명
   },
+  guildLevel: {
+    group: 'team',
+    label: '길드 레벨 정산', // i18n-ignore 운영 도구 설명
+    desc: '1이면 월요일 주간 미션 마감 뒤 길드 경험치(10 × 단계 + 참여 인원 10명까지)와 주간 점수 · 순위를 굳히고, 길드 응답에 레벨 · 경험치 · 지난주 순위를 싣는다. 밀린 주는 오래된 주부터 한 번씩 정산한다. 켜려면 월요일 04:00(한국 시간) 전에 켠다. 0이면 정산하지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  guildRank: {
+    group: 'team',
+    label: '주간 길드 순위 공개', // i18n-ignore 운영 도구 설명
+    desc: '1이면 지난주 길드 순위 API와 순위 탭을 연다. 길드 레벨 정산(guildLevel)이 1일 때만 열린다. 0이면 닫는다', // i18n-ignore 운영 도구 설명
+  },
   enhanceCostScale: {
     group: 'team',
     label: '카드 강화 비용 배율',

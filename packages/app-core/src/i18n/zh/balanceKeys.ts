@@ -101,6 +101,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildLaunchWeek: '公會開放首週',
   guildLaunchJoinBy: '公會開放首週加入截止',
   guildTidyOpen: '開放公會久未上線成員整理',
+  guildLevel: '公會等級結算',
+  guildRank: '公開每週公會排名',
   enhanceCostScale: '卡牌強化費用倍率',
   enhanceRateScale: '卡牌強化成功率倍率',
   rookieEnhanceDays: '新老闆強化折扣天數',

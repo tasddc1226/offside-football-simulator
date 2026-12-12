@@ -669,6 +669,20 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-928 길드 레벨 정산. 1이면 월요일 마감 뒤 cron이 길드 경험치 · 주간 점수 · 순위를 굳히고 응답에 레벨을 싣는다.
+  guildLevel: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-928 주간 길드 순위 공개. 1이면 순위 API와 순위 탭이 열린다(guildLevel이 0이면 무시).
+  guildRank: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
   enhanceCostScale: {
     def: 1,
     min: 0.1,

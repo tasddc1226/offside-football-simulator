@@ -58,6 +58,8 @@ export const GuildCardSchema = z.strictObject({
   max: z.number().int().min(1),
   /** 최근 7일 안에 길드 화면을 연 길드원 수. */
   active: z.number().int().min(0),
+  /** T-11-928 길드 레벨(1~10). 밸런스 guildLevel이 1일 때만 싣는다(없으면 화면이 그리지 않는다). */
+  level: z.number().int().min(1).optional(),
 });
 export type GuildCard = z.infer<typeof GuildCardSchema>;
 
@@ -107,9 +109,25 @@ export const GuildMemberSchema = z.strictObject({
 });
 export type GuildMember = z.infer<typeof GuildMemberSchema>;
 
+/** T-11-928 지난주 길드 순위(순위가 없었으면 응답에서 null). */
+export const GuildLastRankSchema = z.strictObject({
+  week: z.string(),
+  rank: z.number().int().min(1),
+  score: z.number().int().min(0).max(1000),
+});
+export type GuildLastRank = z.infer<typeof GuildLastRankSchema>;
+/** T-11-928 길드 레벨 · 경험치 · 지난주 순위. 밸런스 guildLevel이 1일 때만 싣는다(옛 앱은 모른 채 넘어간다). */
+const GuildLevelFields = {
+  /** 누적 경험치. */
+  xp: z.number().int().nonnegative().optional(),
+  /** 다음 레벨에 필요한 누적 경험치(최고 레벨이면 null). */
+  xpNext: z.number().int().positive().nullable().optional(),
+  lastRank: GuildLastRankSchema.nullable().optional(),
+};
+
 /** `GET /v1/guilds/:id` 공개 길드 페이지(엣지 캐시 60초, 세션 없음). */
 export const GuildPageResponseSchema = z.strictObject({
-  guild: GuildCardSchema.extend({ createdAt: IsoUtcSchema }),
+  guild: GuildCardSchema.extend({ createdAt: IsoUtcSchema, ...GuildLevelFields }),
   members: z.array(GuildMemberSchema),
 });
 export type GuildPageResponse = z.infer<typeof GuildPageResponseSchema>;
@@ -163,6 +181,7 @@ export const GuildMeResponseSchema = z.strictObject({
     code: z.string(),
     /** 이름을 다시 바꿀 수 있는 시각(지금 바꿀 수 있으면 null). */
     renameAt: IsoUtcSchema.nullable(),
+    ...GuildLevelFields,
   }).nullable(),
   /** 내가 넣어 둔 가입 신청. */
   applications: z.array(
@@ -185,8 +204,31 @@ export const GuildMeResponseSchema = z.strictObject({
   mission: GuildMissionViewSchema.nullable().optional(),
   /** T-11-860e 받을 수 있는 지난주 보상(받을 게 없으면 null). */
   reward: GuildRewardViewSchema.nullable().optional(),
+  /** T-11-928 주간 길드 순위 탭을 열지(밸런스 guildLevel · guildRank가 모두 1일 때만 true로 싣는다). */
+  rankOpen: z.boolean().optional(),
 });
 export type GuildMeResponse = z.infer<typeof GuildMeResponseSchema>;
+
+/** T-11-928 `GET /v1/guilds/ranking` 지난주 길드 순위 한 줄(stage · active는 그 주 미션 단계 · 기록을 올린 길드원 수). */
+export const GuildRankingItemSchema = z.strictObject({
+  rank: z.number().int().min(1),
+  score: z.number().int().min(0).max(1000),
+  stage: z.number().int().min(0).max(3),
+  active: z.number().int().min(0),
+  guild: GuildCardSchema,
+});
+export type GuildRankingItem = z.infer<typeof GuildRankingItemSchema>;
+/**
+ * T-11-928 `GET /v1/guilds/ranking` 가장 최근에 정산한 주의 길드 순위(공개, 세션 없음, 엣지 캐시 5분). open이 거짓이면
+ * (밸런스 guildOpen · guildLevel · guildRank 중 하나가 0) 빈 값이고, 아직 정산한 주가 없으면 week가 null이다.
+ */
+export const GuildRankingResponseSchema = z.strictObject({
+  open: z.boolean(),
+  week: z.string().nullable(),
+  mission: z.enum(GUILD_MISSIONS).nullable(),
+  items: z.array(GuildRankingItemSchema),
+});
+export type GuildRankingResponse = z.infer<typeof GuildRankingResponseSchema>;
 
 /** `POST /v1/guilds` 만들기. */
 export const GuildCreateBodySchema = z.strictObject({

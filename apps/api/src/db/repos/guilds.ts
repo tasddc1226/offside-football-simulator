@@ -55,6 +55,8 @@ export type GuildRow = {
   renamed_at: string | null;
   last_active_at: string;
   disbanded_at: string | null;
+  /** T-11-928 누적 경험치(마이그레이션 0193 전 캐시 · 대역에는 없을 수 있다). */
+  xp?: number;
 };
 export type MemberRow = {
   profile_id: string;
@@ -831,4 +833,55 @@ export async function adminDisbandGuild(
   ]);
   if ((upd?.meta.changes ?? 0) !== 1) return null;
   return ((del?.results ?? []) as { profile_id: string }[]).map((r) => r.profile_id);
+}
+
+// ───────── T-11-928 길드 레벨 · 주간 길드 순위 ─────────
+
+/** 그 주 정산을 끝냈다는 app_meta 키(마감 cron이 쓴다, 순위 API가 최근 정산 주를 고를 때 읽는다). */
+export const guildRankKey = (week: string) => `guild-week-rank:${week}`;
+
+/** 주어진 주(최근 것부터) 가운데 정산을 끝낸 가장 최근 주(없으면 null). app_meta 기본 키 IN 한 번. */
+export async function settledRankWeek(db: Db, weeks: readonly string[]): Promise<string | null> {
+  if (weeks.length === 0) return null;
+  const { results } = await d1(db)
+    .prepare(`SELECT key FROM app_meta WHERE key IN (${weeks.map(() => '?').join(', ')})`)
+    .bind(...weeks.map(guildRankKey))
+    .all<{ key: string }>();
+  const has = new Set(results.map((r) => r.key));
+  return weeks.find((w) => has.has(guildRankKey(w))) ?? null;
+}
+
+export type RankingRow = GuildRow & {
+  w_rank: number;
+  w_score: number;
+  w_stage: number;
+  w_active: number;
+};
+
+/** 그 주 순위가 있는(rank > 0) 살아 있고 숨기지 않은 길드, 순위 · id 순(guild_weeks 기본 키 + guilds 기본 키). */
+export async function rankingOf(db: Db, week: string, limit: number): Promise<RankingRow[]> {
+  const { results } = await d1(db)
+    .prepare(
+      `SELECT g.*, w.rank AS w_rank, w.score AS w_score, w.stage AS w_stage, w.active AS w_active
+       FROM guild_weeks w JOIN guilds g ON g.id = w.guild_id
+       WHERE w.week = ? AND w.rank > 0 AND g.disbanded_at IS NULL AND g.hidden = 0
+       ORDER BY w.rank, w.guild_id LIMIT ?`,
+    )
+    .bind(week, limit)
+    .all<RankingRow>();
+  return results;
+}
+
+/** 그 길드의 그 주 순위(정산 전 · 순위 없음이면 null). 기본 키 한 줄. */
+export async function weekRankOf(
+  db: Db,
+  guildId: string,
+  week: string,
+): Promise<{ week: string; rank: number; score: number } | null> {
+  const row = await d1(db)
+    .prepare('SELECT rank, score FROM guild_weeks WHERE guild_id = ? AND week = ?')
+    .bind(guildId, week)
+    .first<{ rank: number | null; score: number | null }>();
+  if (!row || !row.rank || row.rank < 1) return null;
+  return { week, rank: Number(row.rank), score: Number(row.score ?? 0) };
 }

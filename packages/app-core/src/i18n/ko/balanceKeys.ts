@@ -101,6 +101,8 @@ const ko = {
   guildLaunchWeek: '길드 오픈 첫 주',
   guildLaunchJoinBy: '길드 오픈 첫 주 가입 마감',
   guildTidyOpen: '길드 자리 정리 열기',
+  guildLevel: '길드 레벨 정산',
+  guildRank: '주간 길드 순위 공개',
   enhanceCostScale: '카드 강화 비용 배율',
   enhanceRateScale: '카드 강화 확률 배율',
   rookieEnhanceDays: '새 구단주 강화 할인 기간',

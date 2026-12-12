@@ -1324,6 +1324,13 @@
       "when": 1797072942765,
       "tag": "0192_guild_tidied",
       "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "6",
+      "when": 1797074949725,
+      "tag": "0193_guild_level_rank",
+      "breakpoints": true
     }
   ]
 }

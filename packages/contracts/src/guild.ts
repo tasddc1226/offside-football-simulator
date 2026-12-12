@@ -215,3 +215,83 @@ export function guildStageReward(stage: number, caps: { scout: number; reroll: n
   const r = GUILD_STAGE_REWARDS[Math.max(0, Math.min(3, stage))]!;
   return { scout: Math.min(r.scout, caps.scout), reroll: Math.min(r.reroll, caps.reroll) };
 }
+
+// ───────── T-11-928 길드 레벨 · 주간 길드 순위 ─────────
+// 마감 cron이 굳힌 주간 미션 값(단계 · 진행 · 목표를 굳힐 때의 인원 · 그 주에 기록을 올린 길드원 수)만으로 계산한다.
+// 기획: docs/tracking/guild-community-plan.md 3.4 · 5.5.
+
+/** 레벨마다 필요한 누적 경험치(Lv1 = 0). 레벨은 내려가지 않는다(쌓인 xp를 깎지 않는다). */
+export const GUILD_LEVEL_XP = [0, 30, 80, 150, 240, 350, 500, 700, 950, 1300] as const;
+export const GUILD_LEVEL_MAX = GUILD_LEVEL_XP.length;
+/** 주간 경험치: 단계마다 이만큼 + 참여 인원(이만큼까지). 주 최대 40. */
+export const GUILD_WEEK_XP_PER_STAGE = 10;
+export const GUILD_WEEK_XP_ACTIVE_MAX = 10;
+/** 주간 점수(0~1000) = 진행 600 + 참여 400. */
+export const GUILD_SCORE_PROGRESS = 600;
+export const GUILD_SCORE_ACTIVE = 400;
+/** 참여 점수의 분모 — 목표를 굳힐 때의 인원을 이 범위로 묶는다. */
+export const GUILD_SCORE_BASE_MIN = 5;
+export const GUILD_SCORE_BASE_MAX = 10;
+
+/** 누적 경험치 → 레벨(1~10). */
+export function guildLevelOf(xp: number): number {
+  let lv = 1;
+  for (let i = 1; i < GUILD_LEVEL_XP.length; i++) if (xp >= GUILD_LEVEL_XP[i]!) lv = i + 1;
+  return lv;
+}
+/** 다음 레벨에 필요한 누적 경험치(최고 레벨이면 null). */
+export const guildXpNext = (xp: number): number | null => GUILD_LEVEL_XP[guildLevelOf(xp)] ?? null;
+/** 그 주 경험치 = 10 × 단계(0~3) + min(10, 참여 인원). */
+export const guildWeekXp = (stage: number, active: number): number =>
+  GUILD_WEEK_XP_PER_STAGE * Math.max(0, Math.min(3, Math.trunc(stage))) +
+  Math.max(0, Math.min(GUILD_WEEK_XP_ACTIVE_MAX, Math.trunc(active)));
+
+/**
+ * 그 주 점수(0~1000, 정수). 진행 = floor(600 × min(진행, 3단계 목표) / 3단계 목표), 참여 = floor(400 × min(참여, D) / D),
+ * D = 목표를 굳힐 때의 인원을 5~10으로 묶은 값(주 중 가입 · 추방이 점수를 바꾸지 않게).
+ */
+export function guildWeekScore(w: {
+  progress: number;
+  target: number;
+  active: number;
+  baseMembers: number;
+}): number {
+  const target = Math.max(1, Math.trunc(w.target));
+  const d = Math.max(
+    GUILD_SCORE_BASE_MIN,
+    Math.min(GUILD_SCORE_BASE_MAX, Math.trunc(w.baseMembers)),
+  );
+  const progress = Math.max(0, Math.min(Math.trunc(w.progress), target));
+  const active = Math.max(0, Math.min(Math.trunc(w.active), d));
+  return (
+    Math.floor((GUILD_SCORE_PROGRESS * progress) / target) +
+    Math.floor((GUILD_SCORE_ACTIVE * active) / d)
+  );
+}
+
+/**
+ * 목표를 굳힐 때의 인원을 모르는 옛 주(T-11-928 전)의 역산. 3단계 목표가 같게 나오는 인원(5~20) 가운데 마감 인원에 가장 가까운
+ * 값(같으면 작은 쪽), 없으면 마감 인원을 5~20으로 묶는다.
+ */
+export function guildBaseMembers(mission: GuildMission, target: number, members: number): number {
+  const clamp = Math.min(GUILD_MAX_MEMBERS, Math.max(5, Math.trunc(members)));
+  let best: number | null = null;
+  for (let m = 5; m <= GUILD_MAX_MEMBERS; m++) {
+    if (guildMissionTargets(mission, m)[2] !== target) continue;
+    if (best === null || Math.abs(m - clamp) < Math.abs(best - clamp)) best = m;
+  }
+  return best ?? clamp;
+}
+
+/**
+ * 표준 순위(1 · 1 · 3). ranked가 거짓(해산 · 숨김)이거나 0점이면 0(순위 없음)이고 나머지만 1부터 매긴다. 입력 순서대로 돌려준다.
+ */
+export function guildRankOrder(rows: readonly { score: number; ranked: boolean }[]): number[] {
+  const sorted = rows
+    .filter((r) => r.ranked && r.score > 0)
+    .map((r) => r.score)
+    .sort((a, b) => b - a);
+  const first = new Map<number, number>();
+  sorted.forEach((s, i) => first.has(s) || first.set(s, i + 1));
+  return rows.map((r) => (r.ranked && r.score > 0 ? first.get(r.score)! : 0));
+}

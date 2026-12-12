@@ -21,7 +21,14 @@ import { LIVE_PING, LIVE_PONG } from '@offside/contracts/polling';
 import type { Bindings } from '../env.js';
 import { MAX_SOCKETS } from '../live/hub.js';
 import { checkSend } from './rules.js';
-import { addActivity, closeWeek, initMissionTables, missionState } from './guildMission.js';
+import {
+  addActivity,
+  closeWeek,
+  initMissionTables,
+  missionState,
+  peekWeek,
+  type GuildWeekClose,
+} from './guildMission.js';
 import {
   communityOwnerEmail,
   communityRecipients,
@@ -174,9 +181,14 @@ export class ChatRoom extends DurableObject<Bindings> {
     return missionState(this.sql, week, members, profileId);
   }
   /** T-11-860e 지난주 마감값. */
-  missionClose(week: string, members: number) {
+  missionClose(week: string, members: number): GuildWeekClose {
     initMissionTables(this.sql);
     return closeWeek(this.sql, week, members);
+  }
+  /** T-11-928 지난 주 마감값(그 주 설정이 이미 지워졌으면 null, 새로 만들지 않는다). */
+  missionPeek(week: string): GuildWeekClose | null {
+    initMissionTables(this.sql);
+    return peekWeek(this.sql, week);
   }
 
   private metaGet(k: string): string | null {

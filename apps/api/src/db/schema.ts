@@ -2898,6 +2898,8 @@ export const guilds = sqliteTable(
     renamedAt: text('renamed_at'),
     lastActiveAt: text('last_active_at').notNull(),
     disbandedAt: text('disbanded_at'),
+    /** T-11-928 누적 길드 경험치(주간 정산이 더하기만 한다, 레벨은 코드에서 계산). */
+    xp: integer('xp').notNull().default(0),
   },
   (t) => [
     uniqueIndex('guilds_name_key_unique').on(t.nameKey),
@@ -2986,8 +2988,20 @@ export const guildWeeks = sqliteTable(
     stage: integer('stage').notNull(),
     members: integer('members').notNull(),
     closedAt: text('closed_at').notNull(),
+    // T-11-928 주간 정산. target = 3단계 목표, base_members = 목표를 굳힐 때의 인원, active = 그 주에 시즌을 올리거나 은퇴한
+    // 길드원 수. 마감이 채우고(옛 줄은 NULL → 정산이 길드 방에서 다시 받는다), score · rank · xp는 정산이 채운다. rank IS NULL이
+    // 미정산, 0은 순위 없음(해산 · 숨김 · 0점).
+    target: integer('target'),
+    baseMembers: integer('base_members'),
+    active: integer('active'),
+    score: integer('score'),
+    rank: integer('rank'),
+    xp: integer('xp'),
   },
-  (t) => [primaryKey({ columns: [t.guildId, t.week] })],
+  (t) => [
+    primaryKey({ columns: [t.guildId, t.week] }),
+    index('guild_weeks_week_rank_idx').on(t.week, t.rank),
+  ],
 );
 
 /** T-11-860e 길드원 주간 기여와 보상 받기(기여 1 이상인 사람만 남긴다). 같은 주 · 같은 사람은 한 줄이라 두 번 받지 못한다. */

@@ -58,6 +58,14 @@ export const guildOpenFrom = (row: Row | undefined) =>
 /** T-11-927 오래 접속하지 않은 길드원 자리 정리를 받는가(밸런스 guildTidyOpen). */
 export const guildTidyFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).guildTidyOpen >= 1;
+/** T-11-928 길드 레벨 정산 · 레벨 표시(밸런스 guildLevel). */
+export const guildLevelFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).guildLevel >= 1;
+/** T-11-928 주간 길드 순위 공개(밸런스 guildRank, guildLevel이 꺼져 있으면 닫힌다). */
+export const guildRankFrom = (row: Row | undefined) => {
+  const v = resolveBalance(row && toVersion(row).values);
+  return v.guildLevel >= 1 && v.guildRank >= 1;
+};
 /** T-11-860i 길드 오픈 첫 주 예외(밸런스 guildLaunchWeek · guildLaunchJoinBy, 없으면 null). */
 export const guildLaunchFrom = (row: Row | undefined) =>
   guildLaunchRule(resolveBalance(row && toVersion(row).values));
