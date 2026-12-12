@@ -10,6 +10,10 @@ export const PUSH_ZH: Record<string, string> = {
   [guildPushKo.weekBody[0]]: '上週公會任務達成第 1 階段。到我的俱樂部的公會領取獎勵吧。',
   [guildPushKo.weekBody[1]]: '上週公會任務達成第 2 階段。到我的俱樂部的公會領取獎勵吧。',
   [guildPushKo.weekBody[2]]: '上週公會任務三個階段全部達成。到我的俱樂部的公會領取獎勵吧。',
+  // T-11-927 guild tidy.
+  [guildPushKo.tidyTitle]: '公會名額已整理',
+  [guildPushKo.tidyBody]:
+    '因為很久沒有上線，你已離開公會。重新加入沒有限制，30 天內回到同一個公會，加入日期會保持不變。',
   '오프사이드 공지': 'OFFSIDE 公告',
   '오프사이드 릴리즈 노트': 'OFFSIDE 更新資訊',
   '오프사이드 알림 테스트': 'OFFSIDE 通知測試',

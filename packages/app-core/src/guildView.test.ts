@@ -11,6 +11,8 @@ import {
   guildSeenText,
   guildStageRewardLines,
   guildSystemText,
+  guildTidyDoneText,
+  guildTidyTargets,
 } from './guildView.js';
 import { setLocale } from '@offside/contracts/i18n';
 import { en } from './i18n/en/index.js';
@@ -146,5 +148,38 @@ describe('guildMissionRule (T-11-860i)', () => {
     expect(guildMissionRule('2026-12-07', {})).toBe(
       '그 주가 시작하기 전에 가입해 3일이 지난 길드원의 기록만 들어가요.',
     );
+  });
+});
+
+describe('T-11-927 자리 정리', () => {
+  const at = '2026-12-01T00:00:00.000Z';
+  const m = (key: string, role: GuildMember['role'], idle?: boolean): GuildMember => ({
+    ...member(key, key, null, at),
+    role,
+    ...(idle === undefined ? {} : { idle }),
+  });
+  const ms = [
+    m('me', 'officer', true),
+    m('lead', 'leader', true),
+    m('off', 'officer', true),
+    m('mem', 'member', true),
+    m('act', 'member', false),
+  ];
+  const keys = (list: GuildMember[]) => list.map((x) => x.key);
+
+  it('나를 빼고 내 역할로 내보낼 수 있는 미접속자만', () => {
+    expect(keys(guildTidyTargets(ms, 'me', 'officer'))).toEqual(['mem']);
+    expect(keys(guildTidyTargets(ms, 'lead', 'leader'))).toEqual(['me', 'off', 'mem']);
+    expect(guildTidyTargets(ms, 'mem', 'member')).toEqual([]);
+  });
+
+  it('idle이 없는 옛 응답이면 빈 목록', () => {
+    expect(guildTidyTargets([m('a', 'member'), m('b', 'member')], 'x', 'leader')).toEqual([]);
+  });
+
+  it('완료 문장은 실제로 나간 수로 고른다', () => {
+    expect(guildTidyDoneText(3, 3)).toBe('3명을 내보냈어요');
+    expect(guildTidyDoneText(3, 1)).toBe('1명을 내보냈어요. 최근에 활동한 길드원은 남았어요');
+    expect(guildTidyDoneText(2, 0)).toBe('모두 최근에 활동해서 내보낸 길드원이 없어요');
   });
 });

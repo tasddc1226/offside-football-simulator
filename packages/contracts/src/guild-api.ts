@@ -9,6 +9,7 @@ import {
   GUILD_NAME_MIN,
   GUILD_QUERY_MAX,
   GUILD_ROLES,
+  GUILD_TIDY_MAX,
 } from './guild.js';
 import { IsoUtcSchema } from './primitives.js';
 import { OwnerTierSchema } from './season-recap.js';
@@ -87,6 +88,11 @@ export const GuildMemberSchema = z.strictObject({
    * 배포 직후 옛 캐시 응답에는 없다.
    */
   seenAt: IsoUtcSchema.optional(),
+  /**
+   * T-11-927 오래(14일 넘게) 접속하지 않았는가. 밸런스 guildTidyOpen이 1일 때만 싣는다(없으면 자리 정리 띠를 띄우지 않는다).
+   * 판정은 정리 요청 때 서버가 다시 한다.
+   */
+  idle: z.boolean().optional(),
   tier: OwnerTierSchema.nullable(),
   team: z
     .strictObject({
@@ -215,6 +221,18 @@ export const GuildJoinResponseSchema = z.strictObject({
 export type GuildJoinResponse = z.infer<typeof GuildJoinResponseSchema>;
 /** `POST /v1/guilds/join-by-code` 초대 코드(가입 방식과 상관없이 바로 가입). */
 export const GuildCodeBodySchema = z.strictObject({ code: z.string().trim().min(4).max(12) });
+/** T-11-927 `POST /v1/guilds/:id/members/tidy` 오래 접속하지 않은 길드원 내보내기(길드장 · 부길드장, 재가입 제한 없음). */
+export const GuildTidyBodySchema = z.strictObject({
+  keys: z
+    .array(GuildMemberKeySchema)
+    .min(1)
+    .max(GUILD_TIDY_MAX)
+    .transform((keys) => [...new Set(keys)]),
+});
+export type GuildTidyBody = z.input<typeof GuildTidyBodySchema>;
+/** 실제로 내보낸 수(그사이 접속 · 기여한 사람은 빠져 요청보다 작을 수 있다). */
+export const GuildTidyResponseSchema = z.strictObject({ removed: z.number().int().nonnegative() });
+export type GuildTidyResponse = z.infer<typeof GuildTidyResponseSchema>;
 /** `POST /v1/guilds/:id/members/:key/role` — leader는 길드장 넘기기(나는 부길드장이 된다). */
 export const GuildRoleBodySchema = z.strictObject({ role: GuildRoleSchema });
 

@@ -4,6 +4,7 @@ import type { ChatSystem } from '@offside/contracts/chat';
 import {
   GUILD_CREATE_MIN_CAREERS,
   GUILD_STAGE_REWARDS,
+  guildCan,
   guildLaunchRule,
   type GuildMission,
   type GuildEmblem,
@@ -114,6 +115,23 @@ export function guildSeenText(
   if (hours < 24) return L.seenHours({ n: hours });
   const days = Math.floor(hours / 24);
   return days < SEEN_LONG_DAYS ? L.seenDays({ n: days }) : L.seenLong({ n: SEEN_LONG_DAYS });
+}
+
+/**
+ * T-11-927 자리 정리 대상 — 서버가 오래 접속하지 않았다고 표시한(idle) 길드원 가운데 나를 빼고 내 역할로 내보낼 수 있는 사람
+ * (추방과 같은 권한 표). idle이 없는 응답(밸런스 guildTidyOpen 0 · 옛 캐시)이면 빈 목록이라 띠가 뜨지 않는다.
+ */
+export const guildTidyTargets = (
+  members: readonly GuildMember[],
+  myKey: string,
+  role: GuildRole,
+): GuildMember[] =>
+  members.filter((m) => m.idle === true && m.key !== myKey && guildCan.kick(role, m.role));
+
+/** T-11-927 자리 정리 뒤 문장 — 보낸 수와 실제로 나간 수로 고른다. */
+export function guildTidyDoneText(asked: number, removed: number): string {
+  if (removed <= 0) return L.tidyNone;
+  return removed < asked ? L.tidyPartial({ n: removed }) : L.tidyDone({ n: removed });
 }
 
 /**

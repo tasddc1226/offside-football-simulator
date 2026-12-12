@@ -11,6 +11,8 @@ import {
   GuildPageResponseSchema,
   GuildPatchBodySchema,
   GuildRoleBodySchema,
+  GuildTidyBodySchema,
+  GuildTidyResponseSchema,
   type GuildCard,
   type GuildMember,
 } from '@offside/contracts';
@@ -28,15 +30,18 @@ import {
   guildNameKey,
   normalizeGuildCode,
 } from '@offside/contracts/guild';
+import { kstDay } from '@offside/contracts/kst';
 import { teamSeasonAt } from '@offside/contracts/service-seasons';
 import type { Context, Hono } from 'hono';
 import { chatAuthor } from '../chat/rules.js';
+import { guildRoom } from '../chat/socket.js';
 import { newId } from '../db/ids.js';
 import {
   activeBalanceQuery,
   guildLaunchFrom,
   guildOpenFrom,
   guildRewardCapsFrom,
+  guildTidyFrom,
 } from '../db/repos/balance.js';
 import { latestManagersOf, teamIdsOfOwners, teamsOfOwners } from '../db/repos/friends.js';
 import {
@@ -53,6 +58,7 @@ import {
   hasOwnerTeam,
   hasRetiredCareers,
   hideIfReported,
+  isIdleMember,
   joinGuild,
   kickMember,
   leaveGuild,
@@ -64,6 +70,7 @@ import {
   patchGuild,
   pendingOf,
   setRole,
+  tidyMembers,
   touchSeen,
   transferLeader,
   type GuildRow,
@@ -77,17 +84,19 @@ import { logoOf } from '../db/repos/ownerTeams.js';
 import { ownerTiersOf } from '../db/repos/ownerTiers.js';
 import { getProfile, hasAccount } from '../db/repos/profiles.js';
 import type { Db } from '../db/client.js';
-import { edgeCached, purgeEdge } from '../edgeCache.js';
+import { edgeCached, purgeEdge, waitUntil } from '../edgeCache.js';
 import { EDGE } from '../edgeKeys.js';
 import { getDb, getPublicReadDb, type AppEnv } from '../env.js';
 import { AppError, parseWithAppError } from '../errors.js';
 import { guildText as en } from '../i18n/en/guild.js';
 import { guildText as ja } from '../i18n/ja/guild.js';
 import { guildText as ko } from '../i18n/ko/guild.js';
+import { guildPushKo } from '../i18n/ko/guildPush.js';
 import { guildText as zh } from '../i18n/zh/guild.js';
 import { reqLang } from '../lang.js';
 import { requireOwner } from '../middleware/requireOwner.js';
 import { getSessionOrThrow, requireProfile } from '../middleware/requireProfile.js';
+import { eventNotificationStatements } from '../push/events.js';
 import { NO_STORE, conflictError, notFoundError, nowIso, ok, readBody } from './shared.js';
 
 // T-11-860 길드(구단주 모임). 로그인 구단주만 만들고 든다(한 사람 한 길드, 20명 상한). 목록 첫 쪽과 공개 길드 페이지는 세션 없이
@@ -104,15 +113,20 @@ const forbidden = (c: Context<AppEnv>, reason = 'GUILD_FORBIDDEN', message = T(c
 const guildNotFound = (c: Context<AppEnv>) => notFoundError(T(c).notFound, 'GUILD_NOT_FOUND');
 
 async function isOpen(db: Db) {
+  return (await openFlags(db)).open;
+}
+/** 길드가 열려 있는가와 T-11-927 자리 정리를 받는가(밸런스 조회 한 번). */
+async function openFlags(db: Db) {
   const [row] = await activeBalanceQuery(db);
-  return guildOpenFrom(row);
+  return { open: guildOpenFrom(row), tidy: guildTidyFrom(row) };
 }
-async function requireOpen(c: Context<AppEnv>) {
-  if (!(await isOpen(getDb(c)))) throw closed(c);
-}
-/** 열려 있는지 확인한 뒤 로그인 구단주(아니면 403 GOOGLE_LOGIN_REQUIRED). */
-async function openOwner(c: Context<AppEnv>) {
-  await requireOpen(c);
+/**
+ * 열려 있는지 확인한 뒤 로그인 구단주(아니면 403 GOOGLE_LOGIN_REQUIRED). tidy면 자리 정리(guildTidyOpen)도 열려 있어야 한다 —
+ * 같은 밸런스 조회로 본다.
+ */
+async function openOwner(c: Context<AppEnv>, opts: { tidy?: boolean } = {}) {
+  const flags = await openFlags(getDb(c));
+  if (!flags.open || (opts.tidy && !flags.tidy)) throw closed(c);
   try {
     return await requireOwner(c);
   } catch (e) {
@@ -151,11 +165,15 @@ const seenHour = (m: Pick<MemberView, 'seen_at' | 'last_seen_at'>): string => {
   return new Date(Math.floor(Date.parse(at) / HOUR_MS) * HOUR_MS).toISOString();
 };
 
-/** 길드원 카드(이번 시즌 팀 · 티어 · 프로필을 여는 팀). 길드원이 20명 남짓이라 쿼리 3~4번. */
+/**
+ * 길드원 카드(이번 시즌 팀 · 티어 · 프로필을 여는 팀). 길드원이 20명 남짓이라 쿼리 3~4번. tidy(밸런스 guildTidyOpen)면
+ * T-11-927 오래 접속하지 않았는지(idle)를 싣는다(추가 쿼리 없음).
+ */
 async function memberCards(
   db: Db,
   members: readonly MemberView[],
   now: string,
+  tidy = false,
 ): Promise<GuildMember[]> {
   const ids = members.map((m) => m.profile_id);
   if (ids.length === 0) return [];
@@ -182,6 +200,7 @@ async function memberCards(
       joinedAt: m.joined_at,
       active: m.seen_at > since,
       seenAt: seenHour(m),
+      ...(tidy ? { idle: isIdleMember(m, now) } : {}),
       tier: tiers.get(m.profile_id)?.tier ?? null,
       team: t ? { id: t.id, name: t.name, logo: logoOf(t), ovr: t.ovr, rating: t.rating } : null,
       profileTeamId: latest.get(m.profile_id) ?? null,
@@ -466,8 +485,8 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       TTL,
       async () => {
         const db = getPublicReadDb(c);
-        const [open, guild] = await Promise.all([isOpen(db), guildById(db, id)]);
-        if (!open || !guild) return null;
+        const [flags, guild] = await Promise.all([openFlags(db), guildById(db, id)]);
+        if (!flags.open || !guild) return null;
         found = true;
         const now = nowIso();
         const members = await membersOf(db, id);
@@ -480,7 +499,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
             ...cardOf({ ...guild, member_count: members.length }, activeOf(members, now)),
             createdAt: guild.created_at,
           },
-          members: await memberCards(db, sorted, now),
+          members: await memberCards(db, sorted, now, flags.tidy),
         };
       },
       // 없는 길드(404)는 담지 않는다.
@@ -571,6 +590,73 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     purgeGuild(c, id);
     postGuildSystem(c, id, { kind: 'leave', name: target.nickname ?? null }, target.profile_id);
     return c.body(null, 204);
+  });
+
+  // T-11-927 자리 정리 — 오래(14일 넘게) 접속하지 않은 길드원을 한 번에 내보낸다(길드장 · 부길드장, 추방과 같은 권한 표).
+  // 추방과 달리 재가입 제한이 없고 채팅 알림 줄도 올리지 않는다. 그사이 접속했거나 지난 두 주에 미션에 기여한 사람은 남는다.
+  app.post('/v1/guilds/:id/members/tidy', requireProfile, async (c) => {
+    const me = await openOwner(c, { tidy: true });
+    const db = getDb(c);
+    const id = parseWithAppError(GuildIdSchema, c.req.param('id'));
+    const { keys } = readBody(c, GuildTidyBodySchema);
+    const mine = await myRowIn(c, db, me.id, id);
+    const role = mine.member.role;
+    if (role === 'member') throw forbidden(c);
+    const now = nowIso();
+    const members = await membersOf(db, id);
+    const memberKeys = await Promise.all(members.map((m) => chatAuthor(m.profile_id)));
+    const want = new Set(keys);
+    const picked = members.filter(
+      (m, i) =>
+        want.has(memberKeys[i]!) &&
+        m.profile_id !== me.id &&
+        guildCan.kick(role, m.role) &&
+        isIdleMember(m, now),
+    );
+    if (picked.length === 0) return ok(c, GuildTidyResponseSchema, { removed: 0 });
+    const removed = await tidyMembers(db, {
+      guildId: id,
+      me: me.id,
+      myRole: role,
+      profileIds: picked.map((m) => m.profile_id),
+      now,
+    });
+    if (removed.length > 0) {
+      purgeGuild(c, id);
+      const ns = c.env.CHAT;
+      const d1 = db.$client as D1Database;
+      // 앞 문장의 changes()에 기대지 않는다(같은 batch의 앞 사람 알림 결과를 보지 않게).
+      const always = { sql: '1' };
+      const sourceKey = `guild-tidy:${id}:${kstDay(now)}`;
+      waitUntil(
+        c,
+        Promise.all([
+          ns ? guildRoom(ns, id).evictMany(removed) : null,
+          d1.batch(
+            removed.flatMap((profileId) =>
+              eventNotificationStatements(
+                d1,
+                {
+                  profileId,
+                  sourceKey,
+                  topic: 'friend',
+                  now,
+                  content: {
+                    kind: 'team',
+                    title: guildPushKo.tidyTitle,
+                    body: guildPushKo.tidyBody,
+                    target: { type: 'screen', screen: 'owner' },
+                  },
+                },
+                always,
+                { push: false },
+              ),
+            ),
+          ),
+        ]).catch(() => undefined),
+      );
+    }
+    return ok(c, GuildTidyResponseSchema, { removed: removed.length });
   });
 
   // 역할 — officer: 부길드장 임명, member: 해임, leader: 길드장 넘기기(나는 부길드장, 자리가 없으면 길드원).

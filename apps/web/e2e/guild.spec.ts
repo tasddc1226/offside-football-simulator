@@ -22,6 +22,8 @@ const card = {
 };
 const KEY_ME = 'aaaaaaaaaaaaaaaa';
 const KEY_LEADER = 'bbbbbbbbbbbbbbbb';
+const KEY_IDLE1 = 'dddddddddddddddd';
+const KEY_IDLE2 = 'eeeeeeeeeeeeeeee';
 const member = (
   key: string,
   name: string,
@@ -43,7 +45,16 @@ const member = (
 
 async function stub(
   page: Page,
-  opts: { open?: boolean; joined?: boolean; others?: (typeof card)[]; guest?: boolean } = {},
+  opts: {
+    open?: boolean;
+    joined?: boolean;
+    others?: (typeof card)[];
+    guest?: boolean;
+    /** 내 역할(기본 길드원). */
+    role?: 'member' | 'leader';
+    /** T-11-927 공개 길드 페이지에 idle을 싣는다(밸런스 guildTidyOpen 1). */
+    idle?: boolean;
+  } = {},
 ) {
   const s = {
     me: 0,
@@ -53,7 +64,10 @@ async function stub(
     tickets: 0,
     claims: 0,
     reports: [] as unknown[],
+    tidy: [] as unknown[],
   };
+  const role = opts.role ?? 'member';
+  const gone = new Set<string>();
   let joined = opts.joined ?? false;
   let claimed = false;
   await page.clock.setFixedTime(new Date(NOW));
@@ -99,9 +113,7 @@ async function stub(
       ok({
         open: true,
         owner: !opts.guest,
-        guild: joined
-          ? { ...card, role: 'member', key: KEY_ME, code: 'ABC234', renameAt: null }
-          : null,
+        guild: joined ? { ...card, role, key: KEY_ME, code: 'ABC234', renameAt: null } : null,
         applications: [],
         pending: [],
         cooldownUntil: null,
@@ -166,12 +178,26 @@ async function stub(
       ok({
         guild: { ...card, createdAt: '2026-12-01T00:00:00.000Z' },
         members: [
-          member(KEY_LEADER, '길드장', 'leader', 80),
-          member(KEY_ME, '길드구단주', 'member', 85),
+          member(KEY_LEADER, '길드장', role === 'leader' ? 'officer' : 'leader', 80),
+          member(KEY_ME, '길드구단주', role, 85),
           member('cccccccccccccccc', '새내기', 'member', null, '2026-12-04T01:00:00.000Z'),
-        ],
+          ...(opts.idle
+            ? [
+                member(KEY_IDLE1, '휴면', 'member', 70, '2026-11-20T00:00:00.000Z'),
+                member(KEY_IDLE2, '잠수', 'member', null, '2026-11-10T00:00:00.000Z'),
+              ]
+            : []),
+        ]
+          .filter((m) => !gone.has(m.key))
+          .map((m) => (opts.idle ? { ...m, idle: m.key === KEY_IDLE1 || m.key === KEY_IDLE2 } : m)),
       }),
     );
+  });
+  await page.route(`${API}/v1/guilds/${GID}/members/tidy`, (r) => {
+    const body = r.request().postDataJSON() as { keys: string[] };
+    s.tidy.push(body);
+    for (const k of body.keys) gone.add(k);
+    return r.fulfill(ok({ removed: body.keys.length }));
   });
   await page.route(`${API}/v1/guilds/${GID}/report`, (r) => {
     s.reports.push(r.request().url());
@@ -470,4 +496,59 @@ test('길드: 로그인하지 않은 구단주도 입구에서 목록 · 검색�
   await expect(root.locator('[data-guild-empty]')).toBeVisible();
   await expect(root.locator('[data-act="guild-empty-create"]')).toHaveCount(0);
   expect(s.joins).toBe(0);
+});
+
+test('길드: 길드장은 길드원 탭 띠 → 시트로 오래 접속하지 않은 길드원을 내보낸다(T-11-927)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { s } = await stub(page, { joined: true, role: 'leader', idle: true });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  const root = page.locator('[data-guild]');
+  await root.locator('[data-guild-tab="members"]').click();
+  const rows = root.locator('[data-guild-member]');
+  await expect(rows).toHaveCount(5);
+  const banner = root.locator('[data-guild-tidy-banner]');
+  await expect(banner).toContainText('14일 넘게 접속하지 않은 길드원이 2명 있어요');
+  expect(s.page).toBe(1);
+
+  await banner.locator('[data-act="guild-tidy-open"]').click();
+  const sheet = page.locator('[data-guild-tidy-sheet]');
+  await expect(sheet.locator('[data-guild-tidy-row]')).toHaveCount(2);
+  await expect(sheet.locator(`[data-guild-tidy-row="${KEY_IDLE1}"]`)).toContainText('17일 전 접속');
+  const axe = await new AxeBuilder({ page }).include('[data-guild-tidy-sheet]').analyze();
+  expect(axe.violations).toEqual([]);
+  // 기본은 모두 선택. 하나를 빼면 버튼 수도 바뀐다.
+  await expect(sheet.locator('[data-act="guild-tidy-submit"]')).toHaveText('2명 내보내기');
+  await sheet.locator(`[data-guild-tidy-row="${KEY_IDLE2}"] input`).uncheck();
+  await expect(sheet.locator('[data-act="guild-tidy-submit"]')).toHaveText('1명 내보내기');
+  await sheet.locator(`[data-guild-tidy-row="${KEY_IDLE2}"] input`).check();
+  await sheet.locator('[data-act="guild-tidy-submit"]').click();
+
+  await expect(sheet).toHaveCount(0);
+  expect(s.tidy).toEqual([{ keys: [KEY_IDLE1, KEY_IDLE2] }]);
+  await expect(rows).toHaveCount(3);
+  await expect(banner).toHaveCount(0);
+  // 쓰기 뒤 한 번만 다시 부르고, 탭을 다시 열어도 공개 페이지를 다시 부르지 않는다.
+  expect(s.page).toBe(2);
+  await root.locator('[data-guild-tab="chat"]').click();
+  await root.locator('[data-guild-tab="members"]').click();
+  await expect(rows).toHaveCount(3);
+  expect(s.page).toBe(2);
+});
+
+test('길드: 길드원 역할에게는 자리 정리 띠가 없다(T-11-927)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await stub(page, { joined: true, idle: true });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  const root = page.locator('[data-guild]');
+  await root.locator('[data-guild-tab="members"]').click();
+  await expect(root.locator('[data-guild-member]')).toHaveCount(5);
+  await expect(root.locator('[data-guild-tidy-banner]')).toHaveCount(0);
 });

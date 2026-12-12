@@ -3,6 +3,7 @@ import {
   GUILD_APPLICATION_MS,
   GUILD_CODE_CHARS,
   GUILD_CODE_LEN,
+  GUILD_IDLE_MS,
   GUILD_KICK_BAN_MS,
   GUILD_LEADER_IDLE_MS,
   GUILD_LEAVE_COOLDOWN_MS,
@@ -11,7 +12,10 @@ import {
   GUILD_NAME_HOLD_MS,
   GUILD_PAGE,
   GUILD_SEEN_EVERY_MS,
+  GUILD_TIDY_KEEP_MS,
   guildNameKey,
+  guildWeekOf,
+  guildWeekShift,
   type GuildEmblem,
   type GuildJoinMode,
   type GuildLang,
@@ -19,7 +23,14 @@ import {
 } from '@offside/contracts/guild';
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../client.js';
-import { guildApplications, guildBans, guildMembers, guildWeekMembers, guilds } from '../schema.js';
+import {
+  guildApplications,
+  guildBans,
+  guildMembers,
+  guildTidied,
+  guildWeekMembers,
+  guilds,
+} from '../schema.js';
 
 // T-11-860 길드 저장소. 인원 상한 · 한 사람 한 길드 · 권한 조건을 SQL 조건(가드)으로 걸어 한 batch(트랜잭션) 안에서 지킨다 —
 // 동시에 들어와도 21번째 길드원이 생기지 않는다. 모든 표가 작아(길드 수천 · 길드원 수만) 큰 표 인덱스가 없다. 읽기는 기본 키 ·
@@ -185,6 +196,8 @@ const recountStatement = (db: Db, guildId: string) =>
 /**
  * 가입 문장(길드가 살아 있고 자리가 있을 때만 들어간다, 이미 다른 길드원이면 아무것도 안 한다) + 인원 다시 세기 + 들어갔으면
  * 그 사람의 다른 신청 지우기. 첫 문장의 changes가 1이면 들어간 것이다.
+ * T-11-927 자리 정리로 나간 지 30일 안에 같은 길드로 돌아오면 가입일(joined_at)을 되살리고, 들어갔으면 정리 기록을 지운다
+ * (맨 끝 문장이라 앞 문장 결과의 위치는 그대로다).
  */
 export function joinStatements(
   db: Db,
@@ -197,16 +210,30 @@ export function joinStatements(
     d1(db)
       .prepare(
         `INSERT INTO guild_members (profile_id, guild_id, role, joined_at, seen_at)
-         SELECT ?1, ?2, ?3, ?4, ?4
+         SELECT ?1, ?2, ?3, COALESCE((SELECT t.joined_at FROM guild_tidied t
+             WHERE t.profile_id = ?1 AND t.guild_id = ?2 AND t.at >= ?6), ?4), ?4
          WHERE EXISTS (SELECT 1 FROM guilds WHERE id = ?2 AND disbanded_at IS NULL)
            AND (SELECT count(*) FROM guild_members WHERE guild_id = ?2) < ?5
          ON CONFLICT (profile_id) DO NOTHING`,
       )
-      .bind(profileId, guildId, role, now, GUILD_MAX_MEMBERS),
+      .bind(
+        profileId,
+        guildId,
+        role,
+        now,
+        GUILD_MAX_MEMBERS,
+        iso(Date.parse(now) - GUILD_TIDY_KEEP_MS),
+      ),
     recountStatement(db, guildId),
     d1(db)
       .prepare(
         `DELETE FROM guild_applications WHERE profile_id = ?1
+         AND EXISTS (SELECT 1 FROM guild_members WHERE profile_id = ?1)`,
+      )
+      .bind(profileId),
+    d1(db)
+      .prepare(
+        `DELETE FROM guild_tidied WHERE profile_id = ?1
          AND EXISTS (SELECT 1 FROM guild_members WHERE profile_id = ?1)`,
       )
       .bind(profileId),
@@ -273,6 +300,8 @@ export async function createGuild(db: Db, profileId: string, g: NewGuild, now: s
       )
       .bind(profileId, g.id, now, now),
     d1(db).prepare('DELETE FROM guild_applications WHERE profile_id = ?').bind(profileId),
+    // T-11-927 다른 길드를 만들었으니 옛 길드 가입일은 더 쓰지 않는다.
+    d1(db).prepare('DELETE FROM guild_tidied WHERE profile_id = ?').bind(profileId),
   ]);
 }
 
@@ -331,6 +360,70 @@ export async function kickMember(
     banStatement(db, target.profile_id, guildId, iso(Date.parse(now) + GUILD_KICK_BAN_MS), guildId),
   ]);
   return (del?.meta.changes ?? 0) === 1;
+}
+
+/**
+ * T-11-927 오래 접속하지 않은 길드원인가 — 길드 화면 기록과 프로필 접속 기록이 모두 GUILD_IDLE_MS 넘게 지났다(화면의
+ * 'N일 전 접속'과 같은 값). 프로필 접속 기록이 없으면 길드 화면 기록만 본다.
+ */
+export function isIdleMember(
+  m: Pick<MemberView, 'seen_at' | 'last_seen_at'>,
+  now: string,
+): boolean {
+  const cut = iso(Date.parse(now) - GUILD_IDLE_MS);
+  return m.seen_at < cut && (!m.last_seen_at || m.last_seen_at < cut);
+}
+
+/**
+ * T-11-927 자리 정리 — 고른 길드원 가운데 지금도 오래 접속하지 않았고, 지난주 · 지지난주 미션 기여가 없고, 내 역할로 내보낼 수
+ * 있는 사람만 내보낸다(쓰기 순간 SQL 가드로 다시 판정). 추방과 달리 재가입 제한을 걸지 않고, 30일 안에 돌아오면 가입일을
+ * 되살리도록 guild_tidied에 남긴다. 한 batch(근속 남기기 → 내보내기 → 인원 다시 세기). 실제로 내보낸 프로필 id를 돌려준다.
+ */
+export async function tidyMembers(
+  db: Db,
+  input: {
+    guildId: string;
+    me: string;
+    /** 부길드장이면 길드원만, 길드장이면 길드장이 아닌 사람. */
+    myRole: 'leader' | 'officer';
+    profileIds: readonly string[];
+    now: string;
+  },
+): Promise<string[]> {
+  const ids = [...new Set(input.profileIds)].filter((id) => id !== input.me);
+  if (ids.length === 0) return [];
+  const cut = iso(Date.parse(input.now) - GUILD_IDLE_MS);
+  const week = guildWeekOf(input.now);
+  const marks = ids.map((_, i) => `?${i + 7}`).join(', ');
+  const guard = `guild_id = ?1 AND profile_id IN (${marks}) AND profile_id != ?2
+    AND ${input.myRole === 'leader' ? "role != 'leader'" : "role = 'member'"}
+    AND seen_at < ?3
+    AND NOT EXISTS (SELECT 1 FROM profiles p
+      WHERE p.id = guild_members.profile_id AND p.last_seen_at >= ?3)
+    AND NOT EXISTS (SELECT 1 FROM guild_week_members w
+      WHERE w.week IN (?4, ?5) AND w.profile_id = guild_members.profile_id)`;
+  const params = [
+    input.guildId,
+    input.me,
+    cut,
+    guildWeekShift(week, -1),
+    guildWeekShift(week, -2),
+    input.now,
+    ...ids,
+  ];
+  const [, del] = await d1(db).batch([
+    d1(db)
+      .prepare(
+        `INSERT OR REPLACE INTO guild_tidied (profile_id, guild_id, joined_at, at)
+         SELECT profile_id, guild_id, joined_at, ?6 FROM guild_members WHERE ${guard}`,
+      )
+      .bind(...params),
+    d1(db)
+      .prepare(`DELETE FROM guild_members WHERE ${guard} AND ?6 IS NOT NULL RETURNING profile_id`)
+      .bind(...params),
+    recountStatement(db, input.guildId),
+  ]);
+  return ((del?.results ?? []) as { profile_id: string }[]).map((r) => r.profile_id);
 }
 
 /** 역할 바꾸기(부길드장 임명 · 해임). from 역할일 때만, 부길드장은 max명까지. 바뀌었으면 true. */
@@ -661,6 +754,8 @@ export function deleteGuildStatements(db: Db, profileId: string, now: string) {
     db.delete(guildMembers).where(eq(guildMembers.profileId, profileId)),
     db.delete(guildApplications).where(eq(guildApplications.profileId, profileId)),
     db.delete(guildBans).where(eq(guildBans.profileId, profileId)),
+    // T-11-927 자리 정리로 남긴 가입일도.
+    db.delete(guildTidied).where(eq(guildTidied.profileId, profileId)),
     // T-11-860e 받지 않은 주간 보상 기록도(프로필은 지우지 않고 표시만 하므로 cascade가 돌지 않는다).
     db.delete(guildWeekMembers).where(eq(guildWeekMembers.profileId, profileId)),
   ];

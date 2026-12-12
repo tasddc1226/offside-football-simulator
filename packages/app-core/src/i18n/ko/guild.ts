@@ -119,6 +119,17 @@ const ko = {
   rankNo: (p: { n: number }) => `${p.n}위`,
   kick: '추방',
   kickConfirm: (p: { name: string }) => `${p.name}님을 추방할까요? 7일 동안 다시 들어올 수 없어요.`,
+  // T-11-927 오래 접속하지 않은 길드원 자리 정리(길드장 · 부길드장).
+  tidyBanner: (p: { days: number; n: number }) =>
+    `${p.days}일 넘게 접속하지 않은 길드원이 ${p.n}명 있어요`,
+  tidyOpen: '자리 정리',
+  tidyTitle: '오래 접속하지 않은 길드원',
+  tidyLead: '내보내면 자리가 비어요. 추방과 달리 재가입 제한은 없어요.',
+  tidyPick: (p: { name: string }) => `${p.name}님 선택`,
+  tidySubmit: (p: { n: number }) => `${p.n}명 내보내기`,
+  tidyDone: (p: { n: number }) => `${p.n}명을 내보냈어요`,
+  tidyPartial: (p: { n: number }) => `${p.n}명을 내보냈어요. 최근에 활동한 길드원은 남았어요`,
+  tidyNone: '모두 최근에 활동해서 내보낸 길드원이 없어요',
   appoint: '부길드장 맡기기',
   dismissOfficer: '부길드장 해제',
   transfer: '길드장 넘기기',

@@ -100,6 +100,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildPromo: 'ギルドおすすめカードの実験',
   guildLaunchWeek: 'ギルド開始週',
   guildLaunchJoinBy: 'ギルド開始週の加入締め切り',
+  guildTidyOpen: 'ギルドの長期未ログインメンバー整理を開く',
   enhanceCostScale: 'カード強化の費用倍率',
   enhanceRateScale: 'カード強化の成功確率倍率',
   rookieEnhanceDays: '新規オーナー強化割引の期間',

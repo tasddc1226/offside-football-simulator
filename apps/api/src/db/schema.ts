@@ -2960,6 +2960,19 @@ export const guildBans = sqliteTable(
 );
 
 /**
+ * T-11-927 자리 정리로 나간 사람의 가입일. 30일(GUILD_TIDY_KEEP_MS) 안에 같은 길드로 돌아오면 joined_at을 되살린다. 가입에
+ * 성공하면 지운다. 프로필당 한 줄이라 작다.
+ */
+export const guildTidied = sqliteTable('guild_tidied', {
+  profileId: text('profile_id')
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  guildId: text('guild_id').notNull(),
+  joinedAt: text('joined_at').notNull(),
+  at: text('at').notNull(),
+});
+
+/**
  * T-11-860e 길드 주간 미션 마감 결과(주 1회, 월요일 04:00 KST 뒤 5분 cron이 길드마다 한 줄). 진행 중인 주의 집계는 길드 방
  * Durable Object에만 있고 D1에는 마감값만 남긴다(업로드마다 D1에 쓰지 않는다). week는 그 주 월요일 KST 날짜.
  */

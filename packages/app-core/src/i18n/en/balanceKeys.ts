@@ -100,6 +100,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildPromo: 'Guild recommendation card experiment',
   guildLaunchWeek: 'Guilds: launch week',
   guildLaunchJoinBy: 'Guilds: launch week join deadline',
+  guildTidyOpen: 'Guilds: tidy inactive members',
   enhanceCostScale: 'Card enhance: cost multiplier',
   enhanceRateScale: 'Card enhance: success rate multiplier',
   rookieEnhanceDays: 'New owner enhance discount days',

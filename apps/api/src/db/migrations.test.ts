@@ -267,6 +267,7 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
   guild_bans: ['profile_id', 'guild_id', 'until'],
   guild_weeks: ['guild_id', 'week', 'mission', 'progress', 'stage', 'members', 'closed_at'],
   guild_week_members: ['week', 'profile_id', 'guild_id', 'contribution', 'claimed_at'],
+  guild_tidied: ['profile_id', 'guild_id', 'joined_at', 'at'],
   career_renames: ['id', 'career_id', 'profile_id', 'old_name', 'new_name', 'created_at'],
   owner_item_purchases: ['id', 'profile_id', 'item', 'qty', 'price', 'created_at'],
   scout_pity: ['profile_id', 'used', 'streak', 'elites', 'mode', 'updated_at'],
