@@ -10,6 +10,7 @@ import {
   GuildMemberKeySchema,
   GuildPageResponseSchema,
   GuildPatchBodySchema,
+  GuildRankingResponseSchema,
   GuildRoleBodySchema,
   GuildTidyBodySchema,
   GuildTidyResponseSchema,
@@ -27,7 +28,12 @@ import {
   GUILD_RENAME_MS,
   GUILD_REPORT_HIDE,
   guildCan,
+  guildLevelOf,
+  guildMissionOf,
   guildNameKey,
+  guildWeekOf,
+  guildWeekShift,
+  guildXpNext,
   normalizeGuildCode,
 } from '@offside/contracts/guild';
 import { kstDay } from '@offside/contracts/kst';
@@ -39,7 +45,9 @@ import { newId } from '../db/ids.js';
 import {
   activeBalanceQuery,
   guildLaunchFrom,
+  guildLevelFrom,
   guildOpenFrom,
+  guildRankFrom,
   guildRewardCapsFrom,
   guildTidyFrom,
 } from '../db/repos/balance.js';
@@ -69,10 +77,13 @@ import {
   newGuildCode,
   patchGuild,
   pendingOf,
+  rankingOf,
   setRole,
+  settledRankWeek,
   tidyMembers,
   touchSeen,
   transferLeader,
+  weekRankOf,
   type GuildRow,
   type MemberRow,
   type MemberView,
@@ -112,13 +123,17 @@ const forbidden = (c: Context<AppEnv>, reason = 'GUILD_FORBIDDEN', message = T(c
   new AppError({ code: 'FORBIDDEN', message, details: { reason } });
 const guildNotFound = (c: Context<AppEnv>) => notFoundError(T(c).notFound, 'GUILD_NOT_FOUND');
 
-async function isOpen(db: Db) {
-  return (await openFlags(db)).open;
-}
-/** 길드가 열려 있는가와 T-11-927 자리 정리를 받는가(밸런스 조회 한 번). */
+/**
+ * 길드가 열려 있는가와 T-11-927 자리 정리를 받는가, T-11-928 레벨을 싣는가 · 순위를 여는가(밸런스 조회 한 번).
+ */
 async function openFlags(db: Db) {
   const [row] = await activeBalanceQuery(db);
-  return { open: guildOpenFrom(row), tidy: guildTidyFrom(row) };
+  return {
+    open: guildOpenFrom(row),
+    tidy: guildTidyFrom(row),
+    level: guildLevelFrom(row),
+    rank: guildRankFrom(row),
+  };
 }
 /**
  * 열려 있는지 확인한 뒤 로그인 구단주(아니면 403 GOOGLE_LOGIN_REQUIRED). tidy면 자리 정리(guildTidyOpen)도 열려 있어야 한다 —
@@ -138,7 +153,8 @@ async function openOwner(c: Context<AppEnv>, opts: { tidy?: boolean } = {}) {
 const isUnique = (e: unknown, col: string) =>
   String(e).includes('UNIQUE constraint failed') && String(e).includes(col);
 
-function cardOf(g: GuildRow, active: number): GuildCard {
+/** level(밸런스 guildLevel)이면 T-11-928 길드 레벨을 싣는다. */
+function cardOf(g: GuildRow, active: number, level = false): GuildCard {
   return {
     id: g.id,
     name: g.hidden ? null : g.name,
@@ -150,8 +166,23 @@ function cardOf(g: GuildRow, active: number): GuildCard {
     members: g.member_count,
     max: GUILD_MAX_MEMBERS,
     active,
+    ...(level ? { level: guildLevelOf(g.xp ?? 0) } : {}),
   };
 }
+
+/** T-11-928 길드 정보의 경험치 · 다음 레벨 · 지난주 순위(밸런스 guildLevel이 1일 때만 싣는다). */
+const levelFields = (g: GuildRow, lastRank: Awaited<ReturnType<typeof weekRankOf>>) => ({
+  xp: g.xp ?? 0,
+  xpNext: guildXpNext(g.xp ?? 0),
+  // 정산 전이면 싣지 않는다(undefined).
+  ...(lastRank === undefined ? {} : { lastRank }),
+});
+/** 지난주(마감 · 정산 대상 주) 키. */
+const lastWeekOf = (now: string) => guildWeekShift(guildWeekOf(now), -1);
+/** 순위 API 엣지 캐시(초). 정산이 끝나면 cron이 지운다. */
+const RANK_TTL = 300;
+/** 순위 API가 싣는 길드 수. */
+const RANK_LIMIT = 50;
 
 const activeOf = (members: readonly MemberRow[], now: string) => {
   const since = new Date(Date.parse(now) - GUILD_ACTIVE_MS).toISOString();
@@ -244,7 +275,8 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     const page = query.page ?? 0;
     const load = async () => {
       const db = getPublicReadDb(c);
-      if (!(await isOpen(db))) return { open: false, items: [], more: false };
+      const flags = await openFlags(db);
+      if (!flags.open) return { open: false, items: [], more: false };
       const now = nowIso();
       const rows = await listGuilds(db, {
         ...(query.lang ? { lang: query.lang } : {}),
@@ -260,7 +292,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       );
       return {
         open: true,
-        items: shown.map((g) => cardOf(g, active.get(g.id) ?? 0)),
+        items: shown.map((g) => cardOf(g, active.get(g.id) ?? 0, flags.level)),
         more: rows.length > GUILD_PAGE,
       };
     };
@@ -281,6 +313,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       getProfile(db, profileId),
     ]);
     const open = guildOpenFrom(balance);
+    const level = guildLevelFrom(balance);
     const owner = !!profile && hasAccount(profile) && !profile.deletedAt;
     const empty = {
       open,
@@ -290,6 +323,8 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       pending: [],
       cooldownUntil: null,
       createBlock: owner ? null : ('login' as const),
+      // T-11-928 순위 탭은 열려 있을 때만 싣는다(꺼져 있으면 응답이 그대로다).
+      ...(open && guildRankFrom(balance) ? { rankOpen: true } : {}),
     };
     if (!open || !owner) return ok(c, GuildMeResponseSchema, empty, 200, NO_STORE);
     // T-11-860e 지난주 보상은 지금 길드와 상관없이(옮겼어도) 받는다.
@@ -342,13 +377,14 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     const pending = guildCan.review(member.role)
       ? await pendingOf(db, guild.id, now, GUILD_MAX_PENDING)
       : [];
-    const [mission, myKey, ...pendingKeys] = await Promise.all([
+    const [mission, lastRank, myKey, ...pendingKeys] = await Promise.all([
       missionView(
         c,
         { member, guild: { id: guild.id, member_count: members.length } },
         now,
         guildLaunchFrom(balance),
       ),
+      level ? weekRankOf(db, guild.id, lastWeekOf(now)) : undefined,
       chatAuthor(profileId),
       ...pending.map((p) => chatAuthor(p.profile_id)),
     ]);
@@ -362,11 +398,12 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       {
         ...empty,
         guild: {
-          ...cardOf({ ...guild, member_count: members.length }, activeOf(members, now)),
+          ...cardOf({ ...guild, member_count: members.length }, activeOf(members, now), level),
           role: member.role,
           key: myKey!,
           code: guild.code,
           renameAt: renameAt && renameAt > now ? renameAt : null,
+          ...(level ? levelFields(guild, lastRank) : {}),
         },
         pending: pending.map((p, i) => ({
           key: pendingKeys[i]!,
@@ -475,6 +512,40 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     return c.body(null, 204);
   });
 
+  // T-11-928 지난주 길드 순위(공개). 세션 · 프로필을 읽지 않고 엣지 캐시 5분, 정산이 끝나면 cron이 지운다. /v1/guilds/:id보다
+  // 먼저 등록한다(:id가 'ranking'을 받으면 400이 난다).
+  app.get('/v1/guilds/ranking', async (c) => {
+    const data = await edgeCached(c, EDGE.guildRanking, RANK_TTL, async () => {
+      const db = getPublicReadDb(c);
+      const flags = await openFlags(db);
+      if (!flags.open || !flags.rank) return { open: false, week: null, mission: null, items: [] };
+      const now = nowIso();
+      const last = lastWeekOf(now);
+      // 월요일 마감 · 정산 전이면 그 전 주를 보여 준다.
+      const week = await settledRankWeek(db, [last, guildWeekShift(last, -1)]);
+      if (!week) return { open: true, week: null, mission: null, items: [] };
+      const rows = await rankingOf(db, week, RANK_LIMIT);
+      const active = await activeCounts(
+        db,
+        rows.map((g) => g.id),
+        now,
+      );
+      return {
+        open: true,
+        week,
+        mission: guildMissionOf(week),
+        items: rows.map((r) => ({
+          rank: Number(r.w_rank),
+          score: Number(r.w_score ?? 0),
+          stage: Number(r.w_stage),
+          active: Number(r.w_active ?? 0),
+          guild: cardOf(r, active.get(r.id) ?? 0, true),
+        })),
+      };
+    });
+    return ok(c, GuildRankingResponseSchema, data, 200, `public, max-age=${RANK_TTL}`);
+  });
+
   // 공개 길드 페이지(엠블럼 · 길드원 카드). 세션 없이 엣지 캐시 60초, 길드원이 바뀌면 지운다.
   app.get('/v1/guilds/:id', async (c) => {
     const id = parseWithAppError(GuildIdSchema, c.req.param('id'));
@@ -485,19 +556,27 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       TTL,
       async () => {
         const db = getPublicReadDb(c);
+        const now = nowIso();
         const [flags, guild] = await Promise.all([openFlags(db), guildById(db, id)]);
         if (!flags.open || !guild) return null;
         found = true;
-        const now = nowIso();
-        const members = await membersOf(db, id);
+        const [members, lastRank] = await Promise.all([
+          membersOf(db, id),
+          flags.level ? weekRankOf(db, id, lastWeekOf(now)) : undefined,
+        ]);
         const order = { leader: 0, officer: 1, member: 2 } as const;
         const sorted = [...members].sort(
           (a, b) => order[a.role] - order[b.role] || a.joined_at.localeCompare(b.joined_at),
         );
         return {
           guild: {
-            ...cardOf({ ...guild, member_count: members.length }, activeOf(members, now)),
+            ...cardOf(
+              { ...guild, member_count: members.length },
+              activeOf(members, now),
+              flags.level,
+            ),
             createdAt: guild.created_at,
+            ...(flags.level ? levelFields(guild, lastRank) : {}),
           },
           members: await memberCards(db, sorted, now, flags.tidy),
         };

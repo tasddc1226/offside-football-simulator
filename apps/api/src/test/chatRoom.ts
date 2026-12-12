@@ -27,7 +27,8 @@ export function fakeSocket(): FakeSocket {
   };
 }
 
-function fakeSql() {
+/** Durable Object SQLite 대역(node:sqlite). 옛 스키마를 직접 만들어 볼 때도 쓴다. */
+export function fakeSql() {
   const db = new DatabaseSync(':memory:');
   return {
     exec(query: string, ...bindings: (string | number)[]) {

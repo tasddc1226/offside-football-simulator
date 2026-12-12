@@ -101,6 +101,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildLaunchWeek: 'Guilds: launch week',
   guildLaunchJoinBy: 'Guilds: launch week join deadline',
   guildTidyOpen: 'Guilds: tidy inactive members',
+  guildLevel: 'Guilds: level settlement',
+  guildRank: 'Guilds: weekly ranking',
   enhanceCostScale: 'Card enhance: cost multiplier',
   enhanceRateScale: 'Card enhance: success rate multiplier',
   rookieEnhanceDays: 'New owner enhance discount days',
