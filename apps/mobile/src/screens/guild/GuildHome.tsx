@@ -14,6 +14,7 @@ import {
   patchGuild,
   reviewGuildApplication,
   setGuildRole,
+  tidyGuildMembers,
   type GuildMember,
   type GuildMeResponse,
   type GuildPageResponse,
@@ -27,11 +28,13 @@ import {
   guildRanked,
   guildRoleLabel,
   guildSortLabel,
+  guildTidyDoneText,
+  guildTidyTargets,
   type GuildSort,
 } from '@offside/app-core/guildView';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 import { hofStart } from '@offside/app-core/state';
-import { guildCan, type GuildRole } from '@offside/contracts/guild';
+import { GUILD_IDLE_DAYS, guildCan, type GuildRole } from '@offside/contracts/guild';
 import { LOCALE_NAMES } from '@offside/contracts/i18n';
 import { lastClosedSeason } from '@offside/contracts/service-seasons';
 import { trackFunnel } from '../../analytics';
@@ -43,7 +46,7 @@ import { go } from '../../game/nav';
 import { appState } from '../../store';
 import { alpha } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
-import { Btn, Card, Pill, Row, Txt } from '../../ui';
+import { Btn, Card, Pill, Press, Row, Txt } from '../../ui';
 import { PopSheet } from '../../ui/PopSheet';
 import { TabOpt, confirmAsync } from '../board/parts';
 import { GuildChat } from './GuildChat';
@@ -54,7 +57,7 @@ import { GuildTop } from './GuildTop';
 
 export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage';
 
-type Done = { ok: true } | { ok: false; error: { message: string } };
+type Done<D = unknown> = { ok: true; data: D } | { ok: false; error: { message: string } };
 const tierSeason = lastClosedSeason(new Date().toISOString()) ?? 0;
 
 export function GuildHome({
@@ -96,15 +99,35 @@ export function GuildHome({
   const ranked = useMemo(() => (page ? guildRanked(page.members, sort) : []), [page, sort]);
   const nameOf = (m: { name: string | null }) => m.name ?? L.ownerFallback;
 
-  async function run(p: Promise<Done>, done: string) {
+  async function run<D>(p: Promise<Done<D>>, done: string | ((data: D) => string)) {
     setBusy(true);
     const r = await p;
     setBusy(false);
-    if (!r.ok) return toast(r.error.message);
-    toast(done);
+    if (!r.ok) return (toast(r.error.message), false);
+    toast(typeof done === 'string' ? done : done(r.data));
     setPicked(null);
     setPage(null);
     onchange();
+    return true;
+  }
+  // T-11-927 자리 정리: 서버가 오래 접속하지 않았다고 표시한 길드원 중 내 역할로 내보낼 수 있는 사람(길드원 탭 띠 → 시트).
+  const tidyTargets = useMemo(
+    () => (page ? guildTidyTargets(page.members, g.key, role) : []),
+    [page, g.key, role],
+  );
+  const [tidyOpen, setTidyOpen] = useState(false);
+  const [tidyKeys, setTidyKeys] = useState<string[]>([]);
+  function openTidy() {
+    setTidyKeys(tidyTargets.map((m) => m.key));
+    setTidyOpen(true);
+  }
+  const toggleTidy = (key: string) =>
+    setTidyKeys((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
+  async function tidy() {
+    const keys = tidyKeys;
+    if (keys.length === 0) return;
+    if (await run(tidyGuildMembers(g.id, keys), (d) => guildTidyDoneText(keys.length, d.removed)))
+      setTidyOpen(false);
   }
   async function kick(m: GuildMember) {
     if (await confirmAsync(L.kickConfirm({ name: nameOf(m) })))
@@ -270,6 +293,26 @@ export function GuildHome({
                   />
                 ))}
               </Row>
+              {tidyTargets.length > 0 ? (
+                <View
+                  testID="guild-tidy-banner"
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: 10,
+                    borderRadius: 8,
+                    backgroundColor: alpha(c.line, 0.4),
+                  }}
+                >
+                  <Txt v="sm" style={{ flex: 1 }}>
+                    {L.tidyBanner({ days: GUILD_IDLE_DAYS, n: tidyTargets.length })}
+                  </Txt>
+                  <Btn sm testID="guild-tidy-open" onPress={openTidy}>
+                    {L.tidyOpen}
+                  </Btn>
+                </View>
+              ) : null}
               <LoadState
                 status={pageStatus}
                 failText={L.loadFail}
@@ -441,6 +484,68 @@ export function GuildHome({
             <Txt bold>{L.inviteCode}</Txt>
             {invite(true)}
             <Btn onPress={() => setInviteOpen(false)}>{L.cancel}</Btn>
+          </View>
+        </PopSheet>
+      ) : null}
+      {tidyOpen ? (
+        <PopSheet label={L.tidyTitle} onClose={() => setTidyOpen(false)} testID="guild-tidy-sheet">
+          <View style={{ gap: 8 }}>
+            <Txt bold>{L.tidyTitle}</Txt>
+            <Txt v="xs" tone="muted">
+              {L.tidyLead}
+            </Txt>
+            <ScrollView style={{ maxHeight: 360 }}>
+              {tidyTargets.map((m) => {
+                const on = tidyKeys.includes(m.key);
+                const seen = guildSeenText(m);
+                return (
+                  <Press
+                    key={m.key}
+                    testID={`guild-tidy-row-${m.key}`}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={L.tidyPick({ name: nameOf(m) })}
+                    accessibilityState={{ checked: on }}
+                    onPress={() => toggleTidy(m.key)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                      minHeight: 48,
+                      borderTopWidth: 1,
+                      borderTopColor: c.line,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: 4,
+                        borderWidth: 2,
+                        borderColor: on ? c.bad : c.muted,
+                        backgroundColor: on ? c.bad : 'transparent',
+                      }}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Txt bold>{nameOf(m)}</Txt>
+                      {seen ? (
+                        <Txt v="xs" tone="muted">
+                          {seen}
+                        </Txt>
+                      ) : null}
+                    </View>
+                  </Press>
+                );
+              })}
+            </ScrollView>
+            <Btn
+              testID="guild-tidy-submit"
+              kind="danger"
+              disabled={busy || tidyKeys.length === 0}
+              onPress={() => void tidy()}
+            >
+              {L.tidySubmit({ n: tidyKeys.length })}
+            </Btn>
+            <Btn onPress={() => setTidyOpen(false)}>{L.cancel}</Btn>
           </View>
         </PopSheet>
       ) : null}

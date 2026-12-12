@@ -393,6 +393,13 @@ export class ChatRoom extends DurableObject<Bindings> {
     return n;
   }
 
+  /** T-11-927 자리 정리로 나간 길드원들의 소켓을 한 번의 호출로 닫는다. 닫은 수를 돌려준다. */
+  evictMany(profileIds: string[]): number {
+    let n = 0;
+    for (const id of profileIds) n += this.evict(id);
+    return n;
+  }
+
   /** 한 줄을 적고 모두에게 보낸다. */
   private post(
     writer: ChatWriter,

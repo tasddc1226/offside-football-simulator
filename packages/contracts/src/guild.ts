@@ -36,6 +36,17 @@ export const GUILD_KICK_BAN_MS = 7 * DAY_MS;
 export const GUILD_RENAME_MS = 30 * DAY_MS;
 /** 길드장이 이만큼 들어오지 않으면 부길드장 → 최근 접속 길드원 순으로 넘긴다. */
 export const GUILD_LEADER_IDLE_MS = 14 * DAY_MS;
+/**
+ * T-11-927 '오래 접속하지 않은 길드원'의 기준(길드 화면 기록 · 프로필 접속 기록 모두 이만큼 지났다). 길드장 · 부길드장이 자리 정리로
+ * 내보낼 수 있다. 바꾸면 공개 가이드(publicGuidePage.mjs) 네 언어의 '14일'도 같이 고친다.
+ */
+export const GUILD_IDLE_MS = GUILD_LEADER_IDLE_MS;
+/** 화면 문구에 넣는 날 수. */
+export const GUILD_IDLE_DAYS = GUILD_IDLE_MS / DAY_MS;
+/** T-11-927 자리 정리로 나간 사람이 이 기간 안에 같은 길드로 돌아오면 가입일을 되살린다. 바꾸면 공개 가이드 네 언어도. */
+export const GUILD_TIDY_KEEP_MS = 30 * DAY_MS;
+/** T-11-927 자리 정리 한 번에 내보낼 수 있는 최대 인원(정원 − 나). */
+export const GUILD_TIDY_MAX = GUILD_MAX_MEMBERS - 1;
 /** 해산한 길드 이름은 이만큼 묶어 둔다. */
 export const GUILD_NAME_HOLD_MS = 30 * DAY_MS;
 /** 길드원 접속 기록은 하루에 한 번만 새로 쓴다(D1 쓰기 줄이기). */

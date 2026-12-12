@@ -100,6 +100,7 @@ const ko = {
   guildPromo: '길드 추천 카드 실험',
   guildLaunchWeek: '길드 오픈 첫 주',
   guildLaunchJoinBy: '길드 오픈 첫 주 가입 마감',
+  guildTidyOpen: '길드 자리 정리 열기',
   enhanceCostScale: '카드 강화 비용 배율',
   enhanceRateScale: '카드 강화 확률 배율',
   rookieEnhanceDays: '새 구단주 강화 할인 기간',

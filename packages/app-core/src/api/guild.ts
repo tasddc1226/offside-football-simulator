@@ -9,6 +9,7 @@ import type {
   GuildMeResponse,
   GuildPageResponse,
   GuildPatchBody,
+  GuildTidyResponse,
 } from '@offside/contracts';
 import type { GuildLang, GuildRole } from '@offside/contracts/guild';
 import { apiFetch, cachedGet, withProfile } from './client.js';
@@ -71,6 +72,11 @@ export const reviewGuildApplication = (id: string, key: string, accept: boolean)
 export const kickGuildMember = (id: string, key: string) =>
   withProfile(() =>
     apiFetch<undefined>(`/v1/guilds/${enc(id)}/members/${enc(key)}/kick`, json('POST')),
+  );
+/** T-11-927 오래 접속하지 않은 길드원 자리 정리(길드장 · 부길드장, 재가입 제한 없음). 실제로 내보낸 수를 돌려준다. */
+export const tidyGuildMembers = (id: string, keys: string[]) =>
+  withProfile(() =>
+    apiFetch<GuildTidyResponse>(`/v1/guilds/${enc(id)}/members/tidy`, json('POST', { keys })),
   );
 export const setGuildRole = (id: string, key: string, role: GuildRole) =>
   withProfile(() =>

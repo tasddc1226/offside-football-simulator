@@ -119,6 +119,17 @@ export const guild: Translation<GuildMsgs> = {
   rankNo: (p) => `#${p.n}`,
   kick: 'Remove',
   kickConfirm: (p) => `Remove ${p.name}? They can't rejoin for 7 days.`,
+  tidyBanner: (p) =>
+    `${p.n} ${p.n === 1 ? "member hasn't" : "members haven't"} logged in for over ${p.days} days`,
+  tidyOpen: 'Free up spots',
+  tidyTitle: 'Members away for a long time',
+  tidyLead: 'This frees up their spots. Unlike removing a member, there is no rejoin restriction.',
+  tidyPick: (p) => `Select ${p.name}`,
+  tidySubmit: (p) => `Free up ${p.n} ${p.n === 1 ? 'spot' : 'spots'}`,
+  tidyDone: (p) => `Freed up ${p.n} ${p.n === 1 ? 'spot' : 'spots'}`,
+  tidyPartial: (p) =>
+    `Freed up ${p.n} ${p.n === 1 ? 'spot' : 'spots'}. Members who were active recently stayed`,
+  tidyNone: 'Everyone was active recently, so no spots were freed up',
   appoint: 'Make officer',
   dismissOfficer: 'Remove officer',
   transfer: 'Make leader',

@@ -662,6 +662,13 @@ export const BALANCE_SPEC = {
     max: 2099123123,
     step: 1,
   },
+  // T-11-927 오래(14일 넘게) 접속하지 않은 길드원 자리 정리. 1이면 공개 길드 페이지에 미접속 표시를 싣고 정리 요청을 받는다.
+  guildTidyOpen: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
   enhanceCostScale: {
     def: 1,
     min: 0.1,

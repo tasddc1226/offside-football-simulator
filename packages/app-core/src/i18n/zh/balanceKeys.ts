@@ -100,6 +100,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildPromo: '公會推薦卡實驗',
   guildLaunchWeek: '公會開放首週',
   guildLaunchJoinBy: '公會開放首週加入截止',
+  guildTidyOpen: '開放公會久未上線成員整理',
   enhanceCostScale: '卡牌強化費用倍率',
   enhanceRateScale: '卡牌強化成功率倍率',
   rookieEnhanceDays: '新老闆強化折扣天數',

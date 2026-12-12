@@ -30,13 +30,14 @@
     patchGuild,
     reviewGuildApplication,
     setGuildRole,
+    tidyGuildMembers,
     type GuildMember,
     type GuildMeResponse,
     type GuildPageResponse,
   } from '@offside/app-core/api/guild';
-  import { GUILD_SORTS, guildDateTime, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSeenText, guildSortLabel, type GuildSort } from '@offside/app-core/guildView';
+  import { GUILD_SORTS, guildDateTime, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSeenText, guildSortLabel, guildTidyDoneText, guildTidyTargets, type GuildSort } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
-  import { guildCan, type GuildRole } from '@offside/contracts/guild';
+  import { GUILD_IDLE_DAYS, guildCan, type GuildRole } from '@offside/contracts/guild';
   import { lastClosedSeason } from '@offside/contracts/service-seasons';
   import { LOCALE_NAMES } from '@offside/contracts/i18n';
 
@@ -79,17 +80,33 @@
   const ranked = $derived(page ? guildRanked(page.members, sort) : []);
   const nameOf = (m: { name: string | null }) => m.name ?? L.ownerFallback;
 
-  async function run(p: Promise<{ ok: true } | { ok: false; error: { message: string } }>, done: string) {
+  async function run<D>(p: Promise<{ ok: true; data: D } | { ok: false; error: { message: string } }>, done: string | ((data: D) => string)) {
     busy = true;
     const r = await p;
     busy = false;
     if (!r.ok) return toast(r.error.message), false;
-    toast(done);
+    toast(typeof done === 'string' ? done : done(r.data));
     picked = null;
     page = null;
     onchange();
     if (tab === 'members') void loadPage();
     return true;
+  }
+  // T-11-927 자리 정리: 서버가 오래 접속하지 않았다고 표시한 길드원 중 내 역할로 내보낼 수 있는 사람(길드원 탭 띠 → 시트).
+  const tidyTargets = $derived(page ? guildTidyTargets(page.members, g.key, role) : []);
+  let tidyOpen = $state(false);
+  let tidyKeys = $state<string[]>([]);
+  function openTidy() {
+    tidyKeys = tidyTargets.map((m) => m.key);
+    tidyOpen = true;
+  }
+  function toggleTidy(key: string) {
+    tidyKeys = tidyKeys.includes(key) ? tidyKeys.filter((k) => k !== key) : [...tidyKeys, key];
+  }
+  async function tidy() {
+    const keys = tidyKeys;
+    if (keys.length === 0) return;
+    if (await run(tidyGuildMembers(g.id, keys), (d) => guildTidyDoneText(keys.length, d.removed))) tidyOpen = false;
   }
   function kick(m: GuildMember) {
     if (confirm(L.kickConfirm({ name: nameOf(m) }))) void run(kickGuildMember(g.id, m.key), L.done);
@@ -170,6 +187,12 @@
     <div class="hof-sorts" role="group" aria-label={L.sortLabel}>
       {#each GUILD_SORTS as s (s)}<button class="hof-sort" aria-pressed={sort === s} data-guild-sort={s} onclick={() => (sort = s)}>{guildSortLabel(s)}</button>{/each}
     </div>
+    {#if tidyTargets.length > 0}
+      <div class="row guild-row guild-tidy" data-guild-tidy-banner>
+        <span class="fs-sm guild-grow">{L.tidyBanner({ days: GUILD_IDLE_DAYS, n: tidyTargets.length })}</span>
+        <button class="btn btn-sm" aria-haspopup="dialog" data-act="guild-tidy-open" onclick={openTidy}>{L.tidyOpen}</button>
+      </div>
+    {/if}
     <LoadState status={pageStatus} failText={L.loadFail} retry={() => void loadPage()} rows={5}>
       <ol class="guild-members">
         {#each ranked as { member: m, rank } (m.key)}
@@ -254,6 +277,28 @@
   </PopSheet>
 {/if}
 
+{#if tidyOpen}
+  <PopSheet label={L.tidyTitle} onclose={() => (tidyOpen = false)}>
+    <div class="stack" style="gap:8px" data-guild-tidy-sheet>
+      <b>{L.tidyTitle}</b>
+      <span class="muted fs-xs">{L.tidyLead}</span>
+      <ul class="guild-tidy-list">
+        {#each tidyTargets as m (m.key)}
+          {@const seen = guildSeenText(m)}
+          <li>
+            <label class="row guild-row" data-guild-tidy-row={m.key}>
+              <input type="checkbox" checked={tidyKeys.includes(m.key)} aria-label={L.tidyPick({ name: nameOf(m) })} onchange={() => toggleTidy(m.key)} />
+              <span class="stack guild-grow guild-pending-who"><b class="guild-pending-name">{nameOf(m)}</b>{#if seen}<span class="muted fs-xs">{seen}</span>{/if}</span>
+            </label>
+          </li>
+        {/each}
+      </ul>
+      <button class="btn btn-danger" data-act="guild-tidy-submit" disabled={busy || tidyKeys.length === 0} onclick={() => void tidy()}>{L.tidySubmit({ n: tidyKeys.length })}</button>
+      <button class="btn" onclick={() => (tidyOpen = false)}>{L.cancel}</button>
+    </div>
+  </PopSheet>
+{/if}
+
 {#if picked}
   {@const m = picked}
   <PopSheet label={L.memberMenu({ name: nameOf(m) })} onclose={() => (picked = null)}>
@@ -294,5 +339,9 @@
   .guild-intro {margin:0;overflow-wrap:anywhere;}
   .guild-more {flex:none;width:44px;padding:0;display:grid;place-items:center;}
   .guild-h {margin:0;font-size:var(--fs-body1);font-weight:700;}
+  .guild-tidy {padding:8px 10px;border-radius:var(--radius-sm);background:color-mix(in srgb, var(--line) 40%, transparent);}
+  .guild-tidy-list {list-style:none;margin:0;padding:0;max-height:50vh;overflow-y:auto;}
+  .guild-tidy-list li {padding:6px 0;border-top:1px solid var(--line);}
+  .guild-tidy-list li:first-child {border-top:0;}
   .guild-leave {display:flex;justify-content:center;margin-top:8px;padding-top:12px;border-top:1px solid var(--line);}
 </style>

@@ -55,6 +55,9 @@ export const onboardingOpenFrom = (row: Row | undefined) =>
 /** T-11-860 길드를 받는가(밸런스 guildOpen). */
 export const guildOpenFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).guildOpen >= 1;
+/** T-11-927 오래 접속하지 않은 길드원 자리 정리를 받는가(밸런스 guildTidyOpen). */
+export const guildTidyFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).guildTidyOpen >= 1;
 /** T-11-860i 길드 오픈 첫 주 예외(밸런스 guildLaunchWeek · guildLaunchJoinBy, 없으면 null). */
 export const guildLaunchFrom = (row: Row | undefined) =>
   guildLaunchRule(resolveBalance(row && toVersion(row).values));

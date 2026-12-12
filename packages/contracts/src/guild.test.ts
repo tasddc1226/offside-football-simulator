@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { guildLaunchExempt, guildLaunchRule, guildWeekStart } from './guild.js';
+import { BALANCE_SPEC } from './balance-spec.js';
+import { GUILD_IDLE_DAYS, guildLaunchExempt, guildLaunchRule, guildWeekStart } from './guild.js';
+import { GuildTidyBodySchema } from './guild-api.js';
 
 // T-11-860i 길드 오픈 첫 주 예외(밸런스 guildLaunchWeek · guildLaunchJoinBy).
 describe('guildLaunchRule', () => {
@@ -51,5 +53,29 @@ describe('guildLaunchExempt', () => {
 
   it('규칙이 없으면 예외가 없다', () => {
     expect(guildLaunchExempt(null, '2026-12-08T03:00:00.000Z', now)).toBe(false);
+  });
+});
+
+// T-11-927 자리 정리 요청 · 밸런스 기본값.
+describe('GuildTidyBodySchema', () => {
+  const key = (i: number) => i.toString(16).padStart(16, '0');
+  it('1~19개 키를 받고 겹친 키는 하나로 줄인다', () => {
+    expect(GuildTidyBodySchema.parse({ keys: [key(1), key(1), key(2)] })).toEqual({
+      keys: [key(1), key(2)],
+    });
+    expect(
+      GuildTidyBodySchema.safeParse({ keys: Array.from({ length: 19 }, (_, i) => key(i)) }).success,
+    ).toBe(true);
+  });
+  it('키 0개 · 20개 · 모양이 틀린 키는 받지 않는다', () => {
+    expect(GuildTidyBodySchema.safeParse({ keys: [] }).success).toBe(false);
+    expect(
+      GuildTidyBodySchema.safeParse({ keys: Array.from({ length: 20 }, (_, i) => key(i)) }).success,
+    ).toBe(false);
+    expect(GuildTidyBodySchema.safeParse({ keys: ['nope'] }).success).toBe(false);
+  });
+  it('guildTidyOpen은 기본 0(꺼짐)이다', () => {
+    expect(BALANCE_SPEC.guildTidyOpen.def).toBe(0);
+    expect(GUILD_IDLE_DAYS).toBe(14);
   });
 });
