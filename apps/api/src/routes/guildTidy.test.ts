@@ -21,6 +21,8 @@ import {
   profiles,
   pushDeliveries,
 } from '../db/schema.js';
+import { tidyMembers } from '../db/repos/guilds.js';
+import { flushEdge, installFakeEdgeCache } from '../test/edgeCache.js';
 import { createTestD1, type TestD1 } from '../test/d1.js';
 import { callJson, issueGoogleCookie } from '../test/http.js';
 
@@ -365,6 +367,57 @@ describe('길드 자리 정리 (T-11-927)', () => {
     vi.setSystemTime(new Date(late));
     await call('POST', `/v1/guilds/${id}/join`, { cookie: m['늦']!.cookie });
     expect(await joinedAt(m['늦']!.profileId)).toBe(late);
+  });
+
+  it('저장소 가드: 그사이 접속 · 부길드장 · 본인은 SQL만으로도 남는다', async () => {
+    await open(1);
+    const { id, leader, m } = await guildWith(['접', '부', '원']);
+    // 접: 길드 화면은 20일 전이지만 앱은 하루 전에 열었다(라우트 거르기 없이 SQL 가드만 본다).
+    await seen(m['접']!.profileId, 20, 1);
+    await seen(m['부']!.profileId, 20, 20);
+    await setRole(m['부']!.profileId, 'officer');
+    await seen(m['원']!.profileId, 20, 20);
+    await seen(leader.profileId, 20, 20);
+    const run = (me: string, myRole: 'leader' | 'officer', profileIds: string[]) =>
+      tidyMembers(ctx.db, { guildId: id, me, myRole, profileIds, now: NOW });
+    expect(await run(leader.profileId, 'leader', [m['접']!.profileId])).toEqual([]);
+    expect(await run(m['원']!.profileId, 'officer', [m['부']!.profileId])).toEqual([]);
+    expect(await run(leader.profileId, 'leader', [leader.profileId])).toEqual([]);
+    // 역할 조건이 통과시키는 자리(길드원 본인을 길드장 권한으로)에서도 본인 제외가 막는다.
+    expect(await run(m['원']!.profileId, 'leader', [m['원']!.profileId])).toEqual([]);
+    // 부길드장이 길드장을 넘겨도 남는다.
+    expect(await run(m['부']!.profileId, 'officer', [leader.profileId])).toEqual([]);
+    expect(await memberIds(id)).toHaveLength(4);
+    expect(await ctx.db.select().from(guildTidied)).toEqual([]);
+    // 같은 조건에서 길드장은 미접속 부길드장을 내보낼 수 있다(가드가 모두 막는 게 아님을 확인).
+    expect(await run(leader.profileId, 'leader', [m['부']!.profileId])).toEqual([
+      m['부']!.profileId,
+    ]);
+  });
+
+  it('다른 길드 id면 403 GUILD_NOT_MEMBER, 정리하면 공개 길드 페이지 엣지 캐시를 지운다', async () => {
+    await open(1);
+    const edge = installFakeEdgeCache();
+    try {
+      const { id, leader, m } = await guildWith(['원']);
+      const other = await owner('남', true);
+      const otherId = await createOk(other.cookie, { name: '다른길드' });
+      await seen(m['원']!.profileId, 20, 20);
+      const key = await keyOf(id, '원');
+      const res = await tidy(leader.cookie, otherId, [key]);
+      expect(res.status).toBe(403);
+      expect(await reason(res)).toBe('GUILD_NOT_MEMBER');
+      // 캐시에 담긴 길드 페이지가 정리 뒤 새 목록으로 바뀐다.
+      expect((await page(id)).members).toHaveLength(2);
+      await flushEdge();
+      edge.purged.length = 0;
+      expect(await tidyOk(leader.cookie, id, [key])).toBe(1);
+      await flushEdge();
+      expect(edge.purged.some((k) => k.endsWith(`/v1/guilds/${id}`))).toBe(true);
+      expect((await page(id)).members.map((x) => x.name)).toEqual(['장']);
+    } finally {
+      edge.uninstall();
+    }
   });
 
   it('신청제 길드 승인으로 돌아와도 가입일을 되살린다', async () => {
