@@ -1,0 +1,30 @@
+{
+  "id": "t-11-927-guild-tidy",
+  "title": "오래 접속하지 않은 길드원 자리 정리",
+  "items": [
+    "길드장 · 부길드장은 길드원 탭의 '자리 정리'에서 14일 넘게 접속하지 않은 길드원을 한꺼번에 내보낼 수 있어요.",
+    "이렇게 나간 사람은 추방과 달리 재가입 제한이 없고, 30일 안에 같은 길드로 돌아오면 가입일이 그대로예요."
+  ],
+  "en": {
+    "title": "Free up spots held by inactive guild members",
+    "items": [
+      "Guild leaders and officers can use 'Free up spots' in the Members tab to remove members who have not been seen for more than 14 days, all at once.",
+      "Unlike a kick, members removed this way can rejoin right away, and they keep their join date if they return to the same guild within 30 days."
+    ]
+  },
+  "ja": {
+    "title": "長くログインしていないメンバーの枠整理",
+    "items": [
+      "ギルド長・副ギルド長は、メンバータブの「枠を整理」で、14日を超えてログインしていないメンバーをまとめて退出させられます。",
+      "この方法で退出した人は追放と違って再加入の制限がなく、30日以内に同じギルドに戻れば加入日がそのまま残ります。"
+    ]
+  },
+  "zh": {
+    "title": "整理長期未上線成員的名額",
+    "items": [
+      "會長・副會長可以在成員分頁的「整理名額」中，一次請出超過 14 天未上線的成員。",
+      "這樣離開的人和踢出不同，沒有重新加入的限制，30 天內回到同一個公會的話，加入日期會保留。"
+    ]
+  },
+  "availability": "web-app"
+}
