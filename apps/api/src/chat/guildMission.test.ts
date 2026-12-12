@@ -1,7 +1,8 @@
 import { guildRoomName } from '@offside/contracts/chat';
 import { guildMissionCap, guildMissionTargets } from '@offside/contracts/guild';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeRoom } from '../test/chatRoom.js';
+import { fakeRoom, fakeSql } from '../test/chatRoom.js';
+import { addActivity, closeWeek, initMissionTables } from './guildMission.js';
 
 // T-11-928 길드 방 DO가 남기는 정산 재료: 목표를 굳힐 때의 인원(members)과 그 주에 기록을 올린 길드원(mission_active).
 
@@ -52,6 +53,59 @@ describe('길드 방 정산 재료 (T-11-928)', () => {
     const closed = r.missionClose(SEASON_WEEK, 8);
     expect(closed).toMatchObject({ baseMembers: null, active: null, progress: 1 });
     expect(closed.people).toHaveLength(1);
+  });
+
+  it('옛 표(members 칸 없음)를 가진 길드 방은 칸을 한 번만 더하고, 옛 주는 null · 새 주는 인원을 남긴다', () => {
+    const sql = fakeSql() as unknown as SqlStorage;
+    // T-11-928 전 initMissionTables가 만든 표 그대로.
+    sql.exec(
+      `CREATE TABLE mission_weeks (week TEXT PRIMARY KEY, mission TEXT NOT NULL, targets TEXT NOT NULL,
+        cap INTEGER NOT NULL, stage INTEGER NOT NULL DEFAULT 0)`,
+    );
+    sql.exec(
+      `CREATE TABLE mission_people (week TEXT NOT NULL, profile_id TEXT NOT NULL, n INTEGER NOT NULL,
+        PRIMARY KEY (week, profile_id))`,
+    );
+    sql.exec(
+      'CREATE TABLE mission_seen (week TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY (week, key))',
+    );
+    const targets = guildMissionTargets('seasons', 4);
+    sql.exec(
+      'INSERT INTO mission_weeks (week, mission, targets, cap, stage) VALUES (?, ?, ?, ?, 0)',
+      SEASON_WEEK,
+      'seasons',
+      JSON.stringify(targets),
+      guildMissionCap(targets),
+    );
+    sql.exec(
+      'INSERT INTO mission_people (week, profile_id, n) VALUES (?, ?, ?)',
+      SEASON_WEEK,
+      'a',
+      2,
+    );
+
+    initMissionTables(sql);
+    initMissionTables(sql);
+    const cols = sql
+      .exec<{ name: string }>('PRAGMA table_info(mission_weeks)')
+      .toArray()
+      .map((c) => c.name);
+    expect(cols.filter((c) => c === 'members')).toHaveLength(1);
+
+    // 옛 줄은 members NULL — 마감은 인원 · 참여를 null로 주고 목표 · 진행은 그대로.
+    const old = closeWeek(sql, SEASON_WEEK, 9);
+    expect(old).toMatchObject({ baseMembers: null, active: null, progress: 2, targets });
+    expect(old.people).toEqual([{ profileId: 'a', n: 2 }]);
+
+    // 칸이 생긴 뒤 처음 부른 주는 그때 인원을 남긴다.
+    const next = '2026-12-07';
+    addActivity(sql, {
+      week: next,
+      profileId: 'b',
+      members: 5,
+      activity: { kind: 'season', key: 's:1' },
+    });
+    expect(closeWeek(sql, next, 7)).toMatchObject({ baseMembers: 5, active: 1 });
   });
 
   it('peek은 지워진 주를 새로 만들지 않고 null을 준다', () => {

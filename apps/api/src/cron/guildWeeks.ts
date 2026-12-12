@@ -41,6 +41,12 @@ const CLOSE_PARALLEL = 8;
 const CLOSE_GIVE_UP_MS = 6 * 60 * 60 * 1000;
 /** T-11-928 한 cron에 정산하는 길드 수(길드마다 문장 2개를 한 batch로). */
 export const GUILD_SETTLE_BATCH = 50;
+/**
+ * 정산이 이 시각(주 끝 + 12시간 = 월 16:00 KST)이 지나서도 실패하면 이 아이솔레이트는 그 주를 정산한 것으로 기억하고 더 시도하지
+ * 않는다(실패가 반복될 때 5분마다 조회 · 오류 로그가 한 주 내내 이어지지 않게). 정산 키는 남기지 않으므로 다음 주 정산이 밀린
+ * 주(rank IS NULL)로 다시 집어 든다.
+ */
+const SETTLE_GIVE_UP_MS = 12 * 60 * 60 * 1000;
 /** 한 cron에 남기는 알림 수. */
 const PUSH_BATCH = 200;
 /** 결과 알림 시각: 주 시작(월 04:00 KST) + 8시간 = 월 12:00 KST. */
@@ -80,9 +86,17 @@ export async function runGuildWeeks(env: Bindings, at: number) {
     try {
       return { week, settled: await settleSome(env, week, now) };
     } catch (e) {
-      // 정산이 실패해도 결과 알림은 막지 않는다(다음 cron이 다시 정산한다).
+      // 정산이 실패해도 결과 알림은 막지 않는다(포기 시각 전에는 다음 cron이 다시 정산한다).
+      const giveUp = at >= Date.parse(guildWeekEnd(week)) + SETTLE_GIVE_UP_MS;
+      if (giveUp) settledWeek = week;
       console.error(
-        JSON.stringify({ level: 'error', job: 'guild-weeks-settle', week, error: String(e) }),
+        JSON.stringify({
+          level: 'error',
+          job: 'guild-weeks-settle',
+          week,
+          giveUp,
+          error: String(e),
+        }),
       );
     }
   }

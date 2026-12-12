@@ -285,6 +285,48 @@ describe('길드 주간 정산 (T-11-928)', () => {
     expect(await xpOf(gone)).toBe(guildWeekXp(0, 2));
   });
 
+  it('정산이 계속 실패해도 알림은 나가고, 주 끝 + 12시간이 지나면 그 아이솔레이트는 더 시도하지 않는다', async () => {
+    await balance({ guildOpen: 1, guildLevel: 1 });
+    const a = await guild(3);
+    seasons(a, 3, 1, 2);
+    expect(await run(CLOSE_AT)).toEqual({ week: WEEK, closed: 1 });
+    // 정산의 첫 조회(밀린 주 찾기)가 매번 실패하는 DB.
+    const spy = spyDb(ctx.env.DB);
+    const failing = new Proxy(spy.DB, {
+      get(target, key) {
+        if (key === 'prepare')
+          return (q: string) => {
+            if (q.includes('WHERE rank IS NULL AND week <=')) throw new Error('D1 down');
+            return target.prepare(q);
+          };
+        return Reflect.get(target, key) as unknown;
+      },
+    });
+    env = { ...env, DB: failing };
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await run('2026-12-06T20:05:00.000Z')).toBeNull();
+    expect(await run('2026-12-06T20:10:00.000Z')).toBeNull();
+    // 정산이 실패해도 결과 알림은 나간다.
+    expect(await run(RESULT_AT)).toEqual({ week: WEEK, pushed: 0 });
+    expect(await metaKeys()).toContain(`guild-week-push:${WEEK}`);
+    // 포기 시각(월 16:00 KST) 전에는 계속 다시 시도한다.
+    expect(await run('2026-12-07T06:55:00.000Z')).toBeNull();
+    expect(errors).toHaveBeenCalledTimes(4);
+    // 포기 시각이 지나 한 번 더 실패하면 기억하고, 그 뒤 cron은 D1을 읽지 않는다.
+    expect(await run('2026-12-07T07:00:00.000Z')).toBeNull();
+    expect(errors).toHaveBeenCalledTimes(5);
+    expect(String(errors.mock.calls.at(-1)?.[0])).toContain('"giveUp":true');
+    const before = spy.seen.length;
+    expect(await run('2026-12-07T07:05:00.000Z')).toBeNull();
+    expect(await run('2026-12-08T07:05:00.000Z')).toBeNull();
+    expect(spy.seen.length).toBe(before);
+    expect(errors).toHaveBeenCalledTimes(5);
+    errors.mockRestore();
+    // 정산 키는 남기지 않아 다음 주 정산이 이 주를 다시 집어 든다.
+    expect(await metaKeys()).not.toContain(`guild-week-rank:${WEEK}`);
+    expect(await weekRow(a)).toMatchObject({ rank: null });
+  });
+
   it(`한 cron에 ${GUILD_SETTLE_BATCH}길드까지만 쓰고 나머지는 다음 cron이 이어서 같은 순위로 쓴다`, async () => {
     await balance({ guildOpen: 1, guildLevel: 1 });
     const ids: string[] = [];
