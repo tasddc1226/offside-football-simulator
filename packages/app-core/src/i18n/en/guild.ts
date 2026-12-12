@@ -214,6 +214,7 @@ export const guild: Translation<GuildMsgs> = {
   rewardDone: (p) => `Reward claimed. ${p.items}`,
   tabRank: 'Ranking',
   rankTitle: "Last week's guild ranking",
+  rankTitleWeek: (p) => `Guild ranking for the week of ${p.from}`,
   rankDesc:
     'Based on weekly mission progress and how many members posted a record that week. Small guilds rank high when everyone plays.',
   rankScore: (p) => `${p.n} pts`,

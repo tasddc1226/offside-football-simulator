@@ -208,6 +208,7 @@ export const guild: Translation<GuildMsgs> = {
   rewardDone: (p) => `已領取獎勵。${p.items}`,
   tabRank: '排名',
   rankTitle: '上週公會排名',
+  rankTitleWeek: (p) => `${p.from}起一週的公會排名`,
   rankDesc:
     '依每週任務進度與當週留下紀錄的成員人數排名。人數少的公會只要大家一起參與，也能排得很前面。',
   rankScore: (p) => `${p.n}分`,

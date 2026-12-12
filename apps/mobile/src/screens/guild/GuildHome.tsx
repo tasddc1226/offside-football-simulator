@@ -91,7 +91,7 @@ export function GuildHome({
   const shown: GuildHomeTab = tab === 'rank' && !me.rankOpen ? 'chat' : tab;
   const lvTag = guildLevelTag(g);
   const lvView = guildLevelView(g);
-  const lastRank = guildLastRankText(g);
+  const lastRank = guildLastRankText(g, me.rankOpen);
 
   async function loadPage() {
     setPageStatus('loading');
@@ -267,7 +267,7 @@ export function GuildHome({
           name={guildName(g)}
           emblem={g.emblem}
           sub={
-            <Txt v="xs" tone="muted" numberOfLines={1}>
+            <Txt v="xs" tone="muted" numberOfLines={2}>
               {`${lvTag ? `${lvTag} · ` : ''}${guildRoleLabel(role)} · ${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })}`}
             </Txt>
           }

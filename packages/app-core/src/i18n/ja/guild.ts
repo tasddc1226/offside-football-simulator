@@ -210,6 +210,7 @@ export const guild: Translation<GuildMsgs> = {
   rewardDone: (p) => `報酬を受け取りました。${p.items}`,
   tabRank: 'ランキング',
   rankTitle: '先週のギルドランキング',
+  rankTitleWeek: (p) => `${p.from}からの週のギルドランキング`,
   rankDesc:
     '週間ミッションの進み具合と、その週に記録を残したメンバーの数で決まります。人数が少なくても全員で記録を残せば上位に入れます。',
   rankScore: (p) => `${p.n}点`,

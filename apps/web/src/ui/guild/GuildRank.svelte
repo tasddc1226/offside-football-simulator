@@ -5,7 +5,7 @@
   import LoadState from '../LoadState.svelte';
   import TeamLogo from '../team/TeamLogo.svelte';
   import { fetchGuildRanking, type GuildRankingResponse } from '@offside/app-core/api/guild';
-  import { guildLevelTag, guildName, guildRankEmptyText, guildRankMeta } from '@offside/app-core/guildView';
+  import { guildLevelTag, guildName, guildRankEmptyText, guildRankMeta, guildRankTitle } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 
   let { mine }: { mine: string | null } = $props();
@@ -24,7 +24,7 @@
 </script>
 
 <section class="card stack" data-guild-rank>
-  <h2 class="guild-h">{L.rankTitle}</h2>
+  <h2 class="guild-h" data-guild-rank-title>{guildRankTitle(data?.week)}</h2>
   <p class="muted fs-sm guild-rank-desc">{L.rankDesc}</p>
   <LoadState {status} failText={L.loadFail} retry={() => void load()} rows={5}>
     {#if !data?.open}
@@ -36,7 +36,7 @@
         {#each data.items as r (r.guild.id)}
           {@const lv = guildLevelTag(r.guild)}
           <li class="guild-rank-row" class:mine={r.guild.id === mine} data-guild-rank-row={r.guild.id} data-rank={r.rank}>
-            <span class="guild-rank-no num" aria-label={L.rankNo({ n: r.rank })}>{r.rank}</span>
+            <span class="guild-rank-no num" aria-hidden="true">{r.rank}</span><span class="sr-only">{L.rankNo({ n: r.rank })}</span>
             <TeamLogo logo={r.guild.emblem} name={guildName(r.guild)} size={32} decorative />
             <div class="stack guild-grow guild-rank-body">
               <b class="guild-rank-name">{guildName(r.guild)}{#if lv}<span class="pill guild-lv">{lv}</span>{/if}</b>

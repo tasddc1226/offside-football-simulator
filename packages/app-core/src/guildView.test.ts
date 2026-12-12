@@ -11,6 +11,7 @@ import {
   guildMissionText,
   guildRankEmptyText,
   guildRankMeta,
+  guildRankTitle,
   guildRanked,
   guildRewardItems,
   guildSeenText,
@@ -213,13 +214,41 @@ describe('T-11-929 길드 레벨 · 주간 순위 문장', () => {
   });
 
   it('지난주 순위 한 줄: 없으면 그리지 않고, null이면 순위에 들지 않았다는 문장', () => {
-    expect(guildLastRankText({})).toBeNull();
-    expect(guildLastRankText({ lastRank: null })).toBe(
+    expect(guildLastRankText({}, true)).toBeNull();
+    expect(guildLastRankText({ lastRank: null }, true)).toBe(
       '지난주에는 올린 기록이 없어 순위에 들지 않았어요',
     );
-    expect(guildLastRankText({ lastRank: { week: '2026-12-07', rank: 3, score: 640 } })).toBe(
+    expect(guildLastRankText({ lastRank: { week: '2026-12-07', rank: 3, score: 640 } }, true)).toBe(
       '우리 길드는 지난주 3위였어요',
     );
+  });
+
+  it('지난주 순위 한 줄: 순위 탭이 닫혀 있으면(guildLevel만 켬) 서버가 실어도 그리지 않는다', () => {
+    const rank = { week: '2026-12-07', rank: 2, score: 700 };
+    expect(guildLastRankText({ lastRank: rank }, undefined)).toBeNull();
+    expect(guildLastRankText({ lastRank: rank }, false)).toBeNull();
+    expect(guildLastRankText({ lastRank: null }, undefined)).toBeNull();
+  });
+
+  it('순위 탭 제목: 표가 지난주면 지난주, 정산 전이라 그 전 주면 주 시작 날짜로', () => {
+    const now = Date.parse('2026-12-14T20:00:00.000Z'); // 12-15 05:00 KST, 이번 주 12-14 · 지난주 12-07
+    expect(guildRankTitle('2026-12-07', now)).toBe('지난주 길드 순위');
+    expect(guildRankTitle(null, now)).toBe('지난주 길드 순위');
+    const older = guildRankTitle('2026-11-30', now);
+    expect(older).not.toContain('지난주');
+    expect(older).toBe('11월 30일부터 한 주 길드 순위');
+    try {
+      for (const [lang, dict] of [
+        ['en', en],
+        ['ja', ja],
+        ['zh', zh],
+      ] as const) {
+        setLocale(lang, dict);
+        expect(guildRankTitle('2026-11-30', now), lang).not.toMatch(/[가-힣]/);
+      }
+    } finally {
+      setLocale('ko');
+    }
   });
 
   it('순위 줄 부가 정보: 0단계면 참여 인원만', () => {

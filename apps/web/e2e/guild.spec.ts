@@ -62,6 +62,10 @@ async function stub(
     rankOpen?: boolean;
     /** T-11-929 순위 API 응답(기본: 지난주 두 길드). */
     ranking?: unknown;
+    /** T-11-929 순위 API를 처음 n번 500으로 실패시킨다. */
+    rankingFail?: number;
+    /** T-11-929 내 길드 lastRank(기본 지난주 2위, null이면 순위 없음). */
+    lastRank?: { week: string; rank: number; score: number } | null;
   } = {},
 ) {
   const s = {
@@ -77,7 +81,12 @@ async function stub(
   };
   const lv = opts.level ? { level: 2 } : {};
   const lvMine = opts.level
-    ? { xp: 55, xpNext: 80, lastRank: { week: '2026-11-30', rank: 2, score: 640 } }
+    ? {
+        xp: 55,
+        xpNext: 80,
+        lastRank:
+          opts.lastRank === undefined ? { week: '2026-11-30', rank: 2, score: 640 } : opts.lastRank,
+      }
     : {};
   const role = opts.role ?? 'member';
   const gone = new Set<string>();
@@ -164,6 +173,8 @@ async function stub(
   });
   await page.route(`${API}/v1/guilds/ranking`, (r) => {
     s.ranking++;
+    if (s.ranking <= (opts.rankingFail ?? 0))
+      return r.fulfill(fail(500, 'INTERNAL', '잠시 뒤 다시 시도해 주세요.'));
     return r.fulfill(
       ok(
         opts.ranking ?? {
@@ -628,6 +639,9 @@ test('길드: 순위 탭은 rankOpen일 때만, 열 때 한 번만 부르고 내
   await root.locator('[data-guild-tab="rank"]').click();
   const rank = root.locator('[data-guild-rank]');
   await expect(rank.locator('[data-guild-rank-row]')).toHaveCount(3);
+  // 표가 지난주(11-30 주)면 '지난주' 제목, 순위 숫자는 낭독용 문장으로 읽힌다.
+  await expect(rank.locator('[data-guild-rank-title]')).toHaveText('지난주 길드 순위');
+  await expect(rank.locator(`[data-guild-rank-row="${RANK_TOP}"] .sr-only`)).toHaveText('1위');
   await expect(rank.locator(`[data-guild-rank-row="${RANK_TOP}"]`)).toContainText('월요일클럽');
   await expect(rank.locator(`[data-guild-rank-row="${RANK_TOP}"]`)).toContainText('Lv.4');
   await expect(rank.locator(`[data-guild-rank-row="${RANK_TOP}"]`)).toContainText('1000점');
@@ -699,5 +713,92 @@ test('길드: rankOpen · level이 없으면(키가 꺼짐 · 옛 서버) 순위
   await root.locator('[data-act="guild-browse"]').click();
   await expect(root.locator(`[data-guild-card="${GID}"]`)).toBeVisible();
   await expect(root.locator('[data-guild-level]')).toHaveCount(0);
+  expect(s.ranking).toBe(0);
+});
+
+test('길드: 순위 실패 → 다시 시도, 정산 전이라 그 전 주 표면 날짜 제목 · 가려진 길드 이름 · 순위 없음 문장(T-11-929)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { s } = await stub(page, {
+    joined: true,
+    level: true,
+    rankOpen: true,
+    lastRank: null,
+    rankingFail: 1,
+    ranking: {
+      open: true,
+      week: '2026-11-23',
+      mission: 'seasons',
+      items: [
+        {
+          rank: 1,
+          score: 900,
+          stage: 3,
+          active: 5,
+          guild: { ...card, id: RANK_TOP, name: null, members: 5, level: 3 },
+        },
+      ],
+    },
+  });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  const root = page.locator('[data-guild]');
+  await root.locator('[data-guild-tab="manage"]').click();
+  await expect(root.locator('[data-guild-last-rank]')).toHaveText(
+    '지난주에는 올린 기록이 없어 순위에 들지 않았어요',
+  );
+
+  await root.locator('[data-guild-tab="rank"]').click();
+  const rank = root.locator('[data-guild-rank]');
+  await expect(rank.locator('[data-act="result-retry"]')).toBeVisible();
+  expect(s.ranking).toBe(1);
+  await rank.locator('[data-act="result-retry"]').click();
+  await expect(rank.locator('[data-guild-rank-row]')).toHaveCount(1);
+  expect(s.ranking).toBe(2);
+  await expect(rank.locator('[data-guild-rank-title]')).toHaveText('11월 23일부터 한 주 길드 순위');
+  await expect(rank.locator(`[data-guild-rank-row="${RANK_TOP}"]`)).toContainText(
+    '이름 검토 중인 길드',
+  );
+  const axe = await new AxeBuilder({ page }).include('[data-guild]').analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test('길드: 순위 API가 open:false면 빈 표 대신 준비 중 문장(T-11-929)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { s } = await stub(page, {
+    level: true,
+    rankOpen: true,
+    ranking: { open: false, week: null, mission: null, items: [] },
+  });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  const root = page.locator('[data-guild]');
+  await root.locator('[data-guild-tab="rank"]').click();
+  await expect(root.locator('[data-guild-rank-closed]')).toHaveText('길드 순위는 준비 중이에요');
+  await expect(root.locator('[data-guild-rank-row]')).toHaveCount(0);
+  expect(s.ranking).toBe(1);
+});
+
+test('길드: guildLevel만 켜고 순위가 닫혀 있으면 정보 탭에 레벨만, 지난주 순위 줄은 없다(T-11-929)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { s } = await stub(page, { joined: true, level: true });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  const root = page.locator('[data-guild]');
+  await expect(root.locator('[data-guild-tab="chat"]')).toBeVisible();
+  await expect(root.locator('[data-guild-tab="rank"]')).toHaveCount(0);
+  await root.locator('[data-guild-tab="manage"]').click();
+  const lvCard = root.locator('[data-guild-level-card]');
+  await expect(lvCard.locator('[data-guild-level]')).toHaveText('Lv.2');
+  await expect(lvCard.locator('[data-guild-last-rank]')).toHaveCount(0);
   expect(s.ranking).toBe(0);
 });

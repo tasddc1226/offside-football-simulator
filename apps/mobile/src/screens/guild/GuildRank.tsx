@@ -8,6 +8,7 @@ import {
   guildName,
   guildRankEmptyText,
   guildRankMeta,
+  guildRankTitle,
 } from '@offside/app-core/guildView';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 import { LoadState, type LoadStatus } from '../../components/LoadState';
@@ -40,7 +41,9 @@ export function GuildRank({ mine }: { mine: string | null }) {
 
   return (
     <Card testID="guild-rank">
-      <Txt v="h3">{L.rankTitle}</Txt>
+      <Txt v="h3" testID="guild-rank-title">
+        {guildRankTitle(data?.week)}
+      </Txt>
       <Txt v="sm" tone="muted">
         {L.rankDesc}
       </Txt>

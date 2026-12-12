@@ -218,6 +218,7 @@ const ko = {
   // T-11-929 길드 레벨 · 주간 길드 순위(밸런스 guildLevel · guildRank가 켜졌을 때만 보인다). 순위 보상은 없다.
   tabRank: '순위',
   rankTitle: '지난주 길드 순위',
+  rankTitleWeek: (p: { from: string }) => `${p.from}부터 한 주 길드 순위`,
   rankDesc:
     '주간 미션 진행과 그 주에 기록을 올린 길드원 수로 매겨요. 인원이 적어도 다 같이 올리면 높아요.',
   rankScore: (p: { n: number }) => `${p.n}점`,

@@ -68,7 +68,7 @@
   // T-11-929 레벨 · 경험치 · 지난주 순위(서버가 실을 때만, 밸런스 guildLevel).
   const lvTag = $derived(guildLevelTag(g));
   const lvView = $derived(guildLevelView(g));
-  const lastRank = $derived(guildLastRankText(g));
+  const lastRank = $derived(guildLastRankText(g, me.rankOpen));
   let page = $state<GuildPageResponse | null>(null);
   let pageStatus = $state<'loading' | 'ready' | 'error'>('loading');
   let sort = $state<GuildSort>('ovr');
