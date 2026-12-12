@@ -23,6 +23,9 @@ import {
   GUILD_SORTS,
   guildSeenText,
   guildDateTime,
+  guildLastRankText,
+  guildLevelTag,
+  guildLevelView,
   guildModeLabel,
   guildName,
   guildRanked,
@@ -51,11 +54,12 @@ import { PopSheet } from '../../ui/PopSheet';
 import { TabOpt, confirmAsync } from '../board/parts';
 import { GuildChat } from './GuildChat';
 import { GuildMission } from './GuildMission';
+import { GuildRank } from './GuildRank';
 import { GuildForm, type GuildFormValue } from './GuildForm';
 import { GuildTabs, MoreButton } from './GuildTabs';
 import { GuildTop } from './GuildTop';
 
-export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage';
+export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage' | 'rank';
 
 type Done<D = unknown> = { ok: true; data: D } | { ok: false; error: { message: string } };
 const tierSeason = lastClosedSeason(new Date().toISOString()) ?? 0;
@@ -83,6 +87,11 @@ export function GuildHome({
   const [sort, setSort] = useState<GuildSort>('ovr');
   const [picked, setPicked] = useState<GuildMember | null>(null);
   const [busy, setBusy] = useState(false);
+  // T-11-929 순위 탭을 보던 중 다시 받은 상태에 rankOpen이 없으면 채팅으로 돌린다. 레벨 · 경험치 · 지난주 순위는 서버가 실을 때만.
+  const shown: GuildHomeTab = tab === 'rank' && !me.rankOpen ? 'chat' : tab;
+  const lvTag = guildLevelTag(g);
+  const lvView = guildLevelView(g);
+  const lastRank = guildLastRankText(g);
 
   async function loadPage() {
     setPageStatus('loading');
@@ -205,8 +214,10 @@ export function GuildHome({
             badge: guildCan.review(role) ? me.pending.length : 0,
             badgeLabel: L.pendingTitle({ n: me.pending.length }),
           },
+          // T-11-929 순위 탭은 서버가 rankOpen을 실을 때만(밸런스 guildLevel · guildRank).
+          ...(me.rankOpen ? [{ key: 'rank' as const, label: L.tabRank }] : []),
         ]}
-        value={tab}
+        value={shown}
         label={L.title}
         onPick={onTab}
       />
@@ -231,7 +242,7 @@ export function GuildHome({
     </>
   );
 
-  if (tab === 'chat')
+  if (shown === 'chat')
     return (
       <GuildChat
         role={role}
@@ -257,7 +268,7 @@ export function GuildHome({
           emblem={g.emblem}
           sub={
             <Txt v="xs" tone="muted" numberOfLines={1}>
-              {`${guildRoleLabel(role)} · ${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })}`}
+              {`${lvTag ? `${lvTag} · ` : ''}${guildRoleLabel(role)} · ${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })}`}
             </Txt>
           }
           action={
@@ -274,12 +285,14 @@ export function GuildHome({
           contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 + insets.bottom }}
           keyboardShouldPersistTaps="handled"
         >
-          {me.reward && (tab === 'mission' || !me.mission) ? (
+          {me.reward && (shown === 'mission' || !me.mission) ? (
             <GuildMission me={me} part="reward" onchange={onchange} />
           ) : null}
-          {tab === 'mission' ? (
+          {shown === 'mission' ? (
             <GuildMission me={me} part="mission" onchange={onchange} />
-          ) : tab === 'members' ? (
+          ) : shown === 'rank' ? (
+            <GuildRank mine={g.id} />
+          ) : shown === 'members' ? (
             <Card testID="guild-members">
               <Row gap={6}>
                 {GUILD_SORTS.map((s) => (
@@ -384,6 +397,55 @@ export function GuildHome({
             </Card>
           ) : (
             <>
+              {lvView ? (
+                <Card testID="guild-level-card">
+                  <Row gap={8} wrap={false}>
+                    <Txt v="h3" style={{ flex: 1 }}>
+                      {L.levelTitle}
+                    </Txt>
+                    <Txt num bold testID="guild-level">
+                      {lvView.tag}
+                    </Txt>
+                  </Row>
+                  <View
+                    accessible
+                    accessibilityRole="progressbar"
+                    accessibilityLabel={L.levelTitle}
+                    accessibilityValue={{
+                      min: 0,
+                      max: 100,
+                      now: Math.round(lvView.ratio * 100),
+                      text: lvView.text,
+                    }}
+                    style={{
+                      height: 8,
+                      borderRadius: 999,
+                      overflow: 'hidden',
+                      backgroundColor: alpha(c.line, 0.7),
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: `${Math.round(lvView.ratio * 100)}%`,
+                        height: '100%',
+                        borderRadius: 999,
+                        backgroundColor: c.pitch,
+                      }}
+                    />
+                  </View>
+                  <Txt v="xs" tone="muted">
+                    {lvView.text}
+                  </Txt>
+                  {lastRank ? (
+                    <Txt v="sm" testID="guild-last-rank">
+                      {lastRank}
+                    </Txt>
+                  ) : null}
+                  <Txt v="xs" tone="muted">
+                    {L.levelHow}
+                  </Txt>
+                </Card>
+              ) : null}
               {!guildCan.edit(role) ? (
                 <Card testID="guild-about">
                   <Txt v="h3">{L.editTitle}</Txt>

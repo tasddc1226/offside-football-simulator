@@ -212,4 +212,21 @@ export const guild: Translation<GuildMsgs> = {
   promoClose: 'Close',
   rewardClaim: 'Claim reward',
   rewardDone: (p) => `Reward claimed. ${p.items}`,
+  tabRank: 'Ranking',
+  rankTitle: "Last week's guild ranking",
+  rankDesc:
+    'Based on weekly mission progress and how many members posted a record that week. Small guilds rank high when everyone plays.',
+  rankScore: (p) => `${p.n} pts`,
+  rankMeta: (p) => `${p.people} played · Stage ${p.stage}`,
+  rankMetaPeople: (p) => `${p.people} played`,
+  rankEmpty: (p) => `No week has been tallied yet. The first ranking comes out ${p.at}.`,
+  rankClosed: 'Guild ranking is coming soon',
+  rankMine: (p) => `Your guild placed #${p.rank} last week`,
+  rankMineNone: 'Your guild had no records last week, so it was not ranked',
+  level: (p) => `Lv.${p.n}`,
+  levelTitle: 'Guild level',
+  levelXp: (p) => `${p.n} XP to next level`,
+  levelMax: 'Max level reached',
+  levelHow:
+    'Your guild earns XP by clearing weekly mission stages and having more members post records. Levels never go down.',
 };

@@ -208,4 +208,21 @@ export const guild: Translation<GuildMsgs> = {
   promoClose: '閉じる',
   rewardClaim: '報酬を受け取る',
   rewardDone: (p) => `報酬を受け取りました。${p.items}`,
+  tabRank: 'ランキング',
+  rankTitle: '先週のギルドランキング',
+  rankDesc:
+    '週間ミッションの進み具合と、その週に記録を残したメンバーの数で決まります。人数が少なくても全員で記録を残せば上位に入れます。',
+  rankScore: (p) => `${p.n}点`,
+  rankMeta: (p) => `${p.people}人参加 · ${p.stage}段階`,
+  rankMetaPeople: (p) => `${p.people}人参加`,
+  rankEmpty: (p) => `まだ集計された週がありません。最初のランキングは${p.at}に出ます。`,
+  rankClosed: 'ギルドランキングは準備中です',
+  rankMine: (p) => `うちのギルドは先週${p.rank}位でした`,
+  rankMineNone: '先週は記録がなかったため、ランキングに入りませんでした',
+  level: (p) => `Lv.${p.n}`,
+  levelTitle: 'ギルドレベル',
+  levelXp: (p) => `次のレベルまで${p.n}`,
+  levelMax: '最高レベルです',
+  levelHow:
+    '週間ミッションの段階を達成し、多くのメンバーが記録を残すほど経験値がたまります。レベルは下がりません。',
 };

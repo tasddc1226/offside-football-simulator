@@ -17,7 +17,7 @@
     type GuildCard,
     type GuildMeResponse,
   } from '@offside/app-core/api/guild';
-  import { guildDateTime, guildModeLabel, guildName } from '@offside/app-core/guildView';
+  import { guildDateTime, guildLevelTag, guildModeLabel, guildName } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
   import { GUILD_LANGS, GUILD_MAX_MEMBERS, GUILD_QUERY_MAX, type GuildLang } from '@offside/contracts/guild';
   import { LOCALE_NAMES, getLocale } from '@offside/contracts/i18n';
@@ -148,11 +148,13 @@
     {:else}
       <ul class="guild-list" data-guild-list>
         {#each items as g (g.id)}
+          {@const lv = guildLevelTag(g)}
+          <!-- T-11-929 레벨(lv)은 서버가 실을 때만(밸런스 guildLevel). -->
           <li class="guild-card" data-guild-card={g.id}>
             <div class="row guild-card-top">
               <TeamLogo logo={g.emblem} name={guildName(g)} size={44} decorative />
               <div class="guild-grow stack guild-card-body">
-                <b class="guild-card-name">{guildName(g)}</b>
+                <b class="guild-card-name">{guildName(g)}{#if lv}<span class="pill guild-lv" data-guild-level>{lv}</span>{/if}</b>
                 <span class="muted fs-xs">{L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })} · {LOCALE_NAMES[g.lang]}</span>
               </div>
               <!-- 내 길드는 목록에서 신고하지 않는다(메뉴가 신고뿐이다). 신고는 로그인한 구단주만 한다(T-11-892). -->
@@ -216,6 +218,7 @@
   .guild-card-top {gap:10px;align-items:center;}
   .guild-card-body {gap:2px;}
   .guild-card-name {overflow-wrap:anywhere;}
+  .guild-lv {margin-left:6px;font-size:var(--fs-caption);vertical-align:middle;}
   .guild-card-intro {margin:0;overflow-wrap:anywhere;}
   .guild-card-act {gap:8px;align-items:center;}
   .guild-welcome {color:var(--good);font-weight:600;}

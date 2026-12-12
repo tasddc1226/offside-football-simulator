@@ -17,6 +17,7 @@ import {
   guildCreateBlockText,
   guildDateTime,
   guildDefaultEmblem,
+  guildLevelTag,
   guildModeLabel,
   guildName,
 } from '@offside/app-core/guildView';
@@ -256,7 +257,11 @@ export function GuildFind({
                   <Row gap={10} wrap={false}>
                     <TeamLogo logo={g.emblem} name={guildName(g)} size={44} decorative />
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Txt bold>{guildName(g)}</Txt>
+                      {/* T-11-929 레벨은 서버가 실을 때만(밸런스 guildLevel). */}
+                      <Row gap={6}>
+                        <Txt bold>{guildName(g)}</Txt>
+                        {g.level !== undefined ? <Pill>{guildLevelTag(g)}</Pill> : null}
+                      </Row>
                       <Txt v="xs" tone="muted">
                         {`${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })} · ${LOCALE_NAMES[g.lang]}`}
                       </Txt>

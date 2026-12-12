@@ -17,10 +17,13 @@
   import GuildHome, { type GuildHomeTab } from './GuildHome.svelte';
   import GuildTabs from './GuildTabs.svelte';
   import GuildMission from './GuildMission.svelte';
+  import GuildRank from './GuildRank.svelte';
 
   let me = $state<GuildMeResponse | null>(null);
   let failed = $state(false);
-  let tab = $state<'find' | 'create'>('find');
+  let tab = $state<'find' | 'create' | 'rank'>('find');
+  // 순위 탭을 보던 중 다시 받은 상태에 rankOpen이 없으면 찾기로 돌린다.
+  const shownTab = $derived(tab === 'rank' && !me?.rankOpen ? 'find' : tab);
   let homeTab = $state<GuildHomeTab>('chat');
   const full = $derived(!!me?.open && !!me.owner && !!me.guild);
   // T-11-891 길드원도 내 길드 정보 탭의 '다른 길드 보기'로 찾기 목록을 본다(가입 · 신청은 GuildFind가 숨긴다). 이 화면 안 상태라
@@ -76,13 +79,17 @@
           tabs={[
             { key: 'find', label: L.tabFind },
             { key: 'create', label: L.tabCreate },
+            // T-11-929 순위 탭은 서버가 rankOpen을 실을 때만(밸런스 guildLevel · guildRank).
+            ...(me.rankOpen ? [{ key: 'rank' as const, label: L.tabRank }] : []),
           ]}
-          value={tab}
+          value={shownTab}
           label={L.title}
           onpick={(k) => (tab = k)}
         />
-        {#if tab === 'find'}
+        {#if shownTab === 'find'}
           <GuildFind {me} onchange={load} oncreate={() => (tab = 'create')} />
+        {:else if shownTab === 'rank'}
+          <GuildRank mine={null} />
         {:else}
           <GuildCreate {me} onchange={load} />
         {/if}
