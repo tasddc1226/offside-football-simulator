@@ -872,16 +872,20 @@ export async function rankingOf(db: Db, week: string, limit: number): Promise<Ra
   return results;
 }
 
-/** 그 길드의 그 주 순위(정산 전 · 순위 없음이면 null). 기본 키 한 줄. */
+/**
+ * 그 길드의 그 주 순위. 기본 키 한 줄. 줄이 없거나 아직 정산 전(rank NULL)이면 undefined(응답에 싣지 않는다 — 화면이
+ * '순위에 들지 않았어요'로 잘못 그리지 않게), 정산했는데 순위가 없으면(0) null.
+ */
 export async function weekRankOf(
   db: Db,
   guildId: string,
   week: string,
-): Promise<{ week: string; rank: number; score: number } | null> {
+): Promise<{ week: string; rank: number; score: number } | null | undefined> {
   const row = await d1(db)
     .prepare('SELECT rank, score FROM guild_weeks WHERE guild_id = ? AND week = ?')
     .bind(guildId, week)
     .first<{ rank: number | null; score: number | null }>();
-  if (!row || !row.rank || row.rank < 1) return null;
+  if (!row || row.rank === null || row.rank === undefined) return undefined;
+  if (row.rank < 1) return null;
   return { week, rank: Number(row.rank), score: Number(row.score ?? 0) };
 }

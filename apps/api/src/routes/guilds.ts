@@ -174,7 +174,8 @@ function cardOf(g: GuildRow, active: number, level = false): GuildCard {
 const levelFields = (g: GuildRow, lastRank: Awaited<ReturnType<typeof weekRankOf>>) => ({
   xp: g.xp ?? 0,
   xpNext: guildXpNext(g.xp ?? 0),
-  lastRank,
+  // 정산 전이면 싣지 않는다(undefined).
+  ...(lastRank === undefined ? {} : { lastRank }),
 });
 /** 지난주(마감 · 정산 대상 주) 키. */
 const lastWeekOf = (now: string) => guildWeekShift(guildWeekOf(now), -1);
@@ -383,7 +384,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
         now,
         guildLaunchFrom(balance),
       ),
-      level ? weekRankOf(db, guild.id, lastWeekOf(now)) : null,
+      level ? weekRankOf(db, guild.id, lastWeekOf(now)) : undefined,
       chatAuthor(profileId),
       ...pending.map((p) => chatAuthor(p.profile_id)),
     ]);
@@ -561,7 +562,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
         found = true;
         const [members, lastRank] = await Promise.all([
           membersOf(db, id),
-          flags.level ? weekRankOf(db, id, lastWeekOf(now)) : null,
+          flags.level ? weekRankOf(db, id, lastWeekOf(now)) : undefined,
         ]);
         const order = { leader: 0, officer: 1, member: 2 } as const;
         const sorted = [...members].sort(
