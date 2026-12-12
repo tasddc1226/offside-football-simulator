@@ -1,6 +1,6 @@
 # 길드 대항전 설계 (기획 6장 구체화)
 
-2026-12-12 · 상태: **설계 승인, 코드 없음**(T-11-930) · 정본 기획: [`guild-community-plan.md`](guild-community-plan.md) 6장 · 11장 결정 14~17
+2026-12-12 · 상태: **설계 승인, 코드 없음**(T-11-930) · 정본 기획: [`guild-community-plan.md`](guild-community-plan.md) 6장 · 11장 결정 14~16(17은 그대로)
 
 > **결정(2026-12-12)**: 오너가 8장의 추천안 10개를 모두 승인했다. 화면 이름은 "길드 대항전", 이벤트형 대항전은 버리고 단일 조
 > 시범 기로 시작, 시범 기는 자격 길드 4개 · 승강은 14개(각 2주 연속), 자격 길드는 대표 자격 길드원 5명 이상 + 활동 길드원 5명 이상,
@@ -20,23 +20,23 @@
 
 ## 2. 결정 사항
 
-| #   | 결정                                                                                                                                                                   | 이유                                                                                                                                                                                                                                                                                                                                              | 버린 대안                                                                                                      |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| D1  | 화면 이름은 **길드 대항전**, 단계는 "대항전 1부 · 2부". 코드 · 표 · 키는 `guildWar*` · `guild_war_*`, API 경로는 `/v1/guild-war/*`                                     | "리그"는 구단주 리그가 쓰고 있다. `/v1/guilds/war`는 `/v1/guilds/:id`(`apps/api/src/routes/guilds.ts`) · `EDGE.guild(id)`(`apps/api/src/edgeKeys.ts`)와 경로 · 캐시 키가 겹친다                                                                                                                                                                   | "길드 리그", `/v1/guilds/war`                                                                                  |
-| D2  | 대표전은 `lineupsOf` + `simulateMatch`를 쓰되 **`neutral: true`, 체력 · `homeAdv` 없이** 부른다                                                                        | 함수 쌍은 구단주 리그와 같지만 리그는 `neutral: false` + 체력(`withFatigue`) + `homeAdv`다(`apps/api/src/team/league.ts`의 라운드 계산). 길드 간 홈 이점 · 연속 출전 체력은 뜻이 없다                                                                                                                                                             | 대항전 전용 엔진, 홈 · 원정 두 번                                                                              |
-| D3  | 결과는 새 표 `guild_war_matches`에만 쓴다. `team_matches` · `owner_teams` 전적 · 레이팅은 건드리지 않는다                                                              | `team_matches`는 큰 표다(`.github/scripts/migration-guard.mjs`의 `BIG_TABLES`). 기획 6.4도 랭크 기록 · RP 영향 없음으로 정했다                                                                                                                                                                                                                    | 친선전처럼 기존 경기 표에 기록                                                                                 |
-| D4  | 잠그는 것 없이 **계산 시각(04:00 KST)의 대표 명단과 실제 선발**을 읽고, 대신 **시드를 계산 시각에 만든 비공개 값**으로 쓴다                                            | 구단주 리그는 실제 선발을 읽되 1시간 전 잠금이 있다(`apps/api/src/team/competitionLineup.ts`의 `checkCupLineup` → `leagueLineupLocked`, `packages/contracts/src/cup.ts`의 `CUP_LOCK_MIN = 60`). 대항전은 잠금과 선발 사본 저장을 두지 않으므로, 공개된 경기 id를 시드로 쓰면 결과를 미리 계산해 명단을 고를 수 있다. 비공개 시드가 그 길을 막는다 | 기획 6.8의 라운드 시작 잠금 + 라인업 스냅샷(대표 1명당 카드 11장 사본), 경기 id 시드                           |
-| D5  | 대표 5명의 맞대결 순서는 **서버가 같은 비공개 시드로 섞는다**                                                                                                          | 순서로 이기는 길을 막고 길드장이 매 라운드 할 일이 없다. 시드 난수는 `rngFrom`(`apps/api/src/team/cupRules.ts`)                                                                                                                                                                                                                                   | 길드장이 순서를 숨겨서 내기(3단계 뒤 검토)                                                                     |
-| D6  | 성과 보조 점수는 새 집계 없이 **주간 미션 진행 ÷ 활동 길드원 기준 3단계 목표**를 비교한다                                                                              | 진행 합계는 길드 방 DO에 이미 있다. 분모를 `member_count`로 두면 유령 길드원이 많은 길드가 구조적으로 지고 길드장이 미접속자를 내보낼 유인이 생긴다(`packages/contracts/src/guild.ts`의 `guildMissionTargets`는 인원에 비례한다). 분모를 최근 7일 활동 길드원(최소 5)으로 다시 계산하면 그 유인이 없다                                            | 기획 6.2 A안의 별도 성과 점수(상위 10명 평균 · 인원 계수, 새 카운터 필요), 길드가 보는 미션 목표를 그대로 쓰기 |
-| D7  | 대표 명단과 출전 횟수는 **길드 방 Durable Object**에 둔다                                                                                                              | 미션 집계가 이미 길드 방 DO SQLite에 있다(`apps/api/src/chat/guildMission.ts`의 `initMissionTables`). 명단 저장이 요청 경로의 D1 쓰기 0건이 된다                                                                                                                                                                                                  | D1 `guild_war_rosters` 표                                                                                      |
-| D8  | 주기는 **4주 8라운드 칸 + 결산 1주 = 5주**, 경계는 월 · 목 04:00 KST                                                                                                   | 월요일 경계가 길드 주(`packages/contracts/src/guild.ts`의 `guildWeekOf`)와 같다                                                                                                                                                                                                                                                                   | 주 1라운드                                                                                                     |
-| D9  | 한 기는 시작할 때의 **팀 시즌을 고정**하고, 참가 길드의 길드원은 서비스 시즌이 바뀐 뒤에도 그 팀을 고칠 수 있게 `activeCompetitionSeasonsQuery`에 대항전 가지를 더한다 | 서비스 시즌 마감은 5주 앞을 알 수 없다. 지금 코드는 지난 시즌 팀을 컵 · 진행 중 리그 참가일 때만 고치게 한다(`apps/api/src/team/saveOwnerTeam.ts`의 `checkEditableSeason`, `apps/api/src/team/cup.ts`의 `activeCompetitionSeasonsQuery`)                                                                                                          | 기획 6.4 "서비스 시즌을 넘지 않는다", 시즌 전환 때 조기 결산                                                   |
-| D10 | 조는 4~8길드, 대진 함수는 새로 쓴다(`guildWarFixtures`)                                                                                                                | `leagueFixtures`는 8칸 고정이다(`packages/contracts/src/league.ts`, `LEAGUE_SIZE`까지 빈 자리를 채운다)                                                                                                                                                                                                                                           | `leagueFixtures` 일반화                                                                                        |
-| D11 | 여는 조건은 **시범 4개 · 승강 14개**(각각 2주 연속)                                                                                                                    | `leaguePyramid(14)`는 1부 7 + 2부 7(조 하나씩)을 낸다(`packages/contracts/src/league.ts`)                                                                                                                                                                                                                                                         | 기획 6.5의 16개 한 가지 기준                                                                                   |
-| D12 | 채팅 결과 줄은 **방어 코드를 먼저 내고** 다음 배포에서 켠다                                                                                                            | 옛 클라이언트는 모르는 `system.kind`를 은퇴 문장으로 그린다(`packages/app-core/src/guildView.ts`의 `guildSystemText`)                                                                                                                                                                                                                             | 첫 배포부터 `kind: 'war'` 줄                                                                                   |
-| D13 | 지난 기는 **직전 기까지만** 보여 주고 중계는 없다. 우승은 `guilds.war_stars`로 남긴다                                                                                  | "리그 중계 · 지난 시즌 기록은 하지 않기" 결정                                                                                                                                                                                                                                                                                                     | 기별 기록 열람, 실시간 중계                                                                                    |
-| D14 | 결과는 **계산 즉시 공개**하고 12:00은 알림 시각일 뿐이다                                                                                                               | 구단주 리그도 즉시 공개다. 공개 조건 열 · 캐시 삭제 시점을 따로 둘 필요가 없다                                                                                                                                                                                                                                                                    | 12:00까지 스코어 숨김                                                                                          |
-| D15 | 경기 상세에는 **이름을 얼려 두지 않는다**. `detail_json`에는 팀 id · 길드원 키 · 수치만 두고, 읽을 때 `owner_teams` · `guilds`에서 이름을 붙인다                       | 계정 삭제 · 길드 이름 가림이 바로 반영된다. `profiles`를 조회하지 않는다                                                                                                                                                                                                                                                                          | 이름 사본 + 1일 캐시                                                                                           |
+| #   | 결정                                                                                                                                                                   | 이유                                                                                                                                                                                                                                                                                                                                                                                           | 버린 대안                                                                                                      |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| D1  | 화면 이름은 **길드 대항전**, 단계는 "대항전 1부 · 2부". 코드 · 표 · 키는 `guildWar*` · `guild_war_*`, API 경로는 `/v1/guild-war/*`                                     | "리그"는 구단주 리그가 쓰고 있다. `/v1/guilds/war`는 `/v1/guilds/:id`(`apps/api/src/routes/guilds.ts`) · `EDGE.guild(id)`(`apps/api/src/edgeKeys.ts`)와 경로 · 캐시 키가 겹친다                                                                                                                                                                                                                | "길드 리그", `/v1/guilds/war`                                                                                  |
+| D2  | 대표전은 `lineupsOf` + `simulateMatch`를 쓰되 **`neutral: true`, 체력 · `homeAdv` 없이** 부른다                                                                        | 함수 쌍은 구단주 리그와 같지만 리그는 `neutral: false` + 체력(`withFatigue`) + `homeAdv`다(`apps/api/src/team/league.ts`의 라운드 계산). 길드 간 홈 이점 · 연속 출전 체력은 뜻이 없다                                                                                                                                                                                                          | 대항전 전용 엔진, 홈 · 원정 두 번                                                                              |
+| D3  | 결과는 새 표 `guild_war_matches`에만 쓴다. `team_matches` · `owner_teams` 전적 · 레이팅은 건드리지 않는다                                                              | `team_matches`는 큰 표다(`.github/scripts/migration-guard.mjs`의 `BIG_TABLES`). 기획 6.4도 랭크 기록 · RP 영향 없음으로 정했다                                                                                                                                                                                                                                                                 | 친선전처럼 기존 경기 표에 기록                                                                                 |
+| D4  | 잠그는 것 없이 **계산 시각(04:00 KST)의 대표 명단과 실제 선발**을 읽고, 대신 **시드를 계산 시각에 만든 비공개 값**으로 쓴다                                            | 구단주 리그는 실제 선발을 읽되 1시간 전 잠금이 있다(`apps/api/src/team/competitionLineup.ts`의 `checkCupLineup` → `leagueLineupLocked`, `packages/contracts/src/cup.ts`의 `CUP_LOCK_MIN = 60`). 대항전은 잠금과 선발 사본 저장을 두지 않으므로, 공개된 경기 id를 시드로 쓰면 결과를 미리 계산해 명단을 고를 수 있다. 비공개 시드가 그 길을 막는다                                              | 기획 6.8의 라운드 시작 잠금 + 라인업 스냅샷(대표 1명당 카드 11장 사본), 경기 id 시드                           |
+| D5  | 대표 5명의 맞대결 순서는 **서버가 같은 비공개 시드로 섞는다**                                                                                                          | 순서로 이기는 길을 막고 길드장이 매 라운드 할 일이 없다. 시드 난수는 `rngFrom`(`apps/api/src/team/cupRules.ts`)                                                                                                                                                                                                                                                                                | 길드장이 순서를 숨겨서 내기(3단계 뒤 검토)                                                                     |
+| D6  | 성과 보조 점수는 새 집계 없이 **주간 미션 진행 ÷ 활동 길드원 기준 3단계 목표**를 비교한다                                                                              | 진행 합계는 길드 방 DO에 이미 있다. 분모를 `member_count`로 두면 유령 길드원이 많은 길드가 구조적으로 지고 길드장이 미접속자를 내보낼 유인이 생긴다(`packages/contracts/src/guild.ts`의 `guildMissionTargets`는 인원에 비례한다). 분모를 그 주 미션 기여가 인정되는 길드원 중 최근 7일 활동 길드원(최소 5)으로 다시 계산하면 그 유인이 없고, 기 도중 새 길드원을 받아도 불리해지지 않는다(3.3) | 기획 6.2 A안의 별도 성과 점수(상위 10명 평균 · 인원 계수, 새 카운터 필요), 길드가 보는 미션 목표를 그대로 쓰기 |
+| D7  | 대표 명단과 출전 횟수는 **길드 방 Durable Object**에 둔다                                                                                                              | 미션 집계가 이미 길드 방 DO SQLite에 있다(`apps/api/src/chat/guildMission.ts`의 `initMissionTables`). 명단 저장이 요청 경로의 D1 쓰기 0건이 된다                                                                                                                                                                                                                                               | D1 `guild_war_rosters` 표                                                                                      |
+| D8  | 주기는 **4주 8라운드 칸 + 결산 1주 = 5주**, 경계는 월 · 목 04:00 KST                                                                                                   | 월요일 경계가 길드 주(`packages/contracts/src/guild.ts`의 `guildWeekOf`)와 같다                                                                                                                                                                                                                                                                                                                | 주 1라운드                                                                                                     |
+| D9  | 한 기는 시작할 때의 **팀 시즌을 고정**하고, 참가 길드의 길드원은 서비스 시즌이 바뀐 뒤에도 그 팀을 고칠 수 있게 `activeCompetitionSeasonsQuery`에 대항전 가지를 더한다 | 서비스 시즌 마감은 5주 앞을 알 수 없다. 지금 코드는 지난 시즌 팀을 컵 · 진행 중 리그 참가일 때만 고치게 한다(`apps/api/src/team/saveOwnerTeam.ts`의 `checkEditableSeason`, `apps/api/src/team/cup.ts`의 `activeCompetitionSeasonsQuery`)                                                                                                                                                       | 기획 6.4 "서비스 시즌을 넘지 않는다", 시즌 전환 때 조기 결산                                                   |
+| D10 | 조는 4~8길드, 대진 함수는 새로 쓴다(`guildWarFixtures`)                                                                                                                | `leagueFixtures`는 8칸 고정이다(`packages/contracts/src/league.ts`, `LEAGUE_SIZE`까지 빈 자리를 채운다)                                                                                                                                                                                                                                                                                        | `leagueFixtures` 일반화                                                                                        |
+| D11 | 여는 조건은 **시범 4개 · 승강 14개**(각각 2주 연속)                                                                                                                    | `leaguePyramid(14)`는 1부 7 + 2부 7(조 하나씩)을 낸다(`packages/contracts/src/league.ts`)                                                                                                                                                                                                                                                                                                      | 기획 6.5의 16개 한 가지 기준                                                                                   |
+| D12 | 채팅 결과 줄은 **방어 코드를 먼저 내고** 다음 배포에서 켠다                                                                                                            | 옛 클라이언트는 모르는 `system.kind`를 은퇴 문장으로 그린다(`packages/app-core/src/guildView.ts`의 `guildSystemText`)                                                                                                                                                                                                                                                                          | 첫 배포부터 `kind: 'war'` 줄                                                                                   |
+| D13 | 지난 기는 **직전 기까지만** 보여 주고 중계는 없다. 우승은 `guilds.war_stars`로 남긴다                                                                                  | "리그 중계 · 지난 시즌 기록은 하지 않기" 결정                                                                                                                                                                                                                                                                                                                                                  | 기별 기록 열람, 실시간 중계                                                                                    |
+| D14 | 결과는 **계산 즉시 공개**하고 12:00은 알림 시각일 뿐이다                                                                                                               | 구단주 리그도 즉시 공개다. 공개 조건 열 · 캐시 삭제 시점을 따로 둘 필요가 없다                                                                                                                                                                                                                                                                                                                 | 12:00까지 스코어 숨김                                                                                          |
+| D15 | 경기 상세에는 **이름을 얼려 두지 않는다**. `detail_json`에는 팀 id · 길드원 키 · 수치만 두고, 읽을 때 `owner_teams` · `guilds`에서 이름을 붙인다                       | 계정 삭제 · 길드 이름 가림이 바로 반영된다. `profiles`를 조회하지 않는다                                                                                                                                                                                                                                                                                                                       | 이름 사본 + 1일 캐시                                                                                           |
 
 ## 3. 규칙 · 엣지 케이스
 
@@ -46,8 +46,8 @@
   저장된 `filled`가 8 이상.
 - **자격 길드**: 생성 14일 이상, 대표 자격 길드원 5명 이상, 최근 7일 활동 길드원 5명 이상(`packages/contracts/src/guild.ts`의
   `GUILD_ACTIVE_MS`). 기획 6.5의 "길드원 8명 이상"을 낮춘 것이다(8장 4번에서 승인).
-- **설계 시점 수치(2026-12-12)**: 5명 이상 길드는 18명 · 11명 · 7명 세 곳이고 나머지 11곳은 1~~3명이다. 팀 보유 · 가입일을 넣은 실제
-  자격 길드 수는 운영 D1을 조회하지 않아 **추측**이며 2~~3개로 본다. 길드가 12-08에 열려 가입 14일은 12-22부터 채워진다.
+- **설계 시점 수치(2026-12-12)**: 5명 이상 길드는 18명 · 11명 · 7명 세 곳이고 나머지 11곳은 1명에서 3명이다. 팀 보유 · 가입일을 넣은 실제
+  자격 길드 수는 운영 D1을 조회하지 않아 **추측**이며 2개나 3개로 본다. 길드가 12-08에 열려 가입 14일은 12-22부터 채워진다.
 
 | 단계            | `guildWarOpen`        | 여는 조건                                   | 형식                                                                 |
 | --------------- | --------------------- | ------------------------------------------- | -------------------------------------------------------------------- |
@@ -56,6 +56,8 @@
 | 2 정규(단일 부) | 2                     | 시범 기 1회 완료 + 신청 6개 이상            | 단일 조, 아이템 보상 켬                                              |
 | 3 승강          | 2 + `guildWarTiers` 1 | 자격 길드 14개 이상 2주 연속                | 14길드면 1부 7 + 2부 7, 늘면 1부 1조 · 2부 2조 · 3부 4조 순으로 채움 |
 
+- 2단계의 "신청 6개 이상"은 운영자가 아이템 보상을 켤 때 `guildWarMinGuilds`를 6으로 올려 강제한다(6장 켜는 순서 5번). 따로 검사하는
+  코드는 없다.
 - "2주 연속"은 주간 마감 cron이 `app_meta`에 남기는 `guild-war-eligible:<week>` 값(자격 길드 수) 두 주로 판정한다(4.3).
 
 ### 3.2 일정 (KST)
@@ -70,12 +72,22 @@
 | 7       | 한 번씩, 한 길드 쉼            | 7      |
 | 8       | 한 번씩                        | 7      |
 
+- **기 행을 만드는 주체**: 첫 기는 운영자가 `POST /v1/admin/guild-war/seasons { startsAt }`로 만든다. 다음 기 행은 결산 단계가 결산과
+  같은 batch에서 만든다(`starts_at`은 5주차 다음 월요일 04:00). 기 행을 만들 때는 `season` · `starts_at`만 정한다.
+- **배치 때 정하는 것**: `team_season`(배치 시각의 서비스 시즌)과 `rounds_json`(조 크기로 정해지는 라운드 계산 시각)은 배치 단계가
+  `drawn_at`과 함께 쓴다. 기 행을 서비스 시즌 전환 전에 만들어 둬도 팀 시즌은 기 시작 시각의 시즌이 된다.
 - 신청은 배치(`drawn_at`) 전까지만 받고 취소도 그때까지만 된다. 배치 뒤 취소는 409다.
+- 승강을 켜기 전에는 한 기에 16길드까지 배치한다. 신청이 17개 이상이면 `applied_at`이 빠른 16개만 배치하고 나머지는 `status`를
+  `dropped`로 둔다(그 기에는 뛰지 않고 다음 기에 다시 신청한다). 승강을 켠 뒤 `leaguePyramid`가 내는 `dropped`도 같은 값으로 둔다.
 - 신청이 9개 이상이면 조를 둘로 나눈다. 기준은 각 길드의 대표 자격자 팀 OVR 상위 5명 합이고, 높은 순으로 뱀 배치(1 → A, 2 → B,
   3 → B, 4 → A …)한다. 승강을 연 뒤에는 직전 기 결과가 먼저다.
-- 신청이 `guildWarMinGuilds` 미만이면 그 기는 열지 않고 한 주 뒤에 다시 본다.
+- 신청이 `guildWarMinGuilds` 미만이면 그 기는 열지 않고 한 주 뒤에 다시 본다. 배치 단계가 기 행을 지우지 않고 `starts_at`만 다음
+  월요일 04:00으로 고친다(D1 쓰기 1건). 신청은 그대로 남는다.
 - 계산은 칸이 끝나는 04:00이고 결과는 그때 바로 공개된다. 알림은 12:00이다. 5주차는 결산(월 04:00) · 보상 받기 · 다음 기 신청 · 휴식이다.
-- 다음 기는 5주차 다음 월요일에 시작한다. 그 시각의 서비스 시즌이 개막 7일 미만이면 한 주씩 미룬다.
+- 다음 기는 5주차 다음 월요일에 시작한다. 그 시각의 서비스 시즌이 개막 7일 미만이면 한 주씩 미룬다. 미루는 방법은 신청 미달과
+  같다(배치 단계가 `starts_at`만 다음 월요일로 고친다).
+- 운영자가 다음 기를 쉬게 하려면 `guildWarOpen`을 2 미만으로 내린다. 기 행은 남고, 다시 2로 올린 뒤 첫 월요일 창에서 배치 단계가
+  `starts_at`이 지난 행을 그 월요일로 맞춰 이어 간다.
 - 화면은 기기 시간대로 시각을 그린다(`packages/app-core/src/guildView.ts`의 `guildDateTime`).
 
 ### 3.3 한 라운드의 점수
@@ -86,13 +98,17 @@
 - **대표전 5판**: `simulateMatch('<seed>:<board>', home, away, teamSeason, { neutral: true, coaches })`. 판 승 1점, 무 · 패 0점.
 - **성과 1점**(`guildWarPerfPoint` 1일 때):
   - 진행률 = `min(1, progress ÷ target3)`. `progress`는 DO의 그 주 `mission_people` 합, `target3`은
-    `guildMissionTargets(mission, active)[2]`이고 `active`는 계산 시각에 `seen_at`이 7일 안인 길드원 수다(최소 5,
-    `guildMissionTargets`가 5 아래를 5로 본다).
+    `guildMissionTargets(mission, active)[2]`이다. `active`는 **그 주 미션 기여가 인정되는 길드원** 가운데 계산 시각에
+    `seen_at`이 7일 안인 사람 수다(최소 5, `guildMissionTargets`가 5 아래를 5로 본다).
+  - 기여가 인정되는 길드원은 진행을 읽는 주의 시작 전에 가입했고 계산 시각에 가입 3일이 지난 사람이다
+    (`packages/contracts/src/guild.ts`의 `GUILD_MISSION_MIN_TENURE_MS`, `apps/api/src/routes/guildMission.ts`의 `missionCounts`
+    기본 규칙). 새 길드원의 활동은 `progress`에 들어가지 않으므로 분모에서도 뺀다. 기 도중 새 길드원을 받아도 진행률이 떨어지지
+    않는다. 판정에 쓰는 `joined_at` · `seen_at`은 경기 계산이 이미 읽는 `guild_members` 행에 있다(4.3).
   - 목요일 라운드는 이번 주 누적, 월요일 라운드는 **지난주 값을 DO에서** 읽는다. DO는 지난주 행을 다음 주 내내 남긴다
     (`apps/api/src/chat/guildMission.ts`의 `weekOf`가 두 주 전 것부터 지운다). `guild_weeks`(D1)는 목표가 없고 마감에 실패한 길드는
     행이 없어 쓰지 않으며, `guild-week:<week>` 마감 표시도 기다리지 않는다.
   - 점수 조건은 둘 다 맞아야 한다: 진행률 차이 ≥ `guildWarPerfMargin`%p, 그리고 차이 > `1 ÷ min(두 길드 target3)`(활동 한 건
-    차이로는 점수가 갈리지 않는다). `legend` · `positions` 주의 5~~8명 길드는 3단계 목표가 4~~6이라 한 건이 17~25%p다.
+    차이로는 점수가 갈리지 않는다). `legend` · `positions` 주의 5명에서 8명 길드는 3단계 목표가 4에서 6이라 한 건이 17~25%p다.
   - 둘 다 0이거나 둘 다 1(3단계 달성)이면 아무도 받지 않는다. 주 전반 활동이 목 · 월 두 라운드에 들어가지만 1점짜리 보조라 받아들인다.
   - 계산에 쓴 `progress` · `target3` · `active`를 `detail_json.perf`에 남긴다.
 - **라운드 승패**: 합(0~6)이 큰 쪽이 이기고 같으면 비긴다. 승점은 승 3 · 무 1 · 패 0.
@@ -115,15 +131,27 @@
 - 결산 때 `guild_war_rewards` 행을 받는 사람은 **세 조건을 모두** 채운 길드원이다.
   1. `joined_at`이 기 시작 전이다.
   2. 결산 시각에도 그 길드원이다(기 도중 탈퇴 · 추방자는 받지 않는다).
-  3. 그 기에 대표로 1회 이상 섰거나, 기 기간 4주 중 그 길드에서 주간 미션 기여가 1 이상이다(`guild_week_members`의
-     `week IN (4주) AND guild_id`).
+  3. 그 기에 대표로 1회 이상 섰거나, 기 기간 4주 중 그 길드에서 주간 미션 기여가 1 이상이다.
+- 미션 기여는 두 곳에서 읽는다. 결산(5주차 월 04:00)은 4주차 주간 마감과 같은 시각에 시작하고 마감은 길드를 40개씩 나눠 굳히므로
+  (`apps/api/src/cron/guildWeeks.ts`의 `GUILD_CLOSE_BATCH`), 결산 시각에는 4주차 `guild_week_members` 행이 없을 수 있다.
+  - 1주차부터 3주차: `guild_week_members`의 `week IN (3주) AND guild_id`. 결산 때는 이미 굳은 주다.
+  - 4주차: 결산이 길드마다 부르는 DO `warApps` 응답에 지난주 `mission_people` 기여자(`n > 0`)를 얹어 읽는다. DO는 지난주 행을 다음 주
+    내내 남기고 마감(`closeWeek`)도 지우지 않는다. 결산은 주간 마감 표시(`guild-week:<week>`)를 기다리지 않고 마감에 실패한 길드도
+    빠지지 않는다.
+  - 1주차부터 3주차에 마감이 실패해 행이 없는 길드(월 10:00에 포기, `CLOSE_GIVE_UP_MS`)는 그 주 기여를 읽을 수 없다. 그 주 미션 보상도
+    같이 없는 경우라 따로 메우지 않는다.
 - 미션 기여 경로를 두는 이유는 명단을 쥔 길드장 · 부길드장이 보상 대상을 고르지 못하게 하기 위해서다.
 - 지급량은 부 · 결과별 표(`packages/contracts/src/guild-war.ts`)를 `guildWarRewardReroll` · `guildWarRewardScout` 상한으로 자른다.
   둘 다 0이면 행을 만들지 않는다.
+- 보상은 결산 뒤 35일(한 기 주기, 새 상수 `GUILD_WAR_REWARD_CLAIM_MS`) 동안 받는다. `reward.until`은 `settled_at`에 이 값을 더한
+  시각이고 지나면 받기 요청은 409다. 주간 미션 보상의 기한 상수(`GUILD_REWARD_CLAIM_MS`)와 같은 방식이다.
+- **우승 별**: 1부의 각 조 1위가 `champion`이고 `war_stars` +1을 받는다. 승강 전(단일 부)에 신청이 9개 이상이라 조가 둘이면 두 조의
+  1위가 모두 받는다(조 사이 결정전은 없다). 승강을 켠 뒤에는 1부가 한 조라 한 길드다.
 
 ### 3.6 작은 길드 · 해외 시간대 · 미접속
 
-- 인원이 달라도 판 수는 5로 같다. 성과 점수는 활동 길드원 기준이라 인원 수도 유령 길드원 수도 유불리가 되지 않는다.
+- 인원이 달라도 판 수는 5로 같다. 성과 점수는 그 주 미션 기여가 인정되는 활동 길드원 기준이라 인원 수도, 유령 길드원 수도, 기 도중 받은 새 길드원 수도 유불리가
+  되지 않는다(3.3).
 - 기 도중 대표 자격자가 5명 아래로 줄면 빈 판만 0:3 부전패이고 나머지 판은 치른다. 라운드 전체 기권은 없다.
 - 모든 계산이 정해진 시각의 비동기다. 대표가 접속하지 않아도 그 팀이 뛰고 개인에게 벌 · 차감은 없다.
 - 길드장이 14일 넘게 들어오지 않으면 기존 자동 위임이 처리한다(`apps/api/src/db/repos/guilds.ts`의 `handoverIfIdle`,
@@ -131,17 +159,17 @@
 
 ### 3.7 엣지 케이스
 
-| 상황                                    | 처리                                                                                                                         |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 기 도중 가입                            | 그 기 대표 · 보상 대상 아님, 보기만                                                                                          |
-| 기 도중 탈퇴 · 추방                     | 다음 라운드부터 명단에서 빠짐. 지난 결과는 그대로, 보상 없음                                                                 |
-| 기 도중 길드 해산                       | 남은 경기는 상대 5:0 부전승, 성과 점수 없음, 결과 `withdrawn`                                                                |
-| 서비스 시즌 전환                        | 고정 팀 시즌의 팀으로 계속. 참가 길드의 길드원은 그 팀을 계속 고칠 수 있다(4.5). 그 밖의 사람은 지금처럼 `SEASON_CLOSED` 409 |
-| 대표의 팀이 지워짐 · 실제 선발 8칸 미만 | 그 판 0:3 부전패(`LEAGUE_FORFEIT_GOALS`와 같은 스코어)                                                                       |
-| 길드 이름이 신고로 가려짐               | "검토 중인 길드"로 표시(`packages/app-core/src/guildView.ts`의 `guildName`). 읽을 때 붙이므로 바로 반영                      |
-| 대표가 계정 삭제                        | 팀 행이 지워져 상세에 "떠난 구단주"로 표시, 보상 행은 FK로 삭제                                                              |
-| 그 주 DO에 미션 행이 없음               | 진행 0으로 본다. 읽기 전용 RPC라 목표를 굳히는 부작용이 없다(4.1)                                                            |
-| 탱킹                                    | 부가 높을수록 보상이 크고, 강등 뒤 다음 기 보상을 한 단계 낮춘다(기획 6.8)                                                   |
+| 상황                                    | 처리                                                                                                                                                                  |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 기 도중 가입                            | 그 기 대표 · 보상 대상 아님, 보기만                                                                                                                                   |
+| 기 도중 탈퇴 · 추방                     | 다음 라운드부터 명단에서 빠짐. 지난 결과는 그대로, 보상 없음                                                                                                          |
+| 기 도중 길드 해산                       | 남은 경기는 상대 5:0 부전승, 성과 점수 없음, 결과 `withdrawn`                                                                                                         |
+| 서비스 시즌 전환                        | 고정 팀 시즌의 팀으로 계속. 참가 길드의 길드원은 그 팀을 계속 고칠 수 있다(4.5). 그 밖의 사람은 지금처럼 `SEASON_CLOSED` 409                                          |
+| 대표의 팀이 지워짐 · 실제 선발 8칸 미만 | 그 판 0:3 부전패(`LEAGUE_FORFEIT_GOALS`와 같은 스코어)                                                                                                                |
+| 길드 이름이 신고로 가려짐               | "이름 검토 중인 길드"로 표시(`packages/app-core/src/i18n/ko/guild.ts`의 `hiddenName`, `packages/app-core/src/guildView.ts`의 `guildName`). 읽을 때 붙이므로 바로 반영 |
+| 대표가 계정 삭제                        | 팀 행이 지워져 상세에 "떠난 구단주"로 표시, 보상 행은 FK로 삭제                                                                                                       |
+| 그 주 DO에 미션 행이 없음               | 진행 0으로 본다. 읽기 전용 RPC라 목표를 굳히는 부작용이 없다(4.1)                                                                                                     |
+| 탱킹                                    | 부가 높을수록 보상이 크고, 강등 뒤 다음 기 보상을 한 단계 낮춘다(기획 6.8)                                                                                            |
 
 ## 4. 서버
 
@@ -150,14 +178,14 @@
 ```sql
 CREATE TABLE guild_war_seasons (
   season INTEGER PRIMARY KEY,        -- 기
-  team_season INTEGER NOT NULL,      -- 고정 팀 시즌
-  starts_at TEXT NOT NULL,
-  rounds_json TEXT NOT NULL,         -- 라운드별 계산 시각
+  team_season INTEGER,               -- 고정 팀 시즌. 배치 때 정한다(그 전에는 NULL)
+  starts_at TEXT NOT NULL,           -- 신청 미달 · 개막 7일 미만이면 배치 단계가 7일씩 민다
+  rounds_json TEXT,                  -- 라운드별 계산 시각. 배치 때 정한다
   drawn_at TEXT, settled_at TEXT, done_at TEXT
 );
 CREATE TABLE guild_war_entries (
   season INTEGER NOT NULL, guild_id TEXT NOT NULL,
-  status TEXT NOT NULL,              -- applied | active | withdrawn
+  status TEXT NOT NULL,              -- applied | active | withdrawn | dropped(자리가 차서 배치 안 됨)
   tier INTEGER, group_no INTEGER, lot INTEGER,
   points INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0,
   draws INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0,
@@ -199,7 +227,7 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
   `{ homeKey, awayKey, homeTeamId, awayTeamId, homeOvr, awayOvr, hg, ag, forfeit, goals[] {side, 선수 공개 이름, 분}, odds }`,
   `perf { home {progress, target3, active}, away }`, `upset`. 구단주 닉네임 · 팀 이름 · 길드 이름은 넣지 않는다. 크기는 3~5KB로
   **추측**한다.
-- `war_stars`는 결산 batch에서 1부 우승 길드만 +1 하고 `cardOf`(`apps/api/src/routes/guilds.ts`)가 싣는다. 길드별 우승 수 집계 쿼리와
+- `war_stars`는 결산 batch에서 1부의 각 조 1위 길드에 +1 하고(3.5) `cardOf`(`apps/api/src/routes/guilds.ts`)가 싣는다. 길드별 우승 수 집계 쿼리와
   목록 N+1이 없다.
 - 계정 삭제(`apps/api/src/profile/delete-profile.ts`가 부르는 `apps/api/src/db/repos/guilds.ts`의 `deleteGuildStatements`)에
   `guild_war_rewards` 삭제를 더한다(FK와 겹치지만 `guild_week_members`와 같은 자리에 명시한다).
@@ -209,7 +237,8 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
   - `warRound(season, round, week)` → `{ roster, apps, progress }`. 미션 표는 `SUM(n)`만 읽고 `weekOf`를 부르지 않는다. `weekOf`는
     행이 없으면 넘긴 인원으로 목표를 굳히기 때문이다(`apps/api/src/chat/guildMission.ts`).
   - `warPlayed(season, round, reps)` → 출전 +1. `(season, round)`를 기록해 같은 라운드 재호출은 무시한다.
-  - `warApps(season)` → 결산용 출전 횟수.
+  - `warApps(season, week)` → 결산용 출전 횟수와 `week`(4주차)의 `mission_people` 기여자 목록(`n > 0`인 프로필 id). `warRound`처럼
+    `weekOf`를 부르지 않는다.
 
 ### 4.2 API
 
@@ -223,7 +252,7 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
 | `PUT /v1/guild-war/roster`                   | `{ reps: key[5] }` | `{ roster }`                                                                                                                                                                                                                                              | 길드장 · 부길드장. D1 읽기 2회(길드원 · 팀), 쓰기 0(DO)                                                         |
 | `POST /v1/guild-war/:season/claim`           | -                  | `{ scout, reroll }`                                                                                                                                                                                                                                       | 미션 보상 받기(`apps/api/src/routes/guildMission.ts`의 `POST /v1/guilds/missions/:week/claim`)와 같은 멱등 구조 |
 | `GET /v1/admin/guild-war`                    | -                  | 자격 길드 수(주별), 길드별 자격 인원, 기 상태                                                                                                                                                                                                             | 운영 도구, 열 때만                                                                                              |
-| `POST /v1/admin/guild-war/seasons`           | `{ startsAt }`     | 기 행                                                                                                                                                                                                                                                     | 운영자가 기를 연다                                                                                              |
+| `POST /v1/admin/guild-war/seasons`           | `{ startsAt }`     | 기 행                                                                                                                                                                                                                                                     | 운영자가 첫 기 행을 만든다. 다음 기 행은 결산이 만든다(3.2)                                                     |
 | `POST /v1/admin/guild-war/run`               | -                  | 한 단계 결과                                                                                                                                                                                                                                              | 시간 창 밖에서 밀린 단계를 손으로 돌린다                                                                        |
 
 - 응답 필드는 추가만 한다. 클라이언트는 응답을 타입으로만 받는다(`packages/app-core/src/api/guild.ts`의 `fetchGuildMe`).
@@ -231,7 +260,7 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
   - `guildWarOpen` 0: 아무것도 싣지 않고 추가 조회도 없다.
   - 1 이상: `warEligible`을 싣는다. `/me`가 이미 읽는 `membersOf` 결과(`joined_at` · `seen_at`이 들어 있다)의 프로필 id로 `owner_teams`를
     `owner_teams_profile_season_unique`(`apps/api/src/db/schema.ts`) IN 조회 1회만 더하고 저장된 `filled`를 쓴다. `lineupsOf`는 부르지
-    않는다. 팀 시즌은 진행 중인 기가 있으면 그 `team_season`, 없으면 지금 서비스 시즌이다.
+    않는다. 팀 시즌은 배치가 끝난 진행 중인 기가 있으면 그 `team_season`, 없으면(배치 전이라 NULL인 때 포함) 지금 서비스 시즌이다.
   - 2: `war`를 싣는다. `guild_war_entries` PK 조회 1회 + DO 호출은 지금 `missionView`와 같은 호출에 명단을 얹는다(`missionState` 반환에
     필드 추가).
 - `warEligible`은 길드원 5명 이상인 길드에만 싣는다(1~3명 길드에 닿을 수 없는 목표를 보여 주지 않는다, 8장 9번).
@@ -242,12 +271,14 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
 ### 4.3 cron
 
 - 새 `apps/api/src/cron/guildWar.ts`의 `runGuildWar(env, at)`를 5분 cron에서 **`runGuildWeeks` 바로 앞**(`apps/api/src/index.ts`)에
-  둔다. 월요일 알림을 미션 알림보다 먼저 남기기 위해서다(아래).
-- **시계로 먼저 거른다.** KST 월 · 목 04:00~~10:00(배치 · 계산 · 결산)과 12:00~~14:00(알림) 밖이면 D1을 읽기 전에 return한다(리그의
+  둔다. 같은 tick에서 대항전 단계가 먼저 돌게 하려는 것이고, 월요일 알림의 순서는 호출 순서가 아니라 아래의 표시로 보장한다.
+- **시계로 먼저 거른다.** KST 월 · 목 04:00부터 10:00까지(배치 · 계산 · 결산)와 12:00부터 14:00까지(알림) 밖이면 D1을 읽기 전에 return한다(리그의
   `leagueLateSlotAt`과 같은 생각: 시간 밖이면 DB를 읽지 않는다). 창 안에서는 `apps/api/src/cron/guildWeeks.ts`의
   `closedWeek` · `pushedWeek`처럼 아이솔레이트에 "이번 창에서 할 일 끝남"을 기억한다. `guildWarOpen`이 2 미만이면 밸런스 조회 1회 뒤 끝낸다.
-- `runLeague`(`apps/api/src/team/league.ts`)처럼 한 번에 한 단계만 한다: 배치(조 편성 · 추첨 번호 · 대진 INSERT) → 시각이 된 경기 →
-  알림 → 결산 → 끝.
+- `runLeague`(`apps/api/src/team/league.ts`)처럼 한 번에 한 단계만 한다: 배치 → 시각이 된 경기 → 알림 → 결산 → 끝.
+- **배치**: `starts_at`이 지났고 `drawn_at`이 없는 기 행을 본다. 신청이 `guildWarMinGuilds` 미만이거나 서비스 시즌이 개막 7일 미만이면
+  `starts_at`만 다음 월요일 04:00으로 고치고 끝낸다. 아니면 한 batch로 `team_season` · `rounds_json` · `drawn_at`을 쓰고 조 편성 ·
+  추첨 번호 · 대진을 INSERT한다(3.2). 16개를 넘는 신청은 `dropped`로 둔다.
 - 한 tick에 길드 경기 8개(구단 경기 40판, `LEAGUE_MATCHES_PER_TICK`과 같은 양)까지 계산한다.
 - 길드 경기 1개의 일은 이렇다.
   1. `guild_members` 두 길드 1쿼리(`joined_at` · `seen_at` · `role`, 40행 이하).
@@ -264,10 +295,26 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
   - 목요일: `source_key` `guild-war:<season>:<round>`.
   - 월요일: `source_key`를 미션 알림과 같은 `guild-week:<week>`(`apps/api/src/cron/guildWeeks.ts`의 `pushSome`)로 쓰고 본문에 대항전
     결과 한 줄 + (받을 미션 보상이 있으면) 미션 한 줄을 담는다. `notifications`에는 `(profile_id, source_key)` 유일 인덱스
-    (`notifications_source_unique`)가 있고 알림 INSERT가 `INSERT OR IGNORE`라(`apps/api/src/push/events.ts`) 뒤에 도는 `pushSome`은
-    같은 사람을 건너뛴다. 월요일에 사람당 1건이 된다.
-- **결산**: 순위 · 결과 UPDATE, `guilds.war_stars` +1, 보상 행 INSERT 100행씩(3.5 규칙: `guild_members` + `guild_week_members` 4주
-  1쿼리 + 길드마다 DO `warApps` 1회), 두 기 전 경기 행 삭제.
+    (`notifications_source_unique`)가 있고 알림 INSERT가 `INSERT OR IGNORE`라(`apps/api/src/push/events.ts`) 먼저 들어간 쪽만 남는다.
+    대항전 알림이 먼저 들어가야 월요일에 사람당 1건(대항전 + 미션 묶음)이 된다. 그 순서를 아래 규칙으로 지킨다.
+    - **`<week>`는 방금 끝난 주다.** `pushSome`이 쓰는 값(`guildWeekShift(guildWeekOf(now), -1)`)과 같아야 한다. 이번 주 키를 쓰면
+      키가 달라 월요일에 두 건이 간다.
+    - **대항전 알림이 끝났다는 표시를 남긴다.** `runGuildWar`는 월요일 알림 단계가 끝나면 `app_meta`에 `guild-war-push:<week>`를
+      쓴다. 보낼 라운드가 없는 월요일(쉬는 주 · 기 없음)에도 12:00 창의 첫 tick에 쓴다. 대상이 200명을 넘어 여러 tick에 걸치면
+      마지막 tick에 쓴다.
+    - **`pushSome`은 그 표시를 기다린다.** `guildWarOpen`이 2면 `runGuildWeeks`가 이미 하는 `app_meta` IN 조회에 이 키를 더해
+      읽고(쿼리 수는 그대로), 표시가 없으면 미션 알림을 시작하지 않는다. 기다림은 월 14:00 KST까지다. 그 뒤에는 표시가 없어도
+      미션 알림을 보낸다(대항전 cron 오류가 미션 알림을 막지 않게). `guildWarOpen`이 2 미만이면 기다리지 않는다.
+    - **미션 한 줄을 붙이는 조회**: 대항전 알림 단계가 batch마다 대상 길드의 `guild_week_members` · `guild_weeks`를 길드 id IN
+      (100개 이하)으로 1회 읽어, 받지 않은 보상이 있고 `guildStageReward`가 0보다 큰 사람에게만 미션 줄을 붙인다(`pushSome`과 같은
+      조건). 주간 마감은 늦어도 월 10:00에 끝나므로 12:00에는 행이 있다.
+    - **먼저 들어가지 못한 경우는 포기한다.** 월 14:00을 넘긴 라운드(계산이 밀렸거나 시간 창 밖 수동 실행)는 대항전 결과 알림을
+      보내지 않고 `notified_at`만 채운다. 따로 한 건을 더 보내지 않는다(월요일 두 건을 만들지 않는다). 결과는 대항전 탭에서 본다.
+      목요일도 같은 규칙으로 14:00을 넘긴 라운드는 보내지 않는다.
+    - 묶음 알림의 주제는 9장에서 구현 전에 정한다.
+- **결산**: 순위 · 결과 UPDATE, `guilds.war_stars` +1(1부 각 조 1위), 보상 행 INSERT 100행씩, 다음 기 행 INSERT(3.2), 두 기 전 경기 행
+  삭제. 보상 대상(3.5)은 `guild_members` + `guild_week_members` 1주차부터 3주차 1쿼리 + 길드마다 DO `warApps` 1회(출전 횟수와 4주차
+  기여자)로 정한다. 4주차 주간 마감을 기다리지 않는다.
 - **자격 길드 수 기록**: `closeSome`(`apps/api/src/cron/guildWeeks.ts`) 끝에 `app_meta`의 `guild-war-eligible:<week>` 한 줄을
   남긴다(`guildWarOpen` ≥ 1일 때, 집계 쿼리 1회).
 
@@ -323,6 +370,7 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
 | `applyCta` · `applied` · `applyCancel`                  | 대항전 신청 · 신청했어요 · 신청 취소                                                        |
 | `applyLead`                                             | {date}까지 신청한 길드끼리 조를 짜요.                                                       |
 | `applyClosed`                                           | 조를 짠 뒤에는 신청을 바꿀 수 없어요.                                                       |
+| `applyFull`                                             | 이번 기는 자리가 다 찼어요. 다음 기에 다시 신청할 수 있어요.                                |
 | `notEnough`                                             | 신청한 길드가 {n}곳이에요. {min}곳이 모이면 시작해요.                                       |
 | `seasonTitle`                                           | 길드 대항전 {n}기                                                                           |
 | `tierName`                                              | 대항전 {n}부                                                                                |
@@ -375,8 +423,8 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
      올린다.
   2. 표 · cron · API · 팀 저장 가지를 배포한다(키가 2 미만이라 꺼진 채).
   3. 화면과 `guildSystemText` 방어 코드를 OTA로 낸다.
-  4. 조건이 차면 운영자가 기를 만들고 `guildWarOpen` 2(시범 기, 보상 0).
-  5. 시범 기 뒤 `guildWarRewardReroll` · `guildWarRewardScout`.
+  4. 조건이 차면 운영자가 첫 기 행을 만들고 `guildWarOpen` 2(시범 기, 보상 0). 다음 기부터는 결산이 기 행을 만든다(3.2).
+  5. 시범 기 뒤 `guildWarRewardReroll` · `guildWarRewardScout`를 올리고 `guildWarMinGuilds`를 6으로 올린다(3.1의 2단계 조건).
   6. `guildWarChatLine` 1.
   7. 자격 14개가 되면 `guildWarTiers` 1 · `guildWarOvrCap`.
 - 1번은 바로 하고, 2번부터는 0단계 지표에서 자격 길드가 3개 보일 때 시작한다(8장 10번).
@@ -385,14 +433,14 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
 
 ### 7.1 파일
 
-| 영역                           | 파일                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 계약(`packages/contracts`)     | 새 `src/guild-war.ts`(상수 · `guildWarFixtures` · `guildWarRoundCount` · `guildWarMaxApps` · 점수 · 성과 판정 · 순위 · 자동 명단 · 유망주 판정 · 조 나누기, zod 없음), 새 `src/guild-war-api.ts`, `src/guild-api.ts`(`GuildMeResponseSchema`에 `warEligible` · `war`, 카드 · 페이지에 `warStars`), `src/balance-spec.ts`, `src/balance-text.ts`, `src/chat-limits.ts`(`ChatSystem`에 `war`), `package.json`(서브패스 `./guild-war`)                                                                                                                                                                                                                                                                                                                      |
-| 서버(`apps/api`)               | 새 `src/routes/guildWar.ts`, 새 `src/cron/guildWar.ts`, 새 `src/db/repos/guildWar.ts`, 새 `src/chat/guildWar.ts`(DO 표 · 함수), `src/chat/room.ts`(RPC 4개), `src/chat/guildMission.ts`(`missionState` 반환에 명단), `src/routes/guilds.ts`(`me` 필드 · `cardOf`), `src/db/repos/guilds.ts`(`deleteGuildStatements`), `src/team/cup.ts`(`activeCompetitionSeasonsQuery`), `src/cron/guildWeeks.ts`(자격 길드 수 기록), `src/routes/adminGuilds.ts`, `src/db/schema.ts`, `src/db/repos/balance.ts`, `src/edgeKeys.ts`, `src/index.ts`, `src/i18n/ko/guildPush.ts`(영어는 `src/push/text.ts`, 일본어 · 번체 중국어는 `src/i18n/{ja,zh}/push.ts`), `src/routes/kpi.ts`, 새 `migrations/0192_guild_war.sql`(2026-12-12 마지막은 `0191`, 번호는 머지 때 확인) |
-| 공통 화면(`packages/app-core`) | 새 `src/guildWarView.ts`, 새 `src/api/guildWar.ts`, 새 `src/i18n/{ko,en,ja,zh}/guildWar.ts`, `src/i18n/{ko,en,ja,zh}/guild.ts`(`leagueSoon`), `src/guildView.ts`(`guildSystemText` 방어 · `war` 줄), `src/i18n/{ko,en,ja,zh}/publicGuidePage.mjs`, `node tooling/scripts/i18n-index.mjs` 실행                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| 웹(`apps/web`)                 | 새 `src/ui/guild/GuildWar.svelte` · `GuildWarMatch.svelte` · `GuildWarRoster.svelte`, `Guild.svelte` · `GuildHome.svelte`, `GuildFind.svelte`, 내 팀 화면의 `cycleTeam` 안내                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 앱(`apps/mobile`)              | 새 `src/screens/guild/GuildWar.tsx` · `GuildWarMatch.tsx` · `GuildWarRoster.tsx`, `Guild.tsx` · `GuildHome.tsx` · `GuildFind.tsx`, 내 팀 화면 안내. JS만 바뀌어 OTA로 나간다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 운영                           | `tooling/scripts/production-release.mjs`(`EXPECTED_TABLES`), `docs/tracking/board.md`, `docs/tracking/decision-log.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 영역                           | 파일                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 계약(`packages/contracts`)     | 새 `src/guild-war.ts`(상수 · `guildWarFixtures` · `guildWarRoundCount` · `guildWarMaxApps` · 점수 · 성과 판정 · 순위 · 자동 명단 · 유망주 판정 · 조 나누기, zod 없음), 새 `src/guild-war-api.ts`, `src/guild-api.ts`(`GuildMeResponseSchema`에 `warEligible` · `war`, 카드 · 페이지에 `warStars`), `src/balance-spec.ts`, `src/balance-text.ts`, `src/chat-limits.ts`(`ChatSystem`에 `war`), `package.json`(서브패스 `./guild-war`)                                                                                                                                                                                                                                                                                                                                                                     |
+| 서버(`apps/api`)               | 새 `src/routes/guildWar.ts`, 새 `src/cron/guildWar.ts`, 새 `src/db/repos/guildWar.ts`, 새 `src/chat/guildWar.ts`(DO 표 · 함수), `src/chat/room.ts`(RPC 4개), `src/chat/guildMission.ts`(`missionState` 반환에 명단), `src/routes/guilds.ts`(`me` 필드 · `cardOf`), `src/db/repos/guilds.ts`(`deleteGuildStatements`), `src/team/cup.ts`(`activeCompetitionSeasonsQuery`), `src/cron/guildWeeks.ts`(자격 길드 수 기록 · 월요일 미션 알림이 대항전 알림 표시를 기다림), `src/routes/adminGuilds.ts`, `src/db/schema.ts`, `src/db/repos/balance.ts`, `src/edgeKeys.ts`, `src/index.ts`, `src/i18n/ko/guildPush.ts`(영어는 `src/push/text.ts`, 일본어 · 번체 중국어는 `src/i18n/{ja,zh}/push.ts`), `src/routes/kpi.ts`, 새 `migrations/0192_guild_war.sql`(2026-12-12 마지막은 `0191`, 번호는 머지 때 확인) |
+| 공통 화면(`packages/app-core`) | 새 `src/guildWarView.ts`, 새 `src/api/guildWar.ts`, 새 `src/i18n/{ko,en,ja,zh}/guildWar.ts`, `src/i18n/{ko,en,ja,zh}/guild.ts`(`leagueSoon`), `src/guildView.ts`(`guildSystemText` 방어 · `war` 줄), `src/i18n/{ko,en,ja,zh}/publicGuidePage.mjs`, `node tooling/scripts/i18n-index.mjs` 실행                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 웹(`apps/web`)                 | 새 `src/ui/guild/GuildWar.svelte` · `GuildWarMatch.svelte` · `GuildWarRoster.svelte`, `Guild.svelte` · `GuildHome.svelte`, `GuildFind.svelte`, 내 팀 화면의 `cycleTeam` 안내                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 앱(`apps/mobile`)              | 새 `src/screens/guild/GuildWar.tsx` · `GuildWarMatch.tsx` · `GuildWarRoster.tsx`, `Guild.tsx` · `GuildHome.tsx` · `GuildFind.tsx`, 내 팀 화면 안내. JS만 바뀌어 OTA로 나간다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 운영                           | `tooling/scripts/production-release.mjs`(`EXPECTED_TABLES`), `docs/tracking/board.md`, `docs/tracking/decision-log.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ### 7.2 테스트
 
@@ -400,30 +448,39 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
   - 대진: 4~8길드에서 모든 쌍이 정해진 횟수만 만나고 한 라운드에 한 길드가 두 번 나오지 않는다.
   - 점수 · 순위: 동률 규칙(마지막은 추첨 번호), 성과 경계(4.9%p · 5%p), 목표 4에서 한 건 차이는 점수 없음 · 두 건 차이는 점수, 둘 다
     0 · 둘 다 1.
+  - 성과 분모: 그 주 시작 뒤에 가입했거나 가입 3일이 안 된 길드원은 최근에 접속했어도 `active`에 들지 않는다. 새 길드원 5명을 받아도
+    `target3`이 그대로다.
   - 출전 상한: 5 · 6 · 7라운드에서 4 · 5 · 5.
   - 자동 명단: 최근 접속 우선, 유망주 자리, 출전 상한, 상한 때문에 빈 판이 생기면 상한을 넘겨 채움, 자격자 7명 이하 예외, 자격자
     4명(빈 판).
-  - 조 나누기: 9~16길드 뱀 배치.
+  - 조 나누기: 9~16길드 뱀 배치. 17길드는 신청이 빠른 16개만 배치하고 하나는 `dropped`.
 - `apps/api/src/cron/guildWar.test.ts`
   - `guildWarOpen` 2 미만이면 밸런스 조회 외 쿼리 0. **시간 창 밖 tick은 쿼리 0**.
-  - 조건 미달이면 기를 열지 않고 D1 쓰기 0.
+  - 배치: 신청 미달 · 서비스 시즌 개막 7일 미만이면 `starts_at`만 7일 밀고(쓰기 1건) 신청은 남는다. 배치하면 `team_season`이 배치
+    시각의 서비스 시즌이고 `rounds_json`이 조 크기의 라운드 수와 맞는다. 17번째 신청은 `dropped`.
   - 한 tick 8경기 예산, 같은 경기를 두 번 계산해도 결과 · 순위 · 출전 횟수가 한 번만 반영된다.
   - **같은 `seed` 열 · 같은 선발이면 스코어가 같다.** 공개 응답 어디에도 `seed`가 없다.
   - 월요일 라운드는 DO의 지난주 값을 쓰고 `guild_weeks` 행이 없어도 계산한다. `warRound`가 `mission_weeks` 행을 만들지 않는다.
   - 해산 길드 부전승, 팀 없는 대표 부전패, 서비스 시즌 전환 뒤에도 고정 팀 시즌으로 계산.
-  - 알림: 대상이 대표 + 길드장 · 부길드장뿐이다. 월요일에 미션 알림과 합쳐 사람당 1건.
-  - 결산: 승강 결과, `war_stars` +1, 보상 행 규칙(출전 0 · 미션 기여 1이면 받음, 출전 0 · 기여 0이면 없음, 기 도중 가입 · 탈퇴 ·
-    추방자 없음, 사람당 하나), 두 기 전 경기 삭제.
+  - 알림: 대상이 대표 + 길드장 · 부길드장뿐이다. 월요일 `source_key`의 주가 방금 끝난 주(`pushSome`과 같은 값)다.
+  - 월요일 묶음(`apps/api/src/cron/guildWeeks.test.ts`와 함께): 대항전 알림 대상이 200명을 넘어 여러 tick에 걸쳐도 `pushSome`이
+    `guild-war-push:<week>` 표시 전에는 시작하지 않아 사람당 1건이다. 보낼 라운드가 없는 월요일에도 표시가 생겨 미션 알림이 12:00에
+    나간다. 표시가 없어도 14:00 뒤에는 미션 알림이 나간다. `guildWarOpen` 2 미만이면 기다리지 않고 쿼리 수가 그대로다. 14:00을
+    넘긴 라운드는 대항전 알림 없이 `notified_at`만 찬다.
+  - 결산: 승강 결과, `war_stars` +1(조가 둘이면 두 조 1위 모두), 보상 행 규칙(출전 0 · 미션 기여 1이면 받음, 출전 0 · 기여 0이면
+    없음, 기 도중 가입 · 탈퇴 · 추방자 없음, 사람당 하나), 다음 기 행 생성(`team_season` · `rounds_json`은 NULL), 두 기 전 경기 삭제.
+  - 결산과 4주차 마감: **4주차에만 기여한 길드원**은 `guild_week_members`에 4주차 행이 없어도(마감 전) 받는다. **4주차 마감이 실패해
+    행이 없는 길드**의 기여자도 받는다. 결산이 `guild-week:<week>` 표시를 읽지 않는다.
 - `apps/api/src/routes/guildWar.test.ts`
   - 공개 GET 셋은 쿠키가 있어도 `sessions` · `profiles`를 조회하지 않는다(`apps/api/src/routes/hof.test.ts` 방식).
   - 신청 · 명단은 길드장 · 부길드장만(길드원 403). 배치 뒤 신청 · 취소 409. 명단 저장이 D1에 쓰지 않는다.
-  - 유망주 · 자격 · 출전 상한 위반 400, 보상 두 번 받기 멱등, 상한 0이면 받을 것 없음.
+  - 유망주 · 자격 · 출전 상한 위반 400, 보상 두 번 받기 멱등, 상한 0이면 받을 것 없음, 결산 35일 뒤 받기 409.
   - `me`: 키 0이면 두 필드 없음 · 추가 쿼리 없음. 1이면 `warEligible`만 있고 DO 호출이 늘지 않음, 길드원 4명 길드에는 없음. 2면 `war`.
   - 계정 삭제 뒤 경기 상세가 "떠난 구단주"로 나오고 `guild_war_rewards` 행이 없다.
 - 팀 저장 테스트(`apps/api/src/team/saveOwnerTeam.ts` 대상, 새 파일이거나 기존 팀 저장 테스트): 시즌 전환 뒤 참가 길드의 길드원은 고정
   시즌 팀 저장 200, 비참가 길드원 · 끝난 기는 409 `SEASON_CLOSED`.
 - `apps/api/src/chat/room.test.ts`: 명단 저장 · 조회 · 출전 횟수, 같은 라운드 `warPlayed` 재호출 무시, 길드 방이 아닌 방에서는 표를
-  만들지 않는다.
+  만들지 않는다. `warApps`가 지난주 기여자를 돌려주고 마감(`missionClose`) 뒤에도 같다.
 - `packages/app-core`: `guildSystemText`가 모르는 kind에 빈 문자열을 낸다. `i18n.test.ts` 네 언어 키 일치.
 - e2e `apps/web/e2e/guild-war.spec.ts`: 탭을 열 때만 호출하고 탭을 오가도 같은 GET을 다시 부르지 않는다. 닫힌 상태에서는 탭이 없다. 빈
   순위표 · 오류 상태.
@@ -433,7 +490,7 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
 
 ## 8. 승인된 결정 (2026-12-12)
 
-오너가 추천안 10개를 모두 승인했다. 1~~7은 기획서에서 이미 승인된 결정을 바꾸는 것이고 8~~10은 새로 정한 것이다. 바뀐 기획서 항목은
+오너가 추천안 10개를 모두 승인했다. 1번부터 7번은 기획서에서 이미 승인된 결정을 바꾸는 것이고 8번부터 10번은 새로 정한 것이다. 바뀐 기획서 항목은
 [`guild-community-plan.md`](guild-community-plan.md)에 "(2026-12-12 변경, guild-war-design.md)"로 표시했다.
 
 | #   | 결정                       | 승인된 안                                                                                                                              | 버린 안                                                                                                                                                                                 | 바뀌는 기획 항목                 |
@@ -469,7 +526,11 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
 
 - 운영 D1의 실제 자격 길드 수(팀 보유 · 가입일 포함). 설계의 "2~3개"는 추측이다. 0단계의 `guild-war-eligible:<week>` 기록으로 확인한다.
 - 월요일 한 건 묶음의 주제. 대항전 알림이 먼저 `league` 주제로 남으면 같은 `source_key`의 미션 보상 알림(지금 `pushSome`은 `reward`
-  주제)은 들어가지 않는다. `league`를 끄고 `reward`만 켠 사람이 월요일 미션 보상 푸시를 놓치지 않는지 구현 때 정한다.
+  주제)은 들어가지 않는다. `league`를 끄고 `reward`만 켠 사람이 월요일 미션 보상 푸시를 놓치지 않는지 구현 때 정한다. 4.3의 순서
+  규칙(표시를 기다림 · 14:00 뒤 포기)과 한 묶음으로 정한다. 후보는 받을 미션 보상이 있는 사람의 묶음 알림만 `reward`로 보내는 것이다.
+- 승격 · 강등 자리 수와 `dropped` 길드를 고르는 순서. 승강을 여는 형식이 1부 7 + 2부 7이라 기획서 원안의 "7 · 8위 강등"을 그대로 쓸
+  수 없다. 승강 구현 때 정한다.
+- 서비스 시즌의 개막 시각을 서버가 어디서 읽는지(3.2의 "개막 7일 미만" 판정). 배치 단계에서 쿼리가 늘지 않는 값을 쓴다.
 - 알림 target. 계약의 화면 값은 `home` · `owner` · `team` · `market` · `settings` · `chat`뿐이라
   (`packages/contracts/src/notifications.ts`) 길드 화면을 바로 가리킬 수 없다. `owner`가 옛 앱에서 어느 화면을 여는지 확인한다.
 - 8경기 tick의 실제 실행 시간과 `detail_json` 크기(추측 3~5KB).
@@ -483,5 +544,6 @@ ALTER TABLE guilds ADD COLUMN war_stars INTEGER NOT NULL DEFAULT 0;
   자격 길드 수 기록, 운영 도구의 자격 길드 수.
 - **본 구현(자격 길드 3개가 보일 때)**: 6장 켜는 순서 2번부터. 9장을 먼저 확인한다.
 - 공개 가이드 · FAQ 네 언어는 화면이 켜지는 배포와 같은 PR에서 고친다.
-- 기획서에만 있고 이 설계에 없는 것(대표 추천 투표, 라운드 MVP, 길드 명예의 전당 탭, AI 기사 · 라운지 공유, 데일리 시드 종목)은 정규 기
-  뒤에 따로 정한다.
+- 기획서에만 있고 이 설계에 없는 것(대표 추천 투표, 라운드 MVP, 길드 명예의 전당 탭, 우승 멤버 칭호, 우승 시즌 엠블럼 테두리, 부 우승
+  배지 · 승격 표시, AI 기사 · 라운지 공유, 데일리 시드 종목)은 정규 기 뒤에 따로 정한다. 시범 기의 "명예"는 우승 별(`war_stars`)과
+  순위표의 결과 표시뿐이다.
