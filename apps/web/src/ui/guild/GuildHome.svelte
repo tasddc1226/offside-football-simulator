@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage';
+  export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage' | 'rank';
 </script>
 
 <script lang="ts">
@@ -22,6 +22,7 @@
   import GuildForm, { type GuildFormValue } from './GuildForm.svelte';
   import GuildTabs from './GuildTabs.svelte';
   import GuildMission from './GuildMission.svelte';
+  import GuildRank from './GuildRank.svelte';
   import MoreIcon from './MoreIcon.svelte';
   import {
     fetchGuildPage,
@@ -35,7 +36,7 @@
     type GuildMeResponse,
     type GuildPageResponse,
   } from '@offside/app-core/api/guild';
-  import { GUILD_SORTS, guildDateTime, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSeenText, guildSortLabel, guildTidyDoneText, guildTidyTargets, type GuildSort } from '@offside/app-core/guildView';
+  import { GUILD_SORTS, guildDateTime, guildLastRankText, guildLevelTag, guildLevelView, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSeenText, guildSortLabel, guildTidyDoneText, guildTidyTargets, type GuildSort } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
   import { GUILD_IDLE_DAYS, guildCan, type GuildRole } from '@offside/contracts/guild';
   import { lastClosedSeason } from '@offside/contracts/service-seasons';
@@ -59,7 +60,15 @@
       badge: guildCan.review(role) ? me.pending.length : 0,
       badgeLabel: L.pendingTitle({ n: me.pending.length }),
     },
+    // T-11-929 순위 탭은 서버가 rankOpen을 실을 때만(밸런스 guildLevel · guildRank).
+    ...(me.rankOpen ? [{ key: 'rank' as const, label: L.tabRank }] : []),
   ]);
+  // 순위 탭을 보던 중 다시 받은 상태에 rankOpen이 없으면 채팅으로 돌린다.
+  const shown = $derived<GuildHomeTab>(tab === 'rank' && !me.rankOpen ? 'chat' : tab);
+  // T-11-929 레벨 · 경험치 · 지난주 순위(서버가 실을 때만, 밸런스 guildLevel).
+  const lvTag = $derived(guildLevelTag(g));
+  const lvView = $derived(guildLevelView(g));
+  const lastRank = $derived(guildLastRankText(g, me.rankOpen));
   let page = $state<GuildPageResponse | null>(null);
   let pageStatus = $state<'loading' | 'ready' | 'error'>('loading');
   let sort = $state<GuildSort>('ovr');
@@ -146,10 +155,10 @@
 </script>
 
 {#snippet tabBar()}
-  <GuildTabs {tabs} value={tab} label={L.title} onpick={ontab} />
+  <GuildTabs {tabs} value={shown} label={L.title} onpick={ontab} />
 {/snippet}
 
-{#if tab === 'chat'}
+{#if shown === 'chat'}
   <GuildChat
     {role}
     name={guildName(g)}
@@ -171,7 +180,7 @@
   <TeamLogo logo={g.emblem} name={guildName(g)} size={32} decorative />
   <div class="chat-heading">
     <h1 class="guild-head-name">{guildName(g)}</h1>
-    <span class="muted fs-xs">{guildRoleLabel(role)} · {L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })}</span>
+    <span class="muted fs-xs">{lvTag ? `${lvTag} · ` : ''}{guildRoleLabel(role)} · {L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })}</span>
   </div>
   <button class="btn btn-sm" aria-haspopup="dialog" data-act="guild-invite" onclick={() => (inviteOpen = true)}>{L.invite}</button>
 </header>
@@ -179,10 +188,12 @@
 {@render tabBar()}
 
 <div class="guild-frame-body">
-{#if me.reward && (tab === 'mission' || !me.mission)}<GuildMission {me} part="reward" {onchange} />{/if}
-{#if tab === 'mission'}
+{#if me.reward && (shown === 'mission' || !me.mission)}<GuildMission {me} part="reward" {onchange} />{/if}
+{#if shown === 'mission'}
   <GuildMission {me} part="mission" {onchange} />
-{:else if tab === 'members'}
+{:else if shown === 'rank'}
+  <GuildRank mine={g.id} />
+{:else if shown === 'members'}
   <section class="card stack" data-guild-members>
     <div class="hof-sorts" role="group" aria-label={L.sortLabel}>
       {#each GUILD_SORTS as s (s)}<button class="hof-sort" aria-pressed={sort === s} data-guild-sort={s} onclick={() => (sort = s)}>{guildSortLabel(s)}</button>{/each}
@@ -213,6 +224,20 @@
     </LoadState>
   </section>
 {:else}
+  {#if lvView}
+    <section class="card stack" data-guild-level-card>
+      <div class="row guild-row">
+        <h2 class="guild-h guild-grow">{L.levelTitle}</h2>
+        <b class="num" data-guild-level>{lvView.tag}</b>
+      </div>
+      <div class="guild-xp" role="progressbar" aria-label={L.levelTitle} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(lvView.ratio * 100)} aria-valuetext={lvView.text}>
+        <span style:width={`${Math.round(lvView.ratio * 100)}%`}></span>
+      </div>
+      <span class="muted fs-xs" data-guild-level-next>{lvView.text}</span>
+      {#if lastRank}<span class="fs-sm" data-guild-last-rank>{lastRank}</span>{/if}
+      <p class="muted fs-xs guild-intro">{L.levelHow}</p>
+    </section>
+  {/if}
   {#if !guildCan.edit(role)}
     <section class="card stack" data-guild-about>
       <h2 class="guild-h">{L.editTitle}</h2>
@@ -343,5 +368,7 @@
   .guild-tidy-list {list-style:none;margin:0;padding:0;max-height:50vh;overflow-y:auto;}
   .guild-tidy-list li {padding:6px 0;border-top:1px solid var(--line);}
   .guild-tidy-list li:first-child {border-top:0;}
+  .guild-xp {height:8px;border-radius:999px;background:color-mix(in srgb, var(--line) 70%, transparent);overflow:hidden;}
+  .guild-xp span {display:block;height:100%;background:var(--pitch);border-radius:inherit;}
   .guild-leave {display:flex;justify-content:center;margin-top:8px;padding-top:12px;border-top:1px solid var(--line);}
 </style>

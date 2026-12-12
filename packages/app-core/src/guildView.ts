@@ -1,11 +1,21 @@
 // T-11-860 길드 화면 규칙(웹 · 앱 공용). 서버를 부르지 않는 순수 함수만 둔다.
-import type { GuildCard, GuildMember, GuildMeResponse } from '@offside/contracts';
+import type {
+  GuildCard,
+  GuildLastRank,
+  GuildMember,
+  GuildMeResponse,
+  GuildRankingItem,
+} from '@offside/contracts';
 import type { ChatSystem } from '@offside/contracts/chat';
 import {
   GUILD_CREATE_MIN_CAREERS,
+  GUILD_LEVEL_XP,
   GUILD_STAGE_REWARDS,
   guildCan,
   guildLaunchRule,
+  guildWeekEnd,
+  guildWeekOf,
+  guildWeekShift,
   type GuildMission,
   type GuildEmblem,
   type GuildJoinMode,
@@ -207,3 +217,65 @@ export const guildStageRewardLines = (): string[] =>
 /** 진행 막대 비율(3단계 목표 기준, 0~1). */
 export const guildMissionRatio = (progress: number, targets: readonly number[]) =>
   Math.min(1, progress / Math.max(1, targets[2] ?? 1));
+
+// ───────── T-11-929 길드 레벨 · 주간 길드 순위 ─────────
+
+/** 이름 옆 레벨 표시('Lv.3'). 응답에 level이 없으면(밸런스 guildLevel 0 · 옛 서버) null이라 그리지 않는다. */
+export const guildLevelTag = (g: Pick<GuildCard, 'level'>): string | null =>
+  g.level === undefined ? null : L.level({ n: g.level });
+
+/**
+ * 정보 탭 경험치 막대. level · xp가 없으면 null(화면이 카드를 그리지 않는다). ratio는 지금 레벨 시작값부터 다음 레벨까지의
+ * 비율(0~1), 최고 레벨이면 1.
+ */
+export function guildLevelView(g: {
+  level?: number | undefined;
+  xp?: number | undefined;
+  xpNext?: number | null | undefined;
+}): { tag: string; ratio: number; text: string } | null {
+  if (g.level === undefined || g.xp === undefined) return null;
+  const tag = L.level({ n: g.level });
+  const next = g.xpNext ?? null;
+  if (next === null) return { tag, ratio: 1, text: L.levelMax };
+  const floor = GUILD_LEVEL_XP[g.level - 1] ?? 0;
+  const ratio = Math.min(1, Math.max(0, (g.xp - floor) / Math.max(1, next - floor)));
+  return { tag, ratio, text: L.levelXp({ n: Math.max(0, next - g.xp) }) };
+}
+
+/**
+ * 정보 탭 지난주 순위 한 줄. 순위 탭이 열려 있지 않거나(rankOpen 없음, guildLevel만 켠 동안) lastRank가 응답에 없으면(키가 꺼짐)
+ * null, null이면 순위에 들지 않았다는 문장.
+ */
+export function guildLastRankText(
+  g: {
+    lastRank?: GuildLastRank | null | undefined;
+  },
+  rankOpen: boolean | undefined,
+): string | null {
+  if (!rankOpen || g.lastRank === undefined) return null;
+  return g.lastRank ? L.rankMine({ rank: g.lastRank.rank }) : L.rankMineNone;
+}
+
+/** 순위 한 줄의 부가 정보('3명 참여 · 2단계'). 0단계면 단계를 빼고 참여 인원만. */
+export const guildRankMeta = (r: Pick<GuildRankingItem, 'active' | 'stage'>): string =>
+  r.stage > 0
+    ? L.rankMeta({ people: r.active, stage: r.stage })
+    : L.rankMetaPeople({ people: r.active });
+
+/** 아직 정산한 주가 없을 때 문장. 첫 순위가 나오는 때는 이번 주 마감(다음 주 시작) 시각을 기기 시간대로 그린다. */
+export const guildRankEmptyText = (now: number = Date.now()): string =>
+  L.rankEmpty({ at: guildDateTime(guildWeekEnd(guildWeekOf(now))) });
+
+/**
+ * 순위 탭 제목. 서버는 지난주가 아직 정산 전이면 그 전 주 표를 주므로, 표의 주가 지난주가 아니면 '지난주' 대신 주 시작 날짜로
+ * 쓴다(주 키는 KST 월요일 날짜라 UTC로 그려 날짜가 밀리지 않게 한다).
+ */
+export function guildRankTitle(week: string | null | undefined, now: number = Date.now()): string {
+  if (!week || week === guildWeekShift(guildWeekOf(now), -1)) return L.rankTitle;
+  const from = new Date(`${week}T00:00:00.000Z`).toLocaleDateString(intlLocale(), {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  return L.rankTitleWeek({ from });
+}

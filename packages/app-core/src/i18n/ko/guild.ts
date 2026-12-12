@@ -215,6 +215,25 @@ const ko = {
   promoClose: '닫기',
   rewardClaim: '보상 받기',
   rewardDone: (p: { items: string }) => `보상을 받았어요. ${p.items}`,
+  // T-11-929 길드 레벨 · 주간 길드 순위(밸런스 guildLevel · guildRank가 켜졌을 때만 보인다). 순위 보상은 없다.
+  tabRank: '순위',
+  rankTitle: '지난주 길드 순위',
+  rankTitleWeek: (p: { from: string }) => `${p.from}부터 한 주 길드 순위`,
+  rankDesc:
+    '주간 미션 진행과 그 주에 기록을 올린 길드원 수로 매겨요. 인원이 적어도 다 같이 올리면 높아요.',
+  rankScore: (p: { n: number }) => `${p.n}점`,
+  rankMeta: (p: { people: number; stage: number }) => `${p.people}명 참여 · ${p.stage}단계`,
+  rankMetaPeople: (p: { people: number }) => `${p.people}명 참여`,
+  rankEmpty: (p: { at: string }) => `아직 집계된 주가 없어요. 첫 순위는 ${p.at}에 나와요.`,
+  rankClosed: '길드 순위는 준비 중이에요',
+  rankMine: (p: { rank: number }) => `우리 길드는 지난주 ${p.rank}위였어요`,
+  rankMineNone: '지난주에는 올린 기록이 없어 순위에 들지 않았어요',
+  level: (p: { n: number }) => `Lv.${p.n}`,
+  levelTitle: '길드 레벨',
+  levelXp: (p: { n: number }) => `다음 레벨까지 ${p.n}`,
+  levelMax: '최고 레벨이에요',
+  levelHow:
+    '주간 미션 단계를 채우고 여러 길드원이 기록을 올릴수록 경험치가 쌓여요. 레벨은 내려가지 않아요.',
 };
 
 export type GuildMsgs = typeof ko;

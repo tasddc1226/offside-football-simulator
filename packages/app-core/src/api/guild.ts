@@ -9,6 +9,7 @@ import type {
   GuildMeResponse,
   GuildPageResponse,
   GuildPatchBody,
+  GuildRankingResponse,
   GuildTidyResponse,
 } from '@offside/contracts';
 import type { GuildLang, GuildRole } from '@offside/contracts/guild';
@@ -19,6 +20,8 @@ export type {
   GuildMember,
   GuildMeResponse,
   GuildPageResponse,
+  GuildRankingItem,
+  GuildRankingResponse,
 } from '@offside/contracts';
 
 const json = (method: string, body?: unknown) => ({
@@ -51,6 +54,12 @@ export function fetchGuilds(f: GuildListFilter = {}) {
 /** 공개 길드 페이지(길드원 카드 포함). 길드를 열 때만, 메모 1분. */
 export const fetchGuildPage = (id: string) =>
   cachedGet<GuildPageResponse>(`/v1/guilds/${enc(id)}`, 60_000);
+
+/**
+ * T-11-929 지난주 길드 순위(공개, 세션 없음). 순위 탭을 열 때만, 메모 5분(서버 엣지 캐시도 5분이라 다시 열어도 다시 부르지 않는다).
+ */
+export const fetchGuildRanking = () =>
+  cachedGet<GuildRankingResponse>('/v1/guilds/ranking', 300_000);
 
 export const createGuild = (body: GuildCreateBody) =>
   withProfile(() => apiFetch<GuildIdResponse>('/v1/guilds', json('POST', body)));
