@@ -8,8 +8,9 @@ const issueNames = {
     'R2 사본의 일관된 복구 검증이 없거나 검증 자료를 확인할 수 없습니다. Time Travel 상태와 별개입니다.',
   'backup-recovery-stale':
     '복원 검증된 R2 스냅샷이 35일보다 오래됐습니다. 정비 시간에 새 스냅샷을 찍어야 합니다.',
-  'resource-workflow-missing-or-stale': 'GitHub 인프라 예약 점검이 3시간 넘게 시작되지 않았습니다.',
-  'resource-workflow-completion-stale': 'GitHub 인프라 점검 완료 기록이 3시간 넘게 지연됐습니다.',
+  'resource-workflow-missing-or-stale':
+    'GitHub 인프라 예약 점검이 36시간 넘게 시작되지 않았습니다.',
+  'resource-workflow-completion-stale': 'GitHub 인프라 점검 완료 기록이 36시간 넘게 지연됐습니다.',
   'resource-workflow-failed':
     '최근 GitHub 인프라 예약 점검이 실패했습니다. DLQ·저장소 검사 내역을 확인하세요.',
   'resource-workflow-observation-unavailable': 'GitHub 인프라 점검 상태를 확인할 수 없습니다.',
