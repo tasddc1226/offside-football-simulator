@@ -2,8 +2,10 @@
  * Read one private R2 heartbeat; no GitHub token or public API request from the Worker. */
 export const WORKFLOW_HEARTBEAT_KEY = 'operations/production/infra-resource-workflow.json';
 /** T-11-677 GitHub 예약 실행은 매시간 cron이어도 실제로는 4~8시간 간격으로 돈다(11-06~09 실측). 3시간 기준은
- * 정상 운영에서도 stale 경보를 냈다. Actions가 멈춘 걸 잡는 게 목적이라 12시간으로 둔다. */
-export const WORKFLOW_STALE_MS = 12 * 60 * 60_000;
+ * 정상 운영에서도 stale 경보를 냈다. Actions가 멈춘 걸 잡는 게 목적이라 12시간으로 뒀다.
+ * T-11-932 12월 들어 간격이 14~25시간으로 더 벌어져(12-01~03 · 12-09~13 실측) 12시간 기준도 매번 실패로 찍혔다.
+ * 하루 넘게 멈춘 것만 잡도록 36시간으로 둔다. */
+export const WORKFLOW_STALE_MS = 36 * 60 * 60_000;
 export type WorkflowObservation = {
   at: number | null;
   completedAt: number | null;
