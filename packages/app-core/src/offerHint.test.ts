@@ -22,7 +22,13 @@ describe('T-11-779 offer hint events', () => {
       ['offer_hint_click', { place: 'pass_retired', step: 'go' }],
       ['offer_hint_close', { place: 'pass_retired' }],
     ]);
-    expect(OFFER_HINT_PLACES).toEqual(['pass_retired', 'member_attendance', 'member_boost']);
+    expect(OFFER_HINT_PLACES).toEqual([
+      'pass_retired',
+      'member_attendance',
+      'member_boost',
+      'rank_enhance',
+      'rank_short',
+    ]);
   });
 
   it('sends view once per place per run, while click and close repeat', () => {

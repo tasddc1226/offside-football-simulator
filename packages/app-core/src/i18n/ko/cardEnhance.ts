@@ -1,6 +1,6 @@
 // T-11-373 카드 강화(웹 team/EnhanceSheet.svelte · 앱 screens/owner/EnhanceSheet.tsx · app-core cardEnhance.ts).
 import { ns } from '../core';
-import { iGa } from '../../format';
+import { iGa, withEulReul } from '../../format';
 
 const ko = {
   title: '카드 강화',
@@ -94,6 +94,10 @@ const ko = {
   statsLoading: '기록을 불러오는 중…',
   statsEmpty: '아직 모인 기록이 적어요.',
   statsFail: '기록을 불러오지 못했어요.',
+  rankIncome: (p: { match: string; win: string }) =>
+    `랭크 경기 한 판 ${p.match}, 이기면 ${withEulReul(p.win)} 받아요.`,
+  rankIncomeLeft: (p: { n: number }) => `오늘 ${p.n}판 남았어요.`,
+  rankIncomeGo: '랭크 경기 하러 가기',
 };
 
 export type CardEnhanceMsgs = typeof ko;

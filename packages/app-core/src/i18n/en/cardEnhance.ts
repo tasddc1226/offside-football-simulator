@@ -93,4 +93,7 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   statsLoading: 'Loading records…',
   statsEmpty: 'Not enough records yet.',
   statsFail: "Couldn't load the records.",
+  rankIncome: (p) => `A ranked match pays ${p.match}, or ${p.win} if you win.`,
+  rankIncomeLeft: (p) => `${plural(p.n, 'match', 'matches')} left today.`,
+  rankIncomeGo: 'Play a ranked match',
 };
