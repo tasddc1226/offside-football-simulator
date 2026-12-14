@@ -93,4 +93,14 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   statsLoading: 'Loading records…',
   statsEmpty: 'Not enough records yet.',
   statsFail: "Couldn't load the records.",
+  mineTitle: 'My enhance record',
+  mineSummary: (p) => `${p.n} attempts so far, ${p.m} succeeded (about ${p.k} at the shown rates).`,
+  mineSpent: (p) => `Club funds spent on enhancing: ${p.value}`,
+  mineStep: 'Step',
+  mineTries: 'Attempts',
+  mineSuccess: 'Success',
+  mineExpected: 'Expected',
+  mineNote:
+    'Expected is the sum of the success rates shown at each attempt. Attempts on cards you sold or retired are included.',
+  mineEmpty: 'No enhance attempts yet.',
 };

@@ -3,8 +3,8 @@
   // 못한 시도는 같은 멱등 키로 다시 보내 두 번 판정되지 않는다. 결과는 열린 카드(careerId)에만 돌려준다.
   import type { TeamPlayer } from '@offside/app-core/api/team';
   import { holdAchCheck } from '@offside/app-core/achDirty';
-  import { enhanceCard, enhanceCardAuto, fetchEnhanceState, fetchEnhanceStats, type EnhanceResponse, type EnhanceStatsResponse, type EnhanceStateResponse } from '@offside/app-core/api/cardEnhance';
-  import { ENHANCE_CHARGE_MS, enhanceAutoBudgets, enhanceAutoExpected, enhanceAutoFinal, enhanceAutoHoldMs, enhanceAutoSummary, enhanceStatsNow, enhanceAutoTickMs, enhanceAutoTargets, enhanceEffectText, enhanceErrorText, enhanceKeepKey, enhanceResultKind, enhanceResultText, enhanceTitleText, enhanceView, runEnhanceAuto, type EnhanceAutoRun } from '@offside/app-core/cardEnhance';
+  import { enhanceCard, enhanceCardAuto, fetchEnhanceMine, fetchEnhanceState, fetchEnhanceStats, type EnhanceResponse, type EnhanceStatsResponse, type EnhanceStateResponse } from '@offside/app-core/api/cardEnhance';
+  import { ENHANCE_CHARGE_MS, enhanceAutoBudgets, enhanceAutoExpected, enhanceAutoFinal, enhanceAutoHoldMs, enhanceAutoSummary, enhanceStatsNow, enhanceAutoTickMs, enhanceAutoTargets, enhanceEffectText, enhanceErrorText, enhanceKeepKey, enhanceMineView, enhanceResultKind, enhanceResultText, enhanceTitleText, enhanceView, runEnhanceAuto, type EnhanceAutoRun, type EnhanceMineView } from '@offside/app-core/cardEnhance';
   import { fmtValue } from '@offside/app-core/format';
   import { fundsText } from '@offside/app-core/funds';
   import { cardEnhanceText as L } from '@offside/app-core/i18n/ko/cardEnhance';
@@ -70,6 +70,13 @@
     void fetchEnhanceStats().then((r) => { if (r.ok) statsData = r.data; });
   });
   const statsNow = $derived(statsData && view && view.next !== null ? enhanceStatsNow(statsData, view.rateBp) : null);
+  // T-11-938 내 강화 기록. 펼칠 때만 받는다(강화가 성공하면 메모가 비워져 다시 펼칠 때 새 숫자를 받는다).
+  let mine = $state<EnhanceMineView | 'empty' | 'error' | null>(null);
+  function loadMine(e: Event) {
+    if (!(e.currentTarget as HTMLDetailsElement).open) return;
+    if (mine === 'error') mine = null;
+    void fetchEnhanceMine().then((r) => (mine = r.ok ? (enhanceMineView(r.data) ?? 'empty') : 'error'));
+  }
   function openOdds() {
     dialog.close();
     goFairness();
@@ -273,6 +280,29 @@
         </div>
       </details>
     {/if}
+    <details class="auto" ontoggle={loadMine} data-enhance-mine>
+      <summary>{L.mineTitle}</summary>
+      <div class="auto-body">
+        {#if mine === null}
+          <Skeleton height={96} />
+        {:else if mine === 'error'}
+          <p class="muted fs-sm">{L.statsFail}</p>
+        {:else if mine === 'empty'}
+          <p class="muted fs-sm" data-enhance-mine-empty>{L.mineEmpty}</p>
+        {:else}
+          <p class="auto-status" data-enhance-mine-summary>{mine.summary}</p>
+          <table class="mine">
+            <thead><tr><th>{L.mineStep}</th><th class="n">{L.mineTries}</th><th class="n">{L.mineSuccess}</th><th class="n">{L.mineExpected}</th></tr></thead>
+            <tbody>
+              {#each mine.lines as l (l.from)}
+                <tr data-enhance-mine-row={l.from}><td>{l.step}</td><td class="n">{l.tries}</td><td class="n">{l.success}</td><td class="n">{l.expected}</td></tr>
+              {/each}
+            </tbody>
+          </table>
+          <p class="muted fs-xs">{mine.spent}<br />{L.mineNote}</p>
+        {/if}
+      </div>
+    </details>
     <p class="muted fs-xs foot">
       {L.balance} {fundsText(info.balance)}
     </p>
@@ -341,6 +371,10 @@
   .auto-body p{margin:0;line-height:1.6;}
   .auto-status{font-weight:600;color:var(--ink);}
   .actual{margin:2px 0 8px;line-height:1.6;}
+  .mine{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
+  .mine th,.mine td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;}
+  .mine th{font-weight:600;color:var(--muted);font-size:12px;}
+  .mine .n{text-align:right;}
   .list-cost {
     display: block;
     font-size: var(--fs-caption);

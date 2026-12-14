@@ -90,4 +90,15 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   statsLoading: '記録を読み込み中…',
   statsEmpty: 'まだ記録が少ないです。',
   statsFail: '記録を読み込めませんでした。',
+  mineTitle: '自分の強化記録',
+  mineSummary: (p) =>
+    `これまで${p.n}回試行し、${p.m}回成功しました(表示確率どおりなら約${p.k}回)。`,
+  mineSpent: (p) => `強化に使ったクラブ資金 ${p.value}`,
+  mineStep: '段階',
+  mineTries: '試行',
+  mineSuccess: '成功',
+  mineExpected: '期待',
+  mineNote:
+    '期待は試行したときに表示された成功確率をすべて足した値です。売ったカードや引退したカードの試行も入ります。',
+  mineEmpty: 'まだ強化した記録がありません。',
 };

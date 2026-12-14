@@ -17,6 +17,7 @@ import type {
   EnhanceAutoBody,
   EnhanceAutoResponse,
   EnhanceBody,
+  EnhanceMineResponse,
   EnhanceStatsResponse,
 } from '@offside/contracts';
 import type { ApiResult } from './api/client.js';
@@ -416,4 +417,42 @@ export function enhanceStatsNow(data: EnhanceStatsResponse, rateBp: number | nul
   if (!r) return null;
   const l = statsLine(r);
   return L.statsNow({ shown: l.shown, actual: l.actual, tries: l.tries });
+}
+
+/** T-11-938 '내 강화 기록' 표 한 줄(시도 전 단계 → 다음 단계). */
+export type EnhanceMineLine = {
+  from: number;
+  step: string;
+  tries: string;
+  success: string;
+  expected: string;
+};
+export type EnhanceMineView = { summary: string; spent: string; lines: EnhanceMineLine[] };
+
+const count = (n: number) => n.toLocaleString('en-US');
+/** 만분율 합 → 기대 성공 수. 표는 소수 한 자리, 요약은 정수. */
+const expectedOf = (bp: number, digits: number) =>
+  (bp / 10_000).toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+
+/** T-11-938 서버가 센 내 강화 기록을 요약 한 줄 · 단계별 표로. 시도가 없으면 null(빈 상태). */
+export function enhanceMineView(data: EnhanceMineResponse): EnhanceMineView | null {
+  if (!data.tries) return null;
+  return {
+    summary: L.mineSummary({
+      n: count(data.tries),
+      m: count(data.success),
+      k: expectedOf(data.expectedBp, 0),
+    }),
+    spent: L.mineSpent({ value: fmtValue(data.spent) }),
+    lines: data.steps.map((s) => ({
+      from: s.from,
+      step: `+${s.from} → +${s.from + 1}`,
+      tries: count(s.tries),
+      success: count(s.success),
+      expected: expectedOf(s.expectedBp, 1),
+    })),
+  };
 }
