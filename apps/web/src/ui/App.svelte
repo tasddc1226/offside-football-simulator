@@ -15,7 +15,7 @@
   import { shellText } from '@offside/app-core/i18n/ko/shell';
   import { rnAlert } from './retiredNumber.svelte.js';
   import { achCheckable, achUnseenCount, isAchDirty, onAchDirty } from '@offside/app-core/achDirty';
-  import { pendingFriendRequests } from '@offside/app-core/api/friendPending';
+  import { pendingCounts } from '@offside/app-core/api/friendPending';
   import { sheetState } from './sheetState.svelte.js';
   import { consentHere } from './consentPlace.js';
   import { coach } from './coach.svelte.js';
@@ -58,9 +58,13 @@
   onMount(() => {
     void import('@offside/app-core/api/seasonRecap').then(async (m) => (appState.recapNew = await m.recapUnseen()));
   });
-  // T-11-142 받은 친구 신청 수(하단 '구단주' 탭 점). 구단주 화면을 연 적 있는 브라우저만, 열 때와 다시 돌아올 때(메모 5분).
+  // T-11-142 받은 친구 신청 수(하단 '구단주' 탭 점) · T-11-944 길드 채팅 안 읽음 수(같은 조회). 구단주 화면을 연 적 있는 브라우저만, 열 때와 다시 돌아올 때(메모 5분).
   onMount(() => {
-    const check = () => void pendingFriendRequests().then((n) => (appState.friendReq = n));
+    const check = () =>
+      void pendingCounts().then((n) => {
+        appState.friendReq = n.friendReq;
+        appState.guildChat = n.guildChat;
+      });
     const onVisible = () => {
       if (document.visibilityState === 'visible') check();
     };

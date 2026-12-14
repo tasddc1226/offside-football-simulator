@@ -154,7 +154,8 @@
 </script>
 
 {#if appState.hof.team && appState.hof.owner}
-  <OwnerProfile teamId={appState.hof.team} />
+  <!-- T-11-944 길드 공개 시트에서 다른 길드원 프로필로 옮겨 가도 새로 그린다. -->
+  {#key appState.hof.team}<OwnerProfile teamId={appState.hof.team} />{/key}
 {:else if appState.hof.team}
   <TeamProfile id={appState.hof.team} />
 {:else}

@@ -66,9 +66,21 @@ export const OwnerProfileSchema = z.strictObject({
 });
 export type OwnerProfile = z.infer<typeof OwnerProfileSchema>;
 
+/**
+ * T-11-944 소속 길드(남의 프로필에서 길드 이름을 누르면 그 길드 공개 화면을 연다). 길드가 없거나 신고로 가려졌거나 길드가 꺼져
+ * 있으면 싣지 않는다. 옛 응답에는 없다.
+ */
+export const OwnerGuildBriefSchema = z.strictObject({
+  id: z.string(),
+  name: z.string(),
+  emblem: TeamLogoSchema.omit({ img: true }),
+});
+export type OwnerGuildBrief = z.infer<typeof OwnerGuildBriefSchema>;
+
 export const OwnerProfileResponseSchema = z.strictObject({
   owner: OwnerProfileSchema,
   mine: z.boolean(),
+  guild: OwnerGuildBriefSchema.optional(),
 });
 export type OwnerProfileResponse = z.infer<typeof OwnerProfileResponseSchema>;
 

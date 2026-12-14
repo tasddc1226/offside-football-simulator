@@ -21,7 +21,7 @@ import {
   type GuildLang,
   type GuildRole,
 } from '@offside/contracts/guild';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../client.js';
 import {
   guildApplications,
@@ -130,6 +130,22 @@ export const guildMemberQuery = (db: Db, profileId: string) =>
     .from(guildMembers)
     .innerJoin(guilds, eq(guilds.id, guildMembers.guildId))
     .where(eq(guildMembers.profileId, profileId))
+    .limit(1);
+/**
+ * T-11-944 구단주 프로필의 소속 길드(기본 키 한 줄 + 길드 한 줄). 해산했거나 신고로 가려진 길드는 싣지 않는다.
+ */
+export const ownerGuildQuery = (db: Db, profileId: string) =>
+  db
+    .select({ id: guilds.id, name: guilds.name, emblemJson: guilds.emblemJson })
+    .from(guildMembers)
+    .innerJoin(guilds, eq(guilds.id, guildMembers.guildId))
+    .where(
+      and(
+        eq(guildMembers.profileId, profileId),
+        eq(guilds.hidden, false),
+        isNull(guilds.disbandedAt),
+      ),
+    )
     .limit(1);
 export type GuildMemberBrief = { guildId: string; joinedAt: string; memberCount: number };
 

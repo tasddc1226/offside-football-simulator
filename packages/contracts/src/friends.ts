@@ -73,7 +73,14 @@ export const FriendsResponseSchema = z.strictObject({
 export type FriendsResponse = z.infer<typeof FriendsResponseSchema>;
 
 /** T-11-142 받은 친구 신청 수(하단 메뉴 점). */
-export const FriendPendingResponseSchema = z.strictObject({ received: z.number().int().min(0) });
+export const FriendPendingResponseSchema = z.strictObject({
+  received: z.number().int().min(0),
+  /**
+   * T-11-944 길드 채팅에서 내가 마지막으로 본 뒤 온 남의 메시지 수(GUILD_CHAT_UNREAD_MAX에서 멈춘다). 길드원이 아니면 싣지
+   * 않는다. 같은 조회(앱을 열 때 · 돌아올 때, 메모 5분)에 얹어 요청을 늘리지 않는다.
+   */
+  guildChat: z.number().int().min(0).optional(),
+});
 export type FriendPendingResponse = z.infer<typeof FriendPendingResponseSchema>;
 
 /** 친구 신청: 친구 코드 또는 팀 프로필의 팀 id 중 하나. */

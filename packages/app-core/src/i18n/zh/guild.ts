@@ -223,4 +223,10 @@ export const guild: Translation<GuildMsgs> = {
   levelXp: (p) => `距離下一級還差${p.n}`,
   levelMax: '已達最高等級',
   levelHow: '完成每週任務階段、越多成員留下紀錄，經驗值就累積得越多。等級不會下降。',
+  // T-11-944 老闆檔案的所屬公會、公會公開頁、公會聊天未讀。
+  profileGuild: '所屬公會',
+  profileGuildOpen: (p: { name: string }) => `查看公會「${p.name}」`,
+  peekMembers: (p: { n: number }) => `成員 ${p.n} 人`,
+  peekClose: '關閉',
+  chatUnread: (p: { n: string }) => `${p.n} 則新訊息`,
 };

@@ -234,6 +234,12 @@ const ko = {
   levelMax: '최고 레벨이에요',
   levelHow:
     '주간 미션 단계를 채우고 여러 길드원이 기록을 올릴수록 경험치가 쌓여요. 레벨은 내려가지 않아요.',
+  // T-11-944 구단주 프로필의 소속 길드 · 길드 공개 화면 · 길드 채팅 안 읽음.
+  profileGuild: '소속 길드',
+  profileGuildOpen: (p: { name: string }) => `${p.name} 길드 정보 보기`,
+  peekMembers: (p: { n: number }) => `길드원 ${p.n}명`,
+  peekClose: '닫기',
+  chatUnread: (p: { n: string }) => `새 메시지 ${p.n}개`,
 };
 
 export type GuildMsgs = typeof ko;
