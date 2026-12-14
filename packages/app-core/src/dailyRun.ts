@@ -31,6 +31,7 @@ import { dailyChallengeText as L } from './i18n/ko/dailyChallenge.js';
 import { randomName, randomNumber, savedDraftIdentity } from './state.js';
 import type { ApiError } from './api/client.js';
 import { setDailyDriver } from './dailyHook.js';
+import { reportError } from './errorReport.js';
 import {
   dailyStateFor,
   loadDaily,
@@ -129,28 +130,55 @@ export function enterDaily(
  * 저장해 둔 오늘 판을 이어 한다(저널을 처음부터 다시 돌린다). 오늘 판이 아니거나 · 끝났거나 · 엔진 판이 다르거나 · 다시 돌릴 수 없으면 null.
  */
 export function resumeDaily(today = dailyDayOf(new Date().toISOString())): GameState | null {
+  const r = resumeOf(today);
+  return 's' in r ? r.s : null;
+}
+
+type Resume = { s: GameState } | { why: 'none' | 'rev' | 'fail' };
+
+/**
+ * T-11-940 저널 중간 입력을 다시 돌릴 수 없으면(버그로 저널 밖 변경이 섞였을 때) 판 전체를 버리지 않고 돌릴 수 있는 데까지만 이어 한다.
+ * 그 앞 입력은 서버 재현도 같은 결과라 공식 도전으로 그대로 남는다. 어디서 끊겼는지는 오류 보고로 남긴다.
+ */
+function resumeOf(today: string): Resume {
   const saved = loadDaily();
-  if (!saved || saved.status !== 'playing' || saved.challenge.day !== today) return null;
-  if (!dailyRevOk(saved.rev)) return null;
+  if (!saved || saved.status !== 'playing' || saved.challenge.day !== today) return { why: 'none' };
+  if (!dailyRevOk(saved.rev)) return { why: 'rev' };
   leaveDaily();
   const restore = captureWorld();
-  let run: DailyRun;
-  try {
-    const j = saved.j;
-    run = startDaily(dailySpecOf(saved.challenge, saved.rev), {
+  const j = saved.j;
+  const replay = (n: number): DailyRun => {
+    const run = startDaily(dailySpecOf(saved.challenge, saved.rev), {
       name: j.name,
       number: j.number,
       cid: j.cid,
     });
-    for (const op of j.ops) dailyStep(run, op);
+    for (const op of j.ops.slice(0, n)) dailyStep(run, op);
+    return run;
+  };
+  let run: DailyRun;
+  try {
+    run = replay(0);
+    for (let i = 0; i < j.ops.length; i++) {
+      try {
+        dailyStep(run, j.ops[i]!);
+      } catch (e) {
+        reportError('error', e, `daily.resume ${i}/${j.ops.length}`);
+        // 엔진이 적용 도중 던졌으면 상태가 반쯤 바뀌었으니 그 앞까지 다시 돌린다.
+        if (run.broken) run = replay(i);
+        saved.j = run.j;
+        persist(saved);
+        break;
+      }
+    }
   } catch (e) {
     restore();
     console.warn('[daily] resume failed', e);
-    return null;
+    return { why: 'fail' };
   }
   run.s.pending = pendingOf(run);
   open(run, saved, restore);
-  return run.s;
+  return { s: run.s };
 }
 
 /** 다시 돌린 판의 흐름으로 화면 대기 상태(pending)를 만든다. 시즌 결산 시트는 다시 띄우지 않고 이적 시장부터 연다. */
@@ -229,8 +257,9 @@ export async function openDailyRun(t: DailyTodayResponse): Promise<DailyOpen> {
   const local = dailyStateFor(t.day);
   if (local === 'done') return { ok: false, result: true };
   if (local === 'playing') {
-    const s = resumeDaily(t.day);
-    return s ? { ok: true, s } : { ok: false, text: L.resumeFailed };
+    const r = resumeOf(t.day);
+    if ('s' in r) return { ok: true, s: r.s };
+    return { ok: false, text: r.why === 'rev' ? L.update : L.resumeFailed };
   }
   if (!t.open) return { ok: false, text: L.closed };
   if (!t.challenge) return { ok: false, text: L.preparing };

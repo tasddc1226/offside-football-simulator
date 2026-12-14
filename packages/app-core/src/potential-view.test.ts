@@ -6,7 +6,7 @@ import { migrateSave } from '@offside/game/save';
 import { getActiveRng } from '@offside/game/rng';
 import { retire } from '@offside/game/season';
 import { saveKey } from '@offside/game/storage';
-import type { GameState } from '@offside/game/types';
+import type { GameState, LogEntry } from '@offside/game/types';
 import { createLegends } from './legend.js';
 import { initialAppState } from './state.js';
 import { potentialFlowLines, potentialSeedLines } from './potential-flow.js';
@@ -206,6 +206,47 @@ describe('옛 로그·시즌 결산의 등급 누출 차단', () => {
     delete (old as Partial<GameState>).bloom;
     migrateSave(old);
     expect(visibleCareerLog(old.log).some((l) => l.text.startsWith('스카우트 재평가'))).toBe(false);
+  });
+});
+
+describe('T-11-935 재평가 줄은 언어와 상관없이 같은 규칙', () => {
+  const END = '스카우트 재평가가 끝났어요. 실제 잠재력은 은퇴 때 공개되고, 그때 더 바뀔 수 있어요.';
+  it('tag로 21세 줄은 숨기고 24세 줄은 등급 · 오르내림 없이 안내로 바꾼다', () => {
+    const log: LogEntry[] = [
+      {
+        t: '2030 시즌 종료',
+        text: 'スカウト再評価：ポテンシャル B → Aランク。',
+        kind: 'good',
+        tag: 'rescoutEnd',
+      },
+      {
+        t: '2027 시즌 종료',
+        text: '球探重新評估：潛力 C~A → B~A級。',
+        kind: 'bad',
+        tag: 'rescout',
+      },
+      { t: '2026 시즌 종료', text: '몸의 한계치가 올라간 느낌입니다.', kind: 'good' },
+    ];
+    const before = structuredClone(log);
+    expect(visibleCareerLog(log)).toEqual([
+      { t: '2030 시즌 종료', text: END, kind: '', tag: 'rescoutEnd' },
+      log[2],
+    ]);
+    expect(log).toEqual(before);
+  });
+  it('tag 없는 옛 일본어 · 번체 중국어 재평가 문장도 숨긴다', () => {
+    const log: LogEntry[] = [
+      { t: 'a', text: 'スカウト再評価：ポテンシャル S → Aランク。', kind: 'bad' },
+      { t: 'b', text: '球探重新評估：潛力 S → A級。', kind: 'bad' },
+    ];
+    expect(visibleCareerLog(log)).toEqual([]);
+    expect(
+      visibleSeasonNotes(['スカウト再評価 · ポテンシャル S → A', '球探重新評估 · 潛力 S → A']),
+    ).toEqual([]);
+  });
+  it('마지막 재평가 시즌의 결산에는 안내 한 줄을 붙인다', () => {
+    expect(visibleSeasonNotes(['군 복무 종료'], true)).toEqual(['군 복무 종료', END]);
+    expect(visibleSeasonNotes(['군 복무 종료'])).toEqual(['군 복무 종료']);
   });
 });
 
