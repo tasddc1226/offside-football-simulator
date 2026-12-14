@@ -622,6 +622,7 @@ export function createGameActions(host: GameHost) {
         era: era ? eraCard(s, era, rec) : null,
         legend: legendGain(legendBefore, legendScore(s)),
         notes,
+        ...(res.rescoutEnd ? { rescoutEnd: true } : {}),
         scoutHint: scoutHint(s, rec.year),
         seasonTrend: seasonTrendLine(s, rec.year),
         growthDir: growthDirFor(s),
