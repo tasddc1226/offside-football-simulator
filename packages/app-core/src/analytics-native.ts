@@ -10,6 +10,7 @@ import {
 import { createTracker } from './analytics-tracker.js';
 import { COMMERCE_EVENT, commerceParams, type CommerceObservation } from './commerceStage.js';
 import { createOfferHint } from './offerHint.js';
+import { createEnhanceTry } from './enhanceMetrics.js';
 import { funnelParams, type FunnelEvent } from './funnelEvents.js';
 import { createRetireExpMetrics } from './retireExpMetrics.js';
 import { createRetireNextMetrics } from './retireNext.js';
@@ -174,6 +175,7 @@ export function createNativeAnalytics(io: IO) {
     needAccount: () => io.retireNeedAccount?.(),
   });
   const offerHint = createOfferHint({ allowed: () => allowed() && screen !== 'admin', send });
+  const enhanceTry = createEnhanceTry({ allowed: () => allowed() && screen !== 'admin', send });
   // T-11-856 은퇴 화면 '다음 판' 실험. 노출은 SDK가 준비될 때까지 들고 있다가 보낸다.
   const retireNext = createRetireNextMetrics({
     allowed: () => allowed() && screen !== 'admin',
@@ -300,6 +302,8 @@ export function createNativeAnalytics(io: IO) {
     },
     /** T-11-779 상품 안내 보임 · 누름 · 닫음(offerHint, 웹 trackOfferHint와 같은 이벤트). view는 실행마다 곳별로 한 번만 보낸다. */
     offerHint,
+    /** T-11-934 강화 게이지 실험: 강화 시도(게이지가 켜졌을 때만, 웹 trackEnhanceTry와 같은 이벤트). */
+    enhanceTry,
     /** 강화권 · 스카우트권 구매 퍼널(commerceStage). 보내는 순간의 이용 분석 동의만 본다. 쌓아 두거나 다시 보내지 않는다. */
     commerce(o: CommerceObservation, alive?: () => boolean) {
       try {

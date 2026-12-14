@@ -4,11 +4,12 @@
   import type { TeamPlayer } from '@offside/app-core/api/team';
   import { holdAchCheck } from '@offside/app-core/achDirty';
   import { enhanceCard, enhanceCardAuto, fetchEnhanceState, fetchEnhanceStats, type EnhanceResponse, type EnhanceStatsResponse, type EnhanceStateResponse } from '@offside/app-core/api/cardEnhance';
-  import { ENHANCE_CHARGE_MS, enhanceAutoBudgets, enhanceAutoExpected, enhanceAutoFinal, enhanceAutoHoldMs, enhanceAutoSummary, enhanceStatsNow, enhanceAutoTickMs, enhanceAutoTargets, enhanceEffectText, enhanceErrorText, enhanceKeepKey, enhanceResultKind, enhanceResultText, enhanceTitleText, enhanceView, runEnhanceAuto, type EnhanceAutoRun } from '@offside/app-core/cardEnhance';
+  import { ENHANCE_CHARGE_MS, enhanceAutoBudgets, enhanceAutoExpected, enhanceAutoFinal, enhanceAutoHoldMs, enhanceAutoSummary, enhanceStatsNow, enhanceAutoTickMs, enhanceAutoTargets, enhanceEffectText, enhanceErrorText, enhanceKeepKey, enhanceResultKind, enhanceResultText, enhanceTitleText, enhanceTryMetrics, enhanceView, runEnhanceAuto, type EnhanceAutoRun } from '@offside/app-core/cardEnhance';
   import { fmtValue } from '@offside/app-core/format';
   import { fundsText } from '@offside/app-core/funds';
   import { cardEnhanceText as L } from '@offside/app-core/i18n/ko/cardEnhance';
   import { enhanceSfx } from '@offside/app-core/sfxKind';
+  import { trackEnhanceTry } from '../../analytics/index.js';
   import { buzz, dur } from '../motion.js';
   import { goFairness } from '../nav.js';
   import { playSfx } from '../sfx.js';
@@ -112,6 +113,8 @@
     autoRun = null;
     autoTarget = targetNow;
     const from = info.card.level;
+    const rules = info.rules;
+    let before = info.card;
     const started = Date.now();
     rollFrom = from;
     shown = from;
@@ -127,6 +130,9 @@
       newKey: () => crypto.randomUUID(),
       cancelled: () => autoStopAsked,
       onChunk: (r, tries) => {
+        // T-11-934 게이지 실험 계측(게이지가 켜졌을 때만 보낸다).
+        for (const m of enhanceTryMetrics(rules, before, tries, 'auto')) trackEnhanceTry(m);
+        before = r.card;
         autoRun = { ...r };
         queueReplay(tries);
         if (info) info = { ...info, balance: r.balance, card: r.card };
@@ -194,6 +200,7 @@
       return;
     }
     requestKey = crypto.randomUUID();
+    if (info) for (const m of enhanceTryMetrics(info.rules, info.card, [r.data], 'one')) trackEnhanceTry(m);
     // 게이지가 다 찬 뒤 결과를 연다. 판정은 이미 끝났고 연출만 기다린다.
     const wait = dur(ENHANCE_CHARGE_MS) - (Date.now() - started);
     if (wait > 0) await new Promise((done) => setTimeout(done, wait));
@@ -214,7 +221,7 @@
     {#key tick?.n}<span class="lv" data-tick={rolling ? tick?.kind : undefined} data-enhance-level>+{shown ?? info?.card.level ?? player.enhance ?? 0}</span>{/key}
     <span class="gauge" aria-hidden="true">{#if busy && animate}<i style:animation-duration="{ENHANCE_CHARGE_MS}ms"></i>{:else if rolling}<i class="roll" style:transform="scaleX({rollPct})"></i>{/if}</span>
     {#if rolling && trail.length}<span class="trail" aria-hidden="true" data-enhance-auto-trail>{#each trail as k, i (i)}<b data-k={k}></b>{/each}</span>{/if}
-    <p class="result" class:good={result?.success} class:bad={result && enhanceResultKind(result) === 'down'} role="status" data-enhance-result={result ? enhanceResultKind(result) : undefined}>{result ? enhanceResultText(result) : ''}</p>
+    <p class="result" class:good={result?.success} class:bad={result && enhanceResultKind(result) === 'down'} role="status" data-enhance-result={result ? enhanceResultKind(result) : undefined} data-enhance-sure={result?.sure ? '' : undefined}>{result ? `${result.sure ? `${L.fxSure} ` : ''}${enhanceResultText(result)}` : ''}</p>
   </div>
   {#if status === 'loading'}
     <Skeleton height={180} />
@@ -236,6 +243,15 @@
       <div><dt>{L.fxLabel}</dt><dd data-enhance-fx>{view.fxText}</dd></div>
     </dl>
     {#if view.ovrText}<p class="ovr" data-enhance-ovr>{view.ovrText}</p>{/if}
+    <!-- T-11-934 강화 게이지(밸런스로 켰을 때만 서버가 rules.gauge · card.gauge를 준다). -->
+    {#if view.gauge}
+      <div class="pity" class:full={view.gauge.sure} data-enhance-gauge={view.gauge.value}>
+        <div class="pity-head"><b>{L.gaugeLabel}</b><span>{view.gauge.value} / {view.gauge.max}</span></div>
+        <div class="pity-bar" role="meter" aria-label={L.gaugeLabel} aria-valuemin={0} aria-valuemax={view.gauge.max} aria-valuenow={view.gauge.value}><i style:transform="scaleX({view.gauge.pct})"></i></div>
+        <p data-enhance-gauge-text>{view.gauge.text}</p>
+        <p class="muted fs-xs">{L.gaugeNote}</p>
+      </div>
+    {/if}
     <!-- T-11-864c 새 구단주 강화 할인(서버가 기간 안인 로그인 구단주에게만 rules.rookie를 준다, 비용도 서버가 센다). -->
     {#if view.rookieText}<p class="rookie fs-sm" data-enhance-rookie>{view.rookieText}</p>{/if}
     {#if view.tierText}<p class="muted fs-sm" data-enhance-tier>{view.tierText}</p>{/if}
@@ -347,6 +363,14 @@
     font-weight: 400;
     color: var(--muted);
   }
+  .pity{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.5;}
+  .pity.full{border-color:#e0a91b;box-shadow:0 0 0 1px #e0a91b inset;}
+  .pity-head{display:flex;justify-content:space-between;gap:8px;}
+  .pity-head span{color:var(--muted);font-variant-numeric:tabular-nums;}
+  .pity-bar{height:8px;margin:6px 0;border-radius:4px;background:var(--line);overflow:hidden;}
+  .pity-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff8a00,#ffd35c);transform-origin:left;transition:transform 300ms ease-out;}
+  .pity p{margin:0;}
+  .pity.full p[data-enhance-gauge-text]{color:var(--accent-text);font-weight:700;}
   .rookie {
     margin: 8px 0 0;
     color: var(--accent-text);

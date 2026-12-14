@@ -700,6 +700,11 @@ export const BALANCE_SPEC = {
     unit: 'x',
   },
   // T-11-864c 첫 팀을 만든 뒤 rookieEnhanceDays일 동안 강화 +1~+4 시도 비용에 곱하는 배율(로그인 구단주, 서버가 계산). 0일이면 끔(기본값, 배포 뒤 운영 도구에서 30으로 켠다).
+  // T-11-934 강화 게이지(실패 누적 → 확정 성공). 지금 단계가 enhanceGaugeFrom 이상인 시도에서 실패할 때마다 카드 게이지가
+  // enhanceGaugeStep 쌓이고, enhanceGaugeMax에 닿으면 다음 시도는 확정 성공(성공하면 0). Step · Max 중 하나라도 0이면 끔(기본값).
+  enhanceGaugeFrom: { def: 5, min: 0, max: 9, step: 1 },
+  enhanceGaugeStep: { def: 0, min: 0, max: 100, step: 1 },
+  enhanceGaugeMax: { def: 0, min: 0, max: 1000, step: 10 },
   rookieEnhanceDays: { def: 0, min: 0, max: 90, step: 1 },
   rookieEnhanceScale: { def: 0.5, min: 0.1, max: 1, step: 0.05, unit: 'x' },
   // T-11-901 첫 팀을 만든 뒤 rookieLoanDays일 동안 랭크 · 친선 경기의 빈 선발 자리를 이 OVR의 임대 선수로 채운다(서버가 계산).

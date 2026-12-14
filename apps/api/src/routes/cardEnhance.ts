@@ -14,11 +14,13 @@ import {
   ENHANCE_MAX,
   enhanceCost,
   enhanceDownBp,
-  enhanceOutcome,
+  enhanceOddsBp,
+  enhanceOutcomeGauge,
   enhanceRateBp,
   enhanceTierRules,
   type EnhanceAutoStop,
   type EnhanceCardState,
+  type EnhanceRules,
 } from '@offside/contracts/card-enhance';
 import { type FormationId } from '@offside/contracts/owner-team';
 import { teamSeasonAt } from '@offside/contracts/service-seasons';
@@ -91,10 +93,15 @@ const AUTO_REQUEST_KEY = /^[A-Za-z0-9_-]{8,120}$/;
 /** [0, 10000) 정수 난수(만분율 판정). */
 const roll = () => crypto.getRandomValues(new Uint32Array(1))[0]! % 10_000;
 
-const stateOf = (card: EnhanceCardRow): EnhanceCardState => ({
+/** 응답의 카드 상태. T-11-934 게이지는 켜졌을 때만 싣는다(꺼져 있으면 게이지 이전 응답과 같다). */
+const stateOf = (
+  card: Pick<EnhanceCardRow, 'level' | 'fails' | 'tier' | 'gauge'>,
+  rules: Pick<EnhanceRules, 'gauge'>,
+): EnhanceCardState => ({
   level: card.level,
   fails: card.fails,
   tier: card.tier,
+  ...(rules.gauge ? { gauge: card.gauge } : {}),
 });
 
 function requestKeyOf(c: Context<AppEnv>, pattern = REQUEST_KEY): string {
@@ -221,7 +228,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     return ok(
       c,
       EnhanceStateResponseSchema,
-      { rules, card: stateOf(snap.card), balance: snap.balance },
+      { rules, card: stateOf(snap.card, rules), balance: snap.balance },
       200,
       NO_STORE,
     );
@@ -253,7 +260,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
           to: done.to,
           cost: done.cost,
           balance: snap.balance,
-          card: stateOf(card),
+          card: stateOf(card, rules),
         },
         200,
         NO_STORE,
@@ -266,15 +273,19 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const listCost = enhanceCost(card.level, { costScale: rules.costScale })!;
     // 비용은 구간과 상관없고, 확률만 카드 구간(최고 OVR)의 배율을 받는다.
     const odds = enhanceTierRules(rules, card.tier);
-    const rateBp = enhanceRateBp(card.level, odds);
-    const downBp = enhanceDownBp(card.level, odds);
-    // 화면이 본 값(단계 · 실패 수 · 비용 · 성공 · 실패 확률)이 지금과 다르면 판정하지 않는다.
+    // T-11-934 게이지가 가득 찬 카드는 확정 성공(100% · 0%). 게이지를 모르는 옛 화면은 표의 확률을 보내므로 그것도 '본 값'으로
+    // 인정한다(유저에게 유리한 쪽이라 판정은 늘 서버 값으로 한다).
+    const { rateBp, downBp, sure } = enhanceOddsBp(card.level, card.gauge, odds);
+    const seenOdds = (r: number, d: number) =>
+      (r === rateBp && d === downBp) ||
+      (sure && r === enhanceRateBp(card.level, odds) && d === enhanceDownBp(card.level, odds));
+    // 화면이 본 값(단계 · 실패 수 · 게이지 · 비용 · 성공 · 실패 확률)이 지금과 다르면 판정하지 않는다.
     if (
       input.level !== card.level ||
       input.fails !== card.fails ||
+      (input.gauge !== undefined && input.gauge !== card.gauge) ||
       (input.cost !== cost && input.cost !== listCost) ||
-      input.rateBp !== rateBp ||
-      input.downBp !== downBp
+      !seenOdds(input.rateBp, input.downBp)
     )
       throw stale();
     // 잔액 행이 없거나 모자라면 batch 전에 막는다(batch도 잔액을 다시 본다).
@@ -292,7 +303,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     });
 
     const r = roll();
-    const out = enhanceOutcome(card.level, card.fails, r, odds);
+    const out = enhanceOutcomeGauge(card.level, card.fails, card.gauge, r, odds);
     const teamChange =
       lineups && season !== null && out.to !== card.level
         ? teamOvrAfter(lineups, me.id, careerId, season, out.to)
@@ -306,6 +317,8 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
         requestKey,
         from: card.level,
         fails: card.fails,
+        gauge: card.gauge,
+        nextGauge: out.gauge,
         to: out.to,
         nextFails: out.fails,
         success: out.success,
@@ -335,7 +348,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
           to: raced.to,
           cost: raced.cost,
           balance: after.balance,
-          card: after.card ? stateOf(after.card) : stateOf(card),
+          card: after.card ? stateOf(after.card, rules) : stateOf(card, rules),
         },
         200,
         NO_STORE,
@@ -353,7 +366,11 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
         to: out.to,
         cost,
         balance: res.balance,
-        card: { level: out.to, fails: out.fails, tier: card.tier },
+        card: stateOf(
+          { level: out.to, fails: out.fails, tier: card.tier, gauge: out.gauge },
+          rules,
+        ),
+        ...(out.sure ? { sure: true as const } : {}),
         ...(titles.length ? { titles } : {}),
       },
       200,
@@ -399,7 +416,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
           tries: done.map((d) => ({ success: !!d.success, from: d.from, to: d.to, cost: d.cost })),
           spent,
           balance: snap.balance,
-          card: stateOf(card),
+          card: stateOf(card, rules),
           stop: stopAt(card.level, spent, snap.balance, done.length),
         },
         200,
@@ -407,7 +424,12 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
       );
     }
     checkEnhanceable(card, rules);
-    if (input.level !== card.level || input.fails !== card.fails) throw stale();
+    if (
+      input.level !== card.level ||
+      input.fails !== card.fails ||
+      (input.gauge !== undefined && input.gauge !== card.gauge)
+    )
+      throw stale();
     if (input.target <= card.level)
       throw conflictError('target must be above the current level', 'ENHANCE_AUTO_TARGET');
     const firstCost = enhanceCost(card.level, rules)!;
@@ -434,6 +456,8 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const rows: EnhanceAutoRow[] = [];
     let level = card.level;
     let fails = card.fails;
+    let gauge = card.gauge;
+    const sures: boolean[] = [];
     let spent = 0;
     let stop: EnhanceAutoStop = 'more';
     while (rows.length < ENHANCE_AUTO_CHUNK) {
@@ -455,20 +479,23 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
         break;
       }
       const r = roll();
-      const out = enhanceOutcome(level, fails, r, odds);
+      const shown = enhanceOddsBp(level, gauge, odds);
+      const out = enhanceOutcomeGauge(level, fails, gauge, r, odds);
       rows.push({
         from: level,
         to: out.to,
         fails,
         success: out.success,
-        rateBp: enhanceRateBp(level, odds),
-        downBp: enhanceDownBp(level, odds),
+        rateBp: shown.rateBp,
+        downBp: shown.downBp,
         roll: r,
         cost,
       });
+      sures.push(out.sure);
       spent += cost;
       level = out.to;
       fails = out.fails;
+      gauge = out.gauge;
     }
     if (rows.length === ENHANCE_AUTO_CHUNK)
       stop = stopAt(level, spent, snap.balance - spent, rows.length);
@@ -493,6 +520,8 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
         requestKey,
         rows,
         nextFails: fails,
+        gauge: card.gauge,
+        nextGauge: gauge,
         now,
         ...(teamChange ? { team: teamChange } : {}),
       });
@@ -506,7 +535,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
       if (!raced.length || raced.some((d) => d.careerId !== careerId)) throw stale();
       const after = await enhanceSnapshot(db, me.id, careerId);
       const s2 = raced.reduce((t, d) => t + d.cost, 0);
-      const st = after.card ? stateOf(after.card) : stateOf(card);
+      const st = after.card ? stateOf(after.card, rules) : stateOf(card, rules);
       return ok(
         c,
         EnhanceAutoResponseSchema,
@@ -527,10 +556,16 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
       c,
       EnhanceAutoResponseSchema,
       {
-        tries: rows.map((r) => ({ success: r.success, from: r.from, to: r.to, cost: r.cost })),
+        tries: rows.map((r, i) => ({
+          success: r.success,
+          from: r.from,
+          to: r.to,
+          cost: r.cost,
+          ...(sures[i] ? { sure: true as const } : {}),
+        })),
         spent,
         balance: res.balance,
-        card: { level, fails, tier: card.tier },
+        card: stateOf({ level, fails, tier: card.tier, gauge }, rules),
         stop,
         ...(titles.length ? { titles } : {}),
       },

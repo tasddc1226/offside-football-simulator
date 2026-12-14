@@ -326,6 +326,14 @@ export const EnhanceRulesSchema = z.strictObject({
   rateScale: z.number(),
   /** T-11-864c 새 구단주 강화 할인(첫 팀 뒤 기간 안인 로그인 구단주에게만). until 전까지 +1~+4 시도 비용 × scale. */
   rookie: z.strictObject({ until: z.string(), scale: z.number() }).optional(),
+  /** T-11-934 강화 게이지 규칙(켜졌을 때만). from 이상 단계의 실패마다 step, max에 닿으면 다음 시도 확정 성공. */
+  gauge: z
+    .strictObject({
+      from: z.number().int(),
+      step: z.number().positive(),
+      max: z.number().positive(),
+    })
+    .optional(),
 });
 
 /** 카드 하나의 강화 상태. */
@@ -333,6 +341,8 @@ export const EnhanceCardStateSchema = z.strictObject({
   level: enhanceLevelSchema,
   fails: z.number().int().min(0),
   tier: z.enum(ENHANCE_TIERS),
+  /** T-11-934 강화 게이지(게이지가 켜졌을 때만). */
+  gauge: z.number().min(0).optional(),
 });
 
 /** GET /v1/cards/:careerId/enhance — 강화 창을 열 때 한 번. 그 카드 상태 · 잔액 · 수치. */
@@ -376,6 +386,8 @@ export const EnhanceBodySchema = z.strictObject({
   cost: man,
   rateBp: z.number().int().min(0).max(10_000),
   downBp: z.number().int().min(0).max(10_000),
+  /** T-11-934 화면이 본 게이지(게이지가 켜졌을 때만 보낸다. 옛 화면은 보내지 않는다). */
+  gauge: z.number().min(0).optional(),
 });
 export type EnhanceBody = z.infer<typeof EnhanceBodySchema>;
 
@@ -387,6 +399,8 @@ export const EnhanceResponseSchema = z.strictObject({
   balance: z.number().int(),
   /** 시도 뒤 카드 상태. */
   card: EnhanceCardStateSchema,
+  /** T-11-934 게이지가 가득 차 확정 성공한 시도면 true(그 밖에는 생략). */
+  sure: z.literal(true).optional(),
   /** 이 시도로 새로 받은 칭호(없으면 생략). */
   titles: z.array(z.string()).optional(),
 });
@@ -401,6 +415,8 @@ export const EnhanceAutoBodySchema = z.strictObject({
   fails: z.number().int().min(0),
   target: z.number().int().min(1).max(ENHANCE_MAX),
   budget: z.number().int().min(1).max(1e13),
+  /** T-11-934 화면이 본 게이지(게이지가 켜졌을 때만). */
+  gauge: z.number().min(0).optional(),
 });
 export type EnhanceAutoBody = z.infer<typeof EnhanceAutoBodySchema>;
 
@@ -409,6 +425,8 @@ export const EnhanceAutoTrySchema = z.strictObject({
   from: enhanceLevelSchema,
   to: enhanceLevelSchema,
   cost: man,
+  /** T-11-934 게이지로 확정 성공한 시도면 true. */
+  sure: z.literal(true).optional(),
 });
 export type EnhanceAutoTry = z.infer<typeof EnhanceAutoTrySchema>;
 

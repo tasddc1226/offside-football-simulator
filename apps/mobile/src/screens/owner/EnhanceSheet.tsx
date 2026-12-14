@@ -28,6 +28,7 @@ import {
   enhanceResultText,
   enhanceStatsNow,
   enhanceTitleText,
+  enhanceTryMetrics,
   enhanceView,
   runEnhanceAuto,
   type EnhanceAutoRun,
@@ -36,6 +37,7 @@ import { fmtValue } from '@offside/app-core/format';
 import { fundsText } from '@offside/app-core/funds';
 import { cardEnhanceText as L } from '@offside/app-core/i18n/ko/cardEnhance';
 import { EnhanceFx } from '../../components/EnhanceFx';
+import { enhanceTry } from '../../platform/enhanceMetrics';
 import { goFairness } from '../../game/nav';
 import { EnhanceStage, type EnhanceRoll } from '../../components/EnhanceStage';
 import { TeamDialog } from '../../components/TeamDialog';
@@ -132,6 +134,8 @@ export function EnhanceSheet({
     setAutoRun(null);
     setAutoTarget(targetNow);
     const from = info.card.level;
+    const rules = info.rules;
+    let before = info.card;
     const target = targetNow;
     const started = Date.now();
     const motion = prefs.motionOK;
@@ -153,6 +157,9 @@ export function EnhanceSheet({
       newKey: () => crypto.randomUUID(),
       cancelled: () => stopRef.current,
       onChunk: (r, tries) => {
+        // T-11-934 게이지 실험 계측(게이지가 켜졌을 때만 보낸다).
+        for (const m of enhanceTryMetrics(rules, before, tries, 'auto')) enhanceTry(m);
+        before = r.card;
         if (!alive.current) return;
         setAutoRun({ ...r });
         if (motion && tries.length) {
@@ -220,6 +227,8 @@ export function EnhanceSheet({
       return;
     }
     requestKey.current = crypto.randomUUID();
+    if (info)
+      for (const m of enhanceTryMetrics(info.rules, info.card, [r.data], 'one')) enhanceTry(m);
     // 게이지가 다 찬 뒤 결과를 연다. 판정은 이미 끝났고 연출만 기다린다.
     const wait = prefs.motionOK ? ENHANCE_CHARGE_MS - (Date.now() - started) : 0;
     if (wait > 0) await new Promise((done) => setTimeout(done, wait));
@@ -265,7 +274,11 @@ export function EnhanceSheet({
       charging={busy}
       roll={autoBusy ? roll : null}
       kind={result ? enhanceResultKind(result) : null}
-      text={result ? enhanceResultText(result) : ''}
+      text={
+        result
+          ? `${'sure' in result && result.sure ? `${L.fxSure} ` : ''}${enhanceResultText(result)}`
+          : ''
+      }
     />
   );
 
@@ -318,6 +331,53 @@ export function EnhanceSheet({
             <Txt bold testID="enhance-ovr">
               {view.ovrText}
             </Txt>
+          ) : null}
+          {/* T-11-934 강화 게이지(밸런스로 켰을 때만 서버가 rules.gauge · card.gauge를 준다). */}
+          {view.gauge ? (
+            <View
+              testID="enhance-gauge"
+              style={{
+                gap: 4,
+                padding: 10,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: view.gauge.sure ? '#e0a91b' : c.line,
+              }}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                <Txt v="sm" bold>
+                  {L.gaugeLabel}
+                </Txt>
+                <Txt v="sm" tone="muted" num>
+                  {`${view.gauge.value} / ${view.gauge.max}`}
+                </Txt>
+              </View>
+              <View
+                accessibilityRole="progressbar"
+                accessibilityLabel={L.gaugeLabel}
+                accessibilityValue={{ min: 0, max: view.gauge.max, now: view.gauge.value }}
+                style={{ height: 8, borderRadius: 4, backgroundColor: c.line, overflow: 'hidden' }}
+              >
+                <View
+                  style={{
+                    width: `${Math.round(view.gauge.pct * 100)}%`,
+                    height: '100%',
+                    backgroundColor: '#ffb020',
+                  }}
+                />
+              </View>
+              <Txt
+                v="sm"
+                bold={view.gauge.sure}
+                testID="enhance-gauge-text"
+                style={view.gauge.sure ? { color: c.accentText } : undefined}
+              >
+                {view.gauge.text}
+              </Txt>
+              <Txt v="xs" tone="muted">
+                {L.gaugeNote}
+              </Txt>
+            </View>
           ) : null}
           {/* T-11-864c 새 구단주 강화 할인(서버가 기간 안인 로그인 구단주에게만 준다, 비용도 서버가 센다). */}
           {view.rookieText ? (

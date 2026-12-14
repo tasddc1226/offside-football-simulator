@@ -16,10 +16,14 @@ const PLAYER = {
   cardValue: 1_000_000,
 };
 
-async function stub(page: Page, rookie?: { until: string; scale: number }) {
+/** T-11-934 게이지를 켠 stub: 시작 카드(+7, 게이지 gauge/8). */
+type GaugeStub = { gauge: number };
+
+async function stub(page: Page, rookie?: { until: string; scale: number }, pity?: GaugeStub) {
   const hits = {
     state: 0,
     attempt: 0,
+    bodies: [] as Record<string, unknown>[],
     auto: [] as { budget: number; level: number; fails: number }[],
     stats: 0,
     costs: [] as number[],
@@ -97,6 +101,19 @@ async function stub(page: Page, rookie?: { until: string; scale: number }) {
     if (path === `/v1/cards/${CAREER}/enhance`) {
       if (r.request().method() === 'GET') {
         hits.state += 1;
+        if (pity)
+          return r.fulfill(
+            ok({
+              rules: {
+                open: true,
+                costScale: 1,
+                rateScale: 1,
+                gauge: { from: 5, step: 1, max: 8 },
+              },
+              card: { level: 7, fails: pity.gauge, tier: 'normal', gauge: pity.gauge },
+              balance: 100_000_000,
+            }),
+          );
         return r.fulfill(
           ok({
             rules: { open: true, costScale: 1, rateScale: 1, ...(rookie ? { rookie } : {}) },
@@ -107,6 +124,19 @@ async function stub(page: Page, rookie?: { until: string; scale: number }) {
       }
       hits.attempt += 1;
       hits.costs.push((r.request().postDataJSON() as { cost: number }).cost);
+      hits.bodies.push(r.request().postDataJSON() as Record<string, unknown>);
+      if (pity)
+        return r.fulfill(
+          ok({
+            success: true,
+            sure: true,
+            from: 7,
+            to: 8,
+            cost: 3_000_000,
+            balance: 97_000_000,
+            card: { level: 8, fails: 0, tier: 'normal', gauge: 0 },
+          }),
+        );
       return r.fulfill(
         ok({
           success: true,
@@ -131,6 +161,8 @@ test('강화 창은 열 때 상태를 한 번만 읽고, 시도 뒤에도 다시
   await page.locator('[data-act="enhance"]').first().click();
   const sheet = page.locator('[data-enhance-sheet]');
   await expect(sheet.locator('[data-act="enhance-go"]')).toBeEnabled();
+  // T-11-934 게이지를 켜지 않았으면(기본) 게이지 칸이 없다.
+  await expect(sheet.locator('[data-enhance-gauge]')).toHaveCount(0);
   // 응답을 받아 그린 뒤에도 요청이 이어지지 않는다.
   await page.waitForTimeout(500);
   expect(hits.state).toBe(1);
@@ -261,4 +293,41 @@ test('T-11-864c 새 구단주 할인: 강화 창에 할인 비용 · 정가 · �
   await sheet.locator('[data-act="enhance-go"]').click();
   await expect(sheet.locator('[data-enhance-level]')).toHaveText('+1');
   expect(hits.costs).toEqual([50_000]);
+});
+
+test('T-11-934 강화 게이지: 남은 실패 수 · 가득 차면 확정 성공(100%)을 보이고, 본 게이지와 함께 보낸다', async ({
+  page,
+}) => {
+  const hits = await stub(page, undefined, { gauge: 8 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="team"]').click();
+  await page.locator('[data-act="enhance"]').first().click();
+  const sheet = page.locator('[data-enhance-sheet]');
+  const gauge = sheet.locator('[data-enhance-gauge]');
+  await expect(gauge).toHaveAttribute('data-enhance-gauge', '8');
+  await expect(gauge.locator('[data-enhance-gauge-text]')).toHaveText(
+    '게이지가 찼어요. 이번 시도는 확정 성공이에요.',
+  );
+  await expect(sheet.locator('[data-enhance-rate]')).toHaveText('100%');
+  await expect(sheet.locator('[data-enhance-down]')).toHaveText('0%');
+  await expect(sheet.locator('[data-enhance-fail-note]')).toHaveCount(0);
+  if (process.env.SHOT_DIR)
+    await sheet.screenshot({ path: `${process.env.SHOT_DIR}/web-enhance-gauge-full.png` });
+  await sheet.locator('[data-act="enhance-go"]').click();
+  await expect(sheet.locator('[data-enhance-level]')).toHaveText('+8');
+  await expect(sheet.locator('[data-enhance-result]')).toContainText('확정 성공!');
+  await expect(gauge).toHaveAttribute('data-enhance-gauge', '0');
+  await expect(gauge.locator('[data-enhance-gauge-text]')).toHaveText(
+    '8번 더 실패하면 다음은 확정 성공이에요.',
+  );
+  expect(hits.bodies).toEqual([
+    expect.objectContaining({ level: 7, fails: 8, gauge: 8, rateBp: 10_000, downBp: 0 }),
+  ]);
+  if (process.env.SHOT_DIR) {
+    await page.waitForTimeout(2500);
+    await sheet.screenshot({ path: `${process.env.SHOT_DIR}/web-enhance-gauge-after.png` });
+  }
+  expect(hits.state).toBe(1);
 });

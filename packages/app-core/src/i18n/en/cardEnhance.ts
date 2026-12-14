@@ -37,6 +37,13 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   failNote: (p: { lv: number }) =>
     `A failed attempt drops the card one level (+${p.lv}). If it stays, the level doesn't change.`,
   failSafe: "A failed attempt won't drop the card at this level.",
+  gaugeLabel: 'Enhance gauge',
+  gaugeLeft: (p) =>
+    `${p.n} more ${p.n === 1 ? 'failure' : 'failures'} and the next attempt is a guaranteed success.`,
+  gaugeSure: 'The gauge is full. This attempt is a guaranteed success.',
+  gaugeFrom: (p) => `Failures from +${p.lv} fill the gauge.`,
+  gaugeNote: 'Each card has its own gauge, and it empties on a success.',
+  fxSure: 'Guaranteed success!',
   go: 'Enhance',
   going: 'Enhancing…',
   close: 'Close',

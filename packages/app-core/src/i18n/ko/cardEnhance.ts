@@ -39,6 +39,13 @@ const ko = {
   failNote: (p: { lv: number }) =>
     `실패하면 한 단계 내려가요(+${p.lv}). 유지되면 단계는 그대로예요.`,
   failSafe: '이 단계에서는 실패해도 내려가지 않아요.',
+  /** T-11-934 강화 게이지(실패 누적 → 확정 성공). */
+  gaugeLabel: '강화 게이지',
+  gaugeLeft: (p: { n: number }) => `${p.n}번 더 실패하면 다음은 확정 성공이에요.`,
+  gaugeSure: '게이지가 찼어요. 이번 시도는 확정 성공이에요.',
+  gaugeFrom: (p: { lv: number }) => `+${p.lv}부터 실패하면 게이지가 쌓여요.`,
+  gaugeNote: '게이지는 카드마다 따로 쌓이고, 성공하면 비워져요.',
+  fxSure: '확정 성공!',
   go: '강화하기',
   going: '강화하는 중…',
   close: '닫기',

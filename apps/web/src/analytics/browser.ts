@@ -18,6 +18,7 @@ import {
   type CommerceObservation,
 } from '@offside/app-core/commerceStage';
 import { createOfferHint } from '@offside/app-core/offerHint';
+import { createEnhanceTry } from '@offside/app-core/enhanceMetrics';
 import { createRetireNextMetrics } from '@offside/app-core/retireNext';
 import { funnelParams, type FunnelEvent } from '@offside/app-core/funnelEvents';
 import type { AppStorePlace } from './index.js';
@@ -472,6 +473,19 @@ const offerHint = createOfferHint({
 export const trackOfferHint = (...a: Parameters<typeof offerHint>) => {
   try {
     offerHint(...a);
+  } catch {
+    /* optional */
+  }
+};
+
+/** T-11-934 강화 게이지 실험: 강화 시도(@offside/app-core/enhanceMetrics, 앱 nativeAnalytics.enhanceTry와 같은 이벤트). */
+const enhanceTry = createEnhanceTry({
+  allowed: () => allowed() && loaded && screen !== 'admin',
+  send,
+});
+export const trackEnhanceTry = (...a: Parameters<typeof enhanceTry>) => {
+  try {
+    enhanceTry(...a);
   } catch {
     /* optional */
   }

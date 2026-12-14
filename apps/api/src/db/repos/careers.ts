@@ -520,6 +520,7 @@ export async function putRetirement(
             publicName: sql<string | null>`null`.as('public_name'),
             enhance: sql<number>`0`.as('enhance'),
             enhanceFails: sql<number>`0`.as('enhance_fails'),
+            enhanceGauge: sql<number>`0`.as('enhance_gauge'),
             createdAt: sql<string>`${now}`.as('created_at'),
             updatedAt: sql<string>`${now}`.as('updated_at'),
           })

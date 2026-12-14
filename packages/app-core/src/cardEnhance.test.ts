@@ -32,7 +32,9 @@ import {
   runEnhanceAuto,
   enhanceAutoFinal,
   enhanceAutoTickMs,
+  enhanceTryMetrics,
 } from './cardEnhance.js';
+import { createEnhanceTry, enhanceTryParams } from './enhanceMetrics.js';
 import { cardEnhanceText as L } from './i18n/ko/cardEnhance.js';
 
 describe('카드 강화 창 (T-11-373)', () => {
@@ -377,5 +379,76 @@ describe('T-11-864c 새 구단주 강화 할인 표시', () => {
     expect(rookieEnhanceOf(null, 30, 0.5, at)).toBeUndefined();
     expect(rookieEnhanceOf('2026-11-15T00:00:00.000Z', 0, 0.5, at)).toBeUndefined();
     expect(rookieEnhanceOf('2026-11-15T00:00:00.000Z', 30, 1, at)).toBeUndefined();
+  });
+});
+
+describe('T-11-934 강화 게이지 화면 · 계측', () => {
+  const open = { ...DEFAULT_ENHANCE_RULES, open: true };
+  const on = { ...open, gauge: { from: 5, step: 1, max: 8 } };
+  const card5 = { level: 5, fails: 0, tier: 'normal' as const };
+
+  it('꺼져 있으면 게이지 칸이 없고 보낼 본 값도 게이지 이전과 같다', () => {
+    const v = enhanceView({ ...card5, gauge: 3 }, open, 1e9);
+    expect(v.gauge).toBeNull();
+    expect(v.body).toEqual({
+      level: 5,
+      fails: 0,
+      cost: ENHANCE_COSTS[5],
+      rateBp: 2500,
+      downBp: 2000,
+    });
+    expect(enhanceTryMetrics(open, card5, [{ success: false, from: 5, to: 5 }], 'one')).toEqual([]);
+  });
+
+  it('켜면 남은 실패 수 · 확정 성공 · 시작 단계 안내를 보이고, 본 게이지를 함께 보낸다', () => {
+    const v = enhanceView({ ...card5, gauge: 5 }, on, 1e9);
+    expect(v.gauge).toMatchObject({ value: 5, max: 8, sure: false, text: L.gaugeLeft({ n: 3 }) });
+    expect(v.body).toMatchObject({ gauge: 5, rateBp: 2500 });
+    const full = enhanceView({ ...card5, gauge: 8 }, on, 1e9);
+    expect(full.gauge).toMatchObject({ sure: true, pct: 1, text: L.gaugeSure });
+    expect(full.ratePct).toBe('100%');
+    expect(full.downPct).toBe('0%');
+    expect(full.failText).toBeNull();
+    expect(full.body).toMatchObject({ rateBp: 10_000, downBp: 0, gauge: 8 });
+    const low = enhanceView({ level: 3, fails: 0, tier: 'normal', gauge: 0 }, on, 1e9);
+    expect(low.gauge?.text).toBe(L.gaugeFrom({ lv: 5 }));
+  });
+
+  it('계측 값은 서버와 같은 규칙으로 시도마다 게이지를 센다', () => {
+    const tries = [
+      { success: false, from: 5, to: 5 },
+      { success: false, from: 5, to: 4 },
+      { success: false, from: 4, to: 4 },
+      { success: true, from: 4, to: 5, sure: true },
+    ];
+    expect(
+      enhanceTryMetrics(on, { ...card5, gauge: 6 }, tries, 'auto').map((m) => [m.gauge, m.sure]),
+    ).toEqual([
+      [6, false],
+      [7, false],
+      [8, false],
+      [8, true],
+    ]);
+    const sent: [string, Record<string, string>][] = [];
+    const track = createEnhanceTry({ allowed: () => true, send: (n, p) => sent.push([n, p]) });
+    track({ level: 7, gauge: 8, max: 8, success: true, sure: true, mode: 'one' });
+    expect(sent).toEqual([
+      [
+        'enhance_try',
+        { level: '7', gauge: '8', gauge_max: '8', success: '1', sure: '1', mode: 'one' },
+      ],
+    ]);
+    expect(
+      enhanceTryParams({ level: 12, gauge: 0, max: 8, success: false, sure: false, mode: 'one' }),
+    ).toBeNull();
+    createEnhanceTry({ allowed: () => false, send: (n, p) => sent.push([n, p]) })({
+      level: 5,
+      gauge: 0,
+      max: 8,
+      success: false,
+      sure: false,
+      mode: 'one',
+    });
+    expect(sent).toHaveLength(1);
   });
 });

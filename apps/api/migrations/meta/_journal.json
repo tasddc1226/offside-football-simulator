@@ -1331,6 +1331,13 @@
       "when": 1797074949725,
       "tag": "0193_guild_level_rank",
       "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "6",
+      "when": 1797216563978,
+      "tag": "0194_enhance_gauge",
+      "breakpoints": true
     }
   ]
 }

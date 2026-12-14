@@ -36,6 +36,12 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   failNote: (p: { lv: number }) =>
     `失敗すると1段階下がります（+${p.lv}）。維持なら段階はそのままです。`,
   failSafe: 'この段階では失敗しても下がりません。',
+  gaugeLabel: '強化ゲージ',
+  gaugeLeft: (p) => `あと${p.n}回失敗すると、次は確定成功です。`,
+  gaugeSure: 'ゲージがたまりました。今回の挑戦は確定成功です。',
+  gaugeFrom: (p) => `+${p.lv}から失敗するとゲージがたまります。`,
+  gaugeNote: 'ゲージはカードごとにたまり、成功すると空になります。',
+  fxSure: '確定成功！',
   go: '強化する',
   going: '強化中…',
   close: '閉じる',

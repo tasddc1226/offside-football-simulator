@@ -141,6 +141,22 @@ describe('fairness', () => {
     ]);
   });
 
+  it('T-11-934 강화 게이지를 켜면 규칙 한 줄을 더한다(끄면 없다)', () => {
+    setLatestBalance({
+      version: 9,
+      values: { enhanceOpen: 1, enhanceGaugeStep: 0, enhanceGaugeMax: 8 },
+    });
+    expect(fairnessView().enhanceNotes).toEqual([fairnessText.enhanceNote]);
+    setLatestBalance({
+      version: 9,
+      values: { enhanceOpen: 1, enhanceGaugeStep: 1, enhanceGaugeMax: 8 },
+    });
+    expect(fairnessView().enhanceNotes).toEqual([
+      fairnessText.enhanceNote,
+      fairnessText.enhanceGauge({ lv: 5, n: 8 }),
+    ]);
+  });
+
   it('공개 공정성 페이지의 카드 강화 확률 · 비용은 네 언어 모두 실제 표와 같다', () => {
     const rates = ENHANCE_RATES.map((r) => `${Math.round(r * 100)}%`);
     const downs = ENHANCE_DOWN_RATES.map((r) => `${Math.round(r * 100)}%`);
