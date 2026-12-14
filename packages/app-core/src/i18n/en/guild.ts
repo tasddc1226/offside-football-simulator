@@ -230,4 +230,10 @@ export const guild: Translation<GuildMsgs> = {
   levelMax: 'Max level reached',
   levelHow:
     'Your guild earns XP by clearing weekly mission stages and having more members post records. Levels never go down.',
+  // T-11-944 Guild on owner profiles, public guild sheet, unread guild chat.
+  profileGuild: 'Guild',
+  profileGuildOpen: (p: { name: string }) => `View guild ${p.name}`,
+  peekMembers: (p: { n: number }) => `${p.n} ${p.n === 1 ? 'member' : 'members'}`,
+  peekClose: 'Close',
+  chatUnread: (p: { n: string }) => `${p.n} new messages`,
 };

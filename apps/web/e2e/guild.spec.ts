@@ -459,6 +459,43 @@ test('길드: 주간 미션 진행과 지난주 보상 받기(T-11-860e)', async
   await expect(mission).toBeVisible();
 });
 
+test('길드: 채팅에 안 읽은 메시지가 있으면 구단주 화면 칸에 점, 채팅을 열면 꺼진다(T-11-944)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    localStorage.setItem('ft_session', '1');
+    localStorage.setItem('ft_owner', '1');
+  });
+  const { s } = await stub(page, { joined: true });
+  let pending = 0;
+  await page.route(`${API}/v1/friends/pending`, (r) => {
+    pending++;
+    // 채팅 입장권을 받은 뒤(채팅을 열었으면) 서버는 0을 센다.
+    return r.fulfill(ok({ received: 0, guildChat: s.tickets ? 0 : 3 }));
+  });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  const tile = page.locator('[data-owner-guild]');
+  await expect(tile.locator('[data-guild-unread="3"]')).toBeVisible();
+  await expect(tile).toHaveAttribute('aria-label', /새 메시지 3개/);
+  // 앱을 열 때와 구단주 화면이 같은 조회(메모 5분)를 함께 쓴다.
+  expect(pending).toBe(1);
+
+  await tile.click();
+  const root = page.locator('[data-guild]');
+  await expect(root.locator('[data-guild-chat]')).toBeVisible();
+  // 채팅 탭을 열었으니 다른 탭으로 가도 채팅 탭 배지가 없다.
+  await root.locator('[data-guild-tab="members"]').click();
+  await expect(root.locator('[data-guild-tab="chat"] [data-guild-tab-badge]')).toHaveCount(0);
+  await page.goBack();
+  await expect(page.locator('[data-owner-guild]')).toBeVisible();
+  await expect(page.locator('[data-guild-unread]')).toHaveCount(0);
+  // 채팅을 떠나며 메모를 비워 다음 확인은 서버의 새 수를 받는다.
+  await expect.poll(() => pending).toBe(2);
+});
+
 test('길드: 가입한 구단주도 정보 탭의 다른 길드 보기로 목록 · 검색을 보고, 가입 버튼은 없다(T-11-891)', async ({
   page,
 }) => {

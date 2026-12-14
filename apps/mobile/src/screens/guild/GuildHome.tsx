@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clearApiCache } from '@offside/app-core/api/client';
+import { guildChatSeen, unreadBadge } from '@offside/app-core/api/friendPending';
+import { useSnapshot } from 'valtio';
 import {
   fetchGuildPage,
   kickGuildMember,
@@ -89,6 +91,13 @@ export function GuildHome({
   const [busy, setBusy] = useState(false);
   // T-11-929 순위 탭을 보던 중 다시 받은 상태에 rankOpen이 없으면 채팅으로 돌린다. 레벨 · 경험치 · 지난주 순위는 서버가 실을 때만.
   const shown: GuildHomeTab = tab === 'rank' && !me.rankOpen ? 'chat' : tab;
+  const { guildChat } = useSnapshot(appState);
+  // T-11-944 채팅 탭을 열면 읽은 것으로 본다(서버는 소켓을 열 때 · 닫을 때 적는다). 다음 확인은 메모 대신 새 수를 받는다.
+  useEffect(() => {
+    if (shown !== 'chat') return;
+    if (appState.guildChat) appState.guildChat = 0;
+    return () => guildChatSeen();
+  }, [shown]);
   const lvTag = guildLevelTag(g);
   const lvView = guildLevelView(g);
   const lastRank = guildLastRankText(g, me.rankOpen);
@@ -194,7 +203,13 @@ export function GuildHome({
     <>
       <GuildTabs
         tabs={[
-          { key: 'chat', label: L.tabChat },
+          // T-11-944 다른 탭을 보는 중 안 읽은 채팅이 있으면 채팅 탭에 수(앱을 열 때 · 돌아올 때 받은 수, 99에서 멈춘다).
+          {
+            key: 'chat',
+            label: L.tabChat,
+            badge: shown === 'chat' ? 0 : guildChat,
+            badgeLabel: L.chatUnread({ n: unreadBadge(guildChat) ?? '0' }),
+          },
           { key: 'members', label: L.tabMembers },
           // 미션이 꺼져 있으면(/v1/guilds/me에 mission이 없으면) 탭도 없다.
           ...(me.mission

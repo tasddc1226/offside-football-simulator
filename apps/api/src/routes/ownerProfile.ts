@@ -32,6 +32,8 @@ import { appMeta, ownerTitleAwards } from '../db/schema.js';
 import { requireAdmin } from '../auth/admin.js';
 import { and } from 'drizzle-orm';
 import { ownerProfileOf } from '../db/repos/ownerProfile.js';
+import { activeBalanceQuery, guildOpenFrom } from '../db/repos/balance.js';
+import { emblemOf, ownerGuildQuery } from '../db/repos/guilds.js';
 import { hasXmasTitle } from '../db/repos/xmas.js';
 import { liveTeam } from '../db/repos/ownerTeams.js';
 import { ownerTeams, profiles } from '../db/schema.js';
@@ -138,21 +140,29 @@ export function registerOwnerProfileRoutes(app: Hono<AppEnv>): void {
     const [[found], session] = await Promise.all([liveTeam(db, id), resolveSession(c)]);
     if (!found) throw teamNotFound();
     const profileId = found.team.profileId;
-    const owner = await ownerProfileOf(
-      db,
-      {
-        id: profileId,
-        nickname: found.ownerNickname,
-        title: found.title,
-        avatarId: found.avatarId,
-      },
-      nowIso(),
-      reqLang(c),
-    );
+    // T-11-944 소속 길드는 길드가 켜져 있는지(활성 밸런스 한 줄)와 함께 한 왕복으로 읽는다(둘 다 기본 키 · 상태 한 줄).
+    const [owner, [[balance], [guild]]] = await Promise.all([
+      ownerProfileOf(
+        db,
+        {
+          id: profileId,
+          nickname: found.ownerNickname,
+          title: found.title,
+          avatarId: found.avatarId,
+        },
+        nowIso(),
+        reqLang(c),
+      ),
+      db.batch([activeBalanceQuery(db), ownerGuildQuery(db, profileId)]),
+    ]);
+    const shown =
+      guild && guildOpenFrom(balance)
+        ? { id: guild.id, name: guild.name, emblem: emblemOf({ emblem_json: guild.emblemJson }) }
+        : null;
     return ok(
       c,
       OwnerProfileResponseSchema,
-      { owner, mine: session?.profileId === profileId },
+      { owner, mine: session?.profileId === profileId, ...(shown ? { guild: shown } : {}) },
       200,
       NO_STORE,
     );

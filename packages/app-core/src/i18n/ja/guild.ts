@@ -226,4 +226,10 @@ export const guild: Translation<GuildMsgs> = {
   levelMax: '最高レベルです',
   levelHow:
     '週間ミッションの段階を達成し、多くのメンバーが記録を残すほど経験値がたまります。レベルは下がりません。',
+  // T-11-944 オーナープロフィールの所属ギルド・ギルド公開画面・ギルドチャット未読。
+  profileGuild: '所属ギルド',
+  profileGuildOpen: (p: { name: string }) => `ギルド「${p.name}」の情報を見る`,
+  peekMembers: (p: { n: number }) => `メンバー${p.n}人`,
+  peekClose: '閉じる',
+  chatUnread: (p: { n: string }) => `新着メッセージ${p.n}件`,
 };

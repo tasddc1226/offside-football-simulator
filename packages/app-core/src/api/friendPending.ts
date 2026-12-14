@@ -54,15 +54,26 @@ export async function withOwnerHint<T>(p: Promise<ApiResult<T>>): Promise<ApiRes
 }
 
 let last = 0;
-/** 받은 신청 수. 구단주가 아닌 기기·실패면 0. fresh면 메모를 비우고 다시 받는다(푸시를 받았을 때). 수가 바뀌면 친구 목록 메모도
+/** T-11-944 받은 친구 신청 수와 길드 채팅 안 읽음 수(같은 조회 하나). 구단주가 아닌 기기·실패면 둘 다 0. */
+export type PendingCounts = { friendReq: number; guildChat: number };
+/** 받은 신청 수 · 길드 채팅 안 읽음 수. fresh면 메모를 비우고 다시 받는다(푸시를 받았을 때). 신청 수가 바뀌면 친구 목록 메모도
  *  비운다 — 점을 따라 들어간 친구 화면이 신청 전 목록을 보이지 않게. */
-export async function pendingFriendRequests(fresh = false): Promise<number> {
-  if (!hasSessionHint() || !ownerHint()) return 0;
+export async function pendingCounts(fresh = false): Promise<PendingCounts> {
+  if (!hasSessionHint() || !ownerHint()) return { friendReq: 0, guildChat: 0 };
   if (fresh) invalidateApiCache(PATH);
   const r = await cachedGet<FriendPendingResponse>(PATH, FRIEND_PENDING_MS);
   const n = r.ok ? r.data.received : 0;
   // '/v1/friends' 아래 메모(이 조회 포함)를 함께 비운다 — 수가 바뀔 때만이라 다음 확인에서 한 번 더 받는 정도다.
   if (r.ok && n !== last) invalidateApiCache('/v1/friends');
   last = n;
-  return n;
+  return { friendReq: n, guildChat: r.ok ? (r.data.guildChat ?? 0) : 0 };
 }
+/** 받은 신청 수만(옛 호출부). */
+export const pendingFriendRequests = async (fresh = false): Promise<number> =>
+  (await pendingCounts(fresh)).friendReq;
+/** T-11-944 길드 채팅을 열었다 — 다음 확인이 메모가 아니라 서버의 새 수를 받게 한다(점은 부르는 쪽이 바로 끈다). */
+export const guildChatSeen = (): void => invalidateApiCache(PATH);
+
+/** T-11-944 배지 숫자(상한에서 '99+'). 0이면 null. */
+export const unreadBadge = (n: number, max = 99): string | null =>
+  n <= 0 ? null : n >= max ? `${max}+` : String(n);
