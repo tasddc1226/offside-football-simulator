@@ -612,7 +612,7 @@ export const cards = sqliteTable(
     // T-11-373 카드 강화 단계(0~5)와 그 단계에서 실패한 수(화면이 본 상태 확인용, 천장 없음). 거래 · 시즌이 바뀌어도 카드에 남는다.
     enhance: integer('enhance').notNull().default(0),
     enhanceFails: integer('enhance_fails').notNull().default(0),
-    // T-11-934 강화 게이지(실패 누적 → 확정 성공). 밸런스 enhanceGauge*가 켜졌을 때만 쌓이고, 성공하면 0. 거래해도 카드에 남는다.
+    // T-11-939 강화 게이지(실패 누적 → 확정 성공). 밸런스 enhanceGauge*가 켜졌을 때만 쌓이고, 성공하면 0. 거래해도 카드에 남는다.
     enhanceGauge: integer('enhance_gauge').notNull().default(0),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),

@@ -16,17 +16,46 @@ const PLAYER = {
   cardValue: 1_000_000,
 };
 
-/** T-11-934 게이지를 켠 stub: 시작 카드(+7, 게이지 gauge/8). */
-type GaugeStub = { gauge: number };
+// T-11-934 랭크 경기 수입 줄은 이번 시즌 팀이 있을 때만 보인다.
+const MY_TEAM = {
+  id: 'tem_00000000-0000-4000-8000-000000000001',
+  season: 1,
+  name: '내 팀',
+  manager: '홍감독',
+  formation: '4-3-3',
+  layout: null,
+  logo: null,
+  slots: ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CM', 'CM', 'LW', 'ST', 'RW'].map((slot, i) => ({
+    slot,
+    careerId: i === 9 ? CAREER : null,
+    name: i === 9 ? '강화 선수' : '유스 선수',
+    pos: i === 9 ? 'FW' : null,
+    rating: i === 9 ? 85 : 50,
+    fit: 1,
+  })),
+  ovr: 56,
+  lines: { atk: 60, mid: 52, def: 48, gk: 50 },
+  rating: 1000,
+  record: { w: 0, d: 0, l: 0 },
+  likes: 0,
+  views: 0,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+};
 
-async function stub(page: Page, rookie?: { until: string; scale: number }, pity?: GaugeStub) {
+async function stub(
+  page: Page,
+  rookie?: { until: string; scale: number },
+  // T-11-939 gauge: 게이지를 켠 카드(+7, 게이지 gauge/8).
+  opt: { team?: boolean; balance?: number; gauge?: number } = {},
+) {
   const hits = {
     state: 0,
     attempt: 0,
-    bodies: [] as Record<string, unknown>[],
     auto: [] as { budget: number; level: number; fails: number }[],
     stats: 0,
     costs: [] as number[],
+    bodies: [] as Record<string, unknown>[],
   };
   await page.route(`${API}/**`, async (r) => {
     const path = new URL(r.request().url()).pathname;
@@ -63,7 +92,7 @@ async function stub(page: Page, rookie?: { until: string; scale: number }, pity?
           season: 1,
           current: 1,
           seasons: [{ id: 1, name: '시즌 1' }],
-          team: null,
+          team: opt.team ? MY_TEAM : null,
           players: [PLAYER],
           lastManager: null,
           matchesLeft: 10,
@@ -101,7 +130,7 @@ async function stub(page: Page, rookie?: { until: string; scale: number }, pity?
     if (path === `/v1/cards/${CAREER}/enhance`) {
       if (r.request().method() === 'GET') {
         hits.state += 1;
-        if (pity)
+        if (opt.gauge !== undefined)
           return r.fulfill(
             ok({
               rules: {
@@ -110,7 +139,7 @@ async function stub(page: Page, rookie?: { until: string; scale: number }, pity?
                 rateScale: 1,
                 gauge: { from: 5, step: 1, max: 8 },
               },
-              card: { level: 7, fails: pity.gauge, tier: 'normal', gauge: pity.gauge },
+              card: { level: 7, fails: opt.gauge, tier: 'normal', gauge: opt.gauge },
               balance: 100_000_000,
             }),
           );
@@ -118,14 +147,14 @@ async function stub(page: Page, rookie?: { until: string; scale: number }, pity?
           ok({
             rules: { open: true, costScale: 1, rateScale: 1, ...(rookie ? { rookie } : {}) },
             card: { level: 0, fails: 0, tier: 'normal' },
-            balance: 100_000_000,
+            balance: opt.balance ?? 100_000_000,
           }),
         );
       }
       hits.attempt += 1;
       hits.costs.push((r.request().postDataJSON() as { cost: number }).cost);
       hits.bodies.push(r.request().postDataJSON() as Record<string, unknown>);
-      if (pity)
+      if (opt.gauge !== undefined)
         return r.fulfill(
           ok({
             success: true,
@@ -161,7 +190,7 @@ test('강화 창은 열 때 상태를 한 번만 읽고, 시도 뒤에도 다시
   await page.locator('[data-act="enhance"]').first().click();
   const sheet = page.locator('[data-enhance-sheet]');
   await expect(sheet.locator('[data-act="enhance-go"]')).toBeEnabled();
-  // T-11-934 게이지를 켜지 않았으면(기본) 게이지 칸이 없다.
+  // T-11-939 게이지를 켜지 않았으면(기본) 게이지 칸이 없다.
   await expect(sheet.locator('[data-enhance-gauge]')).toHaveCount(0);
   // 응답을 받아 그린 뒤에도 요청이 이어지지 않는다.
   await page.waitForTimeout(500);
@@ -295,7 +324,53 @@ test('T-11-864c 새 구단주 할인: 강화 창에 할인 비용 · 정가 · �
   expect(hits.costs).toEqual([50_000]);
 });
 
-test('T-11-934 강화 게이지: 남은 실패 수 · 가득 차면 확정 성공(100%)을 보이고, 본 게이지와 함께 보낸다', async ({
+test('T-11-934 강화 창에 랭크 경기 수입 한 줄(밸런스 금액 · 오늘 남은 판)이 있고, 누르면 랭크 경기로 간다', async ({
+  page,
+}) => {
+  await stub(page, undefined, { team: true });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="team"]').click();
+  await page.locator('[data-act="enhance"]').first().click();
+  const sheet = page.locator('[data-enhance-sheet]');
+  // /v1/balance를 받지 못하면 기본값(중계권료 3억 · 승리 수당 2억)으로 그린다.
+  const line = sheet.locator('[data-enhance-rank="rank_enhance"]');
+  await expect(line).toContainText('랭크 경기 한 판 3억, 이기면 5억을 받아요.');
+  await expect(line).toContainText('오늘 10판 남았어요.');
+  await expect(sheet.locator('[data-enhance-rank="rank_short"]')).toHaveCount(0);
+  await line.locator('[data-act="enhance-rank"]').click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('[data-match-mode="ranked"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('T-11-934 구단 자금이 모자라면 막힘 안내 바로 밑에 랭크 경기 수입 줄이 있다', async ({
+  page,
+}) => {
+  await stub(page, undefined, { team: true, balance: 50_000 });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="team"]').click();
+  await page.locator('[data-act="enhance"]').first().click();
+  const sheet = page.locator('[data-enhance-sheet]');
+  await expect(sheet.locator('[data-enhance-block]')).toHaveText('구단 자금이 모자라요.');
+  await expect(
+    sheet.locator('[data-enhance-rank="rank_short"] [data-act="enhance-rank"]'),
+  ).toBeVisible();
+  await expect(sheet.locator('[data-enhance-rank="rank_enhance"]')).toHaveCount(0);
+});
+
+test('T-11-934 이번 시즌 팀이 없으면 랭크 경기 수입 줄이 없다', async ({ page }) => {
+  await stub(page);
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="team"]').click();
+  await page.locator('[data-act="enhance"]').first().click();
+  const sheet = page.locator('[data-enhance-sheet]');
+  await expect(sheet.locator('[data-act="enhance-go"]')).toBeEnabled();
+  await expect(sheet.locator('[data-enhance-rank]')).toHaveCount(0);
+});
+
+test('T-11-939 강화 게이지: 남은 실패 수 · 가득 차면 확정 성공(100%)을 보이고, 본 게이지와 함께 보낸다', async ({
   page,
 }) => {
   const hits = await stub(page, undefined, { gauge: 8 });

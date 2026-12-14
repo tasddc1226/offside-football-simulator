@@ -1,6 +1,6 @@
 // T-11-373 카드 강화(웹 team/EnhanceSheet.svelte · 앱 screens/owner/EnhanceSheet.tsx · app-core cardEnhance.ts).
 import { ns } from '../core';
-import { iGa } from '../../format';
+import { iGa, withEulReul } from '../../format';
 
 const ko = {
   title: '카드 강화',
@@ -39,7 +39,7 @@ const ko = {
   failNote: (p: { lv: number }) =>
     `실패하면 한 단계 내려가요(+${p.lv}). 유지되면 단계는 그대로예요.`,
   failSafe: '이 단계에서는 실패해도 내려가지 않아요.',
-  /** T-11-934 강화 게이지(실패 누적 → 확정 성공). */
+  /** T-11-939 강화 게이지(실패 누적 → 확정 성공). */
   gaugeLabel: '강화 게이지',
   gaugeLeft: (p: { n: number }) => `${p.n}번 더 실패하면 다음은 확정 성공이에요.`,
   gaugeSure: '게이지가 찼어요. 이번 시도는 확정 성공이에요.',
@@ -101,6 +101,10 @@ const ko = {
   statsLoading: '기록을 불러오는 중…',
   statsEmpty: '아직 모인 기록이 적어요.',
   statsFail: '기록을 불러오지 못했어요.',
+  rankIncome: (p: { match: string; win: string }) =>
+    `랭크 경기 한 판 ${p.match}, 이기면 ${withEulReul(p.win)} 받아요.`,
+  rankIncomeLeft: (p: { n: number }) => `오늘 ${p.n}판 남았어요.`,
+  rankIncomeGo: '랭크 경기 하러 가기',
 };
 
 export type CardEnhanceMsgs = typeof ko;

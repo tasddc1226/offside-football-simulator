@@ -139,7 +139,7 @@ export function fairnessView(): FairnessView {
             }),
           ]
         : []),
-      // T-11-934 강화 게이지(밸런스로 켰을 때만).
+      // T-11-939 강화 게이지(밸런스로 켰을 때만).
       ...(values.enhanceGaugeStep > 0 && values.enhanceGaugeMax > 0
         ? [
             L.enhanceGauge({

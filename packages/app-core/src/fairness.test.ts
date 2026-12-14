@@ -141,7 +141,7 @@ describe('fairness', () => {
     ]);
   });
 
-  it('T-11-934 강화 게이지를 켜면 규칙 한 줄을 더한다(끄면 없다)', () => {
+  it('T-11-939 강화 게이지를 켜면 규칙 한 줄을 더한다(끄면 없다)', () => {
     setLatestBalance({
       version: 9,
       values: { enhanceOpen: 1, enhanceGaugeStep: 0, enhanceGaugeMax: 8 },

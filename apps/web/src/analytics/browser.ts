@@ -478,7 +478,7 @@ export const trackOfferHint = (...a: Parameters<typeof offerHint>) => {
   }
 };
 
-/** T-11-934 강화 게이지 실험: 강화 시도(@offside/app-core/enhanceMetrics, 앱 nativeAnalytics.enhanceTry와 같은 이벤트). */
+/** T-11-939 강화 게이지 실험: 강화 시도(@offside/app-core/enhanceMetrics, 앱 nativeAnalytics.enhanceTry와 같은 이벤트). */
 const enhanceTry = createEnhanceTry({
   allowed: () => allowed() && loaded && screen !== 'admin',
   send,

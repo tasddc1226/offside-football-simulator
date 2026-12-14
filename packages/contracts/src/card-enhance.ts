@@ -49,13 +49,13 @@ export type EnhanceRules = {
    */
   rookie?: { until: string; scale: number } | undefined;
   /**
-   * T-11-934 강화 게이지(실패 누적 → 확정 성공). 켜졌을 때만 있다(enhanceGaugeOf). 없으면 판정 · 확률 · 비용이 게이지 이전과 같다.
+   * T-11-939 강화 게이지(실패 누적 → 확정 성공). 켜졌을 때만 있다(enhanceGaugeOf). 없으면 판정 · 확률 · 비용이 게이지 이전과 같다.
    */
   gauge?: EnhanceGaugeRule | undefined;
 };
 
 /**
- * T-11-934 강화 게이지 규칙. 지금 단계가 from 이상인 시도에서 실패(유지 · 하락)하면 카드 게이지가 step 쌓이고(max에서 멈춘다),
+ * T-11-939 강화 게이지 규칙. 지금 단계가 from 이상인 시도에서 실패(유지 · 하락)하면 카드 게이지가 step 쌓이고(max에서 멈춘다),
  * 게이지가 max에 닿은 카드의 다음 시도는 단계와 상관없이 확정 성공이다. 성공하면(확정이든 아니든) 0으로 돌아간다. 게이지는 카드마다
  * 따로이고(구단주 전체에 모이지 않는다) 거래해도 카드에 남는다. from 아래 단계의 실패는 쌓이지 않는다.
  */
@@ -184,7 +184,7 @@ export function enhanceDownBp(level: number, r: Pick<EnhanceRules, 'rateScale'>)
 
 /**
  * 카드의 강화 상태(서버 응답). fails는 마지막 성공 뒤 실패 · 유지한 수로, 화면이 본 상태가 지금과 같은지 잴 때만 쓴다(확률에 영향 없음).
- * T-11-934 gauge는 게이지가 켜졌을 때만 싣는다.
+ * T-11-939 gauge는 게이지가 켜졌을 때만 싣는다.
  */
 export type EnhanceCardState = {
   level: number;
@@ -218,7 +218,7 @@ export function enhanceExpectedCost(
 }
 
 /**
- * T-11-934 게이지까지 넣은 0 → target 기대 비용 · 시도 수. 상태(단계, 게이지)의 마르코프 사슬을 값 반복으로 푼다. 게이지가
+ * T-11-939 게이지까지 넣은 0 → target 기대 비용 · 시도 수. 상태(단계, 게이지)의 마르코프 사슬을 값 반복으로 푼다. 게이지가
  * 꺼졌으면 enhanceExpectedCost와 같다. 시뮬레이터 · 테스트용(화면 · 판정은 쓰지 않는다).
  */
 export function enhanceExpectedCostGauge(
@@ -285,7 +285,7 @@ export function enhanceOutcome(
 }
 
 /**
- * T-11-934 게이지까지 넣은 판정(서버). 게이지가 꺼졌으면 enhanceOutcome과 똑같고 gauge는 들어온 값 그대로다. 켜졌으면 가득 찬
+ * T-11-939 게이지까지 넣은 판정(서버). 게이지가 꺼졌으면 enhanceOutcome과 똑같고 gauge는 들어온 값 그대로다. 켜졌으면 가득 찬
  * 카드는 roll과 상관없이 성공(sure), 그 밖에는 enhanceOutcome대로 판정한 뒤 from 이상 단계의 실패면 step을 더하고 성공이면 0으로.
  */
 export function enhanceOutcomeGauge(
@@ -308,7 +308,7 @@ export function enhanceOutcomeGauge(
   return { ...out, gauge: next, sure: false };
 }
 
-/** T-11-934 이번 시도에 보여 주고 판정하는 성공 · 실패 확률(만분율). 확정 성공이면 100% · 0%. */
+/** T-11-939 이번 시도에 보여 주고 판정하는 성공 · 실패 확률(만분율). 확정 성공이면 100% · 0%. */
 export function enhanceOddsBp(
   level: number,
   gauge: number,

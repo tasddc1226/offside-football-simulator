@@ -96,4 +96,7 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   statsLoading: '記録を読み込み中…',
   statsEmpty: 'まだ記録が少ないです。',
   statsFail: '記録を読み込めませんでした。',
+  rankIncome: (p) => `ランク戦は1試合${p.match}、勝てば${p.win}もらえます。`,
+  rankIncomeLeft: (p) => `今日はあと${p.n}試合です。`,
+  rankIncomeGo: 'ランク戦へ',
 };

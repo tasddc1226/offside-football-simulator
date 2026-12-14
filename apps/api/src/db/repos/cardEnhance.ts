@@ -45,7 +45,7 @@ export async function enhanceRulesFor(
   ]);
   const b = resolveBalance(bal[0] && balanceVersionOf(bal[0]).values);
   const rookie = rookieEnhanceOf(first[0]?.at, b.rookieEnhanceDays, b.rookieEnhanceScale, now);
-  // T-11-934 강화 게이지(Step · Max가 0이면 없음 — 그러면 판정 · 응답이 게이지 이전과 같다).
+  // T-11-939 강화 게이지(Step · Max가 0이면 없음 — 그러면 판정 · 응답이 게이지 이전과 같다).
   const gauge = enhanceGaugeOf(b.enhanceGaugeFrom, b.enhanceGaugeStep, b.enhanceGaugeMax);
   return {
     open: b.enhanceOpen >= 1,
@@ -62,7 +62,7 @@ export type EnhanceCardRow = {
   cardValue: number | null;
   level: number;
   fails: number;
-  /** T-11-934 강화 게이지(꺼져 있으면 쌓이지 않아 그대로다). */
+  /** T-11-939 강화 게이지(꺼져 있으면 쌓이지 않아 그대로다). */
   gauge: number;
   tier: EnhanceTier;
   listed: boolean;
@@ -147,7 +147,7 @@ export async function attemptEnhance(
     requestKey: string;
     from: number;
     fails: number;
-    /** T-11-934 라우트가 본 게이지와 시도 뒤 게이지(꺼져 있으면 둘 다 지금 값). */
+    /** T-11-939 라우트가 본 게이지와 시도 뒤 게이지(꺼져 있으면 둘 다 지금 값). */
     gauge: number;
     nextGauge: number;
     to: number;
@@ -309,7 +309,7 @@ export async function attemptEnhanceAuto(
     requestKey: string;
     rows: EnhanceAutoRow[];
     nextFails: number;
-    /** T-11-934 라우트가 본 게이지와 마지막 시도 뒤 게이지. */
+    /** T-11-939 라우트가 본 게이지와 마지막 시도 뒤 게이지. */
     gauge: number;
     nextGauge: number;
     now: string;

@@ -1316,6 +1316,15 @@ export default function Team() {
         <EnhanceSheet
           player={enhancing}
           name={nameOf(enhancing)}
+          matchesLeft={matchesLeft}
+          onRank={
+            !matchHint
+              ? () => {
+                  setOppTab('ranked');
+                  open('opponents');
+                }
+              : undefined
+          }
           close={() => setEnhancing(null)}
           onResult={(id, r) =>
             setPlayers((prev) =>

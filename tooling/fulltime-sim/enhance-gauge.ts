@@ -1,4 +1,4 @@
-// T-11-934 강화 게이지(실패 누적 → 확정 성공) 시뮬레이션. contracts card-enhance.ts의 판정(enhanceOutcomeGauge)과 기대 비용
+// T-11-939 강화 게이지(실패 누적 → 확정 성공) 시뮬레이션. contracts card-enhance.ts의 판정(enhanceOutcomeGauge)과 기대 비용
 // (enhanceExpectedCostGauge)을 그대로 써서 후보 값별로 단계 기대 시도 · 비용, 구단주 예산 구간별 4주 결과, 강화 가치 대비 비용을 낸다.
 //
 // 실행: pnpm --filter @offside/fulltime-sim exec tsx enhance-gauge.ts [구단주 수]

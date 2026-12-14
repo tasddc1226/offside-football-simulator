@@ -21,6 +21,8 @@ import type {
   EnhanceStatsResponse,
 } from '@offside/contracts';
 import type { ApiResult } from './api/client.js';
+import { rankMatchIncome } from '@offside/contracts/owner-team';
+import { latestBalance } from '@offside/game/balance';
 import { fmtValue } from './format.js';
 import type { EnhanceTryMetric } from './enhanceMetrics.js';
 import { titleLabel } from './ownerTitle.js';
@@ -65,7 +67,7 @@ export type EnhanceView = {
   /** 성공하면 입는 효과 이름 안내(+10이면 지금 효과). */
   fxText: string;
   /**
-   * T-11-934 강화 게이지(밸런스로 켰을 때만, 그 밖에는 null). pct는 0~1 채움, sure는 다음 시도 확정 성공, text는 게이지 아래 한 줄.
+   * T-11-939 강화 게이지(밸런스로 켰을 때만, 그 밖에는 null). pct는 0~1 채움, sure는 다음 시도 확정 성공, text는 게이지 아래 한 줄.
    */
   gauge: { value: number; max: number; pct: number; sure: boolean; text: string } | null;
   /** 시도를 막는 이유(없으면 null). */
@@ -86,7 +88,7 @@ export function enhanceView(
   const cost = enhanceCost(level, rules);
   const listCost = enhanceCost(level, { costScale: rules.costScale });
   const rookieLeft = rules.rookie ? Date.parse(rules.rookie.until) - now : 0;
-  // T-11-934 게이지가 가득 찬 카드는 이번 시도가 확정 성공(100% · 0%). 게이지가 꺼졌으면 표의 확률 그대로다.
+  // T-11-939 게이지가 가득 찬 카드는 이번 시도가 확정 성공(100% · 0%). 게이지가 꺼졌으면 표의 확률 그대로다.
   const gaugeNow = rules.gauge ? enhanceGaugeClamp(card.gauge ?? 0, rules.gauge) : 0;
   const { rateBp, downBp, sure } = enhanceOddsBp(level, gaugeNow, odds);
   const next = level < ENHANCE_MAX ? level + 1 : null;
@@ -108,7 +110,8 @@ export function enhanceView(
     keepPct: `${(10_000 - rateBp - downBp) / 100}%`,
     downPct: `${downBp / 100}%`,
     tierText: next === null || tier === 'normal' ? null : tier === 'top' ? L.tierTop : L.tierHigh,
-    failText: next === null || sure ? null : downBp > 0 ? L.failNote({ lv: level - 1 }) : L.failSafe,
+    failText:
+      next === null || sure ? null : downBp > 0 ? L.failNote({ lv: level - 1 }) : L.failSafe,
     cost,
     costText: cost === null ? '-' : fmtValue(cost),
     listCostText:
@@ -133,7 +136,7 @@ export function enhanceView(
   };
 }
 
-/** T-11-934 강화 창 게이지 한 칸(꺼져 있으면 null). */
+/** T-11-939 강화 창 게이지 한 칸(꺼져 있으면 null). */
 function enhanceGaugeView(level: number, value: number, sure: boolean, rules: EnhanceRules) {
   const g = rules.gauge;
   if (!g) return null;
@@ -147,7 +150,7 @@ function enhanceGaugeView(level: number, value: number, sure: boolean, rules: En
 }
 
 /**
- * T-11-934 GA4 강화 시도 계측 값. 게이지가 꺼졌으면 빈 배열(아무것도 보내지 않는다). start는 시도 전 카드, tries는 응답의 시도들
+ * T-11-939 GA4 강화 시도 계측 값. 게이지가 꺼졌으면 빈 배열(아무것도 보내지 않는다). start는 시도 전 카드, tries는 응답의 시도들
  * (강화 한 번이면 한 칸). 시도마다의 게이지는 서버와 같은 규칙으로 차례로 센다.
  */
 export function enhanceTryMetrics(
@@ -165,6 +168,27 @@ export function enhanceTryMetrics(
     return { level: t.from, gauge: before, max: g.max, success: t.success, sure: !!t.sure, mode };
   });
 }
+
+/**
+ * T-11-934 강화 창 · 자금 부족 안내의 랭크 경기 수입 한 줄. 금액은 서버 최신 밸런스(rankMatchIncome · rankWinIncome, 부팅 때 받는다)에서
+ * 읽고, 오늘 남은 경기 수를 알면 뒤에 붙인다. 중계권료가 꺼져 있으면 null(줄을 뺀다).
+ */
+export function rankIncomeHint(
+  left: number | null | undefined,
+  values: { rankMatchIncome: number; rankWinIncome: number } = latestBalance().values,
+): string | null {
+  const match = rankMatchIncome(false, values);
+  if (match <= 0) return null;
+  const head = L.rankIncome({
+    match: fmtValue(match),
+    win: fmtValue(rankMatchIncome(true, values)),
+  });
+  return left && left > 0 ? `${head} ${L.rankIncomeLeft({ n: left })}` : head;
+}
+
+/** T-11-934 랭크 경기 수입 줄 자리: 자금이 모자라 막혔으면 막힘 안내 밑(rank_short), 아니면 자금 줄 밑(rank_enhance). 계측 place와 같다. */
+export const rankIncomePlace = (block: string | null): 'rank_short' | 'rank_enhance' =>
+  block === L.short ? 'rank_short' : 'rank_enhance';
 
 /** 강화 충전 연출 시간. 응답이 먼저 와도 이만큼은 채운 뒤 결과를 보여 준다(동작 줄이기면 건너뛴다). */
 export const ENHANCE_CHARGE_MS = 900;
@@ -356,7 +380,7 @@ export async function runEnhanceAuto(o: {
       fails: run.card.fails,
       target: o.target,
       budget: o.budget - run.spent,
-      // T-11-934 게이지가 켜졌을 때만 서버가 card.gauge를 싣는다(그때만 본 값으로 보낸다).
+      // T-11-939 게이지가 켜졌을 때만 서버가 card.gauge를 싣는다(그때만 본 값으로 보낸다).
       ...(run.card.gauge !== undefined ? { gauge: run.card.gauge } : {}),
     };
     const key = o.newKey();

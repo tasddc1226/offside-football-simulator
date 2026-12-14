@@ -132,7 +132,7 @@ describe('강화 OVR이 자리 실력에 더해진다 (T-11-373)', () => {
   });
 });
 
-describe('T-11-934 강화 게이지', () => {
+describe('T-11-939 강화 게이지', () => {
   const off = DEFAULT_ENHANCE_RULES;
   const on = { ...DEFAULT_ENHANCE_RULES, gauge: enhanceGaugeOf(5, 1, 8)! };
 

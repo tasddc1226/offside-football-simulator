@@ -4,12 +4,12 @@
   import type { TeamPlayer } from '@offside/app-core/api/team';
   import { holdAchCheck } from '@offside/app-core/achDirty';
   import { enhanceCard, enhanceCardAuto, fetchEnhanceState, fetchEnhanceStats, type EnhanceResponse, type EnhanceStatsResponse, type EnhanceStateResponse } from '@offside/app-core/api/cardEnhance';
-  import { ENHANCE_CHARGE_MS, enhanceAutoBudgets, enhanceAutoExpected, enhanceAutoFinal, enhanceAutoHoldMs, enhanceAutoSummary, enhanceStatsNow, enhanceAutoTickMs, enhanceAutoTargets, enhanceEffectText, enhanceErrorText, enhanceKeepKey, enhanceResultKind, enhanceResultText, enhanceTitleText, enhanceTryMetrics, enhanceView, runEnhanceAuto, type EnhanceAutoRun } from '@offside/app-core/cardEnhance';
+  import { ENHANCE_CHARGE_MS, enhanceAutoBudgets, enhanceAutoExpected, enhanceAutoFinal, enhanceAutoHoldMs, enhanceAutoSummary, enhanceStatsNow, enhanceAutoTickMs, enhanceAutoTargets, enhanceEffectText, enhanceErrorText, enhanceKeepKey, enhanceResultKind, enhanceResultText, enhanceTitleText, enhanceTryMetrics, enhanceView, rankIncomeHint, rankIncomePlace, runEnhanceAuto, type EnhanceAutoRun } from '@offside/app-core/cardEnhance';
   import { fmtValue } from '@offside/app-core/format';
   import { fundsText } from '@offside/app-core/funds';
   import { cardEnhanceText as L } from '@offside/app-core/i18n/ko/cardEnhance';
   import { enhanceSfx } from '@offside/app-core/sfxKind';
-  import { trackEnhanceTry } from '../../analytics/index.js';
+  import { trackEnhanceTry, trackOfferHint } from '../../analytics/index.js';
   import { buzz, dur } from '../motion.js';
   import { goFairness } from '../nav.js';
   import { playSfx } from '../sfx.js';
@@ -18,12 +18,16 @@
   import EnhanceFx from './EnhanceFx.svelte';
   import { untrack } from 'svelte';
 
-  let { player, name, onclose, onresult }: {
+  let { player, name, onclose, onresult, matchesLeft = 0, onrank }: {
     player: TeamPlayer;
     name: string;
     onclose: () => void;
     /** 성공 · 실패 모두 — 그 카드의 새 단계. */
     onresult: (careerId: string, r: EnhanceResponse) => void;
+    /** T-11-934 오늘 남은 랭크 경기 수(팀 화면이 이미 가진 값). */
+    matchesLeft?: number;
+    /** T-11-934 랭크 경기로 가기. 지금 랭크 경기를 걸 수 없는 화면(지난 시즌 등)이면 넘기지 않아 줄이 빠진다. */
+    onrank?: (() => void) | undefined;
   } = $props();
 
   // 열 때의 카드로 고정한다(창이 열린 동안 부모가 다른 카드를 골라도 이 창은 이 카드만 다룬다).
@@ -44,6 +48,19 @@
   const fx = $derived(result && animate ? enhanceResultKind(result) : null);
 
   const view = $derived(info ? enhanceView(info.card, info.rules, info.balance, listed) : null);
+
+  // T-11-934 랭크 경기 수입 한 줄. 자금이 모자라면 막힘 안내 바로 밑에, 아니면 자금 줄 밑에 둔다. 새 요청 없이 부팅 때 받은 밸런스로 그린다.
+  const rankHint = $derived(onrank ? rankIncomeHint(matchesLeft) : null);
+  const rankPlace = $derived(rankIncomePlace(view?.block ?? null));
+  $effect(() => {
+    if (rankHint && status === 'ready') trackOfferHint('view', rankPlace);
+  });
+  function goRank() {
+    if (busy || autoBusy || held) return;
+    trackOfferHint('click', rankPlace, 'go');
+    dialog.close();
+    onrank?.();
+  }
 
   // T-11-679 자동 강화 — 목표 단계 · 쓸 금액을 고르면 서버가 연달아 판정한다. 창을 닫으면 다음 묶음을 보내지 않는다.
   let target = $state(0);
@@ -130,7 +147,7 @@
       newKey: () => crypto.randomUUID(),
       cancelled: () => autoStopAsked,
       onChunk: (r, tries) => {
-        // T-11-934 게이지 실험 계측(게이지가 켜졌을 때만 보낸다).
+        // T-11-939 게이지 실험 계측(게이지가 켜졌을 때만 보낸다).
         for (const m of enhanceTryMetrics(rules, before, tries, 'auto')) trackEnhanceTry(m);
         before = r.card;
         autoRun = { ...r };
@@ -213,6 +230,13 @@
   }
 </script>
 
+{#snippet rankLine()}
+  <div class="rank-income" data-enhance-rank={rankPlace}>
+    <p>{rankHint}</p>
+    {#if matchesLeft > 0}<button class="btn btn-sm" disabled={busy || autoBusy || held} onclick={goRank} data-act="enhance-rank">{L.rankIncomeGo} ›</button>{/if}
+  </div>
+{/snippet}
+
 <dialog bind:this={dialog} aria-labelledby="enhance-title" onclose={onclose} data-enhance-sheet>
   <div class="body" data-shake={fx}>
   <header><h2 id="enhance-title">{L.title}</h2><button class="close" aria-label={L.close} onclick={() => dialog.close()}>×</button></header>
@@ -243,7 +267,7 @@
       <div><dt>{L.fxLabel}</dt><dd data-enhance-fx>{view.fxText}</dd></div>
     </dl>
     {#if view.ovrText}<p class="ovr" data-enhance-ovr>{view.ovrText}</p>{/if}
-    <!-- T-11-934 강화 게이지(밸런스로 켰을 때만 서버가 rules.gauge · card.gauge를 준다). -->
+    <!-- T-11-939 강화 게이지(밸런스로 켰을 때만 서버가 rules.gauge · card.gauge를 준다). -->
     {#if view.gauge}
       <div class="pity" class:full={view.gauge.sure} data-enhance-gauge={view.gauge.value}>
         <div class="pity-head"><b>{L.gaugeLabel}</b><span>{view.gauge.value} / {view.gauge.max}</span></div>
@@ -260,6 +284,7 @@
     {#if result && enhanceTitleText(result.titles)}<p class="result good" role="status" data-enhance-title>{enhanceTitleText(result.titles)}</p>{/if}
     {#if error}<p class="note" role="alert" data-enhance-error>{error}</p>{/if}
     {#if view.block}<p class="note" data-enhance-block>{view.block}</p>{/if}
+    {#if rankHint && rankPlace === 'rank_short'}{@render rankLine()}{/if}
     <button class="btn btn-primary btn-block" disabled={busy || autoBusy || held || !view.body} onclick={go} data-act="enhance-go">{busy ? L.going : L.go}</button>
     {#if view.next !== null}
       <details class="auto" data-enhance-auto bind:open={autoOpen}>
@@ -292,6 +317,7 @@
     <p class="muted fs-xs foot">
       {L.balance} {fundsText(info.balance)}
     </p>
+    {#if rankHint && rankPlace === 'rank_enhance'}{@render rankLine()}{/if}
   {/if}
   </div>
   {#if animate}<EnhanceFx charging={busy} {result} />{/if}
@@ -349,6 +375,9 @@
   .result.good{color:var(--good);}
   .result.bad{color:var(--bad);}
   .foot{margin-top:10px;line-height:1.6;}
+  .rank-income{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.5;}
+  .rank-income p{margin:0;flex:1 1 180px;}
+  .rank-income .btn{min-height:44px;}
   .auto{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;}
   .auto summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;}
   .auto-body{display:flex;flex-direction:column;gap:10px;padding-bottom:12px;}

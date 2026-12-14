@@ -302,7 +302,7 @@ export function createNativeAnalytics(io: IO) {
     },
     /** T-11-779 상품 안내 보임 · 누름 · 닫음(offerHint, 웹 trackOfferHint와 같은 이벤트). view는 실행마다 곳별로 한 번만 보낸다. */
     offerHint,
-    /** T-11-934 강화 게이지 실험: 강화 시도(게이지가 켜졌을 때만, 웹 trackEnhanceTry와 같은 이벤트). */
+    /** T-11-939 강화 게이지 실험: 강화 시도(게이지가 켜졌을 때만, 웹 trackEnhanceTry와 같은 이벤트). */
     enhanceTry,
     /** 강화권 · 스카우트권 구매 퍼널(commerceStage). 보내는 순간의 이용 분석 동의만 본다. 쌓아 두거나 다시 보내지 않는다. */
     commerce(o: CommerceObservation, alive?: () => boolean) {

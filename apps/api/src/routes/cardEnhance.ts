@@ -93,7 +93,7 @@ const AUTO_REQUEST_KEY = /^[A-Za-z0-9_-]{8,120}$/;
 /** [0, 10000) 정수 난수(만분율 판정). */
 const roll = () => crypto.getRandomValues(new Uint32Array(1))[0]! % 10_000;
 
-/** 응답의 카드 상태. T-11-934 게이지는 켜졌을 때만 싣는다(꺼져 있으면 게이지 이전 응답과 같다). */
+/** 응답의 카드 상태. T-11-939 게이지는 켜졌을 때만 싣는다(꺼져 있으면 게이지 이전 응답과 같다). */
 const stateOf = (
   card: Pick<EnhanceCardRow, 'level' | 'fails' | 'tier' | 'gauge'>,
   rules: Pick<EnhanceRules, 'gauge'>,
@@ -273,7 +273,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const listCost = enhanceCost(card.level, { costScale: rules.costScale })!;
     // 비용은 구간과 상관없고, 확률만 카드 구간(최고 OVR)의 배율을 받는다.
     const odds = enhanceTierRules(rules, card.tier);
-    // T-11-934 게이지가 가득 찬 카드는 확정 성공(100% · 0%). 게이지를 모르는 옛 화면은 표의 확률을 보내므로 그것도 '본 값'으로
+    // T-11-939 게이지가 가득 찬 카드는 확정 성공(100% · 0%). 게이지를 모르는 옛 화면은 표의 확률을 보내므로 그것도 '본 값'으로
     // 인정한다(유저에게 유리한 쪽이라 판정은 늘 서버 값으로 한다).
     const { rateBp, downBp, sure } = enhanceOddsBp(card.level, card.gauge, odds);
     const seenOdds = (r: number, d: number) =>
