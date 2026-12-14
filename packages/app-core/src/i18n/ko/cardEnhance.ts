@@ -94,6 +94,18 @@ const ko = {
   statsLoading: '기록을 불러오는 중…',
   statsEmpty: '아직 모인 기록이 적어요.',
   statsFail: '기록을 불러오지 못했어요.',
+  mineTitle: '내 강화 기록',
+  mineSummary: (p: { n: string; m: string; k: string }) =>
+    `지금까지 ${p.n}번 시도, ${p.m}번 성공했어요(표시 확률대로면 약 ${p.k}번).`,
+  mineSpent: (p: { value: string }) => `강화에 쓴 구단 자금 ${p.value}`,
+  mineStep: '단계',
+  mineTries: '시도',
+  mineSuccess: '성공',
+  mineExpected: '기대',
+  mineNote:
+    '기대는 시도할 때 보인 성공 확률을 모두 더한 값이에요. 판매한 카드와 은퇴한 카드의 시도도 들어가요.',
+  mineEmpty: '아직 강화한 기록이 없어요.',
+  mineSince: (p: { day: string }) => `${p.day}부터 센 기록이에요.`,
   rankIncome: (p: { match: string; win: string }) =>
     `랭크 경기 한 판 ${p.match}, 이기면 ${withEulReul(p.win)} 받아요.`,
   rankIncomeLeft: (p: { n: number }) => `오늘 ${p.n}판 남았어요.`,

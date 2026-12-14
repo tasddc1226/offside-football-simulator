@@ -16,6 +16,21 @@ const PLAYER = {
   cardValue: 1_000_000,
 };
 
+// T-11-938 내 강화 기록(서버가 센 값).
+const MINE = {
+  tries: 1234,
+  success: 517,
+  expectedBp: 5_126_500,
+  spent: 1_250_000,
+  since: '2026-11-06T00:00:00.000Z',
+  steps: [
+    { from: 0, tries: 600, success: 545, expectedBp: 5_400_000 },
+    { from: 1, tries: 420, success: 310, expectedBp: 3_150_000 },
+    { from: 5, tries: 214, success: 52, expectedBp: 535_000 },
+  ],
+};
+const MINE_EMPTY = { tries: 0, success: 0, expectedBp: 0, spent: 0, since: null, steps: [] };
+
 // T-11-934 랭크 경기 수입 줄은 이번 시즌 팀이 있을 때만 보인다.
 const MY_TEAM = {
   id: 'tem_00000000-0000-4000-8000-000000000001',
@@ -46,13 +61,14 @@ const MY_TEAM = {
 async function stub(
   page: Page,
   rookie?: { until: string; scale: number },
-  opt: { team?: boolean; balance?: number } = {},
+  opt: { team?: boolean; balance?: number; mine?: object } = {},
 ) {
   const hits = {
     state: 0,
     attempt: 0,
     auto: [] as { budget: number; level: number; fails: number }[],
     stats: 0,
+    mine: 0,
     costs: [] as number[],
   };
   await page.route(`${API}/**`, async (r) => {
@@ -68,6 +84,10 @@ async function stub(
           nickname: '구단주',
         }),
       );
+    if (path === '/v1/card-enhance/mine') {
+      hits.mine++;
+      return r.fulfill(ok(opt.mine ?? MINE));
+    }
     if (path === '/v1/card-enhance/stats') {
       hits.stats++;
       return r.fulfill(
@@ -338,4 +358,52 @@ test('T-11-934 이번 시즌 팀이 없으면 랭크 경기 수입 줄이 없다
   const sheet = page.locator('[data-enhance-sheet]');
   await expect(sheet.locator('[data-act="enhance-go"]')).toBeEnabled();
   await expect(sheet.locator('[data-enhance-rank]')).toHaveCount(0);
+});
+
+test('T-11-938 내 강화 기록: 펼칠 때만 받아 요약 한 줄 · 단계별 표를 보이고, 다시 펼쳐도 또 받지 않는다', async ({
+  page,
+}) => {
+  const hits = await stub(page);
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="team"]').click();
+  await page.locator('[data-act="enhance"]').first().click();
+  const sheet = page.locator('[data-enhance-sheet]');
+  await expect(sheet.locator('[data-act="enhance-go"]')).toBeEnabled();
+  await page.waitForTimeout(300);
+  expect(hits.mine).toBe(0);
+
+  const mine = sheet.locator('[data-enhance-mine]');
+  await mine.locator('summary').click();
+  await expect(mine.locator('[data-enhance-mine-summary]')).toHaveText(
+    '지금까지 1,234번 시도, 517번 성공했어요(표시 확률대로면 약 513번).',
+  );
+  await expect(mine.locator('[data-enhance-mine-row="0"]')).toHaveText('+0 → +1600545540.0');
+  await expect(mine.locator('[data-enhance-mine-row="5"]')).toHaveText('+5 → +62145253.5');
+  await expect(mine).toContainText('강화에 쓴 구단 자금');
+  await mine.screenshot({ path: test.info().outputPath('enhance-mine.png') });
+  expect(hits.mine).toBe(1);
+
+  await mine.locator('summary').click();
+  await mine.locator('summary').click();
+  await expect(mine.locator('[data-enhance-mine-summary]')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(hits.mine).toBe(1);
+
+  // 펼친 채 강화하면 끝난 뒤 새 숫자를 한 번 받는다.
+  await sheet.locator('[data-act="enhance-go"]').click();
+  await expect(sheet.locator('[data-enhance-result]')).toBeVisible();
+  await expect.poll(() => hits.mine).toBe(2);
+});
+
+test('T-11-938 내 강화 기록: 시도가 없으면 빈 상태 문구를 보인다', async ({ page }) => {
+  await stub(page, undefined, { mine: MINE_EMPTY });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="team"]').click();
+  await page.locator('[data-act="enhance"]').first().click();
+  const mine = page.locator('[data-enhance-sheet] [data-enhance-mine]');
+  await mine.locator('summary').click();
+  await expect(mine.locator('[data-enhance-mine-empty]')).toHaveText('아직 강화한 기록이 없어요.');
+  await expect(mine.locator('table')).toHaveCount(0);
 });
