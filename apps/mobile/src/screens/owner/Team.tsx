@@ -1318,7 +1318,7 @@ export default function Team() {
           name={nameOf(enhancing)}
           matchesLeft={matchesLeft}
           onRank={
-            team && season === current
+            !matchHint
               ? () => {
                   setOppTab('ranked');
                   open('opponents');

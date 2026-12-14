@@ -30,6 +30,7 @@ import {
   enhanceTitleText,
   enhanceView,
   rankIncomeHint,
+  rankIncomePlace,
   runEnhanceAuto,
   type EnhanceAutoRun,
 } from '@offside/app-core/cardEnhance';
@@ -279,7 +280,7 @@ export function EnhanceSheet({
 
   // T-11-934 랭크 경기 수입 한 줄. 자금이 모자라면 막힘 안내 바로 밑에, 아니면 자금 줄 밑에 둔다. 새 요청 없이 부팅 때 받은 밸런스로 그린다.
   const rankHint = onRank ? rankIncomeHint(matchesLeft) : null;
-  const rankPlace = view?.block === L.short ? 'rank_short' : 'rank_enhance';
+  const rankPlace = rankIncomePlace(view?.block ?? null);
   const rankShown = !!rankHint && status === 'ready';
   useEffect(() => {
     if (rankShown) offerHint('view', rankPlace);
@@ -294,6 +295,7 @@ export function EnhanceSheet({
         <Btn
           sm
           testID="enhance-rank"
+          disabled={busy || autoBusy || held}
           onPress={() => {
             offerHint('click', rankPlace, 'go');
             close();

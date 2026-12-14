@@ -141,6 +141,10 @@ export function rankIncomeHint(
   return left && left > 0 ? `${head} ${L.rankIncomeLeft({ n: left })}` : head;
 }
 
+/** T-11-934 랭크 경기 수입 줄 자리: 자금이 모자라 막혔으면 막힘 안내 밑(rank_short), 아니면 자금 줄 밑(rank_enhance). 계측 place와 같다. */
+export const rankIncomePlace = (block: string | null): 'rank_short' | 'rank_enhance' =>
+  block === L.short ? 'rank_short' : 'rank_enhance';
+
 /** 강화 충전 연출 시간. 응답이 먼저 와도 이만큼은 채운 뒤 결과를 보여 준다(동작 줄이기면 건너뛴다). */
 export const ENHANCE_CHARGE_MS = 900;
 

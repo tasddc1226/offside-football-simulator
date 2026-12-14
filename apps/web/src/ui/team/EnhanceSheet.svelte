@@ -4,7 +4,7 @@
   import type { TeamPlayer } from '@offside/app-core/api/team';
   import { holdAchCheck } from '@offside/app-core/achDirty';
   import { enhanceCard, enhanceCardAuto, fetchEnhanceState, fetchEnhanceStats, type EnhanceResponse, type EnhanceStatsResponse, type EnhanceStateResponse } from '@offside/app-core/api/cardEnhance';
-  import { ENHANCE_CHARGE_MS, enhanceAutoBudgets, enhanceAutoExpected, enhanceAutoFinal, enhanceAutoHoldMs, enhanceAutoSummary, enhanceStatsNow, enhanceAutoTickMs, enhanceAutoTargets, enhanceEffectText, enhanceErrorText, enhanceKeepKey, enhanceResultKind, enhanceResultText, enhanceTitleText, enhanceView, rankIncomeHint, runEnhanceAuto, type EnhanceAutoRun } from '@offside/app-core/cardEnhance';
+  import { ENHANCE_CHARGE_MS, enhanceAutoBudgets, enhanceAutoExpected, enhanceAutoFinal, enhanceAutoHoldMs, enhanceAutoSummary, enhanceStatsNow, enhanceAutoTickMs, enhanceAutoTargets, enhanceEffectText, enhanceErrorText, enhanceKeepKey, enhanceResultKind, enhanceResultText, enhanceTitleText, enhanceView, rankIncomeHint, rankIncomePlace, runEnhanceAuto, type EnhanceAutoRun } from '@offside/app-core/cardEnhance';
   import { fmtValue } from '@offside/app-core/format';
   import { fundsText } from '@offside/app-core/funds';
   import { cardEnhanceText as L } from '@offside/app-core/i18n/ko/cardEnhance';
@@ -51,11 +51,12 @@
 
   // T-11-934 랭크 경기 수입 한 줄. 자금이 모자라면 막힘 안내 바로 밑에, 아니면 자금 줄 밑에 둔다. 새 요청 없이 부팅 때 받은 밸런스로 그린다.
   const rankHint = $derived(onrank ? rankIncomeHint(matchesLeft) : null);
-  const rankPlace = $derived(view?.block === L.short ? 'rank_short' : 'rank_enhance');
+  const rankPlace = $derived(rankIncomePlace(view?.block ?? null));
   $effect(() => {
     if (rankHint && status === 'ready') trackOfferHint('view', rankPlace);
   });
   function goRank() {
+    if (busy || autoBusy || held) return;
     trackOfferHint('click', rankPlace, 'go');
     dialog.close();
     onrank?.();
@@ -226,7 +227,7 @@
 {#snippet rankLine()}
   <div class="rank-income" data-enhance-rank={rankPlace}>
     <p>{rankHint}</p>
-    {#if matchesLeft > 0}<button class="btn btn-sm" onclick={goRank} data-act="enhance-rank">{L.rankIncomeGo} ›</button>{/if}
+    {#if matchesLeft > 0}<button class="btn btn-sm" disabled={busy || autoBusy || held} onclick={goRank} data-act="enhance-rank">{L.rankIncomeGo} ›</button>{/if}
   </div>
 {/snippet}
 

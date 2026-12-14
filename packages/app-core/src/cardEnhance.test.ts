@@ -11,6 +11,7 @@ import type { EnhanceAutoBody, EnhanceAutoResponse } from '@offside/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   rankIncomeHint,
+  rankIncomePlace,
   enhanceAutoBudgets,
   enhanceAutoExpected,
   enhanceAutoSummary,
@@ -395,6 +396,11 @@ describe('T-11-934 강화 창 랭크 경기 수입 줄', () => {
   });
   it('중계권료가 꺼져 있으면 줄을 뺀다', () => {
     expect(rankIncomeHint(5, { rankMatchIncome: 0, rankWinIncome: 40000 })).toBeNull();
+  });
+  it('자금이 모자라 막혔을 때만 막힘 안내 밑에 둔다', () => {
+    expect(rankIncomePlace(L.short)).toBe('rank_short');
+    expect(rankIncomePlace(null)).toBe('rank_enhance');
+    expect(rankIncomePlace(L.listed)).toBe('rank_enhance');
   });
   it('기본값은 부팅 때 받은 최신 밸런스', () => {
     expect(rankIncomeHint(0)).toContain(fmtValue(30000));
