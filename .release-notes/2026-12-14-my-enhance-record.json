@@ -1,0 +1,30 @@
+{
+  "id": "t-11-938-my-enhance-record",
+  "title": "내 강화 기록",
+  "items": [
+    "카드 강화 창에서 내 강화 기록을 펼치면 지금까지 시도한 수, 성공한 수, 표시 확률대로였다면 몇 번 성공했을지를 볼 수 있어요.",
+    "단계별 시도 · 성공 · 기대 수와 강화에 쓴 구단 자금도 함께 보여요."
+  ],
+  "en": {
+    "title": "My enhance record",
+    "items": [
+      "Open My enhance record in the card enhance window to see your attempts, successes, and how many would succeed at the shown rates.",
+      "Attempts, successes, and expected successes by step, plus the club funds you spent, are shown too."
+    ]
+  },
+  "ja": {
+    "title": "自分の強化記録",
+    "items": [
+      "カード強化画面で自分の強化記録を開くと、これまでの試行数・成功数と、表示確率どおりなら何回成功したかが見られます。",
+      "段階ごとの試行・成功・期待数と、強化に使ったクラブ資金も表示します。"
+    ]
+  },
+  "zh": {
+    "title": "我的強化紀錄",
+    "items": [
+      "在卡片強化視窗展開我的強化紀錄，就能看到至今的嘗試次數、成功次數，以及照顯示機率應成功幾次。",
+      "也會顯示各階段的嘗試、成功、期望次數與強化花費的球隊資金。"
+    ]
+  },
+  "availability": "web-app"
+}
