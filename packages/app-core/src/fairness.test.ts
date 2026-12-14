@@ -122,7 +122,7 @@ describe('fairness', () => {
     expect(view.enhance[0]).toEqual(['+0 → +1', '90%', '10%', '0%', '10억']);
     expect(view.enhance[4]).toEqual(['+4 → +5', '30%', '50%', '20%', '100억']);
     expect(view.enhance[9]).toEqual(['+9 → +10', '10%', '70%', '20%', '1,000억']);
-    expect(view.enhanceNotes).toEqual([fairnessText.enhanceNote]);
+    expect(view.enhanceNotes).toEqual([fairnessText.enhanceNote, fairnessText.enhanceNoGauge]);
     setLatestBalance({ version: 9, values: { enhanceOpen: 0, enhanceRateScale: 0.5 } });
     const closed = fairnessView();
     expect(closed.enhance[0]?.[1]).toBe('45%');
@@ -130,7 +130,10 @@ describe('fairness', () => {
   });
 
   it('T-11-864c 새 구단주 할인을 켜면 강화 안내에 기간 · 할인율을 더한다(끄면 없다)', () => {
-    expect(fairnessView().enhanceNotes).toEqual([fairnessText.enhanceNote]);
+    expect(fairnessView().enhanceNotes).toEqual([
+      fairnessText.enhanceNote,
+      fairnessText.enhanceNoGauge,
+    ]);
     setLatestBalance({
       version: 9,
       values: { enhanceOpen: 1, rookieEnhanceDays: 30, rookieEnhanceScale: 0.5 },
@@ -138,15 +141,19 @@ describe('fairness', () => {
     expect(fairnessView().enhanceNotes).toEqual([
       fairnessText.enhanceNote,
       fairnessText.enhanceRookie({ days: 30, off: 50 }),
+      fairnessText.enhanceNoGauge,
     ]);
   });
 
-  it('T-11-939 강화 게이지를 켜면 규칙 한 줄을 더한다(끄면 없다)', () => {
+  it('T-11-939 강화 게이지를 켜면 규칙 한 줄을, 끄면 천장이 없다는 줄을 더한다(T-11-947)', () => {
     setLatestBalance({
       version: 9,
       values: { enhanceOpen: 1, enhanceGaugeStep: 0, enhanceGaugeMax: 8 },
     });
-    expect(fairnessView().enhanceNotes).toEqual([fairnessText.enhanceNote]);
+    expect(fairnessView().enhanceNotes).toEqual([
+      fairnessText.enhanceNote,
+      fairnessText.enhanceNoGauge,
+    ]);
     setLatestBalance({
       version: 9,
       values: { enhanceOpen: 1, enhanceGaugeStep: 1, enhanceGaugeMax: 8 },

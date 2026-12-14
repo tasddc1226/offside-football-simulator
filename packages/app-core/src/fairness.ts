@@ -147,7 +147,7 @@ export function fairnessView(): FairnessView {
               n: Math.ceil(values.enhanceGaugeMax / values.enhanceGaugeStep - 1e-9),
             }),
           ]
-        : []),
+        : [L.enhanceNoGauge]),
       ...(values.enhanceOpen ? [] : [L.enhanceClosed]),
     ],
     hidden: [

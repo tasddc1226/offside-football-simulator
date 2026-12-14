@@ -704,7 +704,7 @@ export const BALANCE_SPEC = {
   // enhanceGaugeStep 쌓이고, enhanceGaugeMax에 닿으면 다음 시도는 확정 성공(성공하면 0). Step · Max 중 하나라도 0이면 끔(기본값).
   enhanceGaugeFrom: { def: 5, min: 0, max: 9, step: 1 },
   enhanceGaugeStep: { def: 0, min: 0, max: 100, step: 1 },
-  enhanceGaugeMax: { def: 0, min: 0, max: 1000, step: 10 },
+  enhanceGaugeMax: { def: 0, min: 0, max: 1000, step: 1 },
   rookieEnhanceDays: { def: 0, min: 0, max: 90, step: 1 },
   rookieEnhanceScale: { def: 0.5, min: 0.1, max: 1, step: 0.05, unit: 'x' },
   // T-11-901 첫 팀을 만든 뒤 rookieLoanDays일 동안 랭크 · 친선 경기의 빈 선발 자리를 이 OVR의 임대 선수로 채운다(서버가 계산).

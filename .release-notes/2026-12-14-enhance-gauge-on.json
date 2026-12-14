@@ -1,0 +1,30 @@
+{
+  "id": "t-11-947-enhance-gauge-on",
+  "title": "카드 강화 게이지",
+  "items": [
+    "오늘부터 +5 이상 단계에서 강화에 성공하지 못하면(유지 · 실패) 카드마다 게이지가 1칸 쌓여요.",
+    "8칸이 차면 다음 시도는 확정 성공이고, 성공하면 게이지는 0이 돼요. 표시 확률은 그대로예요."
+  ],
+  "en": {
+    "title": "Card enhance gauge",
+    "items": [
+      "Starting today, each enhance attempt at +5 or higher that does not succeed (no change or failure) adds 1 to that card's gauge.",
+      "When the gauge reaches 8, the next attempt is a guaranteed success, and a success resets it to 0. The shown odds stay the same."
+    ]
+  },
+  "ja": {
+    "title": "カード強化ゲージ",
+    "items": [
+      "本日から、+5以上の段階で強化に成功しなかったとき（維持・失敗）、カードごとにゲージが1つたまります。",
+      "8つたまると次の挑戦は確定成功で、成功するとゲージは0に戻ります。表示確率は変わりません。"
+    ]
+  },
+  "zh": {
+    "title": "卡片強化量表",
+    "items": [
+      "從今天起，在 +5 以上階段強化沒有成功時（維持、失敗），每張卡片的量表累積 1 格。",
+      "累積滿 8 格後下一次嘗試確定成功，成功後量表歸 0。顯示機率不變。"
+    ]
+  },
+  "availability": "web-app"
+}
