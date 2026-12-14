@@ -170,6 +170,14 @@
   </header>
   <LoadState {status} failText={L.loadFail} retry={load} skeleton={leagueSkeleton}>
     {#if data}
+      <!-- T-11-913 순위표가 가장 먼저 보이게 리그 고르기와 순위표를 맨 위에 둔다(내 경기 · 라운드는 아래 그대로). -->
+      {#if pick && data.tiers}
+        {#if choices.length > 1}<LeaguePicker tiers={data.tiers} {pick} {mine} onpick={choose} />{/if}
+        {#key pickKey}
+          <LeagueBoard part="table" season={data.league.season} tier={pick.tier} league={pick.league} bottomTier={data.tiers.at(-1)?.tier ?? 1} {mineId} {round} thisRound={leagueDefaultRound(data)} onopen={openMatch} onteam={openProfile} />
+        {/key}
+      {/if}
+
       <section class="card league-sec" data-league-hero data-league-phase={data.phase}>
         <div class="league-row">
           <span class="muted fs-sm" data-league-line>{leagueLine(data)}</span>
@@ -229,9 +237,8 @@
       {/if}
 
       {#if pick && data.tiers}
-        {#if choices.length > 1}<LeaguePicker tiers={data.tiers} {pick} {mine} onpick={choose} />{/if}
         {#key pickKey}
-          <LeagueBoard season={data.league.season} tier={pick.tier} league={pick.league} bottomTier={data.tiers.at(-1)?.tier ?? 1} {mineId} bind:round thisRound={leagueDefaultRound(data)} onopen={openMatch} onteam={openProfile} />
+          <LeagueBoard part="rest" season={data.league.season} tier={pick.tier} league={pick.league} bottomTier={data.tiers.at(-1)?.tier ?? 1} {mineId} bind:round thisRound={leagueDefaultRound(data)} onopen={openMatch} onteam={openProfile} />
         {/key}
       {/if}
 

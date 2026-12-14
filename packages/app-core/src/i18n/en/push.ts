@@ -5,7 +5,7 @@ export const push: Translation<PushMsgs> = {
   title: 'Receive app notifications',
   body: 'Turn all notifications on this device on or off.',
   tokenNote:
-    'To connect notifications, we store your push token, device type and app version. Delivery results, notification taps and the screens they open are kept on our server for 90 days to run the service.',
+    'To connect notifications, we store your push token, device type and app version. Delivery results, notification taps and the screens they open are kept on our server for 60 days to run the service.',
   busy: 'Setting up notifications…',
   openSettings: 'Open device notification settings',
   reconnect: 'Reconnect',

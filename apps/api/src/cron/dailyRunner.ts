@@ -21,6 +21,7 @@ import { purgeEdgeOrigin } from '../edgeCache.js';
 import { RETIRE_COHORT_PATH } from '@offside/contracts/retire-cohort';
 import { moveClubLogos } from './clubLogoMove.js';
 import { trimSeasonComps, type SeasonCompsTrimStep } from './seasonCompsTrim.js';
+import { trimNotifications, type NotificationsTrimStep } from './notificationsTrim.js';
 
 export const DAILY_STATE_KEY = 'cron:daily:state';
 const LEASE_MS = 4 * 60_000;
@@ -38,6 +39,7 @@ export const DAILY_STAGES = [
   'retireCohort',
   'clubLogos',
   'seasonComps',
+  'notifications',
 ] as const;
 type Stage = (typeof DAILY_STAGES)[number];
 export type DailyState = {
@@ -157,6 +159,16 @@ function steps(env: Bindings): DailyStep {
       case 'seasonComps': {
         // T-11-829 읽지 않는 옛 시즌 대회별 기록을 비운다(틱마다 rowid 3만, 하루 40만, 끝나면 읽기 한 번).
         const result = await trimSeasonComps(env.DB, prior as SeasonCompsTrimStep | undefined);
+        return { done: result.doneToday, result };
+      }
+      case 'notifications': {
+        // T-11-896 만든 지 60일 지났거나 만료된 알림을 지운다(틱마다 1만, 하루 6만, 한국 시간 19~24시는 건너뜀).
+        const result = await trimNotifications(
+          env.DB,
+          prior as NotificationsTrimStep | undefined,
+          Date.now,
+          { disabled: env.NOTIFICATIONS_TRIM_DISABLED === '1' },
+        );
         return { done: result.doneToday, result };
       }
     }

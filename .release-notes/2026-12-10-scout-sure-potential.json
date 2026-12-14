@@ -1,0 +1,26 @@
+{
+  "id": "t-11-911-scout-sure-potential",
+  "title": "프리미엄 스카우트 보장 문구 정리",
+  "items": [
+    "프리미엄 스카우트 후보 표시를 'A 이상 보장'에서 '잠재력 A 이상 보장'으로 바꿨어요. 보장하는 것은 지금 능력치가 아니라 잠재력 등급이에요."
+  ],
+  "en": {
+    "title": "Clearer premium scout label",
+    "items": [
+      "The premium scout candidate tag now reads 'Potential A+ guaranteed' instead of 'A or higher'. The guarantee is for the potential grade, not current ratings."
+    ]
+  },
+  "ja": {
+    "title": "プレミアムスカウトの保証表示を修正",
+    "items": [
+      "プレミアムスカウト候補の表示を「A以上保証」から「ポテンシャルA以上保証」に変えました。保証されるのは今の能力値ではなく、ポテンシャルの等級です。"
+    ]
+  },
+  "zh": {
+    "title": "高級球探保證標示調整",
+    "items": [
+      "高級球探候選的標示由「保證 A 以上」改為「保證潛力 A 以上」。保證的是潛力等級，不是目前的能力值。"
+    ]
+  },
+  "availability": "web-app"
+}

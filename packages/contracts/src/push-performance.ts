@@ -18,7 +18,8 @@ export const PushCategorySchema = z.enum([
 ]);
 export const PushPerformanceQuerySchema = z
   .object({
-    days: z.enum(['1', '7', '30', '90']).default('7'),
+    // T-11-896 알림함 · 발송 기록이 60일 보관이라 운영 도구는 60일까지 고른다. '90'은 옛 앱의 요청을 받으려고 남긴다.
+    days: z.enum(['1', '7', '30', '60', '90']).default('7'),
     previous: z.enum(['1']).optional(),
     category: PushCategorySchema.optional(),
     issues: z.enum(['1']).optional(),

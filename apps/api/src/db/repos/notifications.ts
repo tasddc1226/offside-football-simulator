@@ -12,6 +12,7 @@ import { parseWithAppError } from '../../errors.js';
 import { newId } from '../ids.js';
 import { translatedPost } from './boards.js';
 import type { Lang } from '../../lang.js';
+import { notificationExpiry } from '../../notificationRetention.js';
 
 type Row = {
   id: string;
@@ -41,7 +42,8 @@ const columns = (lang: Lang) =>
     ? COLUMNS
     : `${COLUMNS}, CASE kind WHEN 'news' THEN (SELECT i18n_json FROM board_posts
         WHERE id = json_extract(notifications.target_json, '$.postId')) END AS post_i18n`;
-const RETENTION_MS = 90 * 86400_000;
+/** 푸시를 받을 기기: 마지막 등록 갱신이 90일 안(push_devices 정리 기간과 같다). 알림함 보관 기간과는 따로다. */
+const DEVICE_ACTIVE_MS = 90 * 86400_000;
 
 export async function listNotifications(
   db: D1Database,
@@ -166,7 +168,7 @@ export async function queueNotification(
         content.body,
         JSON.stringify(content.target),
         input.now,
-        new Date(Date.parse(input.now) + RETENTION_MS).toISOString(),
+        notificationExpiry(input.now),
         input.profileId,
       ),
   ];
@@ -190,7 +192,7 @@ export async function queueNotification(
           input.now,
           input.profileId,
           input.now,
-          new Date(Date.parse(input.now) - RETENTION_MS).toISOString(),
+          new Date(Date.parse(input.now) - DEVICE_ACTIVE_MS).toISOString(),
         ),
     );
   statements.push(

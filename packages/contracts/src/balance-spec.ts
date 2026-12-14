@@ -598,6 +598,8 @@ export const BALANCE_SPEC = {
   },
   // T-11-864b 가입 3일 안 홈 '오늘 할 3가지' 단계 카드. 0이면 끈다(보상 없음).
   onboardingOpen: { def: 1, min: 0, max: 1, step: 1 },
+  // T-11-898 은퇴 화면 → 팀 다리. 1이면 이번 시즌 팀이 없는 사람의 은퇴 첫 화면에 '이 선수로 내 팀 만들기' 카드를 둔다. 게임 엔진은 읽지 않는다.
+  retireTeamBridge: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-825 원정 투어(주간 스쿼드 챌린지). 화면이 나가기 전에는 닫아 둔다. 1이면 도전 · 순위를 받는다.
   tourOpen: {
     def: 0,
@@ -660,6 +662,27 @@ export const BALANCE_SPEC = {
     max: 2099123123,
     step: 1,
   },
+  // T-11-927 오래(14일 넘게) 접속하지 않은 길드원 자리 정리. 1이면 공개 길드 페이지에 미접속 표시를 싣고 정리 요청을 받는다.
+  guildTidyOpen: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-928 길드 레벨 정산. 1이면 월요일 마감 뒤 cron이 길드 경험치 · 주간 점수 · 순위를 굳히고 응답에 레벨을 싣는다.
+  guildLevel: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-928 주간 길드 순위 공개. 1이면 순위 API와 순위 탭이 열린다(guildLevel이 0이면 무시).
+  guildRank: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
   enhanceCostScale: {
     def: 1,
     min: 0.1,
@@ -677,6 +700,10 @@ export const BALANCE_SPEC = {
   // T-11-864c 첫 팀을 만든 뒤 rookieEnhanceDays일 동안 강화 +1~+4 시도 비용에 곱하는 배율(로그인 구단주, 서버가 계산). 0일이면 끔(기본값, 배포 뒤 운영 도구에서 30으로 켠다).
   rookieEnhanceDays: { def: 0, min: 0, max: 90, step: 1 },
   rookieEnhanceScale: { def: 0.5, min: 0.1, max: 1, step: 0.05, unit: 'x' },
+  // T-11-901 첫 팀을 만든 뒤 rookieLoanDays일 동안 랭크 · 친선 경기의 빈 선발 자리를 이 OVR의 임대 선수로 채운다(서버가 계산).
+  // 50(유스 선수와 같음)이면 끔(기본값). 팀 OVR · 매칭 · 판매 · 강화 · 가치 · 시너지에는 넣지 않는다.
+  rookieLoanOvr: { def: 50, min: 50, max: 70, step: 1 },
+  rookieLoanDays: { def: 30, min: 0, max: 60, step: 1 },
   teamDivReward3: {
     def: 1,
     min: 0,

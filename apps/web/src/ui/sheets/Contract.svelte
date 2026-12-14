@@ -8,8 +8,8 @@
   import { motionOK } from '../motion.js';
   import { MIN_INK, REVEAL_MS, SKEW_X, SKEW_Y, STAMP_MS, signFlourish } from '@offside/app-core/signature';
   import type { SheetView } from '@offside/app-core/sheets';
-  import { packInk } from '@offside/app-core/lastSign';
-  import { saveLastSign } from '../lastSign.js';
+  import { fitInk, inkPaths, inkPoints, packInk } from '@offside/app-core/lastSign';
+  import { loadLastSign, saveLastSign } from '../lastSign.js';
   import { appState } from '../state.svelte.js';
   import { sheetContractText as L } from '@offside/app-core/i18n/ko/sheetContract';
 
@@ -23,6 +23,12 @@
   let named = $state(false);
   let sealed = $state(false);
   const ready = $derived(named || enough);
+  // T-11-915 이 커리어에서 전에 그린 손 사인이 있으면 '지난 사인'으로 그대로 다시 쓴다(이름 사인은 버튼이 따로 있다).
+  const prev = (() => {
+    const cid = appState.G?.cid;
+    const m = cid ? loadLastSign(cid)?.mark : null;
+    return m?.kind === 'ink' ? m : null;
+  })();
 
   let ctx: CanvasRenderingContext2D | null = null;
   let dpr = 1;
@@ -161,6 +167,19 @@
     raf = requestAnimationFrame(step);
   }
 
+  function lastSign() {
+    if (sealed || !canvas || !ctx || !prev) return;
+    clear();
+    const mark = fitInk(prev, canvas.clientWidth, canvas.clientHeight);
+    ctx.strokeStyle = inkColor();
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = ctx.lineJoin = 'round';
+    for (const p of inkPaths(mark)) ctx.stroke(new Path2D(p.d));
+    strokes = inkPoints(mark);
+    ink = MIN_INK;
+    inked = enough = true;
+  }
+
   function sign() {
     if (!ready || sealed) return;
     sealed = true;
@@ -192,6 +211,7 @@
   <div class="sign-tools">
     <button class="link-btn" data-sign="clear" disabled={sealed} onclick={clear}>{L.clear}</button>
     <button class="link-btn" data-sign="name" disabled={sealed} onclick={nameSign}>{L.nameSign}</button>
+    {#if prev}<button class="link-btn" data-sign="last" disabled={sealed} onclick={lastSign}>{L.lastSign}</button>{/if}
   </div>
   <div class="sign-pad" class:inked={inked || named}>
     <canvas
@@ -365,8 +385,9 @@
   }
   .sign-tools {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 16px;
+    gap: 0 16px;
     margin: -4px 0 -10px;
   }
   .sign-tools .link-btn {

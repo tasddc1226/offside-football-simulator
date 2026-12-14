@@ -4,12 +4,39 @@ import { latestBalance } from '@offside/game/balance';
 import { loadHOF } from '@offside/game/hof-store';
 import { hasKey } from '@offside/game/storage';
 import { fetchAttendance } from './api/attendance';
-import { markOnboardOld, onboardView, readOnboardLocal, type OnboardView } from './onboarding';
+import {
+  markOnboardOld,
+  noteOnboardView,
+  onboardBeforeTeam,
+  onboardView,
+  readOnboardLocal,
+  type OnboardView,
+} from './onboarding';
 
 export const onboardingOpen = (values = latestBalance().values): boolean =>
   values.onboardingOpen >= 1;
 
 export async function loadHomeOnboard(): Promise<OnboardView | null> {
+  const v = await readHomeOnboard();
+  // T-11-900 첫날 팝업 정리(제휴 팝업 · 하루 팝업 1개 · 업적 토스트)가 이 값을 본다.
+  noteOnboardView(v);
+  return v;
+}
+
+/**
+ * T-11-900 제휴 팝업을 띄워도 되는가. 새 사용자 안내가 떠 있고 아직 첫 팀을 만들기 전이면(비로그인 기기는 안내 3일 동안) 띄우지 않는다.
+ * 홈 안내와 같은 메모 조회(출석)라 새 요청이 없다. onboardingOpen 0이면 안내가 없어 원래대로 띄운다.
+ */
+export async function partnerAllowed(): Promise<boolean> {
+  try {
+    await loadHomeOnboard();
+  } catch {
+    return true;
+  }
+  return !onboardBeforeTeam();
+}
+
+async function readHomeOnboard(): Promise<OnboardView | null> {
   if (!onboardingOpen()) return null;
   const att = await fetchAttendance();
   if (!att) return null;

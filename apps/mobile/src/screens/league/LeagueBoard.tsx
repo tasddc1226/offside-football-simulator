@@ -950,7 +950,10 @@ function Rounds({
   );
 }
 
-/** 고른 리그 하나: 순위표 + 라운드. 리그를 바꾸면 새로 부른다(메모 60초). */
+/**
+ * 고른 리그 하나: 순위표 + 라운드. 리그를 바꾸면 새로 부른다(메모 60초).
+ * T-11-913 리그 화면은 순위표를 맨 위에 둔다: part='table'(순위표만) · 'rest'(내 경기 · 라운드 · 기록).
+ */
 export function LeagueBoard({
   season,
   pick,
@@ -961,6 +964,7 @@ export function LeagueBoard({
   setRound,
   onopen,
   onteam,
+  part = 'all',
 }: {
   season: number;
   pick: LeaguePick;
@@ -971,6 +975,7 @@ export function LeagueBoard({
   setRound: (n: number) => void;
   onopen: (m: LeagueMatch, table: LeagueTableResponse) => void;
   onteam: (teamId: string) => void;
+  part?: 'table' | 'rest' | 'all';
 }) {
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [table, setTable] = useState<LeagueTableResponse | null>(null);
@@ -997,6 +1002,8 @@ export function LeagueBoard({
     ) : (
       <Skeleton height={320} />
     );
+  if (part === 'table')
+    return <Standings table={table} bottomTier={bottomTier} mineId={mineId} onteam={onteam} />;
   if (live)
     return (
       <FinalLive
@@ -1011,7 +1018,9 @@ export function LeagueBoard({
   return (
     <>
       <MyMatches table={table} mineId={mineId} onopen={(m) => onopen(m, table)} />
-      <Standings table={table} bottomTier={bottomTier} mineId={mineId} onteam={onteam} />
+      {part === 'all' ? (
+        <Standings table={table} bottomTier={bottomTier} mineId={mineId} onteam={onteam} />
+      ) : null}
       <Rounds
         table={table}
         round={round}

@@ -37,6 +37,10 @@ const EN: Record<string, string> = {
     "Your guild cleared stage 2 of last week's mission. Claim it from Guild on your club screen.",
   [guildPushKo.weekBody[2]]:
     "Your guild cleared all 3 stages of last week's mission. Claim it from Guild on your club screen.",
+  // T-11-927 guild tidy (keys: i18n/ko/guildPush.ts).
+  [guildPushKo.tidyTitle]: 'Your guild spot was freed up',
+  [guildPushKo.tidyBody]:
+    "You were moved out of your guild after a long time away. There's no rejoin restriction, and if you return to the same guild within 30 days, your join date stays the same.",
   '오프사이드 공지': 'OFFSIDE notice',
   '오프사이드 릴리즈 노트': 'OFFSIDE release notes',
   '오프사이드 알림 테스트': 'OFFSIDE notification test',

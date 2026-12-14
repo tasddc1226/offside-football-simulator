@@ -9,6 +9,8 @@ import type {
   GuildMeResponse,
   GuildPageResponse,
   GuildPatchBody,
+  GuildRankingResponse,
+  GuildTidyResponse,
 } from '@offside/contracts';
 import type { GuildLang, GuildRole } from '@offside/contracts/guild';
 import { apiFetch, cachedGet, withProfile } from './client.js';
@@ -18,6 +20,8 @@ export type {
   GuildMember,
   GuildMeResponse,
   GuildPageResponse,
+  GuildRankingItem,
+  GuildRankingResponse,
 } from '@offside/contracts';
 
 const json = (method: string, body?: unknown) => ({
@@ -51,6 +55,12 @@ export function fetchGuilds(f: GuildListFilter = {}) {
 export const fetchGuildPage = (id: string) =>
   cachedGet<GuildPageResponse>(`/v1/guilds/${enc(id)}`, 60_000);
 
+/**
+ * T-11-929 지난주 길드 순위(공개, 세션 없음). 순위 탭을 열 때만, 메모 5분(서버 엣지 캐시도 5분이라 다시 열어도 다시 부르지 않는다).
+ */
+export const fetchGuildRanking = () =>
+  cachedGet<GuildRankingResponse>('/v1/guilds/ranking', 300_000);
+
 export const createGuild = (body: GuildCreateBody) =>
   withProfile(() => apiFetch<GuildIdResponse>('/v1/guilds', json('POST', body)));
 export const joinGuild = (id: string) =>
@@ -71,6 +81,11 @@ export const reviewGuildApplication = (id: string, key: string, accept: boolean)
 export const kickGuildMember = (id: string, key: string) =>
   withProfile(() =>
     apiFetch<undefined>(`/v1/guilds/${enc(id)}/members/${enc(key)}/kick`, json('POST')),
+  );
+/** T-11-927 오래 접속하지 않은 길드원 자리 정리(길드장 · 부길드장, 재가입 제한 없음). 실제로 내보낸 수를 돌려준다. */
+export const tidyGuildMembers = (id: string, keys: string[]) =>
+  withProfile(() =>
+    apiFetch<GuildTidyResponse>(`/v1/guilds/${enc(id)}/members/tidy`, json('POST', { keys })),
   );
 export const setGuildRole = (id: string, key: string, role: GuildRole) =>
   withProfile(() =>

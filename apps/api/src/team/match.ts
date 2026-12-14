@@ -43,7 +43,11 @@ export async function lineupsOf(
   season: number,
   home: OwnerTeamRow,
   away: OwnerTeamRow,
-  options: { coaches?: boolean } = {},
+  /** T-11-901 loan: 그 쪽 빈 자리를 채울 임대 선수 실력(rookieLoansOf). 랭크 · 친선 경기와 그 예상에서만 넘긴다. */
+  options: {
+    coaches?: boolean;
+    loan?: { home?: number | undefined; away?: number | undefined };
+  } = {},
 ) {
   const homeSlots = slotIdsOf(home);
   const awaySlots = slotIdsOf(away);
@@ -62,16 +66,17 @@ export async function lineupsOf(
       ? { card: c, formation: t.formation as FormationId }
       : null;
   };
-  const lineup = (t: OwnerTeamRow, slots: typeof homeSlots) =>
+  const lineup = (t: OwnerTeamRow, slots: typeof homeSlots, fill: number | undefined) =>
     buildLineup(
       t.formation as FormationId,
       slots,
       eligibleMap(rows, t.profileId, season, true),
       layoutOf(t),
+      fill,
     );
   return {
-    home: lineup(home, homeSlots),
-    away: lineup(away, awaySlots),
+    home: lineup(home, homeSlots, options.loan?.home),
+    away: lineup(away, awaySlots, options.loan?.away),
     coaches: { home: coach(home), away: coach(away) },
   };
 }

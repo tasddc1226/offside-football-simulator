@@ -24,4 +24,12 @@ export const retired: Translation<RetiredMsgs> = {
     `可以用剛退休球員的相同條件（${p.pos} · 主力 ${p.focus}）直接查看候選人。`,
   nextSame: '用這個條件看候選人',
   nextOther: '換個位置',
+  bridgeEyebrow: '我的球隊',
+  bridgeTitle: '用這名球員組建我的球隊',
+  bridgeLoginBody: '登入後，就能把剛退役的球員放進我的球隊先發，和其他球隊老闆打排位賽。',
+  bridgeLoginNote: '用 Google 或 Apple 登入後，會直接前往組建球隊畫面。',
+  bridgeTeamBody: '把剛退役的球員放進先發，開始第一場排位賽。',
+  bridgeTeamBtn: '組建我的球隊 →',
+  bridgeWaiting: '正在上傳紀錄。上傳完成後就能放進球隊。',
+  bridgeLater: '先看下一名球員',
 };

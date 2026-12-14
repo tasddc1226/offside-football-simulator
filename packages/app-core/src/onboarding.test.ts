@@ -2,13 +2,19 @@ import { setStorage } from '@offside/game/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Attendance } from '@offside/contracts';
 import { funnelParams, ovrGroupBucket, signupDaysBucket, teamDoneContext } from './funnelEvents';
+import { onboardLikely } from './onboardSlot.js';
 import {
   closeOnboard,
   markOnboardOld,
+  noteOnboardView,
+  onboardBeforeTeam,
   onboardView,
   readOnboardLocal,
+  retireProgress,
   ONBOARD_KEY,
+  ONBOARD_RETIRE_AGE,
 } from './onboarding';
+import { claimHomePopup, homePopupDailyCap, resetHomePopup } from './homePopup';
 
 const T0 = Date.parse('2026-12-01T00:00:00.000Z');
 const H = 3_600_000;
@@ -52,6 +58,7 @@ describe('T-11-864b 첫 3일 안내 카드', () => {
       next: 'team',
       doneN: 1,
       daysLeft: 3,
+      until: Date.parse(until),
     });
     // 기기 은퇴 기록이 있으면 은퇴 단계는 끝난 것으로 본다(업로드가 늦어도).
     expect(
@@ -159,5 +166,76 @@ describe('T-11-864b 첫 3일 안내 카드', () => {
       name: 'rank_match_start',
       params: { ovr_group: 'ovr0' },
     });
+  });
+});
+
+describe('T-11-900 지금 할 1가지 · 첫날 팝업 정리', () => {
+  beforeEach(() => {
+    const m = new Map<string, string>();
+    setStorage({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) });
+  });
+  it('첫 은퇴까지 진행: 끝낸 시즌 / 25세까지의 시즌(엔진의 최소 은퇴 나이와 같다)', async () => {
+    const { MIN_RETIRE_AGE } = await import('@offside/game/season');
+    expect(ONBOARD_RETIRE_AGE).toBe(MIN_RETIRE_AGE);
+    expect(retireProgress({ age: 18, career: [] })).toEqual({ n: 0, total: 7 });
+    expect(retireProgress({ age: 21, career: [{}, {}, {}] })).toEqual({ n: 3, total: 7 });
+    expect(retireProgress({ age: 27, career: Array(9).fill({}) })).toEqual({ n: 9, total: 9 });
+    expect(retireProgress({ age: 30, retired: true, career: [] })).toBeNull();
+    expect(retireProgress(null)).toBeNull();
+  });
+
+  it('안내 중이면 하루(KST) 홈 팝업 하나, 안내가 끝났으면 방문마다 하나', () => {
+    const view = onboardView(
+      att({ until, retire: true, team: false, ranked: false }),
+      null,
+      false,
+      true,
+      T0,
+    );
+    noteOnboardView(view);
+    expect(onboardBeforeTeam()).toBe(true);
+    resetHomePopup();
+    expect(homePopupDailyCap(T0)).toBe(true);
+    expect(claimHomePopup('attendance', T0)).toBe(true);
+    // 같은 날 다음 방문(새로 연 앱)에는 띄우지 않는다.
+    resetHomePopup();
+    expect(claimHomePopup('partner', T0 + 3600_000)).toBe(false);
+    // 다음 날은 다시 하나.
+    resetHomePopup();
+    expect(claimHomePopup('cup', T0 + 86_400_000)).toBe(true);
+    // 안내가 끝나면(카드 없음) 원래 규칙.
+    noteOnboardView(null);
+    expect(onboardBeforeTeam()).toBe(false);
+    resetHomePopup();
+    expect(claimHomePopup('partner', T0 + 86_400_000 + 60_000)).toBe(true);
+  });
+
+  it('첫 팀을 만들었으면 제휴 팝업을 막지 않는다', () => {
+    noteOnboardView(
+      onboardView(att({ until, retire: true, team: true, ranked: false }), null, false, true, T0),
+    );
+    expect(onboardBeforeTeam()).toBe(false);
+    noteOnboardView(null);
+  });
+});
+
+describe('T-11-900 onboardLikely(홈 안내 카드 자리)', () => {
+  const now = Date.parse('2026-12-10T00:00:00.000Z');
+  const reader = (m: Record<string, string>) => ({ getItem: (k: string) => m[k] ?? null });
+  it('지난 방문의 안내 끝 시각이 남았으면 true, 빈 값 · 지난 시각이면 false', () => {
+    expect(onboardLikely(now, reader({ ft_onboard_until: String(now + 1000) }))).toBe(true);
+    expect(onboardLikely(now, reader({ ft_onboard_until: '' }))).toBe(false);
+    expect(onboardLikely(now, reader({ ft_onboard_until: String(now - 1) }))).toBe(false);
+  });
+  it('처음 온 기기는 세이브 · 명예의 전당이 없을 때만, 비로그인 기기는 3일 안 · 닫지 않았을 때만', () => {
+    expect(onboardLikely(now, reader({}))).toBe(true);
+    expect(onboardLikely(now, reader({ ft_save: '{}' }))).toBe(false);
+    const seen = (d: string, closed = false) =>
+      reader({ ft_onboard: JSON.stringify({ v: 1, seen: d, ...(closed ? { closed } : {}) }) });
+    expect(onboardLikely(now, seen('2026-12-08T00:00:00.000Z'))).toBe(true);
+    expect(onboardLikely(now, seen('2026-12-06T00:00:00.000Z'))).toBe(false);
+    expect(onboardLikely(now, seen('2026-12-09T00:00:00.000Z', true))).toBe(false);
+    expect(onboardLikely(now, seen('old'))).toBe(false);
+    expect(onboardLikely(now, undefined)).toBe(false);
   });
 });

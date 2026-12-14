@@ -40,6 +40,7 @@ import {
   usesRankLadder,
   shapeOf,
   LEGACY_NO_SALARY_BUDGET,
+  rookieLoanOf,
   type FormationId,
 } from '@offside/contracts/owner-team';
 import { teamSeasonAt } from '@offside/contracts/service-seasons';
@@ -120,6 +121,7 @@ import {
   oddsPercent,
   rankedAtkK,
 } from '../team/sim.js';
+import { loanFill, rookieLoansOf } from '../team/rookieLoan.js';
 import { lineupsOf, matchViews } from '../team/match.js';
 import { teamStatsView } from '../team/stats.js';
 import {
@@ -174,12 +176,13 @@ function afterLiveFinal(c: Context<AppEnv>, f: Finalized) {
 /** 떠난 장면 경기를 자동 선택으로 마감한다. */
 /** T-11-627 경기 전 예상(내 팀이 홈). 경기 한 판과 같은 명단 · 공격 계수 · 감독으로 계산한다. */
 async function opponentOdds(db: Db, season: number, mine: OwnerTeamRow, opp: OwnerTeamRow) {
-  const [[active], lineups] = await Promise.all([
-    activeBalanceQuery(db),
-    lineupsOf(db, season, mine, opp),
-  ]);
+  const [active] = await activeBalanceQuery(db);
+  const bal = resolveBalance(active ? balanceVersionOf(active).values : undefined);
+  // T-11-901 경기 한 판과 같은 임대 선수(꺼져 있으면 쿼리하지 않는다).
+  const loans = await rookieLoansOf(db, [mine.profileId, opp.profileId], bal, nowIso());
+  const lineups = await lineupsOf(db, season, mine, opp, { loan: loanFill(loans, mine, opp) });
   if (filledCount(lineups.home) === 0 || filledCount(lineups.away) === 0) return null;
-  const { rankAtkK } = resolveBalance(active ? balanceVersionOf(active).values : undefined);
+  const { rankAtkK } = bal;
   return oddsPercent(
     matchOdds(lineups.home, lineups.away, season, {
       atkK: rankedAtkK(season, rankAtkK),
@@ -282,6 +285,13 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
       found && found.season === current && rankGroupsOpenFrom(balance)
         ? await groupRankOf(db, found, isRookieIn(teams, found.season))
         : null;
+    // T-11-901 새 구단주 임대 선수(이미 읽은 내 팀 목록의 가장 이른 생성 시각으로 센다, 추가 쿼리 없음).
+    const loanBal = resolveBalance(balance ? balanceVersionOf(balance).values : undefined);
+    const firstAt = teams.reduce<string | null>(
+      (min, t) => (min === null || t.createdAt < min ? t.createdAt : min),
+      null,
+    );
+    const rookieLoan = rookieLoanOf(firstAt, loanBal.rookieLoanDays, loanBal.rookieLoanOvr, now);
     return ok(
       c,
       OwnerTeamResponseSchema,
@@ -325,6 +335,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
         ownerTitle: me.title,
         ...(fatigue ? { fatigue } : {}),
         ...(groupRank ? { groupRank } : {}),
+        ...(rookieLoan ? { rookieLoan } : {}),
       },
       200,
       NO_STORE,

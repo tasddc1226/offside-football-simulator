@@ -85,6 +85,7 @@
   import { M3_ATTRS, M3_LEAGUE_TIERS } from '@offside/game/manager3';
   import { fundsText } from '@offside/app-core/funds';
   import { managerText as M } from '@offside/app-core/i18n/ko/manager';
+  import { managerListFolded, setManagerListFolded } from '@offside/app-core/managerListFold';
 
   const local = localCareerNames();
   let data = $state<ManagersResponse | null>(null);
@@ -304,6 +305,12 @@
       error = null;
       confirmFinish = true;
     }
+  }
+  // T-11-914 다 키운 감독이 많으면 길어져 '내 감독' 칸을 접을 수 있다(기기에 기억).
+  let listFolded = $state(managerListFolded());
+  function toggleList() {
+    listFolded = !listFolded;
+    setManagerListFolded(listFolded);
   }
   const RANK: Record<string, number> = { S: 3, A: 2, B: 1, C: 0 };
   /** 숙련이 가장 높은 포메이션(효과 미리보기 기준). */
@@ -542,8 +549,14 @@
   {/if}
 
   {#if data && !loginNeeded}
-    <section class="card mg-col" data-manager-list>
-      <h2>{M.myManagers}</h2>
+    <section class="card mg-col" data-manager-list data-folded={listFolded ? 'true' : 'false'}>
+      <h2 class="mg-list-head">
+        <button class="disc-row mg-list-toggle" type="button" data-act="manager-list-toggle" aria-expanded={!listFolded} aria-controls="mg-list-body" onclick={toggleList}>
+          <span>{M.myManagers}{#if data.managers.length}<span class="muted mg-list-n">{data.managers.length}</span>{/if}</span>
+          <span class="disc-chev" aria-hidden="true"></span>
+        </button>
+      </h2>
+      <div class="mg-col" id="mg-list-body" hidden={listFolded}>
       {#if data.managers.length}<p class="muted fs-sm">{M.effectNote}</p>{/if}
       {#if !data.hasTeam && data.managers.length}<p class="muted fs-sm">{M.needTeam}</p>{/if}
       {#each data.managers as m (m.id)}
@@ -573,6 +586,7 @@
         <p class="muted fs-sm">{M.noManagers}</p>
       {/each}
       {#if released}<p class="muted fs-sm" role="status" data-manager-released>{released}</p>{/if}
+      </div>
       {#if error && !confirm && !confirmAbandon && !confirmRelease && !styleFor && !confirmFinish && st?.phase !== 'done'}<p class="mg-err" role="alert">{error}</p>{/if}
     </section>
   {/if}
@@ -789,6 +803,19 @@
   :global(.mg-col h3) {
     font-size: var(--fs-label);
     color: var(--muted);
+  }
+  .mg-list-toggle {
+    width: 100%;
+    margin: -6px 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+  }
+  .mg-list-n {
+    margin-left: 6px;
+    font-weight: 600;
   }
   :global(.mg-face) {
     flex: 0 0 auto;

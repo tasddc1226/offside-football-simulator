@@ -7,9 +7,13 @@
   import { accountCache, refreshAccount } from './account-state.svelte.js';
   import { isMember } from '@offside/app-core/account';
   import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
+  import { latestBalance } from '@offside/game/balance';
+  import { retireTeamBridgeOn } from '@offside/app-core/retireTeamBridge';
 
   const { id }: { id: string } = $props();
   const profile = $derived(accountCache.value);
+  // T-11-898 은퇴 화면 → 팀 다리가 켜져 있으면 로그인하는 이유를 팀으로 말한다.
+  const team = retireTeamBridgeOn(latestBalance());
 
   onMount(() => {
     if (accountCache.value === undefined || accountCache.value === 'error') void refreshAccount();
@@ -18,9 +22,9 @@
 
 {#if profile && profile !== 'error' && !isMember(profile)}
   <section class="card stack" data-share="login">
-    <div><div class="eyebrow">Account</div><h2>{shellMoreText.keepLoginTitle}</h2></div>
+    <div><div class="eyebrow">Account</div><h2>{team ? shellMoreText.keepLoginTeamTitle : shellMoreText.keepLoginTitle}</h2></div>
     <p class="muted fs-sm">
-      {shellMoreText.keepLoginBody}
+      {team ? shellMoreText.keepLoginTeamBody : shellMoreText.keepLoginBody}
     </p>
     <LoginButtons act="share-login" back={{ career: id }} place="retire" />
   </section>

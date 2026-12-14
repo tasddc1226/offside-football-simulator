@@ -10,7 +10,10 @@ import {
   GuildMemberKeySchema,
   GuildPageResponseSchema,
   GuildPatchBodySchema,
+  GuildRankingResponseSchema,
   GuildRoleBodySchema,
+  GuildTidyBodySchema,
+  GuildTidyResponseSchema,
   type GuildCard,
   type GuildMember,
 } from '@offside/contracts';
@@ -25,18 +28,28 @@ import {
   GUILD_RENAME_MS,
   GUILD_REPORT_HIDE,
   guildCan,
+  guildLevelOf,
+  guildMissionOf,
   guildNameKey,
+  guildWeekOf,
+  guildWeekShift,
+  guildXpNext,
   normalizeGuildCode,
 } from '@offside/contracts/guild';
+import { kstDay } from '@offside/contracts/kst';
 import { teamSeasonAt } from '@offside/contracts/service-seasons';
 import type { Context, Hono } from 'hono';
 import { chatAuthor } from '../chat/rules.js';
+import { guildRoom } from '../chat/socket.js';
 import { newId } from '../db/ids.js';
 import {
   activeBalanceQuery,
   guildLaunchFrom,
+  guildLevelFrom,
   guildOpenFrom,
+  guildRankFrom,
   guildRewardCapsFrom,
+  guildTidyFrom,
 } from '../db/repos/balance.js';
 import { latestManagersOf, teamIdsOfOwners, teamsOfOwners } from '../db/repos/friends.js';
 import {
@@ -53,6 +66,7 @@ import {
   hasOwnerTeam,
   hasRetiredCareers,
   hideIfReported,
+  isIdleMember,
   joinGuild,
   kickMember,
   leaveGuild,
@@ -63,11 +77,16 @@ import {
   newGuildCode,
   patchGuild,
   pendingOf,
+  rankingOf,
   setRole,
+  settledRankWeek,
+  tidyMembers,
   touchSeen,
   transferLeader,
+  weekRankOf,
   type GuildRow,
   type MemberRow,
+  type MemberView,
 } from '../db/repos/guilds.js';
 import { reportName } from '../db/repos/nameReports.js';
 import { postGuildSystem } from './guildChat.js';
@@ -76,17 +95,19 @@ import { logoOf } from '../db/repos/ownerTeams.js';
 import { ownerTiersOf } from '../db/repos/ownerTiers.js';
 import { getProfile, hasAccount } from '../db/repos/profiles.js';
 import type { Db } from '../db/client.js';
-import { edgeCached, purgeEdge } from '../edgeCache.js';
+import { edgeCached, purgeEdge, waitUntil } from '../edgeCache.js';
 import { EDGE } from '../edgeKeys.js';
 import { getDb, getPublicReadDb, type AppEnv } from '../env.js';
 import { AppError, parseWithAppError } from '../errors.js';
 import { guildText as en } from '../i18n/en/guild.js';
 import { guildText as ja } from '../i18n/ja/guild.js';
 import { guildText as ko } from '../i18n/ko/guild.js';
+import { guildPushKo } from '../i18n/ko/guildPush.js';
 import { guildText as zh } from '../i18n/zh/guild.js';
 import { reqLang } from '../lang.js';
 import { requireOwner } from '../middleware/requireOwner.js';
 import { getSessionOrThrow, requireProfile } from '../middleware/requireProfile.js';
+import { eventNotificationStatements } from '../push/events.js';
 import { NO_STORE, conflictError, notFoundError, nowIso, ok, readBody } from './shared.js';
 
 // T-11-860 길드(구단주 모임). 로그인 구단주만 만들고 든다(한 사람 한 길드, 20명 상한). 목록 첫 쪽과 공개 길드 페이지는 세션 없이
@@ -102,16 +123,25 @@ const forbidden = (c: Context<AppEnv>, reason = 'GUILD_FORBIDDEN', message = T(c
   new AppError({ code: 'FORBIDDEN', message, details: { reason } });
 const guildNotFound = (c: Context<AppEnv>) => notFoundError(T(c).notFound, 'GUILD_NOT_FOUND');
 
-async function isOpen(db: Db) {
+/**
+ * 길드가 열려 있는가와 T-11-927 자리 정리를 받는가, T-11-928 레벨을 싣는가 · 순위를 여는가(밸런스 조회 한 번).
+ */
+async function openFlags(db: Db) {
   const [row] = await activeBalanceQuery(db);
-  return guildOpenFrom(row);
+  return {
+    open: guildOpenFrom(row),
+    tidy: guildTidyFrom(row),
+    level: guildLevelFrom(row),
+    rank: guildRankFrom(row),
+  };
 }
-async function requireOpen(c: Context<AppEnv>) {
-  if (!(await isOpen(getDb(c)))) throw closed(c);
-}
-/** 열려 있는지 확인한 뒤 로그인 구단주(아니면 403 GOOGLE_LOGIN_REQUIRED). */
-async function openOwner(c: Context<AppEnv>) {
-  await requireOpen(c);
+/**
+ * 열려 있는지 확인한 뒤 로그인 구단주(아니면 403 GOOGLE_LOGIN_REQUIRED). tidy면 자리 정리(guildTidyOpen)도 열려 있어야 한다 —
+ * 같은 밸런스 조회로 본다.
+ */
+async function openOwner(c: Context<AppEnv>, opts: { tidy?: boolean } = {}) {
+  const flags = await openFlags(getDb(c));
+  if (!flags.open || (opts.tidy && !flags.tidy)) throw closed(c);
   try {
     return await requireOwner(c);
   } catch (e) {
@@ -123,7 +153,8 @@ async function openOwner(c: Context<AppEnv>) {
 const isUnique = (e: unknown, col: string) =>
   String(e).includes('UNIQUE constraint failed') && String(e).includes(col);
 
-function cardOf(g: GuildRow, active: number): GuildCard {
+/** level(밸런스 guildLevel)이면 T-11-928 길드 레벨을 싣는다. */
+function cardOf(g: GuildRow, active: number, level = false): GuildCard {
   return {
     id: g.id,
     name: g.hidden ? null : g.name,
@@ -135,19 +166,45 @@ function cardOf(g: GuildRow, active: number): GuildCard {
     members: g.member_count,
     max: GUILD_MAX_MEMBERS,
     active,
+    ...(level ? { level: guildLevelOf(g.xp ?? 0) } : {}),
   };
 }
+
+/** T-11-928 길드 정보의 경험치 · 다음 레벨 · 지난주 순위(밸런스 guildLevel이 1일 때만 싣는다). */
+const levelFields = (g: GuildRow, lastRank: Awaited<ReturnType<typeof weekRankOf>>) => ({
+  xp: g.xp ?? 0,
+  xpNext: guildXpNext(g.xp ?? 0),
+  // 정산 전이면 싣지 않는다(undefined).
+  ...(lastRank === undefined ? {} : { lastRank }),
+});
+/** 지난주(마감 · 정산 대상 주) 키. */
+const lastWeekOf = (now: string) => guildWeekShift(guildWeekOf(now), -1);
+/** 순위 API 엣지 캐시(초). 정산이 끝나면 cron이 지운다. */
+const RANK_TTL = 300;
+/** 순위 API가 싣는 길드 수. */
+const RANK_LIMIT = 50;
 
 const activeOf = (members: readonly MemberRow[], now: string) => {
   const since = new Date(Date.parse(now) - GUILD_ACTIVE_MS).toISOString();
   return members.filter((m) => m.seen_at > since).length;
 };
 
-/** 길드원 카드(이번 시즌 팀 · 티어 · 프로필을 여는 팀). 길드원이 20명 남짓이라 쿼리 3~4번. */
+/** 마지막 접속 — 프로필 접속 기록과 길드 화면 기록 중 늦은 쪽을 시 단위로 내린다(공개 페이지라 분까지 내지 않는다). */
+const HOUR_MS = 3_600_000;
+const seenHour = (m: Pick<MemberView, 'seen_at' | 'last_seen_at'>): string => {
+  const at = m.last_seen_at && m.last_seen_at > m.seen_at ? m.last_seen_at : m.seen_at;
+  return new Date(Math.floor(Date.parse(at) / HOUR_MS) * HOUR_MS).toISOString();
+};
+
+/**
+ * 길드원 카드(이번 시즌 팀 · 티어 · 프로필을 여는 팀). 길드원이 20명 남짓이라 쿼리 3~4번. tidy(밸런스 guildTidyOpen)면
+ * T-11-927 오래 접속하지 않았는지(idle)를 싣는다(추가 쿼리 없음).
+ */
 async function memberCards(
   db: Db,
-  members: readonly (MemberRow & { nickname: string | null })[],
+  members: readonly MemberView[],
   now: string,
+  tidy = false,
 ): Promise<GuildMember[]> {
   const ids = members.map((m) => m.profile_id);
   if (ids.length === 0) return [];
@@ -173,6 +230,8 @@ async function memberCards(
       role: m.role,
       joinedAt: m.joined_at,
       active: m.seen_at > since,
+      seenAt: seenHour(m),
+      ...(tidy ? { idle: isIdleMember(m, now) } : {}),
       tier: tiers.get(m.profile_id)?.tier ?? null,
       team: t ? { id: t.id, name: t.name, logo: logoOf(t), ovr: t.ovr, rating: t.rating } : null,
       profileTeamId: latest.get(m.profile_id) ?? null,
@@ -216,7 +275,8 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     const page = query.page ?? 0;
     const load = async () => {
       const db = getPublicReadDb(c);
-      if (!(await isOpen(db))) return { open: false, items: [], more: false };
+      const flags = await openFlags(db);
+      if (!flags.open) return { open: false, items: [], more: false };
       const now = nowIso();
       const rows = await listGuilds(db, {
         ...(query.lang ? { lang: query.lang } : {}),
@@ -232,7 +292,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       );
       return {
         open: true,
-        items: shown.map((g) => cardOf(g, active.get(g.id) ?? 0)),
+        items: shown.map((g) => cardOf(g, active.get(g.id) ?? 0, flags.level)),
         more: rows.length > GUILD_PAGE,
       };
     };
@@ -253,6 +313,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       getProfile(db, profileId),
     ]);
     const open = guildOpenFrom(balance);
+    const level = guildLevelFrom(balance);
     const owner = !!profile && hasAccount(profile) && !profile.deletedAt;
     const empty = {
       open,
@@ -262,6 +323,8 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       pending: [],
       cooldownUntil: null,
       createBlock: owner ? null : ('login' as const),
+      // T-11-928 순위 탭은 열려 있을 때만 싣는다(꺼져 있으면 응답이 그대로다).
+      ...(open && guildRankFrom(balance) ? { rankOpen: true } : {}),
     };
     if (!open || !owner) return ok(c, GuildMeResponseSchema, empty, 200, NO_STORE);
     // T-11-860e 지난주 보상은 지금 길드와 상관없이(옮겼어도) 받는다.
@@ -314,13 +377,14 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     const pending = guildCan.review(member.role)
       ? await pendingOf(db, guild.id, now, GUILD_MAX_PENDING)
       : [];
-    const [mission, myKey, ...pendingKeys] = await Promise.all([
+    const [mission, lastRank, myKey, ...pendingKeys] = await Promise.all([
       missionView(
         c,
         { member, guild: { id: guild.id, member_count: members.length } },
         now,
         guildLaunchFrom(balance),
       ),
+      level ? weekRankOf(db, guild.id, lastWeekOf(now)) : undefined,
       chatAuthor(profileId),
       ...pending.map((p) => chatAuthor(p.profile_id)),
     ]);
@@ -334,11 +398,12 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       {
         ...empty,
         guild: {
-          ...cardOf({ ...guild, member_count: members.length }, activeOf(members, now)),
+          ...cardOf({ ...guild, member_count: members.length }, activeOf(members, now), level),
           role: member.role,
           key: myKey!,
           code: guild.code,
           renameAt: renameAt && renameAt > now ? renameAt : null,
+          ...(level ? levelFields(guild, lastRank) : {}),
         },
         pending: pending.map((p, i) => ({
           key: pendingKeys[i]!,
@@ -447,6 +512,40 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     return c.body(null, 204);
   });
 
+  // T-11-928 지난주 길드 순위(공개). 세션 · 프로필을 읽지 않고 엣지 캐시 5분, 정산이 끝나면 cron이 지운다. /v1/guilds/:id보다
+  // 먼저 등록한다(:id가 'ranking'을 받으면 400이 난다).
+  app.get('/v1/guilds/ranking', async (c) => {
+    const data = await edgeCached(c, EDGE.guildRanking, RANK_TTL, async () => {
+      const db = getPublicReadDb(c);
+      const flags = await openFlags(db);
+      if (!flags.open || !flags.rank) return { open: false, week: null, mission: null, items: [] };
+      const now = nowIso();
+      const last = lastWeekOf(now);
+      // 월요일 마감 · 정산 전이면 그 전 주를 보여 준다.
+      const week = await settledRankWeek(db, [last, guildWeekShift(last, -1)]);
+      if (!week) return { open: true, week: null, mission: null, items: [] };
+      const rows = await rankingOf(db, week, RANK_LIMIT);
+      const active = await activeCounts(
+        db,
+        rows.map((g) => g.id),
+        now,
+      );
+      return {
+        open: true,
+        week,
+        mission: guildMissionOf(week),
+        items: rows.map((r) => ({
+          rank: Number(r.w_rank),
+          score: Number(r.w_score ?? 0),
+          stage: Number(r.w_stage),
+          active: Number(r.w_active ?? 0),
+          guild: cardOf(r, active.get(r.id) ?? 0, true),
+        })),
+      };
+    });
+    return ok(c, GuildRankingResponseSchema, data, 200, `public, max-age=${RANK_TTL}`);
+  });
+
   // 공개 길드 페이지(엠블럼 · 길드원 카드). 세션 없이 엣지 캐시 60초, 길드원이 바뀌면 지운다.
   app.get('/v1/guilds/:id', async (c) => {
     const id = parseWithAppError(GuildIdSchema, c.req.param('id'));
@@ -457,21 +556,29 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
       TTL,
       async () => {
         const db = getPublicReadDb(c);
-        const [open, guild] = await Promise.all([isOpen(db), guildById(db, id)]);
-        if (!open || !guild) return null;
-        found = true;
         const now = nowIso();
-        const members = await membersOf(db, id);
+        const [flags, guild] = await Promise.all([openFlags(db), guildById(db, id)]);
+        if (!flags.open || !guild) return null;
+        found = true;
+        const [members, lastRank] = await Promise.all([
+          membersOf(db, id),
+          flags.level ? weekRankOf(db, id, lastWeekOf(now)) : undefined,
+        ]);
         const order = { leader: 0, officer: 1, member: 2 } as const;
         const sorted = [...members].sort(
           (a, b) => order[a.role] - order[b.role] || a.joined_at.localeCompare(b.joined_at),
         );
         return {
           guild: {
-            ...cardOf({ ...guild, member_count: members.length }, activeOf(members, now)),
+            ...cardOf(
+              { ...guild, member_count: members.length },
+              activeOf(members, now),
+              flags.level,
+            ),
             createdAt: guild.created_at,
+            ...(flags.level ? levelFields(guild, lastRank) : {}),
           },
-          members: await memberCards(db, sorted, now),
+          members: await memberCards(db, sorted, now, flags.tidy),
         };
       },
       // 없는 길드(404)는 담지 않는다.
@@ -562,6 +669,73 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     purgeGuild(c, id);
     postGuildSystem(c, id, { kind: 'leave', name: target.nickname ?? null }, target.profile_id);
     return c.body(null, 204);
+  });
+
+  // T-11-927 자리 정리 — 오래(14일 넘게) 접속하지 않은 길드원을 한 번에 내보낸다(길드장 · 부길드장, 추방과 같은 권한 표).
+  // 추방과 달리 재가입 제한이 없고 채팅 알림 줄도 올리지 않는다. 그사이 접속했거나 지난 두 주에 미션에 기여한 사람은 남는다.
+  app.post('/v1/guilds/:id/members/tidy', requireProfile, async (c) => {
+    const me = await openOwner(c, { tidy: true });
+    const db = getDb(c);
+    const id = parseWithAppError(GuildIdSchema, c.req.param('id'));
+    const { keys } = readBody(c, GuildTidyBodySchema);
+    const mine = await myRowIn(c, db, me.id, id);
+    const role = mine.member.role;
+    if (role === 'member') throw forbidden(c);
+    const now = nowIso();
+    const members = await membersOf(db, id);
+    const memberKeys = await Promise.all(members.map((m) => chatAuthor(m.profile_id)));
+    const want = new Set(keys);
+    const picked = members.filter(
+      (m, i) =>
+        want.has(memberKeys[i]!) &&
+        m.profile_id !== me.id &&
+        guildCan.kick(role, m.role) &&
+        isIdleMember(m, now),
+    );
+    if (picked.length === 0) return ok(c, GuildTidyResponseSchema, { removed: 0 });
+    const removed = await tidyMembers(db, {
+      guildId: id,
+      me: me.id,
+      myRole: role,
+      profileIds: picked.map((m) => m.profile_id),
+      now,
+    });
+    if (removed.length > 0) {
+      purgeGuild(c, id);
+      const ns = c.env.CHAT;
+      const d1 = db.$client as D1Database;
+      // 앞 문장의 changes()에 기대지 않는다(같은 batch의 앞 사람 알림 결과를 보지 않게).
+      const always = { sql: '1' };
+      const sourceKey = `guild-tidy:${id}:${kstDay(now)}`;
+      waitUntil(
+        c,
+        Promise.all([
+          ns ? guildRoom(ns, id).evictMany(removed) : null,
+          d1.batch(
+            removed.flatMap((profileId) =>
+              eventNotificationStatements(
+                d1,
+                {
+                  profileId,
+                  sourceKey,
+                  topic: 'friend',
+                  now,
+                  content: {
+                    kind: 'team',
+                    title: guildPushKo.tidyTitle,
+                    body: guildPushKo.tidyBody,
+                    target: { type: 'screen', screen: 'owner' },
+                  },
+                },
+                always,
+                { push: false },
+              ),
+            ),
+          ),
+        ]).catch(() => undefined),
+      );
+    }
+    return ok(c, GuildTidyResponseSchema, { removed: removed.length });
   });
 
   // 역할 — officer: 부길드장 임명, member: 해임, leader: 길드장 넘기기(나는 부길드장, 자리가 없으면 길드원).

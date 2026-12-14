@@ -21,7 +21,14 @@ import { LIVE_PING, LIVE_PONG } from '@offside/contracts/polling';
 import type { Bindings } from '../env.js';
 import { MAX_SOCKETS } from '../live/hub.js';
 import { checkSend } from './rules.js';
-import { addActivity, closeWeek, initMissionTables, missionState } from './guildMission.js';
+import {
+  addActivity,
+  closeWeek,
+  initMissionTables,
+  missionState,
+  peekWeek,
+  type GuildWeekClose,
+} from './guildMission.js';
 import {
   communityOwnerEmail,
   communityRecipients,
@@ -174,9 +181,14 @@ export class ChatRoom extends DurableObject<Bindings> {
     return missionState(this.sql, week, members, profileId);
   }
   /** T-11-860e 지난주 마감값. */
-  missionClose(week: string, members: number) {
+  missionClose(week: string, members: number): GuildWeekClose {
     initMissionTables(this.sql);
     return closeWeek(this.sql, week, members);
+  }
+  /** T-11-928 지난 주 마감값(그 주 설정이 이미 지워졌으면 null, 새로 만들지 않는다). */
+  missionPeek(week: string): GuildWeekClose | null {
+    initMissionTables(this.sql);
+    return peekWeek(this.sql, week);
   }
 
   private metaGet(k: string): string | null {
@@ -390,6 +402,13 @@ export class ChatRoom extends DurableObject<Bindings> {
     }
     const like = profileId.replace(/[\\%_]/g, (ch) => `\\${ch}`);
     this.sql.exec("DELETE FROM tickets WHERE writer LIKE ? ESCAPE '\\'", `%"profileId":"${like}"%`);
+    return n;
+  }
+
+  /** T-11-927 자리 정리로 나간 길드원들의 소켓을 한 번의 호출로 닫는다. 닫은 수를 돌려준다. */
+  evictMany(profileIds: string[]): number {
+    let n = 0;
+    for (const id of profileIds) n += this.evict(id);
     return n;
   }
 
