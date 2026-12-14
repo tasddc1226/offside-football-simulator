@@ -639,7 +639,7 @@
       {/if}
       {#if enhancing}
         {#await import('./EnhanceSheet.svelte') then { default: EnhanceSheet }}
-          <EnhanceSheet player={enhancing} name={nameOf(enhancing)} onclose={() => (enhancing = null)} onresult={(id, r) => (players = players.map((x) => (x.careerId === id ? { ...x, enhance: r.card.level || undefined } : x)))} />
+          <EnhanceSheet player={enhancing} name={nameOf(enhancing)} matchesLeft={matchesLeft} onrank={team && season === current ? () => { friendsUi.mode = 'ranked'; switchView('opponents'); } : undefined} onclose={() => (enhancing = null)} onresult={(id, r) => (players = players.map((x) => (x.careerId === id ? { ...x, enhance: r.card.level || undefined } : x)))} />
         {/await}
       {/if}
       <TeamPresets bind:open={presetsOpen} {presets} hasTeam={!!team} locked={!!cupBand?.locked && !cupPreset} cupLocked={!!cupBand?.locked} cup={season > 0} league={leagueSummary} seasonOnly={!!cupRule?.cup.cup.seasonCardsOnly} cupPast={cupPreset ? cupDraft.past : 0} onseason={() => void makeSeasonCup()} draft={presetDraft} persist={persistPresets} onload={applyPreset} />

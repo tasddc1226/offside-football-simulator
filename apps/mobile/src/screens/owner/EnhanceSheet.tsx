@@ -29,6 +29,7 @@ import {
   enhanceStatsNow,
   enhanceTitleText,
   enhanceView,
+  rankIncomeHint,
   runEnhanceAuto,
   type EnhanceAutoRun,
 } from '@offside/app-core/cardEnhance';
@@ -37,6 +38,7 @@ import { fundsText } from '@offside/app-core/funds';
 import { cardEnhanceText as L } from '@offside/app-core/i18n/ko/cardEnhance';
 import { EnhanceFx } from '../../components/EnhanceFx';
 import { goFairness } from '../../game/nav';
+import { offerHint } from '../../platform/offerHint';
 import { EnhanceStage, type EnhanceRoll } from '../../components/EnhanceStage';
 import { TeamDialog } from '../../components/TeamDialog';
 import { prefs } from '../../store';
@@ -48,12 +50,18 @@ export function EnhanceSheet({
   name,
   close,
   onResult,
+  matchesLeft = 0,
+  onRank,
 }: {
   player: TeamPlayer;
   name: string;
   close: () => void;
   /** 성공 · 실패 모두 — 그 카드의 새 단계. */
   onResult: (careerId: string, r: EnhanceResponse) => void;
+  /** T-11-934 오늘 남은 랭크 경기 수(팀 화면이 이미 가진 값). */
+  matchesLeft?: number;
+  /** T-11-934 랭크 경기로 가기. 지금 랭크 경기를 걸 수 없는 화면(지난 시즌 등)이면 넘기지 않아 줄이 빠진다. */
+  onRank?: (() => void) | undefined;
 }) {
   const c = useColors();
   // 열 때의 카드로 고정한다(창이 열린 동안 부모가 다른 카드를 골라도 이 창은 이 카드만 다룬다).
@@ -269,6 +277,35 @@ export function EnhanceSheet({
     />
   );
 
+  // T-11-934 랭크 경기 수입 한 줄. 자금이 모자라면 막힘 안내 바로 밑에, 아니면 자금 줄 밑에 둔다. 새 요청 없이 부팅 때 받은 밸런스로 그린다.
+  const rankHint = onRank ? rankIncomeHint(matchesLeft) : null;
+  const rankPlace = view?.block === L.short ? 'rank_short' : 'rank_enhance';
+  const rankShown = !!rankHint && status === 'ready';
+  useEffect(() => {
+    if (rankShown) offerHint('view', rankPlace);
+  }, [rankShown, rankPlace]);
+  const rankLine = rankHint ? (
+    <View
+      testID={`enhance-rank-${rankPlace}`}
+      style={{ gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: c.line }}
+    >
+      <Txt v="sm">{rankHint}</Txt>
+      {matchesLeft > 0 ? (
+        <Btn
+          sm
+          testID="enhance-rank"
+          onPress={() => {
+            offerHint('click', rankPlace, 'go');
+            close();
+            onRank?.();
+          }}
+        >
+          {`${L.rankIncomeGo} ›`}
+        </Btn>
+      ) : null}
+    </View>
+  ) : null;
+
   return (
     <TeamDialog
       pinned={pinStage ? stage : null}
@@ -368,6 +405,7 @@ export function EnhanceSheet({
               {view.block}
             </Txt>
           ) : null}
+          {rankPlace === 'rank_short' ? rankLine : null}
           <Btn
             block
             kind="primary"
@@ -482,6 +520,7 @@ export function EnhanceSheet({
           <Txt v="xs" tone="muted">
             {`${L.balance} ${fundsText(info.balance)}`}
           </Txt>
+          {rankPlace === 'rank_enhance' ? rankLine : null}
         </>
       )}
     </TeamDialog>

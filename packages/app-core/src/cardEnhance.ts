@@ -20,6 +20,8 @@ import type {
   EnhanceStatsResponse,
 } from '@offside/contracts';
 import type { ApiResult } from './api/client.js';
+import { rankMatchIncome } from '@offside/contracts/owner-team';
+import { latestBalance } from '@offside/game/balance';
 import { fmtValue } from './format.js';
 import { titleLabel } from './ownerTitle.js';
 import { cardEnhanceText as L } from './i18n/ko/cardEnhance.js';
@@ -120,6 +122,23 @@ export function enhanceView(
     block,
     body: block === null && cost !== null ? { level, fails, cost, rateBp, downBp } : null,
   };
+}
+
+/**
+ * T-11-934 강화 창 · 자금 부족 안내의 랭크 경기 수입 한 줄. 금액은 서버 최신 밸런스(rankMatchIncome · rankWinIncome, 부팅 때 받는다)에서
+ * 읽고, 오늘 남은 경기 수를 알면 뒤에 붙인다. 중계권료가 꺼져 있으면 null(줄을 뺀다).
+ */
+export function rankIncomeHint(
+  left: number | null | undefined,
+  values: { rankMatchIncome: number; rankWinIncome: number } = latestBalance().values,
+): string | null {
+  const match = rankMatchIncome(false, values);
+  if (match <= 0) return null;
+  const head = L.rankIncome({
+    match: fmtValue(match),
+    win: fmtValue(rankMatchIncome(true, values)),
+  });
+  return left && left > 0 ? `${head} ${L.rankIncomeLeft({ n: left })}` : head;
 }
 
 /** 강화 충전 연출 시간. 응답이 먼저 와도 이만큼은 채운 뒤 결과를 보여 준다(동작 줄이기면 건너뛴다). */

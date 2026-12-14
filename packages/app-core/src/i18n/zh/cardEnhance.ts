@@ -84,4 +84,7 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   statsLoading: '正在載入紀錄…',
   statsEmpty: '紀錄還不夠多。',
   statsFail: '無法載入紀錄。',
+  rankIncome: (p) => `排位賽每場 ${p.match}，贏了可拿 ${p.win}。`,
+  rankIncomeLeft: (p) => `今天還剩 ${p.n} 場。`,
+  rankIncomeGo: '前往排位賽',
 };
