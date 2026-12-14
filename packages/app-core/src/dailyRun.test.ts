@@ -52,13 +52,18 @@ const start = (seed = 4242): DailyStartResponse => ({
  * 화면 액션(game-actions)만으로 데일리 판을 은퇴까지 뛴다. 시트가 열려 있으면 기본 버튼 · 첫 선택지를 누른다(감속 모션이라
  * 미니게임은 확률 판정). retireAt 나이가 되면 이적 시장에서 은퇴한다. resumeAt 시즌 뒤에 한 번 앱을 껐다 켠 것처럼 판을 다시 연다.
  */
-async function playThroughActions(opts: { retireAt: number; resumeAt?: number }) {
+async function playThroughActions(opts: {
+  retireAt: number;
+  resumeAt?: number;
+  /** 미니게임을 켜고 바늘 위치를 정한다(null은 시간 초과). */
+  tap?: () => number | null;
+}) {
   const state = initialAppState();
   state.G = enterDaily(start(), { name: '오늘선수', number: 10 });
   const sheet = createSheetController(initialSheetState(), {
     tick: async () => {},
     painted: async () => {},
-    motionOK: () => false,
+    motionOK: () => !!opts.tap,
   });
   let retired: HofEntry | null = null;
   const host: GameHost = {
@@ -88,8 +93,9 @@ async function playThroughActions(opts: { retireAt: number; resumeAt?: number })
     void p.finally(() => (done = true));
     for (let k = 0; k < 400 && !done; k++) {
       await vi.advanceTimersByTimeAsync(4000);
-      if (sheet.state.view?.kind === 'block')
-        sheet.state.buttons.find((b) => b.cls === 'btn-primary')?.fn();
+      const v = sheet.state.view;
+      if (v?.kind === 'block') sheet.state.buttons.find((b) => b.cls === 'btn-primary')?.fn();
+      else if (v?.kind === 'minigame' && v.ok === null) v.onTap(opts.tap!());
     }
     if (!done) throw new Error('stuck');
   }
@@ -239,5 +245,52 @@ describe('오늘의 커리어 판 (T-11-865b)', () => {
     const r = await openDailyRun(today);
     expect(r.ok && isDailyRun(r.s)).toBe(true);
     expect(loadDaily()?.runId).toBe('dly_test');
+  });
+  it('미니게임을 크게 빗나가거나 시간이 지나도 판정이 멈추지 않고, 저널에는 탭 오차 2로 남는다 (T-11-940)', async () => {
+    let k = 0;
+    const { state, retired } = await playThroughActions({
+      retireAt: 28,
+      // 시간 초과 · 양 끝(구간에서 멀리) · 가운데 근처를 번갈아 누른다.
+      tap: () => [null, 0, 1, 0.5][k++ % 4]!,
+    });
+    expect(retired).not.toBeNull();
+    const saved = loadDaily()!;
+    const taps = saved.j.ops.flatMap((o) => (o.t === 'ev' && o.d !== undefined ? [o.d] : []));
+    expect(taps).toContain(2);
+    expect(Math.max(...taps)).toBeLessThanOrEqual(2);
+    const live = dailyCanonical(state.G!, getActiveRng().getState().seed);
+    leaveDaily();
+    const rep = replayDaily(dailySpecOf(saved.challenge, saved.rev), saved.j);
+    expect(rep.ok && dailyCanonical(rep.s, rep.rng)).toBe(live);
+  }, 60_000);
+
+  it('저널 중간 입력을 다시 돌릴 수 없으면 그 앞까지 이어 하고 저널을 줄여 둔다 (T-11-940)', async () => {
+    await playThroughActions({ retireAt: 26, resumeAt: 2 });
+    leaveDaily();
+    const saved = loadDaily()!;
+    const ops = saved.j.ops.slice(0, 6);
+    const bad = { ...saved, status: 'playing' as const, result: undefined };
+    bad.j = {
+      ...saved.j,
+      ops: [...ops, { t: 'ev', id: 'nope', c: 0 }, ...saved.j.ops.slice(6, 9)],
+    };
+    mem.set(DAILY_SAVE_KEY, JSON.stringify(bad));
+    const back = resumeDaily(DAY);
+    expect(back && isDailyRun(back)).toBe(true);
+    expect(loadDaily()!.j.ops).toEqual(ops);
+  }, 60_000);
+
+  it('엔진 판이 다른 판을 이어 하려 하면 업데이트 안내를 보인다 (T-11-940)', async () => {
+    enterDaily(start(), { name: 'A', number: 1 });
+    leaveDaily();
+    mem.set(DAILY_SAVE_KEY, JSON.stringify({ ...loadDaily()!, rev: ENGINE_REV + 1 }));
+    const today = {
+      day: DAY,
+      open: true,
+      endsAt: '2026-12-01T15:00:00.000Z',
+      challenge: start().challenge,
+      players: 1,
+    };
+    expect(await openDailyRun(today)).toEqual({ ok: false, text: DL.update });
   });
 });
