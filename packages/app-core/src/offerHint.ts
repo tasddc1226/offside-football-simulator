@@ -3,7 +3,14 @@
  * offer_hint_view(보임, 실행마다 곳별 한 번) · offer_hint_click(누름) · offer_hint_close(닫음 · 접음). 곳 이름만 보내고
  * 가격 · 계정 · 선수 정보는 싣지 않는다. 화면 · 이동에는 영향을 주지 않는다.
  */
-export const OFFER_HINT_PLACES = ['pass_retired', 'member_attendance', 'member_boost'] as const;
+// T-11-934 rank_enhance · rank_short: 강화 창 · 강화 자금 부족 안내의 랭크 경기 수입 줄(누르면 랭크 경기로 간다).
+export const OFFER_HINT_PLACES = [
+  'pass_retired',
+  'member_attendance',
+  'member_boost',
+  'rank_enhance',
+  'rank_short',
+] as const;
 export type OfferHintPlace = (typeof OFFER_HINT_PLACES)[number];
 export type OfferHintAction = 'view' | 'click' | 'close';
 /** click의 단계. open = 안내 줄을 눌러 혜택을 펼침(멤버십 안내), go = 상품 화면으로 감. */

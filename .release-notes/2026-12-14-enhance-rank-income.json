@@ -1,0 +1,30 @@
+{
+  "id": "t-11-934-enhance-rank-income",
+  "title": "강화 창에 랭크 경기 수입 안내",
+  "items": [
+    "카드 강화 창에서 랭크 경기 한 판 수입과 이겼을 때 수입, 오늘 남은 판 수를 바로 볼 수 있어요. 구단 자금이 모자라면 그 안내 바로 밑에 보여요.",
+    "랭크 경기 하러 가기를 누르면 강화 창이 닫히고 랭크 경기 화면으로 가요."
+  ],
+  "en": {
+    "title": "Ranked match income in the enhance window",
+    "items": [
+      "The card enhance window now shows what a ranked match pays, what a win pays, and how many matches you have left today. If your club funds are short, it shows right under that notice.",
+      "Tap Play a ranked match to close the window and go straight to ranked matches."
+    ]
+  },
+  "ja": {
+    "title": "強化画面にランク戦の収入を表示",
+    "items": [
+      "カード強化画面で、ランク戦1試合の収入と勝ったときの収入、今日の残り試合数がすぐ分かります。クラブ資金が足りないときは、その案内のすぐ下に出ます。",
+      "「ランク戦へ」を押すと強化画面が閉じて、ランク戦の画面に移ります。"
+    ]
+  },
+  "zh": {
+    "title": "強化視窗顯示排位賽收入",
+    "items": [
+      "卡牌強化視窗會直接顯示排位賽每場收入、獲勝時的收入，以及今天剩餘場數。俱樂部資金不足時，會顯示在該提示的正下方。",
+      "點「前往排位賽」會關閉強化視窗，直接前往排位賽畫面。"
+    ]
+  },
+  "availability": "web-app"
+}
