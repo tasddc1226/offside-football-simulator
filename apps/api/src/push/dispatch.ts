@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import type { AppEnv, Bindings } from '../env.js';
 import { postExpo } from './transport.js';
 import { latePushResult } from './result.js';
-import { publishPushWork } from './queuePublish.js';
+import { publishPushWork, stateCol } from './queuePublish.js';
 import { badgeOf, unreadBadges } from './badge.js';
 import { pushLang, pushText } from './text.js';
 import { translatedPost } from '../db/repos/boards.js';
@@ -42,13 +42,14 @@ async function claim(
   ids?: string[],
 ) {
   const scope = ids ? ` AND id IN (${ids.map(() => '?').join(',')})` : '';
+  const st = stateCol(ids);
   const from = receipts ? 'accepted' : 'pending';
   const to = receipts ? 'checking' : 'sending';
   await db
     .prepare(
       `UPDATE push_news_deliveries SET state = ?, lease_id = ?, due_at = ?, updated_at = ?,
       attempts = attempts + ?, receipt_attempts = receipt_attempts + ?
-    WHERE id IN (SELECT id FROM push_news_deliveries WHERE state = ? AND due_at <= ?${scope} ORDER BY due_at LIMIT ${BATCH})`,
+    WHERE id IN (SELECT id FROM push_news_deliveries WHERE ${st} = ? AND due_at <= ?${scope} ORDER BY due_at LIMIT ${BATCH})`,
     )
     .bind(
       to,
@@ -248,6 +249,7 @@ export async function runNewsPush(
   if (env.ENVIRONMENT !== 'production' || env.NEWS_PUSH_ENABLED !== '1') return { enabled: false };
   if (ids && !ids.length) return { enabled: true, states: {} };
   const scope = ids ? ` AND id IN (${ids.map(() => '?').join(',')})` : '';
+  const st = stateCol(ids);
   const lease = crypto.randomUUID();
   const db = env.DB;
   // Worker 중단 이후 sending은 재발송하지 않는다. receipt 조회는 안전하게 다시 할 수 있다.
@@ -255,13 +257,13 @@ export async function runNewsPush(
     db
       .prepare(
         `UPDATE push_news_deliveries SET state = 'unknown', token = '', lease_id = NULL, updated_at = ?
-      WHERE state = 'sending' AND due_at <= ?${scope}`,
+      WHERE ${st} = 'sending' AND due_at <= ?${scope}`,
       )
       .bind(iso(now), iso(now), ...(ids ?? [])),
     db
       .prepare(
         `UPDATE push_news_deliveries SET state = 'accepted', lease_id = NULL
-      WHERE state = 'checking' AND due_at <= ?${scope}`,
+      WHERE ${st} = 'checking' AND due_at <= ?${scope}`,
       )
       .bind(iso(now), ...(ids ?? [])),
   ]);

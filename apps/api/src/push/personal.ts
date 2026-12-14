@@ -6,6 +6,7 @@ import { latePushResult } from './result.js';
 import { communityOwnerEmail } from './community.js';
 import { badgeOf, unreadBadges } from './badge.js';
 import { prefAllowsRow } from './prefs.js';
+import { stateCol } from './queuePublish.js';
 
 const BATCH = 100;
 const MINUTE = 60_000;
@@ -114,6 +115,7 @@ async function claim(
   lease: string,
   only: string = '',
   params: string[] = [],
+  st: 'state' | '+state' = 'state',
 ) {
   const db = env.DB;
   const from = checking ? 'accepted' : 'pending';
@@ -122,7 +124,7 @@ async function claim(
     .prepare(
       `UPDATE push_deliveries SET state = ?, lease_id = ?, due_at = ?, updated_at = ?,
     attempts = attempts + ?, receipt_attempts = receipt_attempts + ?
-    WHERE id IN (SELECT id FROM push_deliveries WHERE state = ? AND due_at <= ?${only} ORDER BY due_at LIMIT ${BATCH})`,
+    WHERE id IN (SELECT id FROM push_deliveries WHERE ${st} = ? AND due_at <= ?${only} ORDER BY due_at LIMIT ${BATCH})`,
     )
     .bind(
       state,
@@ -331,6 +333,7 @@ export async function runPersonalPush(
     return { enabled: false };
   if (ids && !ids.length) return { enabled: true, states: {} };
   const idScope = ids ? ` AND id IN (${ids.map(() => '?').join(',')})` : '';
+  const st = stateCol(ids);
   const lease = crypto.randomUUID();
   // Bound source key and kind keep Queue messages away from ordinary user notifications.
   const retentionBatch =
@@ -364,12 +367,16 @@ export async function runPersonalPush(
         ];
   await env.DB.batch([
     env.DB.prepare(
-      "UPDATE push_deliveries SET state = 'unknown', token = '', lease_id = NULL, updated_at = ? WHERE state = 'sending' AND due_at <= ?" +
+      "UPDATE push_deliveries SET state = 'unknown', token = '', lease_id = NULL, updated_at = ? WHERE " +
+        st +
+        " = 'sending' AND due_at <= ?" +
         scope +
         idScope,
     ).bind(iso(now), iso(now), ...scopeParams, ...(ids ?? [])),
     env.DB.prepare(
-      "UPDATE push_deliveries SET state = 'accepted', lease_id = NULL WHERE state = 'checking' AND due_at <= ?" +
+      "UPDATE push_deliveries SET state = 'accepted', lease_id = NULL WHERE " +
+        st +
+        " = 'checking' AND due_at <= ?" +
         scope +
         idScope,
     ).bind(iso(now), ...scopeParams, ...(ids ?? [])),
@@ -395,7 +402,7 @@ export async function runPersonalPush(
         AND (source_key LIKE 'career-reminder:%' OR source_key LIKE 'cup-complete:%') AND created_at > ?)`;
       onlyParams.push(iso(now - 5 * MINUTE));
     }
-    const rows = await claim(env, checking, now, lease, only, onlyParams);
+    const rows = await claim(env, checking, now, lease, only, onlyParams, st);
     const eligible = checking ? rows : rows.filter((r) => r.eligible === 1);
     const reserved = checking ? null : await reserveBudget(env.DB, eligible, now);
     const active = checking ? eligible : eligible.filter((r) => reserved!.has(r.notification_id));
