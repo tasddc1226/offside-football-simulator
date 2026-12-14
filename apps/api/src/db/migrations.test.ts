@@ -382,6 +382,7 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     // T-11-373 카드 강화 단계 · 그 단계 실패 수.
     'enhance',
     'enhance_fails',
+    'enhance_gauge',
   ],
   // T-11-373 카드 강화 시도 기록(구단 자금 지출 원장 · 멱등 키).
   card_enhance_log: [

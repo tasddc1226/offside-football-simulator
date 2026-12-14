@@ -5,7 +5,13 @@ import {
   enhanceCost,
   enhanceDownBp,
   enhanceExpectedCost,
+  enhanceExpectedCostGauge,
+  enhanceGaugeLeft,
+  enhanceGaugeOf,
+  enhanceOddsBp,
   enhanceOutcome,
+  enhanceOutcomeGauge,
+  enhanceSure,
   enhanceOvr,
   enhanceRateBp,
   enhanceTierOf,
@@ -123,5 +129,72 @@ describe('강화 OVR이 자리 실력에 더해진다 (T-11-373)', () => {
     expect(tradeBand(700_000, 10, { priceMin: 0.5, priceMax: 1 }).max).toBe(
       700_000 + enhanceValue(10),
     );
+  });
+});
+
+describe('T-11-939 강화 게이지', () => {
+  const off = DEFAULT_ENHANCE_RULES;
+  const on = { ...DEFAULT_ENHANCE_RULES, gauge: enhanceGaugeOf(5, 1, 8)! };
+
+  it('Step · Max가 0이면 끈다(기본값)', () => {
+    expect(enhanceGaugeOf(5, 0, 0)).toBeUndefined();
+    expect(enhanceGaugeOf(5, 1, 0)).toBeUndefined();
+    expect(enhanceGaugeOf(5, 0, 8)).toBeUndefined();
+    expect(enhanceGaugeOf(5, 1, 8)).toEqual({ from: 5, step: 1, max: 8 });
+  });
+
+  it('꺼져 있으면 판정 · 확률 · 기대 비용이 게이지 이전과 똑같다', () => {
+    for (let level = 0; level < ENHANCE_MAX; level++)
+      for (let roll = 0; roll < 10_000; roll += 37)
+        for (const gauge of [0, 3, 99]) {
+          const a = enhanceOutcome(level, 2, roll, off);
+          expect(enhanceOutcomeGauge(level, 2, gauge, roll, off)).toEqual({
+            ...a,
+            gauge,
+            sure: false,
+          });
+          expect(enhanceOddsBp(level, gauge, off)).toEqual({
+            rateBp: enhanceRateBp(level, off),
+            downBp: enhanceDownBp(level, off),
+            sure: false,
+          });
+        }
+    for (let t = 1; t <= ENHANCE_MAX; t++)
+      expect(enhanceExpectedCostGauge(t, off)).toEqual(enhanceExpectedCost(t, off));
+    expect(enhanceSure(5, 99, off)).toBe(false);
+    expect(enhanceGaugeLeft(0, off)).toBeNull();
+  });
+
+  it('시작 단계 이상의 실패(유지 · 하락)만 쌓이고, 가득 차면 roll과 상관없이 성공 · 0으로', () => {
+    expect(enhanceOutcomeGauge(5, 0, 0, 9999, on)).toMatchObject({ success: false, gauge: 1 });
+    expect(enhanceOutcomeGauge(5, 0, 0, 2600, on)).toMatchObject({ to: 4, gauge: 1 });
+    expect(enhanceOutcomeGauge(4, 0, 3, 9999, on)).toMatchObject({ success: false, gauge: 3 });
+    expect(enhanceOutcomeGauge(6, 0, 7, 0, on)).toMatchObject({
+      success: true,
+      gauge: 0,
+      sure: false,
+    });
+    expect(enhanceOutcomeGauge(8, 4, 8, 9999, on)).toEqual({
+      success: true,
+      to: 9,
+      fails: 0,
+      gauge: 0,
+      sure: true,
+    });
+    // 하락해 시작 단계 아래로 가도 가득 찬 게이지는 그 단계의 다음 시도에서 쓴다.
+    expect(enhanceOutcomeGauge(4, 0, 8, 9999, on)).toMatchObject({ success: true, sure: true });
+    expect(enhanceOddsBp(7, 8, on)).toEqual({ rateBp: 10_000, downBp: 0, sure: true });
+    expect(enhanceGaugeLeft(5, on)).toBe(3);
+    expect(enhanceGaugeLeft(9, on)).toBe(0);
+    expect(enhanceGaugeLeft(0, { gauge: enhanceGaugeOf(5, 13, 100)! })).toBe(8);
+  });
+
+  it('기대 비용은 줄고, 추천값(+5부터 · 실패 8번)에서도 강화 가치보다 크다(강화 후 판매로 남지 않음)', () => {
+    for (let t = 1; t <= ENHANCE_MAX; t++) {
+      const g = enhanceExpectedCostGauge(t, on).cost;
+      expect(g).toBeLessThanOrEqual(enhanceExpectedCost(t).cost + 1e-6);
+      expect(g).toBeGreaterThan(enhanceValue(t));
+    }
+    expect(enhanceExpectedCostGauge(5, on).cost).toBeCloseTo(enhanceExpectedCost(5).cost, 0);
   });
 });

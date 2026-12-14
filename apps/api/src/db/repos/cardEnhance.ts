@@ -1,6 +1,7 @@
 import { resolveBalance } from '@offside/contracts';
 import { eq, sql } from 'drizzle-orm';
 import {
+  enhanceGaugeOf,
   enhanceTierOf,
   rookieEnhanceOf,
   type EnhanceRules,
@@ -17,10 +18,12 @@ import { activeBalanceQuery, balanceVersionOf, getActiveBalance } from './balanc
 /** 운영 도구 밸런스 설정의 강화 수치(활성 버전, 없으면 기본값). */
 export async function enhanceRules(db: Db): Promise<EnhanceRules> {
   const b = resolveBalance((await getActiveBalance(db))?.values);
+  const gauge = enhanceGaugeOf(b.enhanceGaugeFrom, b.enhanceGaugeStep, b.enhanceGaugeMax);
   return {
     open: b.enhanceOpen >= 1,
     costScale: b.enhanceCostScale,
     rateScale: b.enhanceRateScale,
+    ...(gauge ? { gauge } : {}),
   };
 }
 
@@ -42,11 +45,14 @@ export async function enhanceRulesFor(
   ]);
   const b = resolveBalance(bal[0] && balanceVersionOf(bal[0]).values);
   const rookie = rookieEnhanceOf(first[0]?.at, b.rookieEnhanceDays, b.rookieEnhanceScale, now);
+  // T-11-939 강화 게이지(Step · Max가 0이면 없음 — 그러면 판정 · 응답이 게이지 이전과 같다).
+  const gauge = enhanceGaugeOf(b.enhanceGaugeFrom, b.enhanceGaugeStep, b.enhanceGaugeMax);
   return {
     open: b.enhanceOpen >= 1,
     costScale: b.enhanceCostScale,
     rateScale: b.enhanceRateScale,
     ...(rookie ? { rookie } : {}),
+    ...(gauge ? { gauge } : {}),
   };
 }
 
@@ -56,6 +62,8 @@ export type EnhanceCardRow = {
   cardValue: number | null;
   level: number;
   fails: number;
+  /** T-11-939 강화 게이지(꺼져 있으면 쌓이지 않아 그대로다). */
+  gauge: number;
   tier: EnhanceTier;
   listed: boolean;
 };
@@ -66,7 +74,7 @@ export async function enhanceSnapshot(db: Db, profileId: string, careerId: strin
     .prepare(
       `SELECT (SELECT balance FROM owner_funds WHERE profile_id = ?1) AS balance,
               k.owner_id AS ownerId, k.manager AS manager, k.card_value AS cardValue,
-              k.enhance AS level, k.enhance_fails AS fails, k.peak AS peak,
+              k.enhance AS level, k.enhance_fails AS fails, k.enhance_gauge AS gauge, k.peak AS peak,
               EXISTS (SELECT 1 FROM market_listings WHERE career_id = ?2 AND status = 'open') AS listed
          FROM (SELECT 1) LEFT JOIN cards k ON k.career_id = ?2`,
     )
@@ -78,6 +86,7 @@ export async function enhanceSnapshot(db: Db, profileId: string, careerId: strin
       cardValue: number | null;
       level: number | null;
       fails: number | null;
+      gauge: number | null;
       peak: number | null;
       listed: number;
     }>();
@@ -89,6 +98,7 @@ export async function enhanceSnapshot(db: Db, profileId: string, careerId: strin
           cardValue: row.cardValue,
           level: row.level,
           fails: row.fails ?? 0,
+          gauge: row.gauge ?? 0,
           tier: enhanceTierOf(row.peak),
           listed: !!row.listed,
         }
@@ -137,6 +147,9 @@ export async function attemptEnhance(
     requestKey: string;
     from: number;
     fails: number;
+    /** T-11-939 라우트가 본 게이지와 시도 뒤 게이지(꺼져 있으면 둘 다 지금 값). */
+    gauge: number;
+    nextGauge: number;
     to: number;
     nextFails: number;
     success: boolean;
@@ -158,7 +171,7 @@ export async function attemptEnhance(
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
          WHERE EXISTS (SELECT 1 FROM cards k
                         WHERE k.career_id = ?3 AND k.owner_id = ?2 AND k.manager = 0 AND k.card_value IS NOT NULL
-                          AND k.enhance = ?5 AND k.enhance_fails = ?7)
+                          AND k.enhance = ?5 AND k.enhance_fails = ?7 AND k.enhance_gauge = ?14)
            AND NOT EXISTS (SELECT 1 FROM market_listings WHERE career_id = ?3 AND status = 'open')
            AND NOT EXISTS (SELECT 1 FROM card_enhance_log WHERE profile_id = ?2 AND request_key = ?4)
            AND coalesce((SELECT balance FROM owner_funds WHERE profile_id = ?2), 0) >= ?12`,
@@ -177,6 +190,7 @@ export async function attemptEnhance(
         a.roll,
         a.cost,
         a.now,
+        a.gauge,
       ),
     d1
       .prepare(
@@ -192,10 +206,10 @@ export async function attemptEnhance(
       .bind(a.profileId, a.cost, a.profileId, a.careerId, a.now, a.id),
     d1
       .prepare(
-        `UPDATE cards SET enhance = ?, enhance_fails = ?, updated_at = ?
+        `UPDATE cards SET enhance = ?, enhance_fails = ?, enhance_gauge = ?, updated_at = ?
           WHERE career_id = ? AND ${won}`,
       )
-      .bind(a.to, a.nextFails, a.now, a.careerId, a.id),
+      .bind(a.to, a.nextFails, a.nextGauge, a.now, a.careerId, a.id),
     ...(a.team
       ? [
           d1
@@ -295,6 +309,9 @@ export async function attemptEnhanceAuto(
     requestKey: string;
     rows: EnhanceAutoRow[];
     nextFails: number;
+    /** T-11-939 라우트가 본 게이지와 마지막 시도 뒤 게이지. */
+    gauge: number;
+    nextGauge: number;
     now: string;
     team?: EnhanceTeamChange;
   },
@@ -328,7 +345,7 @@ export async function attemptEnhanceAuto(
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
          WHERE EXISTS (SELECT 1 FROM cards k
                         WHERE k.career_id = ?3 AND k.owner_id = ?2 AND k.manager = 0 AND k.card_value IS NOT NULL
-                          AND k.enhance = ?5 AND k.enhance_fails = ?7)
+                          AND k.enhance = ?5 AND k.enhance_fails = ?7 AND k.enhance_gauge = ?15)
            AND NOT EXISTS (SELECT 1 FROM market_listings WHERE career_id = ?3 AND status = 'open')
            AND NOT EXISTS (SELECT 1 FROM card_enhance_log WHERE profile_id = ?2 AND request_key = ?4)
            AND coalesce((SELECT balance FROM owner_funds WHERE profile_id = ?2), 0) >= ?14`,
@@ -348,6 +365,7 @@ export async function attemptEnhanceAuto(
         first.cost,
         a.now,
         spent,
+        a.gauge,
       ),
     ...(rest.length
       ? [
@@ -377,10 +395,10 @@ export async function attemptEnhanceAuto(
       .bind(a.profileId, spent, a.profileId, a.careerId, a.now, firstId),
     d1
       .prepare(
-        `UPDATE cards SET enhance = ?, enhance_fails = ?, updated_at = ?
+        `UPDATE cards SET enhance = ?, enhance_fails = ?, enhance_gauge = ?, updated_at = ?
           WHERE career_id = ? AND ${won}`,
       )
-      .bind(last.to, a.nextFails, a.now, a.careerId, firstId),
+      .bind(last.to, a.nextFails, a.nextGauge, a.now, a.careerId, firstId),
     ...(a.team
       ? [
           d1

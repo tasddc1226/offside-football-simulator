@@ -556,6 +556,21 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '카드 강화 확률 배율',
     desc: '카드 강화 단계별 성공 확률표(90% · 75% · 60% · 45% · 30%)에 곱하는 배율. 정수 퍼센트로 자르고 100%를 넘지 않는다. 단계별 확정 천장은 그대로다',
   },
+  enhanceGaugeFrom: {
+    group: 'team',
+    label: '강화 게이지 시작 단계', // i18n-ignore 운영 도구 설명
+    desc: '지금 단계가 이 값 이상인 강화 시도의 실패(유지 · 하락)만 게이지를 쌓는다(5 = +5→+6 시도부터)', // i18n-ignore 운영 도구 설명
+  },
+  enhanceGaugeStep: {
+    group: 'team',
+    label: '강화 게이지 실패당 증가', // i18n-ignore 운영 도구 설명
+    desc: '시작 단계 이상에서 한 번 실패할 때 카드 게이지에 더하는 값. 0이면 게이지를 끈다', // i18n-ignore 운영 도구 설명
+  },
+  enhanceGaugeMax: {
+    group: 'team',
+    label: '강화 게이지 최대치', // i18n-ignore 운영 도구 설명
+    desc: '카드 게이지가 이 값에 닿으면 다음 강화 시도는 확정 성공이고, 성공하면 0으로 돌아간다. 카드마다 따로 쌓인다. 0이면 끈다(기본)', // i18n-ignore 운영 도구 설명
+  },
   rookieEnhanceDays: {
     group: 'team',
     label: '새 구단주 강화 할인 기간', // i18n-ignore 운영 도구 설명

@@ -9,6 +9,7 @@ import type { ShareOutcome } from '@offside/app-core/shareMeasurement';
 import type { CommerceObservation } from '@offside/app-core/commerceStage';
 import type { OfferHintAction, OfferHintPlace, OfferHintStep } from '@offside/app-core/offerHint';
 import type { FunnelEvent } from '@offside/app-core/funnelEvents';
+import type { EnhanceTryMetric } from '@offside/app-core/enhanceMetrics';
 export { enabled } from './config.js';
 let adapter: typeof import('./browser.js') | undefined;
 let screen = 'home';
@@ -114,6 +115,8 @@ export const trackPartnerPopup = (action: PartnerPopupAction, variant: 'a' | 'b'
   adapter?.trackPartnerPopup(action, variant);
 
 /** T-11-779 상품 안내(은퇴 뒤 시즌 패스 안내 카드) 보임 · 누름 · 닫음. 어댑터 · 동의 전이면 버린다. */
+/** T-11-939 강화 게이지 실험: 강화 시도 한 번(게이지가 켜졌을 때만 부른다). */
+export const trackEnhanceTry = (m: EnhanceTryMetric) => adapter?.trackEnhanceTry(m);
 export const trackOfferHint = (
   action: OfferHintAction,
   place: OfferHintPlace,

@@ -3,11 +3,12 @@
 import {
   ENHANCE_MAX,
   enhanceCost,
-  enhanceDownBp,
   enhanceOvr,
-  enhanceRateBp,
   enhanceTierRules,
   enhanceExpectedCost,
+  enhanceGaugeClamp,
+  enhanceGaugeLeft,
+  enhanceOddsBp,
   enhanceValue,
   type EnhanceAutoStop,
   type EnhanceCardState,
@@ -25,6 +26,7 @@ import { rankMatchIncome } from '@offside/contracts/owner-team';
 import { latestBalance } from '@offside/game/balance';
 import { kstParts } from './boardText.js';
 import { fmtValue } from './format.js';
+import type { EnhanceTryMetric } from './enhanceMetrics.js';
 import { titleLabel } from './ownerTitle.js';
 import { cardEnhanceText as L } from './i18n/ko/cardEnhance.js';
 
@@ -66,6 +68,10 @@ export type EnhanceView = {
   ovrText: string | null;
   /** 성공하면 입는 효과 이름 안내(+10이면 지금 효과). */
   fxText: string;
+  /**
+   * T-11-939 강화 게이지(밸런스로 켰을 때만, 그 밖에는 null). pct는 0~1 채움, sure는 다음 시도 확정 성공, text는 게이지 아래 한 줄.
+   */
+  gauge: { value: number; max: number; pct: number; sure: boolean; text: string } | null;
   /** 시도를 막는 이유(없으면 null). */
   block: string | null;
   /** 서버에 보낼 본 값(시도할 수 있을 때만). */
@@ -84,8 +90,9 @@ export function enhanceView(
   const cost = enhanceCost(level, rules);
   const listCost = enhanceCost(level, { costScale: rules.costScale });
   const rookieLeft = rules.rookie ? Date.parse(rules.rookie.until) - now : 0;
-  const rateBp = enhanceRateBp(level, odds);
-  const downBp = enhanceDownBp(level, odds);
+  // T-11-939 게이지가 가득 찬 카드는 이번 시도가 확정 성공(100% · 0%). 게이지가 꺼졌으면 표의 확률 그대로다.
+  const gaugeNow = rules.gauge ? enhanceGaugeClamp(card.gauge ?? 0, rules.gauge) : 0;
+  const { rateBp, downBp, sure } = enhanceOddsBp(level, gaugeNow, odds);
   const next = level < ENHANCE_MAX ? level + 1 : null;
   const block =
     next === null
@@ -105,7 +112,8 @@ export function enhanceView(
     keepPct: `${(10_000 - rateBp - downBp) / 100}%`,
     downPct: `${downBp / 100}%`,
     tierText: next === null || tier === 'normal' ? null : tier === 'top' ? L.tierTop : L.tierHigh,
-    failText: next === null ? null : downBp > 0 ? L.failNote({ lv: level - 1 }) : L.failSafe,
+    failText:
+      next === null || sure ? null : downBp > 0 ? L.failNote({ lv: level - 1 }) : L.failSafe,
     cost,
     costText: cost === null ? '-' : fmtValue(cost),
     listCostText:
@@ -121,9 +129,46 @@ export function enhanceView(
         : null,
     ovrText: next === null ? null : L.ovr({ now: enhanceOvr(level), next: enhanceOvr(next) }),
     fxText: enhanceFxName(next ?? level),
+    gauge: next === null ? null : enhanceGaugeView(level, gaugeNow, sure, rules),
     block,
-    body: block === null && cost !== null ? { level, fails, cost, rateBp, downBp } : null,
+    body:
+      block === null && cost !== null
+        ? { level, fails, cost, rateBp, downBp, ...(rules.gauge ? { gauge: gaugeNow } : {}) }
+        : null,
   };
+}
+
+/** T-11-939 강화 창 게이지 한 칸(꺼져 있으면 null). */
+function enhanceGaugeView(level: number, value: number, sure: boolean, rules: EnhanceRules) {
+  const g = rules.gauge;
+  if (!g) return null;
+  const left = enhanceGaugeLeft(value, rules) ?? 0;
+  const text = sure
+    ? L.gaugeSure
+    : level < g.from
+      ? L.gaugeFrom({ lv: g.from })
+      : L.gaugeLeft({ n: left });
+  return { value, max: g.max, pct: Math.min(1, value / g.max), sure, text };
+}
+
+/**
+ * T-11-939 GA4 강화 시도 계측 값. 게이지가 꺼졌으면 빈 배열(아무것도 보내지 않는다). start는 시도 전 카드, tries는 응답의 시도들
+ * (강화 한 번이면 한 칸). 시도마다의 게이지는 서버와 같은 규칙으로 차례로 센다.
+ */
+export function enhanceTryMetrics(
+  rules: EnhanceRules,
+  start: EnhanceCardState,
+  tries: readonly { success: boolean; from: number; to: number; sure?: boolean | undefined }[],
+  mode: EnhanceTryMetric['mode'],
+): EnhanceTryMetric[] {
+  const g = rules.gauge;
+  if (!g) return [];
+  let gauge = enhanceGaugeClamp(start.gauge ?? 0, g);
+  return tries.map((t) => {
+    const before = gauge;
+    gauge = t.success ? 0 : t.from >= g.from ? enhanceGaugeClamp(gauge + g.step, g) : gauge;
+    return { level: t.from, gauge: before, max: g.max, success: t.success, sure: !!t.sure, mode };
+  });
 }
 
 /**
@@ -337,6 +382,8 @@ export async function runEnhanceAuto(o: {
       fails: run.card.fails,
       target: o.target,
       budget: o.budget - run.spent,
+      // T-11-939 게이지가 켜졌을 때만 서버가 card.gauge를 싣는다(그때만 본 값으로 보낸다).
+      ...(run.card.gauge !== undefined ? { gauge: run.card.gauge } : {}),
     };
     const key = o.newKey();
     let r = await o.send(body, key);
