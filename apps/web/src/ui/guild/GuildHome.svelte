@@ -14,6 +14,8 @@
   import TierBadge from '../TierBadge.svelte';
   import { toast } from '../helpers.js';
   import { clearApiCache } from '@offside/app-core/api/client';
+  import { guildChatSeen, unreadBadge } from '@offside/app-core/api/friendPending';
+  import { untrack } from 'svelte';
   import { go } from '../nav.js';
   import { goBack } from '../history.svelte.js';
   import { trackViewport } from '../viewport.js';
@@ -49,7 +51,8 @@
 
   let inviteOpen = $state(false);
   const tabs = $derived([
-    { key: 'chat' as const, label: L.tabChat },
+    // T-11-944 다른 탭을 보는 중 안 읽은 채팅이 있으면 채팅 탭에 수(앱을 열 때 · 돌아올 때 받은 수, 99에서 멈춘다).
+    { key: 'chat' as const, label: L.tabChat, badge: tab === 'chat' ? 0 : appState.guildChat, badgeLabel: L.chatUnread({ n: unreadBadge(appState.guildChat) ?? '0' }) },
     { key: 'members' as const, label: L.tabMembers },
     // 미션이 꺼져 있으면(/v1/guilds/me에 mission이 없으면) 탭도 없다.
     ...(me.mission ? [{ key: 'mission' as const, label: L.tabMission, badge: me.reward ? 1 : 0, badgeLabel: L.rewardTitle }] : []),
@@ -85,6 +88,14 @@
   }
   $effect(() => {
     if (tab === 'members' && !page) void loadPage();
+  });
+  // T-11-944 채팅 탭을 열면 읽은 것으로 본다(서버는 소켓을 열 때 · 닫을 때 적는다). 다음 확인은 메모 대신 새 수를 받는다.
+  $effect(() => {
+    if (shown !== 'chat') return;
+    untrack(() => {
+      if (appState.guildChat) appState.guildChat = 0;
+    });
+    return () => guildChatSeen();
   });
   const ranked = $derived(page ? guildRanked(page.members, sort) : []);
   const nameOf = (m: { name: string | null }) => m.name ?? L.ownerFallback;

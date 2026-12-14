@@ -32,6 +32,8 @@ import { kstTodayStart } from '../time.js';
 import { requireOwner } from '../middleware/requireOwner.js';
 import { newId } from '../db/ids.js';
 import { runBatch } from '../db/repos/batch.js';
+import { guildMemberQuery } from '../db/repos/guilds.js';
+import { guildRoom } from '../chat/socket.js';
 import { commitNotifiedEvent } from '../push/events.js';
 import {
   acceptStatements,
@@ -280,9 +282,29 @@ export function registerFriendRoutes(app: Hono<AppEnv>): void {
 
   // T-11-142 받은 신청 수(하단 메뉴 점). 구단주 화면을 연 적 있는 기기가 시작·복귀할 때(메모 5분) 부른다. 신청 줄은
   // 구단주에게만 생기니 계정 확인 없이 센다(세션 + 쿼리 한 번).
+  // T-11-944 길드원이면 길드 채팅 안 읽음 수도 같은 응답에 싣는다 — 길드원 줄(기본 키 한 줄)은 같은 왕복으로 읽고, 수는 그 길드
+  // 채팅방(Durable Object)이 센다(D1에 쓰지 않는다). 길드원이 아니면 방을 깨우지 않는다.
   app.get('/v1/friends/pending', requireProfile, async (c) => {
-    const [row] = await receivedCountOf(getDb(c), getSessionOrThrow(c).profileId);
-    return ok(c, FriendPendingResponseSchema, { received: Number(row?.n ?? 0) }, 200, NO_STORE);
+    const db = getDb(c);
+    const { profileId } = getSessionOrThrow(c);
+    const [[row], [guild]] = await db.batch([
+      receivedCountOf(db, profileId),
+      guildMemberQuery(db, profileId),
+    ]);
+    let guildChat: number | undefined;
+    if (guild && c.env.CHAT)
+      try {
+        guildChat = await guildRoom(c.env.CHAT, guild.guildId).unread(profileId);
+      } catch {
+        // 채팅방이 잠시 안 되면 신청 수만 보낸다(점은 다음 확인에).
+      }
+    return ok(
+      c,
+      FriendPendingResponseSchema,
+      { received: Number(row?.n ?? 0), ...(guildChat !== undefined ? { guildChat } : {}) },
+      200,
+      NO_STORE,
+    );
   });
 
   // 친구 신청(친구 코드 또는 팀 프로필의 팀). 상대가 이미 나에게 신청했으면 곧바로 친구가 된다. 이미 신청했거나 친구면 그대로

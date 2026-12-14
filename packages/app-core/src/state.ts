@@ -300,6 +300,8 @@ export interface AppState {
   honorsVisit: string | null;
   /** T-11-142 받은 친구 신청 수 — 하단 '구단주'·내 팀 '경기' 탭·'친구' 버튼의 점(friendPending). */
   friendReq: number;
+  /** T-11-944 길드 채팅 안 읽음 수 — 구단주 화면 길드 칸 · 길드 채팅 탭의 배지(friendPending과 같은 조회). */
+  guildChat: number;
 }
 
 /** 기기·브라우저 언어 태그(웹 navigator.languages, 앱은 Intl). 읽을 수 없으면 빈 목록. */
@@ -347,4 +349,5 @@ export const initialAppState = (): AppState => ({
   honorsSeason: null,
   honorsVisit: null,
   friendReq: 0,
+  guildChat: 0,
 });

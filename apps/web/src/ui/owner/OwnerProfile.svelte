@@ -17,6 +17,9 @@
   import TitleBadge from '../cup/TitleBadge.svelte';
   import SupporterBadge from '../SupporterBadge.svelte';
   import { appState } from '../state.svelte.js';
+  import GuildPeek from '../guild/GuildPeek.svelte';
+  import { guildText as GL } from '@offside/app-core/i18n/ko/guild';
+  import type { OwnerGuildBrief } from '@offside/contracts';
   import { go, openOwnerHallVisit } from '../nav.js';
 
   let { teamId }: { teamId: string } = $props();
@@ -24,6 +27,9 @@
   let status = $state<LoadStatus>('loading');
   let owner = $state<OwnerProfile | null>(null);
   let mine = $state(false);
+  // T-11-944 소속 길드(없거나 가려졌으면 서버가 싣지 않는다). 누르면 길드 공개 시트.
+  let guild = $state<OwnerGuildBrief | null>(null);
+  let guildOpen = $state(false);
 
   async function load() {
     status = 'loading';
@@ -33,10 +39,16 @@
       return;
     }
     ({ owner, mine } = r.data);
+    guild = r.data.guild ?? null;
     status = 'ready';
   }
   onMount(() => void load());
 
+  function openMember(id: string) {
+    guildOpen = false;
+    appState.hof = { ...appState.hof, team: id, owner: true };
+    window.scrollTo(0, 0);
+  }
   function openTeam(id: string) {
     appState.hof = { ...appState.hof, team: id, owner: false };
     window.scrollTo(0, 0);
@@ -91,6 +103,17 @@
               <span class="sr-only">{L.openTeam}</span><span class="op-go" aria-hidden="true">›</span>
             </button>
           {/if}
+          {#if guild}
+            {@const g = guild}
+            <button class="op-row" data-act="owner-guild" data-owner-guild={g.id} aria-haspopup="dialog" onclick={() => (guildOpen = true)}>
+              <TeamLogo logo={g.emblem} name={g.name} size={36} decorative />
+              <span class="op-row-text">
+                <b>{g.name}</b>
+                <small class="muted">{GL.profileGuild}</small>
+              </span>
+              <span class="sr-only">{GL.profileGuildOpen({ name: g.name })}</span><span class="op-go" aria-hidden="true">›</span>
+            </button>
+          {/if}
           {#if mine}
             <button class="op-row" data-act="owner-hall" onclick={() => go('honors')}><span class="op-row-text"><b>{L.manage}</b></span><span class="op-go" aria-hidden="true">›</span></button>
           {:else}
@@ -135,6 +158,7 @@
     </div>
   {/if}
 </LoadState>
+{#if guildOpen && guild}<GuildPeek {guild} onclose={() => (guildOpen = false)} onmember={openMember} />{/if}
 
 <style>
   .op-sections {display:flex; flex-direction:column; gap:14px;}
