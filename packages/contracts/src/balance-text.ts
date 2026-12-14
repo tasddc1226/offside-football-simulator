@@ -446,6 +446,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '팀 랭킹 구간 · 루키 탭', // i18n-ignore 운영 도구 설명
     desc: '1이면 팀 랭킹에 OVR 구간(90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭을 보이고 홈 · 팀 화면에 구간 순위를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
   },
+  nationEditOpen: {
+    group: 'national',
+    label: '첫 시즌 국적 바꾸기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 첫 시즌 결산 전 선수 정보 고치기에서 국적을 한 번 무료로 바꿀 수 있다(대표팀 발탁 · 병역 결정 · 선택 대기 중에는 막힘). 0이면 국적 칸을 숨긴다. 이미 바꾼 국적은 그대로', // i18n-ignore 운영 도구 설명
+  },
   retiredPhysiqueOpen: {
     group: 'team',
     label: '은퇴 카드 체격 변경권', // i18n-ignore 운영 도구 설명

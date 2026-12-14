@@ -84,6 +84,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   teamDivRewardFrom: '組別獎勵開始賽季',
   teamDivMinMatches: '組別獎勵最低場數',
   rankGroupsOpen: '球隊排行榜 OVR 區間與新秀分頁',
+  nationEditOpen: '第一季更改國籍',
   retiredPhysiqueOpen: '退役球員卡體格變更券',
   managerStyleOpen: '總教練風格變更',
   managerStylePrice: '總教練風格變更價格',

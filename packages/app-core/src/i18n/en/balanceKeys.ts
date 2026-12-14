@@ -84,6 +84,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   teamDivRewardFrom: 'Division rewards start season',
   teamDivMinMatches: 'Division rewards: minimum matches',
   rankGroupsOpen: 'Team ranking: OVR band and rookie tabs',
+  nationEditOpen: 'First-season nationality change',
   retiredPhysiqueOpen: 'Retired card physique ticket',
   managerStyleOpen: 'Manager style change',
   managerStylePrice: 'Manager style change price',

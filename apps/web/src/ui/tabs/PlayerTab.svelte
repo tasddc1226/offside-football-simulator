@@ -48,6 +48,7 @@
   import TermHelp from '../TermHelp.svelte';
   import AuctionCard from '../auction/AuctionCard.svelte';
   import { firstSeasonEditOpen } from '@offside/game/player-edit';
+  import { playerEditHint } from '@offside/app-core/player-edit-view';
   import { playerEditText as PE } from '@offside/app-core/i18n/ko/playerEdit';
 
   const { s }: { s: GameState } = $props();
@@ -63,6 +64,8 @@
   const body = $derived(s.body ?? BODY_DEFAULT[s.pos]);
   // T-11-804 첫 시즌 결산 전에는 이름 · 주발 · 체격을 무료로 고친다(창은 지연 청크).
   const editOpen = $derived(firstSeasonEditOpen(s));
+  // T-11-918 국적을 아직 바꿀 수 있으면 안내에 함께 적는다.
+  const editHint = $derived(playerEditHint(s));
   let editing = $state(false);
   // T-11-133 자금을 내고 이번 시즌 스카우트 평가 보기(앱은 보상형 광고).
   let peek = $state(loadPeek());
@@ -259,7 +262,7 @@
   </dl>
   {#if editOpen}
     <div class="pe-entry" data-player-edit-entry>
-      <p class="muted fs-sm">{PE.hint}</p>
+      <p class="muted fs-sm">{editHint}</p>
       <button class="btn btn-sm btn-tonal" data-act="player-edit-open" aria-label={PE.entryLabel({ name: s.name })} onclick={() => (editing = true)}>{PE.entry}</button>
     </div>
   {/if}

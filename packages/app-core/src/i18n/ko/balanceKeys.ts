@@ -84,6 +84,7 @@ const ko = {
   teamDivRewardFrom: '디비전 보상 시작 시즌',
   teamDivMinMatches: '디비전 보상 최소 경기 수',
   rankGroupsOpen: '팀 랭킹 구간 · 루키 탭',
+  nationEditOpen: '첫 시즌 국적 바꾸기',
   retiredPhysiqueOpen: '은퇴 카드 체격 변경권',
   managerStyleOpen: '감독 성향 바꾸기',
   managerStylePrice: '감독 성향 바꾸기 가격',
