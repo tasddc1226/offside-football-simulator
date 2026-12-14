@@ -62,4 +62,22 @@ describe('잠재력 표시 (T-10-073)', () => {
     expect(bloomTick(s)).toBe('스카우트 재평가 · 잠재력 C~A → B~A');
     expect(s.log[0]!.kind).toBe('good');
   });
+
+  it('T-11-933 마지막(24세) 재평가에만 은퇴 공개 한마디가 붙는다', () => {
+    setActiveRng(createRng(1));
+    const s = { ...st(81, 1, 4), age: 30, year: 2030, phase: 0, log: [] } as unknown as GameState;
+    // k = round(4 × 0.8) = 3, 스카우트 84 — 범위가 한 등급으로 좁혀진다.
+    expect(bloomTick(s)).toBe(
+      '스카우트 재평가 · 잠재력 B → A. 실제 잠재력은 은퇴 때 공개되고, 그때 더 바뀔 수 있어요.',
+    );
+    expect(s.log[0]!.text).toMatch(/평가입니다\. 실제 잠재력은 은퇴 때 공개되고/);
+    const first = {
+      ...st(81, 0, 4),
+      age: 30,
+      year: 2030,
+      phase: 0,
+      log: [],
+    } as unknown as GameState;
+    expect(bloomTick(first)).not.toMatch(/은퇴/);
+  });
 });

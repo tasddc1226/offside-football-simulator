@@ -69,8 +69,10 @@ export function bloomTick(s: GameState): string | null {
   const after = potLabel(s);
   if (after === before) return null;
   const note = k > 0 ? L.rescoutLate : k < 0 ? L.rescoutEarly : L.rescoutNarrow;
-  log(s, L.rescoutLog({ before, after, note }), k > 0 ? 'good' : k < 0 ? 'bad' : '');
-  return L.rescoutNote({ before, after });
+  // T-11-933 마지막 재평가(24세)는 평가가 한 등급으로 좁혀져 확정처럼 보인다. 남은 변동은 은퇴 때 공개된다고 덧붙인다.
+  const fin = n === POT_FOG.length - 2 ? L.rescoutFinal : '';
+  log(s, L.rescoutLog({ before, after, note, fin }), k > 0 ? 'good' : k < 0 ? 'bad' : '');
+  return L.rescoutNote({ before, after, fin });
 }
 // ───────── 상태 변경 헬퍼 ─────────
 export let JITTER: boolean | 'safe' = false;
