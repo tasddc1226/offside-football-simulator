@@ -10,6 +10,8 @@ import { fmtValue } from './format.js';
 import type { EnhanceAutoBody, EnhanceAutoResponse } from '@offside/contracts';
 import { describe, expect, it } from 'vitest';
 import {
+  rankIncomeHint,
+  rankIncomePlace,
   enhanceAutoBudgets,
   enhanceAutoExpected,
   enhanceAutoSummary,
@@ -415,5 +417,30 @@ describe('T-11-938 내 강화 기록', () => {
         steps: [],
       }),
     ).toBeNull();
+  });
+});
+
+describe('T-11-934 강화 창 랭크 경기 수입 줄', () => {
+  const v = { rankMatchIncome: 60000, rankWinIncome: 40000 };
+  it('밸런스 금액과 오늘 남은 경기 수를 쓴다', () => {
+    expect(rankIncomeHint(3, v)).toBe(
+      `${L.rankIncome({ match: fmtValue(60000), win: fmtValue(100000) })} ${L.rankIncomeLeft({ n: 3 })}`,
+    );
+  });
+  it('남은 경기가 없으면 금액만', () => {
+    expect(rankIncomeHint(0, v)).toBe(
+      L.rankIncome({ match: fmtValue(60000), win: fmtValue(100000) }),
+    );
+  });
+  it('중계권료가 꺼져 있으면 줄을 뺀다', () => {
+    expect(rankIncomeHint(5, { rankMatchIncome: 0, rankWinIncome: 40000 })).toBeNull();
+  });
+  it('자금이 모자라 막혔을 때만 막힘 안내 밑에 둔다', () => {
+    expect(rankIncomePlace(L.short)).toBe('rank_short');
+    expect(rankIncomePlace(null)).toBe('rank_enhance');
+    expect(rankIncomePlace(L.listed)).toBe('rank_enhance');
+  });
+  it('기본값은 부팅 때 받은 최신 밸런스', () => {
+    expect(rankIncomeHint(0)).toContain(fmtValue(30000));
   });
 });

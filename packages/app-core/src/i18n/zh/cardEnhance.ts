@@ -93,4 +93,7 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   mineExpected: '期望',
   mineNote: '期望是每次嘗試時顯示的成功機率加總。已賣出或已退役卡片的嘗試也包含在內。',
   mineEmpty: '還沒有強化紀錄。',
+  rankIncome: (p) => `排位賽每場 ${p.match}，贏了可拿 ${p.win}。`,
+  rankIncomeLeft: (p) => `今天還剩 ${p.n} 場。`,
+  rankIncomeGo: '前往排位賽',
 };

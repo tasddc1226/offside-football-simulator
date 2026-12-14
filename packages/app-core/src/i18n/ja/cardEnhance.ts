@@ -101,4 +101,7 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   mineNote:
     '期待は試行したときに表示された成功確率をすべて足した値です。売ったカードや引退したカードの試行も入ります。',
   mineEmpty: 'まだ強化した記録がありません。',
+  rankIncome: (p) => `ランク戦は1試合${p.match}、勝てば${p.win}もらえます。`,
+  rankIncomeLeft: (p) => `今日はあと${p.n}試合です。`,
+  rankIncomeGo: 'ランク戦へ',
 };

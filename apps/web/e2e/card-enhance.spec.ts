@@ -31,7 +31,38 @@ const MINE = {
 };
 const MINE_EMPTY = { tries: 0, success: 0, expectedBp: 0, spent: 0, since: null, steps: [] };
 
-async function stub(page: Page, rookie?: { until: string; scale: number }, mine: object = MINE) {
+// T-11-934 랭크 경기 수입 줄은 이번 시즌 팀이 있을 때만 보인다.
+const MY_TEAM = {
+  id: 'tem_00000000-0000-4000-8000-000000000001',
+  season: 1,
+  name: '내 팀',
+  manager: '홍감독',
+  formation: '4-3-3',
+  layout: null,
+  logo: null,
+  slots: ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CM', 'CM', 'LW', 'ST', 'RW'].map((slot, i) => ({
+    slot,
+    careerId: i === 9 ? CAREER : null,
+    name: i === 9 ? '강화 선수' : '유스 선수',
+    pos: i === 9 ? 'FW' : null,
+    rating: i === 9 ? 85 : 50,
+    fit: 1,
+  })),
+  ovr: 56,
+  lines: { atk: 60, mid: 52, def: 48, gk: 50 },
+  rating: 1000,
+  record: { w: 0, d: 0, l: 0 },
+  likes: 0,
+  views: 0,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+};
+
+async function stub(
+  page: Page,
+  rookie?: { until: string; scale: number },
+  opt: { team?: boolean; balance?: number; mine?: object } = {},
+) {
   const hits = {
     state: 0,
     attempt: 0,
@@ -55,7 +86,7 @@ async function stub(page: Page, rookie?: { until: string; scale: number }, mine:
       );
     if (path === '/v1/card-enhance/mine') {
       hits.mine++;
-      return r.fulfill(ok(mine));
+      return r.fulfill(ok(opt.mine ?? MINE));
     }
     if (path === '/v1/card-enhance/stats') {
       hits.stats++;
@@ -79,7 +110,7 @@ async function stub(page: Page, rookie?: { until: string; scale: number }, mine:
           season: 1,
           current: 1,
           seasons: [{ id: 1, name: '시즌 1' }],
-          team: null,
+          team: opt.team ? MY_TEAM : null,
           players: [PLAYER],
           lastManager: null,
           matchesLeft: 10,
@@ -121,7 +152,7 @@ async function stub(page: Page, rookie?: { until: string; scale: number }, mine:
           ok({
             rules: { open: true, costScale: 1, rateScale: 1, ...(rookie ? { rookie } : {}) },
             card: { level: 0, fails: 0, tier: 'normal' },
-            balance: 100_000_000,
+            balance: opt.balance ?? 100_000_000,
           }),
         );
       }
@@ -283,6 +314,52 @@ test('T-11-864c 새 구단주 할인: 강화 창에 할인 비용 · 정가 · �
   expect(hits.costs).toEqual([50_000]);
 });
 
+test('T-11-934 강화 창에 랭크 경기 수입 한 줄(밸런스 금액 · 오늘 남은 판)이 있고, 누르면 랭크 경기로 간다', async ({
+  page,
+}) => {
+  await stub(page, undefined, { team: true });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="team"]').click();
+  await page.locator('[data-act="enhance"]').first().click();
+  const sheet = page.locator('[data-enhance-sheet]');
+  // /v1/balance를 받지 못하면 기본값(중계권료 3억 · 승리 수당 2억)으로 그린다.
+  const line = sheet.locator('[data-enhance-rank="rank_enhance"]');
+  await expect(line).toContainText('랭크 경기 한 판 3억, 이기면 5억을 받아요.');
+  await expect(line).toContainText('오늘 10판 남았어요.');
+  await expect(sheet.locator('[data-enhance-rank="rank_short"]')).toHaveCount(0);
+  await line.locator('[data-act="enhance-rank"]').click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('[data-match-mode="ranked"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('T-11-934 구단 자금이 모자라면 막힘 안내 바로 밑에 랭크 경기 수입 줄이 있다', async ({
+  page,
+}) => {
+  await stub(page, undefined, { team: true, balance: 50_000 });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="team"]').click();
+  await page.locator('[data-act="enhance"]').first().click();
+  const sheet = page.locator('[data-enhance-sheet]');
+  await expect(sheet.locator('[data-enhance-block]')).toHaveText('구단 자금이 모자라요.');
+  await expect(
+    sheet.locator('[data-enhance-rank="rank_short"] [data-act="enhance-rank"]'),
+  ).toBeVisible();
+  await expect(sheet.locator('[data-enhance-rank="rank_enhance"]')).toHaveCount(0);
+});
+
+test('T-11-934 이번 시즌 팀이 없으면 랭크 경기 수입 줄이 없다', async ({ page }) => {
+  await stub(page);
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="team"]').click();
+  await page.locator('[data-act="enhance"]').first().click();
+  const sheet = page.locator('[data-enhance-sheet]');
+  await expect(sheet.locator('[data-act="enhance-go"]')).toBeEnabled();
+  await expect(sheet.locator('[data-enhance-rank]')).toHaveCount(0);
+});
+
 test('T-11-938 내 강화 기록: 펼칠 때만 받아 요약 한 줄 · 단계별 표를 보이고, 다시 펼쳐도 또 받지 않는다', async ({
   page,
 }) => {
@@ -315,7 +392,7 @@ test('T-11-938 내 강화 기록: 펼칠 때만 받아 요약 한 줄 · 단계�
 });
 
 test('T-11-938 내 강화 기록: 시도가 없으면 빈 상태 문구를 보인다', async ({ page }) => {
-  await stub(page, undefined, MINE_EMPTY);
+  await stub(page, undefined, { mine: MINE_EMPTY });
   await page.goto('/');
   await page.locator('[data-act="owner"]').click();
   await page.locator('[data-act="team"]').click();
