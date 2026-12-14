@@ -238,6 +238,8 @@ export type SheetView =
       /** T-11-813 이번 시즌 레전드 점수 변화와 카드 기준을 넘었을 때의 안내. 점수가 그대로거나 옛 세이브면 null. */
       legend?: LegendGainView | null;
       notes: string[];
+      /** T-11-935 마지막(24세) 스카우트 재평가를 한 시즌. 화면이 등급 없는 안내 한 줄을 notes 뒤에 붙인다(visibleSeasonNotes). */
+      rescoutEnd?: boolean;
       /** 옛 시트 호환용. 은퇴 전에는 화면에 표시하지 않는다. 육성 중 안내는 scoutHint가 맡는다. */
       scout?: string | null;
       /** 스카우트 한마디(scoutHint). 잠재력 등급 대신 수준만 문장으로 알려 준다. */

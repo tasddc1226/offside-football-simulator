@@ -9,7 +9,7 @@
   import { sheetPlayText as L } from '@offside/app-core/i18n/ko/sheetPlay';
   import { sheetCoreText } from '@offside/app-core/i18n/ko/sheetCore';
   let { v }: { v: Extract<SheetView, { kind: 'season' }> } = $props();
-  const notes = $derived(visibleSeasonNotes(v.notes));
+  const notes = $derived(visibleSeasonNotes(v.notes, v.rescoutEnd));
 </script>
 
 <div class="eyebrow">{v.eyebrow}</div>

@@ -86,6 +86,8 @@ export interface SeasonEndResult {
    * 시즌 결산에 '레전드 점수 +N'을 보인다. 옛 세이브의 pending.res에는 없다.
    */
   legendBefore?: number | undefined;
+  /** T-11-935 이번 해 넘기기에서 마지막(24세) 스카우트 재평가를 했으면 true. 결산이 등급 없는 안내 한 줄을 보인다. */
+  rescoutEnd?: true | undefined;
 }
 /** 지난 시즌 대륙 챔피언이면 4년마다 열리는 FIFA 클럽 월드컵 결과(무작위 단계). 해당 없으면 null. */
 function clubWorldCup(s: GameState, tier: number): string | null {
@@ -141,8 +143,8 @@ function seasonRecord(
   } as CareerRecord;
 }
 
-/** 한 해를 넘긴다: 나이·연도, 늦게 피는 재능, 노쇠, 대학 연차·계약 연수, 컨디션·사기 회복. 스카우트 소식이 있으면 돌려준다. */
-function nextYear(s: GameState, o: number): string | null {
+/** 한 해를 넘긴다: 나이·연도, 늦게 피는 재능, 노쇠, 대학 연차·계약 연수, 컨디션·사기 회복. 마지막 재평가를 했으면 true. */
+function nextYear(s: GameState, o: number): boolean {
   // T-11-513 이번 시즌에 받은 몸 관리는 해를 넘기기 전에 읽는다.
   const keep = careKeep(s);
   s.age++;
@@ -240,8 +242,7 @@ export function endSeason(s: GameState): SeasonEndResult {
   const mil = milSeasonEnd(s);
   if (mil) notes.push(mil);
 
-  const scout = nextYear(s, o);
-  if (scout) notes.push(scout);
+  const rescoutEnd = nextYear(s, o);
   return {
     rec,
     trophies,
@@ -255,6 +256,7 @@ export function endSeason(s: GameState): SeasonEndResult {
     titles,
     promo,
     ...(era ? { era } : {}),
+    ...(rescoutEnd ? { rescoutEnd: true as const } : {}),
   };
 }
 
