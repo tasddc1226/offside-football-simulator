@@ -476,6 +476,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '첫 3일 안내 카드', // i18n-ignore 운영 도구 설명
     desc: '1이면 가입 3일 안의 사용자 홈에 "오늘 할 3가지"(선수 은퇴 → 팀 만들기 → 랭크 경기) 단계 카드를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
   },
+  retireTeamBridge: {
+    group: 'team',
+    label: '은퇴 화면 팀 만들기 카드', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
+    desc: '1이면 이번 시즌 팀이 없는 사람의 은퇴 첫 화면에 "이 선수로 내 팀 만들기" 카드를 두고, 첫 은퇴 3회까지는 다음 선수 버튼보다 먼저 보인다. 로그인 카드 문구도 팀 만들기로 바꾼다. 0이면 지금 화면 그대로다', // i18n-ignore 운영 도구 설명
+  },
   enhanceOpen: {
     group: 'team',
     label: '카드 강화 열기',
@@ -526,6 +531,21 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '길드 오픈 첫 주 가입 마감', // i18n-ignore 운영 도구 설명
     desc: '이 시각(한국 시간 YYYYMMDDHH, 예: 2026121004) 전에 가입한 길드원은 첫 주 기여를 그 주 시작 전 가입 · 3일 규칙 없이 인정한다. 그 주에 다른 길드에서 나왔거나 내보내진 사람은 빼고, 보상은 한 사람 한 번이다. 0이면 예외 없음', // i18n-ignore 운영 도구 설명
   },
+  guildTidyOpen: {
+    group: 'team',
+    label: '길드 자리 정리 열기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 길드장 · 부길드장이 14일 넘게 접속하지 않은 길드원을 재가입 제한 없이 내보낼 수 있다(지난 2주 미션 기여자는 남는다). 0이면 닫는다', // i18n-ignore 운영 도구 설명
+  },
+  guildLevel: {
+    group: 'team',
+    label: '길드 레벨 정산', // i18n-ignore 운영 도구 설명
+    desc: '1이면 월요일 주간 미션 마감 뒤 길드 경험치(10 × 단계 + 참여 인원 10명까지)와 주간 점수 · 순위를 굳히고, 길드 응답에 레벨 · 경험치 · 지난주 순위를 싣는다. 밀린 주는 오래된 주부터 한 번씩 정산한다. 켜려면 월요일 04:00(한국 시간) 전에 켠다. 0이면 정산하지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  guildRank: {
+    group: 'team',
+    label: '주간 길드 순위 공개', // i18n-ignore 운영 도구 설명
+    desc: '1이면 지난주 길드 순위 API와 순위 탭을 연다. 길드 레벨 정산(guildLevel)이 1일 때만 열린다. 0이면 닫는다', // i18n-ignore 운영 도구 설명
+  },
   enhanceCostScale: {
     group: 'team',
     label: '카드 강화 비용 배율',
@@ -545,6 +565,16 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'team',
     label: '새 구단주 강화 할인 배율', // i18n-ignore 운영 도구 설명
     desc: '새 구단주 강화 할인 기간에 +1~+4 시도 비용에 곱하는 배율(0.5 = 반값). 카드 강화 비용 배율과 함께 곱한다', // i18n-ignore 운영 도구 설명
+  },
+  rookieLoanOvr: {
+    group: 'team',
+    label: '새 구단주 임대 선수 OVR', // i18n-ignore 운영 도구 설명
+    desc: '첫 팀을 만든 뒤 rookieLoanDays일 동안 랭크 · 친선 경기의 빈 선발 자리를 이 실력의 임대 선수로 채운다(서버 계산). 50이면 유스 선수와 같아 꺼진다. 팀 OVR · 매칭 · 순위 · 판매 · 강화 · 가치 · 시너지에는 넣지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  rookieLoanDays: {
+    group: 'team',
+    label: '새 구단주 임대 선수 기간', // i18n-ignore 운영 도구 설명
+    desc: '임대 선수가 뛰는 날수(첫 팀을 만든 시각부터). 0이면 끈다', // i18n-ignore 운영 도구 설명
   },
   teamDivReward3: {
     group: 'division',

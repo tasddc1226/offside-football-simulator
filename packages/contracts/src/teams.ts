@@ -301,6 +301,11 @@ export const OwnerTeamResponseSchema = z.strictObject({
       streaks: z.record(z.string(), z.number().int().min(1)),
     })
     .optional(),
+  /**
+   * T-11-901 새 구단주 임대 선수(밸런스 rookieLoanOvr · rookieLoanDays). 첫 팀을 만든 뒤 until 전까지 랭크 · 친선 경기의
+   * 빈 선발 자리를 ovr 실력으로 채운다. 꺼졌거나 기간이 지났으면 · 옛 응답엔 없다.
+   */
+  rookieLoan: z.strictObject({ ovr: z.number().int(), until: z.string() }).optional(),
 });
 export type OwnerTeamResponse = z.infer<typeof OwnerTeamResponseSchema>;
 

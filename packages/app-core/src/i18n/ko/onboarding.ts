@@ -17,6 +17,16 @@ const ko = {
   note: '하루 할당량은 없어요. 리롤하지 않아도 끝까지 할 수 있어요.',
   allDone: '3가지를 다 했어요. 이제 랭크 경기로 팀을 키워요.',
   close: '안내 닫기',
+  // T-11-900 '지금 할 1가지'(현재 단계만 크게 + 첫 은퇴 진행 막대).
+  nowTitle: '지금 할 1가지',
+  stepOf: (p: { n: number; total: number }) => `${p.n}/${p.total}단계`,
+  retireDesc: '선수를 키워 은퇴시키면 그 선수가 내 팀 카드가 돼요.',
+  retireBar: (p: { n: number; total: number }) => `첫 은퇴까지 ${p.n}/${p.total}시즌`,
+  retireHint: '빠르면 25세에 은퇴할 수 있어요.',
+  goContinue: '이어 하기',
+  teamDesc: '은퇴한 선수로 팀을 만들면 다른 구단주와 겨룰 수 있어요.',
+  rankedDesc: '랭크 경기 한 판으로 내 팀의 첫 순위를 받아요.',
+  doneLabel: '끝낸 단계',
 };
 export type OnboardingMsgs = typeof ko;
 export const onboardingText = ns('onboarding', ko);

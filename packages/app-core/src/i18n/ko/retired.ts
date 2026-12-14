@@ -27,6 +27,16 @@ const ko = {
     `방금 은퇴한 선수와 같은 조건(${p.pos} · 주력 ${p.focus})으로 후보를 바로 볼 수 있어요.`,
   nextSame: '이 조건으로 후보 보기',
   nextOther: '다른 포지션으로',
+  // T-11-898 은퇴 화면 → 팀 다리(밸런스 retireTeamBridge).
+  bridgeEyebrow: '내 팀',
+  bridgeTitle: '이 선수로 내 팀 만들기',
+  bridgeLoginBody:
+    '로그인하면 방금 은퇴한 선수를 내 팀 선발에 넣고 다른 구단주와 랭크 경기를 할 수 있어요.',
+  bridgeLoginNote: '구글이나 Apple로 로그인하면 바로 팀 만들기 화면으로 가요.',
+  bridgeTeamBody: '방금 은퇴한 선수를 선발에 넣고 첫 랭크 경기를 시작해요.',
+  bridgeTeamBtn: '내 팀 만들기 →',
+  bridgeWaiting: '기록을 올리는 중이에요. 다 올라가면 팀에 넣을 수 있어요.',
+  bridgeLater: '다음 선수부터 볼래요',
 };
 
 export type RetiredMsgs = typeof ko;

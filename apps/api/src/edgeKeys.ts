@@ -63,6 +63,8 @@ export const EDGE = {
     `/v1/guilds?lang=${lang ?? ''}&welcome=${welcome ? 1 : 0}`,
   /** T-11-860 공개 길드 페이지. 길드원 · 역할 · 이름이 바뀌면 지운다. */
   guild: (id: string) => `/v1/guilds/${id}`,
+  /** T-11-928 지난주 길드 순위(키 하나). 마감 cron이 정산을 끝내면 지운다. */
+  guildRanking: '/v1/guilds/ranking',
   best11: (season: number) => `/v1/best11?season=${season}`,
   hofList: (
     limit: number,
@@ -121,11 +123,15 @@ const allBoardLists = () => BOARD_KEYS.map(EDGE.boardFirstPage);
 /** 쓰기 → 지울 엣지 키. */
 export const STALE = {
   cupChanged: () => [EDGE.cupHome, EDGE.cupCurrent],
-  /** T-11-865 오늘의 커리어 열기(dailyOpen)도 밸런스라 오늘 키를 함께 지운다. */
+  /**
+   * T-11-865 오늘의 커리어 열기(dailyOpen)도 밸런스라 오늘 키를 함께 지운다. T-11-928 주간 길드 순위 열기(guildRank)도 밸런스라
+   * 순위 키를 지운다.
+   */
   balanceActivated: (now = new Date().toISOString()) => [
     EDGE.balance,
     EDGE.balanceHistory,
     EDGE.dailyToday(dailyDayOf(now)),
+    EDGE.guildRanking,
   ],
   /** T-11-333 코드 배포 밸런스 패치가 이력에 쌓였다 — 지금 값은 그대로라 이력만 지운다. */
   balancePatched: () => [EDGE.balanceHistory],

@@ -11,6 +11,7 @@
     type PartnerVariant,
   } from '@offside/app-core/partnerPopup';
   import { claimHomePopup, homePopupTurn } from '@offside/app-core/homePopup';
+  import { partnerAllowed } from '@offside/app-core/homeOnboard';
   import { partnerText as L } from '@offside/app-core/i18n/ko/partner';
   import { trackPartnerPopup } from '../analytics/index.js';
   import { motionOK } from './motion.js';
@@ -31,6 +32,8 @@
     const t = setTimeout(async () => {
       // T-11-423c 홈 팝업 순서의 마지막 — 출석 · 컵 우승 창이 띄울지 정할 때까지 기다린다.
       await homePopupTurn('partner');
+      // T-11-900 첫 팀을 만들기 전 새 사용자(안내 중)에게는 띄우지 않는다(홈 안내와 같은 메모 조회).
+      if (!(await partnerAllowed())) return;
       const v = partnerPopupToShow();
       if (!alive || !v || sheetOn() || document.querySelector('[aria-modal="true"]') || !claimHomePopup('partner')) return;
       markPartnerPopupShown();

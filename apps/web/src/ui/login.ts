@@ -41,7 +41,9 @@ export type LoginReturn =
   /** T-11-290 팀 프로필(스쿼드 댓글)에서 로그인했으면 그 팀 프로필로 돌아온다. */
   | { team: string }
   /** T-11-360 홈 출석 체크에서 로그인했으면 홈으로 돌아와 바로 출석한다. */
-  | { home: true };
+  | { home: true }
+  /** T-11-898 은퇴 화면 '이 선수로 내 팀 만들기'에서 로그인했으면 내 팀 만들기 화면으로 간다. */
+  | { myTeam: true };
 const LOGIN_RETURN_KEY = 'ft_board_return';
 /** null이면 기록을 지운다(설정에서 로그인할 때). */
 function rememberLoginReturn(to: LoginReturn | null) {
@@ -202,6 +204,10 @@ export function handleOAuthReturn() {
     if ('cup' in back) return void (appState.screen = 'cup');
     if ('league' in back) return void (appState.screen = 'league');
     if ('home' in back) return void (appState.screen = 'home');
+    if ('myTeam' in back) {
+      appState.teamView = 'team';
+      return void (appState.screen = 'team');
+    }
     if ('team' in back) {
       appState.hof = { ...hofStart(), tab: 'teams', team: back.team };
       return void (appState.screen = 'hof');

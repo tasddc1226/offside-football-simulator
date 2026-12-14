@@ -4,6 +4,7 @@ import {
   GuildListResponseSchema,
   GuildMeResponseSchema,
   GuildPageResponseSchema,
+  GuildRankingResponseSchema,
   successEnvelope,
 } from '@offside/contracts';
 import { GUILD_MAX_MEMBERS } from '@offside/contracts/guild';
@@ -11,7 +12,14 @@ import { teamSeasonAt } from '@offside/contracts/service-seasons';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
-import { balanceVersions, careers, guildMembers, guilds, ownerTeams } from '../db/schema.js';
+import {
+  balanceVersions,
+  careers,
+  guildMembers,
+  guilds,
+  ownerTeams,
+  profiles,
+} from '../db/schema.js';
 import { createTestD1, spyDb, type TestD1 } from '../test/d1.js';
 import { callJson, deleteProfile, issueCookie, issueGoogleCookie } from '../test/http.js';
 
@@ -20,6 +28,7 @@ const List = successEnvelope(GuildListResponseSchema);
 const Page = successEnvelope(GuildPageResponseSchema);
 const Created = successEnvelope(GuildIdResponseSchema);
 const Joined = successEnvelope(GuildJoinResponseSchema);
+const Ranking = successEnvelope(GuildRankingResponseSchema);
 const NOW = '2026-12-07T03:00:00.000Z';
 const EMBLEM = { shape: 's', pattern: 'plain', text: 'FC', bg: '#1c4a35', fg: '#f0b437' };
 const DAY = 86_400_000;
@@ -462,6 +471,36 @@ describe('길드 (T-11-860)', () => {
     expect((await call('GET', `/v1/guilds/${solo}`)).status).toBe(404);
   });
 
+  it('T-11-926 길드원 마지막 접속은 프로필 · 길드 화면 기록 중 늦은 쪽을 시 단위로 내린다', async () => {
+    await open();
+    const a = await owner('가', true);
+    const id = await createOk(a.cookie);
+    const b = await owner('나', true);
+    await call('POST', `/v1/guilds/${id}/join`, { cookie: b.cookie });
+    // 가: 앱은 최근에 열었지만 길드 화면은 오래전 → 프로필 기록. 나: 프로필 기록이 더 오래됨 → 길드 화면 기록.
+    await ctx.db
+      .update(profiles)
+      .set({ lastSeenAt: '2026-12-07T02:41:09.000Z' })
+      .where(eq(profiles.id, a.profileId));
+    await ctx.db
+      .update(guildMembers)
+      .set({ seenAt: '2026-11-20T00:00:00.000Z' })
+      .where(eq(guildMembers.profileId, a.profileId));
+    await ctx.db
+      .update(profiles)
+      .set({ lastSeenAt: '2026-12-01T00:00:00.000Z' })
+      .where(eq(profiles.id, b.profileId));
+    await ctx.db
+      .update(guildMembers)
+      .set({ seenAt: '2026-12-05T13:59:59.000Z' })
+      .where(eq(guildMembers.profileId, b.profileId));
+    const p = await page(id);
+    expect(p.members.map((m) => [m.name, m.seenAt, m.active])).toEqual([
+      ['가', '2026-12-07T02:00:00.000Z', false],
+      ['나', '2026-12-05T13:00:00.000Z', true],
+    ]);
+  });
+
   it('공개 목록 · 길드 페이지는 쿠키가 있어도 세션을 읽지 않는다', async () => {
     await open();
     const a = await owner('가', true);
@@ -477,5 +516,137 @@ describe('길드 (T-11-860)', () => {
     }
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.filter((q) => /sessions/i.test(q))).toEqual([]);
+  });
+
+  describe('길드 레벨 · 주간 순위 (T-11-928)', () => {
+    const setBalance = (values: Record<string, number>) =>
+      ctx.db.insert(balanceVersions).values({
+        version: 1,
+        status: 'active',
+        note: '',
+        valuesJson: JSON.stringify({ guildOpen: 1, ...values }),
+        createdBy: 'test',
+        createdAt: '2026-09-29T00:00:00.000Z',
+        updatedAt: '2026-09-29T00:00:00.000Z',
+        activatedAt: '2026-09-29T00:00:00.000Z',
+      });
+    /** NOW(2026-12-07 월 12:00 KST)의 지난주. */
+    const LAST = '2026-11-30';
+    /** 지난주 정산 결과를 바로 넣는다(마감 cron이 쓰는 값). */
+    async function settled(id: string, rank: number, score: number, xp: number) {
+      await ctx.env.DB.prepare(
+        `INSERT INTO guild_weeks (guild_id, week, mission, progress, stage, members, closed_at, target, base_members,
+           active, score, rank, xp) VALUES (?, ?, 'seasons', 300, 3, 5, ?, 300, 5, 5, ?, ?, 35)`,
+      )
+        .bind(id, LAST, NOW, score, rank)
+        .run();
+      await ctx.env.DB.prepare('UPDATE guilds SET xp = ? WHERE id = ?').bind(xp, id).run();
+    }
+    const markSettled = (week = LAST) =>
+      ctx.env.DB.prepare('INSERT OR IGNORE INTO app_meta (key, value) VALUES (?, ?)')
+        .bind(`guild-week-rank:${week}`, NOW)
+        .run();
+    const ranking = async () =>
+      Ranking.parse(await (await call('GET', '/v1/guilds/ranking')).json()).data;
+
+    it('키가 0이면 순위 API는 닫혀 있고 레벨 · 경험치 · 순위 탭이 응답에 없다', async () => {
+      await setBalance({ guildRank: 1 });
+      const a = await owner('가', true);
+      const id = await createOk(a.cookie);
+      await settled(id, 1, 1000, 80);
+      await markSettled();
+      // guildRank만 켜도 guildLevel이 0이면 닫힌다(/v1/guilds/:id에 잡혀 400이 나지 않는다).
+      const res = await call('GET', '/v1/guilds/ranking');
+      expect(res.status).toBe(200);
+      expect(Ranking.parse(await res.json()).data).toEqual({
+        open: false,
+        week: null,
+        mission: null,
+        items: [],
+      });
+      const m = await me(a.cookie);
+      expect(m.rankOpen).toBeUndefined();
+      expect(m.guild).not.toHaveProperty('level');
+      expect(m.guild).not.toHaveProperty('xp');
+      expect(m.guild).not.toHaveProperty('lastRank');
+      const p = await page(id);
+      expect(p.guild).not.toHaveProperty('level');
+      expect(p.guild).not.toHaveProperty('xp');
+      const list = List.parse(await (await call('GET', '/v1/guilds')).json()).data;
+      expect(list.items[0]).not.toHaveProperty('level');
+    });
+
+    it('guildLevel이면 카드 · 길드 정보 · 내 길드에 레벨 · 경험치 · 지난주 순위를 싣는다', async () => {
+      await setBalance({ guildLevel: 1 });
+      const a = await owner('가', true);
+      const id = await createOk(a.cookie);
+      await settled(id, 2, 870, 80);
+      const p = await page(id);
+      expect(p.guild).toMatchObject({
+        level: 3,
+        xp: 80,
+        xpNext: 150,
+        lastRank: { week: LAST, rank: 2, score: 870 },
+      });
+      const m = await me(a.cookie);
+      expect(m.guild).toMatchObject({ level: 3, xp: 80, lastRank: { rank: 2 } });
+      // 순위 탭은 guildRank까지 켜야 열린다.
+      expect(m.rankOpen).toBeUndefined();
+      const list = List.parse(await (await call('GET', '/v1/guilds')).json()).data;
+      expect(list.items[0]?.level).toBe(3);
+    });
+
+    it('정산 전이면 지난주 순위를 싣지 않고, 정산했는데 순위 없음(0)이면 null이다', async () => {
+      await setBalance({ guildLevel: 1 });
+      const a = await owner('가', true);
+      const id = await createOk(a.cookie);
+      expect((await page(id)).guild).not.toHaveProperty('lastRank');
+      expect((await me(a.cookie)).guild).not.toHaveProperty('lastRank');
+      await settled(id, 0, 0, 0);
+      expect((await me(a.cookie)).guild?.lastRank).toBeNull();
+    });
+
+    it('순위 API는 정산한 가장 최근 주의 순위를 주고 숨김 · 해산 · 순위 없음 길드는 뺀다', async () => {
+      await setBalance({ guildLevel: 1, guildRank: 1 });
+      const a = await owner('가', true);
+      const b = await owner('나', true);
+      const c = await owner('다', true);
+      const ida = await createOk(a.cookie, { name: '가축구회' });
+      const idb = await createOk(b.cookie, { name: '나축구회' });
+      const idc = await createOk(c.cookie, { name: '다축구회' });
+      // 아직 정산 표시가 없으면 빈 목록.
+      expect(await ranking()).toEqual({ open: true, week: null, mission: null, items: [] });
+      await settled(ida, 2, 600, 30);
+      await settled(idb, 1, 1000, 350);
+      await settled(idc, 3, 200, 10);
+      await ctx.db.update(guilds).set({ hidden: true }).where(eq(guilds.id, idc));
+      await markSettled();
+      expect((await me(a.cookie)).rankOpen).toBe(true);
+      const r = await ranking();
+      expect(r).toMatchObject({ open: true, week: LAST, mission: 'seasons' });
+      expect(r.items.map((i) => [i.rank, i.score, i.guild.id, i.guild.level])).toEqual([
+        [1, 1000, idb, 6],
+        [2, 600, ida, 2],
+      ]);
+      expect(r.items[0]).toMatchObject({ stage: 3, active: 5 });
+    });
+
+    it('순위 API는 쿠키가 있어도 세션 · 프로필을 읽지 않는다', async () => {
+      await setBalance({ guildLevel: 1, guildRank: 1 });
+      const a = await owner('가', true);
+      const id = await createOk(a.cookie);
+      await settled(id, 1, 1000, 30);
+      await markSettled();
+      const { DB, seen } = spyDb(ctx.env.DB);
+      const res = await createApp().request(
+        '/v1/guilds/ranking',
+        { headers: { Cookie: a.cookie } },
+        { ...ctx.env, DB },
+      );
+      expect(res.status).toBe(200);
+      expect(Ranking.parse(await res.json()).data.items).toHaveLength(1);
+      expect(seen.length).toBeGreaterThan(0);
+      expect(seen.filter((q) => /sessions|profiles/i.test(q))).toEqual([]);
+    });
   });
 });

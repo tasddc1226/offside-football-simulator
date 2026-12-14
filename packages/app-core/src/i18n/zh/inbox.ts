@@ -45,7 +45,7 @@ export const inbox: Translation<InboxMsgs> = {
   notFoundBody: '這則通知可能已超過保存期限或已被刪除。',
   unreadAriaN: (p) => `未讀，${p.n}則`,
   allAria: '所有通知',
-  recent90: '最近 90 天的通知',
+  recent60: '最近 60 天的通知',
   itemHint: '開啟通知全文並標為已讀。',
   emptyUnreadBody: '收到的通知可以在「全部」中再次查看。',
   emptyBody: '收到的 App 通知與測試通知會累積在這裡。',

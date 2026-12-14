@@ -26,7 +26,11 @@
     type RetireScene,
     type RetireSceneKind,
   } from '@offside/app-core/retireExperiment';
-  import { accountCache, accountFresh, accountGeneration, freshAccount } from './account-state.svelte.js';
+  import { accountCache, accountFresh, accountGeneration, freshAccount, refreshAccount } from './account-state.svelte.js';
+  import { onUploadStatus } from '@offside/app-core/outboxStore';
+  import { fetchOwnerTeam } from '@offside/app-core/api/team';
+  import { BRIDGE_FIRST_RETIRES, bridgeTeamOf, retireTeamBridge, retireTeamBridgeOn, type BridgeTeam } from '@offside/app-core/retireTeamBridge';
+  import RetireTeamBridge from './RetireTeamBridge.svelte';
   import { retireExp, retireNext } from '../analytics/index.js';
 
   const v = $derived(viewFromGame(appState.G!));
@@ -57,6 +61,38 @@
   let interacted = false;
   const account = $derived(retireAccount(accountCache.value));
 
+  // ───────── T-11-898 은퇴 화면 → 팀 다리(밸런스 retireTeamBridge, 기본 켬) ─────────
+  // 이번 시즌 팀이 없는 사람의 첫 화면에 '이 선수로 내 팀 만들기' 카드. 로그인한 사람만 내 팀 조회(1분 메모)로 팀 여부를 본다.
+  const bridgeOn = retireTeamBridgeOn(latestBalance());
+  const retires = loadHOF().length;
+  let bridgeTeam = $state<BridgeTeam>('unknown');
+  let upTick = $state(0);
+  $effect(() => (bridgeOn ? onUploadStatus(() => upTick++) : undefined));
+  let teamLoad: Promise<void> | null = null;
+  function loadBridgeTeam(): Promise<void> {
+    teamLoad ??= fetchOwnerTeam().then((r) => {
+      if (alive) bridgeTeam = bridgeTeamOf(r.ok ? r.data : 'error');
+    });
+    return teamLoad;
+  }
+  $effect(() => {
+    if (bridgeOn && account === 'member') void loadBridgeTeam();
+  });
+  const bridge = $derived.by(() => {
+    void upTick;
+    return retireTeamBridge({
+      on: bridgeOn,
+      account,
+      team: bridgeTeam,
+      upload: retirementUploadStatus(cid).state,
+      retires,
+    });
+  });
+  // 첫 은퇴 1~3회에는 카드가 '다음 선수'보다 먼저다. 이때는 아래 고정 줄의 '다음 선수'를 숨기고 실험 노출도 남기지 않는다.
+  const bridgeFirst = $derived(!!bridge?.first);
+  // '다음 선수' 실험군인데 이번에 카드에 밀린 사람(카드 안 글자 버튼으로 같은 길을 둔다).
+  let bridgedNext = $state(false);
+
   function pickScenes(a: RetireArm): RetireScene[] {
     try {
       return pickRetireScenes(appState.G?.career ?? []);
@@ -76,7 +112,12 @@
     const p = accountCache.value;
     const id = p && p !== 'error' ? p.id : null;
     const n = nextRunArm(id, nextShare);
-    if (n) {
+    // 로그인한 사람은 팀 여부를 알아야 카드가 먼저인지 정해진다(최대 3초 더 기다리고, 못 받으면 카드가 없다).
+    if (n && bridgeOn && retires <= BRIDGE_FIRST_RETIRES && retireAccount(p) === 'member')
+      await Promise.race([loadBridgeTeam(), new Promise((r) => setTimeout(r, 3000))]);
+    if (!alive) return;
+    if (n && bridgeFirst) bridgedNext = n === 'treatment';
+    else if (n) {
       nextArm = n;
       retireNext.view({ arm: n, cid, order: firstRetire ? 'first' : 'repeat' });
     }
@@ -111,6 +152,7 @@
     retireExp.leave(arm, { dwellMs: performance.now() - t0, interacted, via: 'hide' });
   }
   onMount(() => {
+    if (bridgeOn && (accountCache.value === undefined || accountCache.value === 'error')) void refreshAccount();
     void decide();
     document.addEventListener('visibilitychange', onHide);
     return () => {
@@ -137,6 +179,14 @@
     retireNext.click('treatment', 'next');
     goNextRun((cta) => retireNext.click('treatment', cta));
   }
+  function onBridgeTeam() {
+    appState.teamView = 'team';
+    go('team');
+  }
+  // 카드에 밀린 '다음 선수' 실험군에게만 카드 안 글자 버튼으로 같은 길을 둔다(실험 계측은 남기지 않는다).
+  function onBridgeNext() {
+    goNextRun(() => {});
+  }
   function onMyClub() {
     if (arm === 'control') retireExp.cta('control', 'legacy_club');
     go('owner');
@@ -148,6 +198,13 @@
   <Topbar />
   {#if arm === 'treatment' && Exp}
     <Exp {cid} pos={appState.G?.pos ?? ''} {scenes} {account} onscene={(k) => retireExp.scene('treatment', k)} oncta={onCta} />
+  {/if}
+  {#if bridge}
+    <RetireTeamBridge
+      view={bridge}
+      onteam={onBridgeTeam}
+      onnext={bridge.first && bridgedNext ? onBridgeNext : undefined}
+    />
   {/if}
   <!-- T-11-675 같은 시즌 · 같은 포지션 은퇴 선수 중 내 기록의 자리(분포가 있을 때만). -->
   <RetireCohort {v} />
@@ -163,8 +220,8 @@
     {/snippet}
   </LegendReport>
   <!-- T-11-856 실험군은 아래 고정 줄에 '다음 선수'. 공유 바가 있으면 홈 버튼 자리에 넣고(공유 버튼은 그대로), 없으면 이 버튼만. -->
-  {#if v.shareId}<ShareBar id={v.shareId} next={nextArm === 'treatment' ? onNext : undefined} />
-  {:else if nextArm === 'treatment'}
+  {#if v.shareId}<ShareBar id={v.shareId} next={nextArm === 'treatment' && !bridgeFirst ? onNext : undefined} />
+  {:else if nextArm === 'treatment' && !bridgeFirst}
     <ActionBar data-retire-next="bar">
       <button class="btn btn-primary btn-block" data-act="next-run" onclick={onNext}>{L.nextPlayer}</button>
     </ActionBar>

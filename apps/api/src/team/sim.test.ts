@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   FORMATIONS,
+  LOAN_NAME,
   REPORT_LINE_WEIGHT,
   YOUTH_NAME,
   YOUTH_OVR,
@@ -57,6 +58,13 @@ function fullTeam(prefix: string, peak: number, formation: keyof typeof FORMATIO
 const youthTeam = () => buildLineup('4-4-2', Array(11).fill(null), new Map());
 
 describe('buildLineup', () => {
+  it('T-11-901 임대 실력을 주면 빈 자리는 임대 선수 표기로 뛴다', () => {
+    const loan = buildLineup('4-4-2', Array(11).fill(null), new Map(), null, 68);
+    expect(loan.every((s) => s.ref.anon === LOAN_NAME && s.loan === true && s.rating === 68)).toBe(
+      true,
+    );
+    expect(youthTeam().every((s) => s.ref.anon === YOUTH_NAME && !s.loan)).toBe(true);
+  });
   it('빈 자리·자격 없는 커리어는 유스 선수로 채운다', () => {
     const star: LineupCareer = {
       id: 'a',

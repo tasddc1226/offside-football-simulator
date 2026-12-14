@@ -172,7 +172,7 @@ export const pushDeliveries = sqliteTable(
   ],
 );
 
-/** 토큰·기기·세션을 복사하지 않는 발송 결과. 알림함과 함께 90일 보관한다. */
+/** 토큰·기기·세션을 복사하지 않는 발송 결과. 알림함과 함께 60일 보관한다(알림을 지우면 CASCADE). */
 export const pushResults = sqliteTable(
   'push_results',
   {
@@ -2245,7 +2245,7 @@ export const careerActivity = sqliteTable(
   ],
 );
 
-/** Immutable stage cohort; conversion signals expire with the notification (90 days). */
+/** Immutable stage cohort; conversion signals are deleted with the notification (60 days, T-11-896). */
 export const careerReminderOutcomes = sqliteTable('career_reminder_outcomes', {
   notificationId: text('notification_id')
     .primaryKey()
@@ -2898,6 +2898,8 @@ export const guilds = sqliteTable(
     renamedAt: text('renamed_at'),
     lastActiveAt: text('last_active_at').notNull(),
     disbandedAt: text('disbanded_at'),
+    /** T-11-928 누적 길드 경험치(주간 정산이 더하기만 한다, 레벨은 코드에서 계산). */
+    xp: integer('xp').notNull().default(0),
   },
   (t) => [
     uniqueIndex('guilds_name_key_unique').on(t.nameKey),
@@ -2960,6 +2962,19 @@ export const guildBans = sqliteTable(
 );
 
 /**
+ * T-11-927 자리 정리로 나간 사람의 가입일. 30일(GUILD_TIDY_KEEP_MS) 안에 같은 길드로 돌아오면 joined_at을 되살린다. 가입에
+ * 성공하면 지운다. 프로필당 한 줄이라 작다.
+ */
+export const guildTidied = sqliteTable('guild_tidied', {
+  profileId: text('profile_id')
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  guildId: text('guild_id').notNull(),
+  joinedAt: text('joined_at').notNull(),
+  at: text('at').notNull(),
+});
+
+/**
  * T-11-860e 길드 주간 미션 마감 결과(주 1회, 월요일 04:00 KST 뒤 5분 cron이 길드마다 한 줄). 진행 중인 주의 집계는 길드 방
  * Durable Object에만 있고 D1에는 마감값만 남긴다(업로드마다 D1에 쓰지 않는다). week는 그 주 월요일 KST 날짜.
  */
@@ -2973,8 +2988,20 @@ export const guildWeeks = sqliteTable(
     stage: integer('stage').notNull(),
     members: integer('members').notNull(),
     closedAt: text('closed_at').notNull(),
+    // T-11-928 주간 정산. target = 3단계 목표, base_members = 목표를 굳힐 때의 인원, active = 그 주에 시즌을 올리거나 은퇴한
+    // 길드원 수. 마감이 채우고(옛 줄은 NULL → 정산이 길드 방에서 다시 받는다), score · rank · xp는 정산이 채운다. rank IS NULL이
+    // 미정산, 0은 순위 없음(해산 · 숨김 · 0점).
+    target: integer('target'),
+    baseMembers: integer('base_members'),
+    active: integer('active'),
+    score: integer('score'),
+    rank: integer('rank'),
+    xp: integer('xp'),
   },
-  (t) => [primaryKey({ columns: [t.guildId, t.week] })],
+  (t) => [
+    primaryKey({ columns: [t.guildId, t.week] }),
+    index('guild_weeks_week_rank_idx').on(t.week, t.rank),
+  ],
 );
 
 /** T-11-860e 길드원 주간 기여와 보상 받기(기여 1 이상인 사람만 남긴다). 같은 주 · 같은 사람은 한 줄이라 두 번 받지 못한다. */

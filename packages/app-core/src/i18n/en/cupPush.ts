@@ -1,6 +1,6 @@
 export const cupPush = {
   title: 'Cup completion alerts',
-  policy: 'Once per account per cup · Participant message takes priority · Last 7, 30 or 90 days',
+  policy: 'Once per account per cup · Participant message takes priority · Last 7, 30 or 60 days',
   empty: 'No cup completion alerts in this period. They appear after a cup ends.',
   help: 'Grouped by notification creation date. Target accounts include those without a push delivery. Confirmation means acceptance by APNs or FCM, not display or reading.',
   dedupeHelp:

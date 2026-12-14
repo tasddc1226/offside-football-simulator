@@ -15,13 +15,14 @@ import { LoginButtons } from '../owner/LoginButtons';
 import { GuildCreate, GuildFind } from './GuildFind';
 import { GuildHome, type GuildHomeTab } from './GuildHome';
 import { GuildMission } from './GuildMission';
+import { GuildRank } from './GuildRank';
 import { GuildTabs } from './GuildTabs';
 import { ResultState } from '../../ui/ResultState';
 
 export default function Guild() {
   const [me, setMe] = useState<GuildMeResponse | null>(null);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<'find' | 'create'>('find');
+  const [tab, setTab] = useState<'find' | 'create' | 'rank'>('find');
   const [homeTab, setHomeTab] = useState<GuildHomeTab>('chat');
   const [browse, setBrowse] = useState(false);
   const alive = useRef(true);
@@ -45,6 +46,8 @@ export default function Guild() {
   }, [load]);
   const reload = () => void load();
   const full = !!(me?.open && me.owner && me.guild);
+  // T-11-929 순위 탭을 보던 중 다시 받은 상태에 rankOpen이 없으면 찾기로 돌린다.
+  const shownTab = tab === 'rank' && !me?.rankOpen ? 'find' : tab;
   // T-11-891 길드원도 내 길드 정보 탭의 '다른 길드 보기'로 찾기 목록을 본다(가입 · 신청은 GuildFind가 숨긴다). 이 화면 안 상태라
   // 방문 기록에 쌓지 않고, 아래 '내 길드로 돌아가기'나 시스템 뒤로 가기 · iOS 가장자리 밀기로 내 길드로 돌아간다.
   const browsing = full && browse;
@@ -126,13 +129,17 @@ export default function Guild() {
               tabs={[
                 { key: 'find', label: L.tabFind },
                 { key: 'create', label: L.tabCreate },
+                // T-11-929 순위 탭은 서버가 rankOpen을 실을 때만(밸런스 guildLevel · guildRank).
+                ...(me.rankOpen ? [{ key: 'rank' as const, label: L.tabRank }] : []),
               ]}
-              value={tab}
+              value={shownTab}
               label={L.title}
               onPick={setTab}
             />
-            {tab === 'find' ? (
+            {shownTab === 'find' ? (
               <GuildFind me={me} onchange={reload} oncreate={() => setTab('create')} />
+            ) : shownTab === 'rank' ? (
+              <GuildRank mine={null} />
             ) : (
               <GuildCreate me={me} onchange={reload} />
             )}

@@ -4,7 +4,7 @@ import { createAchNudge } from '@offside/app-core/achNudge';
 import { fetchAchievementNotifications } from '@offside/app-core/api/team';
 import { appState, sheetState } from '../store';
 import { scrollTo } from '../ui/scroll';
-import { closeSheet, showSheet } from './host';
+import { closeSheet, showSheet, toast } from './host';
 import { go } from './nav';
 
 export const achNudge = createAchNudge({
@@ -13,6 +13,8 @@ export const achNudge = createAchNudge({
   sheetOpen: () => sheetState.open,
   showSheet: (v, buttons) => void showSheet(v, buttons),
   closeSheet,
+  // T-11-900 새 사용자 안내 중에는 시트 대신 토스트.
+  toast,
   openAchievements: () => {
     appState.teamView = 'achievements';
     go('team');

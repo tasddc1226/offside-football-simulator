@@ -184,6 +184,30 @@ describe('createAchNudge', () => {
     expect(state.achNew).toBe(0);
   });
 
+  it('T-11-900 새 사용자 안내 중에는 시트 대신 토스트 한 줄로 알린다', async () => {
+    store.set('ft_ach_seen', JSON.stringify(seen({ a: 10 })));
+    store.set('ft_onboard_until', String(Date.now() + 86_400_000));
+    const toasts: string[] = [];
+    const state = initialAppState();
+    const shown: unknown[] = [];
+    const nudge = createAchNudge({
+      state,
+      fetch: async () => ({ ok: true, data: resp({ a: 10, b: 10 }) }) as const,
+      sheetOpen: () => false,
+      showSheet: (v) => void shown.push(v),
+      closeSheet: () => {},
+      openAchievements: () => {},
+      toast: (t) => void toasts.push(t),
+    });
+    markAchDirty();
+    await nudge.check();
+    expect(shown).toHaveLength(0);
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0]).toContain('업적 1개를 달성했어요');
+    // 점(NEW)은 그대로 단다.
+    expect(state.achNew).toBe(1);
+  });
+
   it('은퇴가 아직 올라가지 않았거나 시트가 떠 있으면 미룬다', async () => {
     markAchDirty();
     store.set('ft_outbox', JSON.stringify([{ kind: 'retirement', careerId: 'x' }]));

@@ -1,0 +1,24 @@
+{
+  "id": "t-11-926-guild-member-seen",
+  "title": "길드원 마지막 접속 표시",
+  "items": [
+    "길드원 탭에서 길드원마다 마지막으로 접속한 때를 볼 수 있어요. 정렬에 '최근 접속'도 생겼어요."
+  ],
+  "en": {
+    "title": "Guild members' last seen",
+    "items": [
+      "The Members tab now shows when each guild member was last seen. You can also sort by 'Last seen'."
+    ]
+  },
+  "ja": {
+    "title": "ギルドメンバーの最終ログイン表示",
+    "items": [
+      "メンバータブで、メンバーごとに最後にログインした時間が見られます。並び替えに「最終ログイン」も追加しました。"
+    ]
+  },
+  "zh": {
+    "title": "顯示公會成員最近上線",
+    "items": ["成員分頁現在會顯示每位公會成員最近上線的時間，排序也新增了「最近上線」。"]
+  },
+  "availability": "web-app"
+}

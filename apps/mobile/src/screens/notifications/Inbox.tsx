@@ -386,7 +386,7 @@ export default function Inbox() {
               }}
             >
               <InboxText tone="muted" v="sm">
-                {L.recent90}
+                {L.recent60}
               </InboxText>
               <Press
                 scale={1}
