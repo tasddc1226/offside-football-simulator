@@ -389,6 +389,11 @@ test('T-11-938 내 강화 기록: 펼칠 때만 받아 요약 한 줄 · 단계�
   await expect(mine.locator('[data-enhance-mine-summary]')).toBeVisible();
   await page.waitForTimeout(300);
   expect(hits.mine).toBe(1);
+
+  // 펼친 채 강화하면 끝난 뒤 새 숫자를 한 번 받는다.
+  await sheet.locator('[data-act="enhance-go"]').click();
+  await expect(sheet.locator('[data-enhance-result]')).toBeVisible();
+  await expect.poll(() => hits.mine).toBe(2);
 });
 
 test('T-11-938 내 강화 기록: 시도가 없으면 빈 상태 문구를 보인다', async ({ page }) => {

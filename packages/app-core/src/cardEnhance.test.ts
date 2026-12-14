@@ -404,6 +404,7 @@ describe('T-11-938 내 강화 기록', () => {
       { from: 8, step: '+8 → +9', tries: '3', success: '0', expected: '0.3' },
     ]);
     expect(v.spent).toContain(fmtValue(1_250_000));
+    expect(v.since).toBe(L.mineSince({ day: '26.11.06' }));
   });
   it('시도가 없으면 빈 상태(null)다', () => {
     expect(

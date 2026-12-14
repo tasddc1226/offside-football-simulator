@@ -90,15 +90,23 @@ export function EnhanceSheet({
   // T-11-938 내 강화 기록. 펼칠 때만 받는다(강화가 성공하면 메모가 비워져 다시 펼칠 때 새 숫자를 받는다).
   const [mineOpen, setMineOpen] = useState(false);
   const [mine, setMine] = useState<EnhanceMineView | 'empty' | 'error' | null>(null);
+  const fetchMine = () =>
+    void fetchEnhanceMine().then((r) => {
+      if (alive.current) setMine(r.ok ? (enhanceMineView(r.data) ?? 'empty') : 'error');
+    });
   function toggleMine() {
     const next = !mineOpen;
     setMineOpen(next);
     if (!next) return;
     setMine((m) => (m === 'error' ? null : m));
-    void fetchEnhanceMine().then((r) => {
-      if (alive.current) setMine(r.ok ? (enhanceMineView(r.data) ?? 'empty') : 'error');
-    });
+    fetchMine();
   }
+  // 펼친 채 강화하면 끝난 뒤 새 숫자로 바꾼다(강화 성공이 메모를 비웠다).
+  const mineOpenRef = useRef(false);
+  mineOpenRef.current = mineOpen;
+  const refreshMine = () => {
+    if (mineOpenRef.current) fetchMine();
+  };
   const [target, setTarget] = useState(0);
   const [budgetPick, setBudgetPick] = useState(0);
   const [autoBusy, setAutoBusy] = useState(false);
@@ -212,6 +220,7 @@ export function EnhanceSheet({
         ...(run.titles.length ? { titles: run.titles } : {}),
       });
     if (!alive.current) return;
+    if (run.tries) refreshMine();
     setAutoRun(run);
     setAutoBusy(false);
     setShown(null);
@@ -249,6 +258,7 @@ export function EnhanceSheet({
     if (wait > 0) await new Promise((done) => setTimeout(done, wait));
     // 창을 닫은 뒤에 온 결과도 그 카드에는 반영한다.
     onResult(careerId, r.data);
+    refreshMine();
     if (!alive.current) return;
     setBusy(false);
     setInfo((s) => (s ? { ...s, balance: r.data.balance, card: r.data.card } : s));
@@ -601,7 +611,7 @@ export function EnhanceSheet({
                   ))}
                 </View>
                 <Txt v="xs" tone="muted">
-                  {`${mine.spent}\n${L.mineNote}`}
+                  {`${mine.spent}\n${L.mineNote}${mine.since ? ` ${mine.since}` : ''}`}
                 </Txt>
               </>
             )}

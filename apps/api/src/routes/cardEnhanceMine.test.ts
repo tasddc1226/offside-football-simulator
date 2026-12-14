@@ -93,7 +93,7 @@ describe('내 강화 기록 (T-11-938)', () => {
     });
   });
 
-  it('구단주 인덱스(card_enhance_log_profile_idx)로 읽는다', async () => {
+  it('profile_id로 시작하는 인덱스로 그 구단주 행만 읽는다(표 전체를 훑지 않는다)', async () => {
     const me = await issueGoogleCookie(ctx);
     const plan = await ctx.env.DB.prepare(
       `EXPLAIN QUERY PLAN SELECT from_level, COUNT(*), SUM(success), SUM(rate_bp), SUM(cost), MIN(created_at)
@@ -101,9 +101,12 @@ describe('내 강화 기록 (T-11-938)', () => {
     )
       .bind(me.profileId)
       .all<{ detail: string }>();
-    expect(plan.results.map((r) => r.detail).join('\n')).toMatch(
-      /card_enhance_log_profile_idx|card_enhance_log_request_unique/,
+    const detail = plan.results.map((r) => r.detail).join('\n');
+    // profile_idx(profile_id, created_at)와 request_unique(profile_id, request_key) 모두 profile_id 범위다.
+    expect(detail).toMatch(
+      /USING (COVERING )?INDEX card_enhance_log_(profile_idx|request_unique) \(profile_id=\?\)/,
     );
+    expect(detail).not.toMatch(/SCAN card_enhance_log(?! USING)/);
     const { DB, seen } = spyDb(ctx.env.DB);
     await get(me.cookie, DB);
     expect(seen.filter((q) => /card_enhance_log/.test(q))).toHaveLength(1);

@@ -90,11 +90,18 @@
   const statsNow = $derived(statsData && view && view.next !== null ? enhanceStatsNow(statsData, view.rateBp) : null);
   // T-11-938 내 강화 기록. 펼칠 때만 받는다(강화가 성공하면 메모가 비워져 다시 펼칠 때 새 숫자를 받는다).
   let mine = $state<EnhanceMineView | 'empty' | 'error' | null>(null);
+  let mineOpen = $state(false);
+  const fetchMine = () =>
+    void fetchEnhanceMine().then((r) => (mine = r.ok ? (enhanceMineView(r.data) ?? 'empty') : 'error'));
   function loadMine(e: Event) {
     if (!(e.currentTarget as HTMLDetailsElement).open) return;
     if (mine === 'error') mine = null;
-    void fetchEnhanceMine().then((r) => (mine = r.ok ? (enhanceMineView(r.data) ?? 'empty') : 'error'));
+    fetchMine();
   }
+  // 펼친 채 강화하면 끝난 뒤 새 숫자로 바꾼다(강화 성공이 메모를 비웠다).
+  const refreshMine = () => {
+    if (mineOpen) fetchMine();
+  };
   function openOdds() {
     dialog.close();
     goFairness();
@@ -175,6 +182,7 @@
       if (enhanceResultKind(final) !== 'keep') buzz();
       playSfx(enhanceSfx(enhanceResultKind(final)));
       onresult(careerId, { success: run.card.level > from, from, to: run.card.level, cost: run.spent, balance: run.balance, card: run.card, ...(run.titles.length ? { titles: run.titles } : {}) });
+      refreshMine();
     }
     if (run.stop === 'error') void load();
   }
@@ -228,6 +236,7 @@
     if (info) info = { ...info, balance: r.data.balance, card: r.data.card };
     result = r.data;
     onresult(careerId, r.data);
+    refreshMine();
   }
 </script>
 
@@ -306,7 +315,7 @@
         </div>
       </details>
     {/if}
-    <details class="auto" ontoggle={loadMine} data-enhance-mine>
+    <details class="auto" ontoggle={loadMine} bind:open={mineOpen} data-enhance-mine>
       <summary>{L.mineTitle}</summary>
       <div class="auto-body">
         {#if mine === null}
@@ -325,7 +334,7 @@
               {/each}
             </tbody>
           </table>
-          <p class="muted fs-xs">{mine.spent}<br />{L.mineNote}</p>
+          <p class="muted fs-xs">{mine.spent}<br />{L.mineNote}{#if mine.since} {mine.since}{/if}</p>
         {/if}
       </div>
     </details>

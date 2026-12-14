@@ -103,6 +103,7 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   mineNote:
     'Expected is the sum of the success rates shown at each attempt. Attempts on cards you sold or retired are included.',
   mineEmpty: 'No enhance attempts yet.',
+  mineSince: (p) => `Counted since ${p.day}.`,
   rankIncome: (p) => `A ranked match pays ${p.match}, or ${p.win} if you win.`,
   rankIncomeLeft: (p) => `${plural(p.n, 'match', 'matches')} left today.`,
   rankIncomeGo: 'Play a ranked match',

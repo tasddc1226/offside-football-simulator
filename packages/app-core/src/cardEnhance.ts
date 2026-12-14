@@ -23,6 +23,7 @@ import type {
 import type { ApiResult } from './api/client.js';
 import { rankMatchIncome } from '@offside/contracts/owner-team';
 import { latestBalance } from '@offside/game/balance';
+import { kstParts } from './boardText.js';
 import { fmtValue } from './format.js';
 import { titleLabel } from './ownerTitle.js';
 import { cardEnhanceText as L } from './i18n/ko/cardEnhance.js';
@@ -450,7 +451,12 @@ export type EnhanceMineLine = {
   success: string;
   expected: string;
 };
-export type EnhanceMineView = { summary: string; spent: string; lines: EnhanceMineLine[] };
+export type EnhanceMineView = {
+  summary: string;
+  spent: string;
+  since: string | null;
+  lines: EnhanceMineLine[];
+};
 
 const count = (n: number) => n.toLocaleString('en-US');
 /** 만분율 합 → 기대 성공 수. 표는 소수 한 자리, 요약은 정수. */
@@ -470,6 +476,7 @@ export function enhanceMineView(data: EnhanceMineResponse): EnhanceMineView | nu
       k: expectedOf(data.expectedBp, 0),
     }),
     spent: L.mineSpent({ value: fmtValue(data.spent) }),
+    since: data.since ? L.mineSince({ day: kstParts(data.since).day }) : null,
     lines: data.steps.map((s) => ({
       from: s.from,
       step: `+${s.from} → +${s.from + 1}`,
