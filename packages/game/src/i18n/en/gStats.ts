@@ -10,8 +10,11 @@ export const gStats: Translation<GStatsMsgs> = {
   rescoutLate: 'Verdict: a late bloomer.',
   rescoutEarly: 'Verdict: your growth curve leveled off earlier than expected.',
   rescoutNarrow: 'The scouts have narrowed their estimate.',
-  rescoutLog: (p) => `Scout reassessment: potential grade ${p.before} → ${p.after}. ${p.note}`,
-  rescoutNote: (p) => `Scout reassessment · potential ${p.before} → ${p.after}`,
+  rescoutFinal: 'Your true potential is revealed at retirement, and it may change further by then.',
+  rescoutLog: (p) =>
+    `Scout reassessment: potential grade ${p.before} → ${p.after}. ${p.note}${p.fin && ` ${p.fin}`}`,
+  rescoutNote: (p) =>
+    `Scout reassessment · potential ${p.before} → ${p.after}${p.fin && `. ${p.fin}`}`,
   chipCond: 'Condition',
   chipMorale: 'Morale',
   chipFame: 'Popularity',

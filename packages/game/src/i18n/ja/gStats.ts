@@ -9,8 +9,11 @@ export const gStats: Translation<GStatsMsgs> = {
   rescoutLate: '遅咲きの才能という評価です。',
   rescoutEarly: '成長曲線が予想より早く頭打ちになったという評価です。',
   rescoutNarrow: '評価の幅が絞られました。',
-  rescoutLog: (p) => `スカウト再評価：ポテンシャル ${p.before} → ${p.after}ランク。${p.note}`,
-  rescoutNote: (p) => `スカウト再評価 · ポテンシャル ${p.before} → ${p.after}`,
+  rescoutFinal: '実際のポテンシャルは引退時に公開され、その時さらに変わっていることがあります。',
+  rescoutLog: (p) =>
+    `スカウト再評価：ポテンシャル ${p.before} → ${p.after}ランク。${p.note}${p.fin}`,
+  rescoutNote: (p) =>
+    `スカウト再評価 · ポテンシャル ${p.before} → ${p.after}${p.fin && `。${p.fin}`}`,
   chipCond: 'コンディション',
   chipMorale: '士気',
   chipFame: '人気',

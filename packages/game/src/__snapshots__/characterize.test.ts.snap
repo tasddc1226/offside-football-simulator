@@ -3,15 +3,15 @@
 exports[`게임 특성화 (T-11-044) > endSeason — 시즌 정산(seasonAwards·natSeasonEnd·milSeasonEnd 포함) 1`] = `
 {
   "대표팀": {
-    "hash": "c2fa4eb0359cb701",
+    "hash": "d1a8cab8771923ca",
     "n": 178,
   },
   "병역": {
-    "hash": "49b4b0304be871c5",
+    "hash": "514e8218d200190b",
     "n": 178,
   },
   "원본": {
-    "hash": "9923381a4d084d27",
+    "hash": "c457346ac4a7015b",
     "n": 178,
   },
 }
@@ -30,31 +30,31 @@ exports[`게임 특성화 (T-11-044) > market·acceptOption — 시장 선택지
   ],
   "대표팀": {
     "accepted": {
-      "hash": "4ad94aea4614c43e",
+      "hash": "a3fab08613c7cc08",
       "n": 178,
     },
     "options": {
-      "hash": "2efa0488338b1740",
+      "hash": "e9c33eb8a99e510c",
       "n": 178,
     },
   },
   "병역": {
     "accepted": {
-      "hash": "6529d25350ed9aa7",
+      "hash": "974fc325f0abc8f0",
       "n": 178,
     },
     "options": {
-      "hash": "9d02cd2be163d07d",
+      "hash": "b19abd0a69cf68ff",
       "n": 178,
     },
   },
   "원본": {
     "accepted": {
-      "hash": "a994ddfeafb2ad8a",
+      "hash": "a823ac1d8db160be",
       "n": 178,
     },
     "options": {
-      "hash": "9e311b726de43949",
+      "hash": "fd84ae1a1d189977",
       "n": 178,
     },
   },
@@ -64,11 +64,11 @@ exports[`게임 특성화 (T-11-044) > market·acceptOption — 시장 선택지
 exports[`게임 특성화 (T-11-044) > natWindow — A매치·국제대회 창 1`] = `
 {
   "대표팀": {
-    "hash": "3cc7aab428fa4d44",
+    "hash": "22f03ff297ce5092",
     "n": 534,
   },
   "원본": {
-    "hash": "4acc595c9736342b",
+    "hash": "99e63ba0994c27e8",
     "n": 534,
   },
 }
@@ -77,7 +77,7 @@ exports[`게임 특성화 (T-11-044) > natWindow — A매치·국제대회 창 1
 exports[`게임 특성화 (T-11-044) > rollEvent — 이벤트 추첨 1`] = `
 {
   "distinct": 77,
-  "hash": "80a9027d98dab3a5",
+  "hash": "5f4c197a3673aa3b",
   "n": 534,
 }
 `;
@@ -85,15 +85,15 @@ exports[`게임 특성화 (T-11-044) > rollEvent — 이벤트 추첨 1`] = `
 exports[`게임 특성화 (T-11-044) > simBlock — 리그 구간 경기 결과 1`] = `
 {
   "대표팀": {
-    "hash": "eb4b7779e180632f",
+    "hash": "2ebacb57ae0246db",
     "n": 357,
   },
   "병역": {
-    "hash": "649f731b2ba578df",
+    "hash": "5f5a5644df194bb2",
     "n": 357,
   },
   "원본": {
-    "hash": "ab7c1c59c6b9177a",
+    "hash": "f5c7eab9b441ae5d",
     "n": 357,
   },
 }
@@ -134,8 +134,8 @@ exports[`게임 특성화 (T-11-044) > 이벤트 × 선택지 — 확률 p 격�
     "europe-2": "890 93ddba71d8c30b6d",
     "europe-3": "0 71049308ceb77612",
     "family": "890 288540bb0701bf15",
-    "fan-letter-ball": "26 95e9e86bc593ea83",
-    "fan-letter-shirt": "26 95e9e86bc593ea83",
+    "fan-letter-ball": "26 f3c36d12436debd6",
+    "fan-letter-shirt": "26 f3c36d12436debd6",
     "final": "14 1d6c5ef9156e4a35",
     "fw-chase": "144 70ad8d6bfe5c89fb",
     "fw-cross": "144 43ea3a7c97fced94",
@@ -149,7 +149,7 @@ exports[`게임 특성화 (T-11-044) > 이벤트 × 선택지 — 확률 p 격�
     "gk-no1": "6 45d0e5514702ce73",
     "gk-pk": "101 9a432f35dc3a504b",
     "gk-sweeper": "136 4b86ec5ba037914a",
-    "golden-boot": "9 490d7cec3237d57a",
+    "golden-boot": "9 671d90b89d017e4b",
     "hat-trick": "88 9d98a07ef7f1e2ba",
     "haters": "152 bbf53aee055be42e",
     "interview": "890 76a39e38fcd637a7",
