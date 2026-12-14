@@ -6,6 +6,7 @@ import type { TeamPlayer } from '@offside/app-core/api/team';
 import {
   enhanceCard,
   enhanceCardAuto,
+  fetchEnhanceMine,
   fetchEnhanceState,
   fetchEnhanceStats,
   type EnhanceResponse,
@@ -24,6 +25,7 @@ import {
   enhanceEffectText,
   enhanceErrorText,
   enhanceKeepKey,
+  enhanceMineView,
   enhanceResultKind,
   enhanceResultText,
   enhanceStatsNow,
@@ -34,6 +36,7 @@ import {
   rankIncomePlace,
   runEnhanceAuto,
   type EnhanceAutoRun,
+  type EnhanceMineView,
 } from '@offside/app-core/cardEnhance';
 import { fmtValue } from '@offside/app-core/format';
 import { fundsText } from '@offside/app-core/funds';
@@ -86,6 +89,26 @@ export function EnhanceSheet({
       if (alive.current && r.ok) setStatsData(r.data);
     });
   }, []);
+  // T-11-938 내 강화 기록. 펼칠 때만 받는다(강화가 성공하면 메모가 비워져 다시 펼칠 때 새 숫자를 받는다).
+  const [mineOpen, setMineOpen] = useState(false);
+  const [mine, setMine] = useState<EnhanceMineView | 'empty' | 'error' | null>(null);
+  const fetchMine = () =>
+    void fetchEnhanceMine().then((r) => {
+      if (alive.current) setMine(r.ok ? (enhanceMineView(r.data) ?? 'empty') : 'error');
+    });
+  function toggleMine() {
+    const next = !mineOpen;
+    setMineOpen(next);
+    if (!next) return;
+    setMine((m) => (m === 'error' ? null : m));
+    fetchMine();
+  }
+  // 펼친 채 강화하면 끝난 뒤 새 숫자로 바꾼다(강화 성공이 메모를 비웠다).
+  const mineOpenRef = useRef(false);
+  mineOpenRef.current = mineOpen;
+  const refreshMine = () => {
+    if (mineOpenRef.current) fetchMine();
+  };
   const [target, setTarget] = useState(0);
   const [budgetPick, setBudgetPick] = useState(0);
   const [autoBusy, setAutoBusy] = useState(false);
@@ -204,6 +227,7 @@ export function EnhanceSheet({
         ...(run.titles.length ? { titles: run.titles } : {}),
       });
     if (!alive.current) return;
+    if (run.tries) refreshMine();
     setAutoRun(run);
     setAutoBusy(false);
     setShown(null);
@@ -243,6 +267,7 @@ export function EnhanceSheet({
     if (wait > 0) await new Promise((done) => setTimeout(done, wait));
     // 창을 닫은 뒤에 온 결과도 그 카드에는 반영한다.
     onResult(careerId, r.data);
+    refreshMine();
     if (!alive.current) return;
     setBusy(false);
     setInfo((s) => (s ? { ...s, balance: r.data.balance, card: r.data.card } : s));
@@ -579,6 +604,78 @@ export function EnhanceSheet({
               ) : null}
             </View>
           ) : null}
+          <View
+            testID="enhance-mine"
+            style={{ borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 10, gap: 8 }}
+          >
+            <Btn
+              sm
+              kind="ghost"
+              onPress={toggleMine}
+              accessibilityState={{ expanded: mineOpen }}
+              testID="enhance-mine-toggle"
+            >
+              {`${L.mineTitle} ${mineOpen ? '▲' : '▼'}`}
+            </Btn>
+            {!mineOpen ? null : mine === null ? (
+              <Skeleton height={96} />
+            ) : mine === 'error' ? (
+              <Txt v="sm" tone="muted">
+                {L.statsFail}
+              </Txt>
+            ) : mine === 'empty' ? (
+              <Txt v="sm" tone="muted" testID="enhance-mine-empty">
+                {L.mineEmpty}
+              </Txt>
+            ) : (
+              <>
+                <Txt bold testID="enhance-mine-summary">
+                  {mine.summary}
+                </Txt>
+                <View>
+                  {[
+                    {
+                      from: -1,
+                      step: L.mineStep,
+                      tries: L.mineTries,
+                      success: L.mineSuccess,
+                      expected: L.mineExpected,
+                    },
+                    ...mine.lines,
+                  ].map((l) => (
+                    <View
+                      key={l.from}
+                      testID={l.from < 0 ? undefined : `enhance-mine-row-${l.from}`}
+                      style={{
+                        flexDirection: 'row',
+                        paddingVertical: 6,
+                        borderBottomWidth: 1,
+                        borderBottomColor: c.line,
+                      }}
+                    >
+                      <Txt v="sm" tone={l.from < 0 ? 'muted' : undefined} style={{ flex: 1.4 }}>
+                        {l.step}
+                      </Txt>
+                      {[l.tries, l.success, l.expected].map((v, i) => (
+                        <Txt
+                          key={i}
+                          v="sm"
+                          num
+                          tone={l.from < 0 ? 'muted' : undefined}
+                          style={{ flex: 1, textAlign: 'right' }}
+                        >
+                          {v}
+                        </Txt>
+                      ))}
+                    </View>
+                  ))}
+                </View>
+                <Txt v="xs" tone="muted">
+                  {`${mine.spent}\n${L.mineNote}${mine.since ? ` ${mine.since}` : ''}`}
+                </Txt>
+              </>
+            )}
+          </View>
           <Txt v="xs" tone="muted">
             {`${L.balance} ${fundsText(info.balance)}`}
           </Txt>

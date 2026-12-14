@@ -21,6 +21,7 @@ import {
   enhanceAutoHoldMs,
   enhanceStatsNow,
   enhanceStatsView,
+  enhanceMineView,
   enhanceFxMs,
   enhanceParticles,
   enhanceResultKind,
@@ -452,6 +453,44 @@ describe('T-11-939 강화 게이지 화면 · 계측', () => {
       mode: 'one',
     });
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe('T-11-938 내 강화 기록', () => {
+  const data = {
+    tries: 1234,
+    success: 517,
+    expectedBp: 5_126_500,
+    spent: 1_250_000,
+    since: '2026-11-06T00:00:00.000Z',
+    steps: [
+      { from: 0, tries: 1000, success: 905, expectedBp: 9_000_000 },
+      { from: 8, tries: 3, success: 0, expectedBp: 3000 },
+    ],
+  };
+  it('요약 한 줄에 시도 · 성공 · 표시 확률대로면 몇 번인지 넣고, 단계별 표를 만든다', () => {
+    const v = enhanceMineView(data)!;
+    expect(v.summary).toBe(L.mineSummary({ n: '1,234', m: '517', k: '513' }));
+    expect(v.summary).toContain('1,234');
+    expect(v.lines).toEqual([
+      { from: 0, step: '+0 → +1', tries: '1,000', success: '905', expected: '900.0' },
+      { from: 8, step: '+8 → +9', tries: '3', success: '0', expected: '0.3' },
+    ]);
+    expect(v.spent).toContain(fmtValue(1_250_000));
+    expect(v.since).toBe(L.mineSince({ day: '26.11.06' }));
+  });
+  it('시도가 없으면 빈 상태(null)다', () => {
+    expect(
+      enhanceMineView({
+        ...data,
+        tries: 0,
+        success: 0,
+        expectedBp: 0,
+        spent: 0,
+        since: null,
+        steps: [],
+      }),
+    ).toBeNull();
   });
 });
 

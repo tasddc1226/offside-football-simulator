@@ -3,10 +3,12 @@ import {
   EnhanceAutoBodySchema,
   EnhanceAutoResponseSchema,
   EnhanceBodySchema,
+  EnhanceMineResponseSchema,
   EnhanceResponseSchema,
   EnhanceStateResponseSchema,
   EnhanceStatsResponseSchema,
   IDEMPOTENCY_KEY_HEADER,
+  type EnhanceMineResponse,
   type EnhanceStatsResponse,
 } from '@offside/contracts';
 import {
@@ -207,12 +209,55 @@ export async function loadEnhanceStats(
   };
 }
 
+// T-11-938 내 강화 기록. 그 구단주의 시도를 시도 전 단계별로 묶는다. rate_bp는 시도 때 화면에 보여 준 확률(서버가 화면이 보낸 확률과
+// 같을 때만 판정한다)이라 합이 곧 표시 확률대로였을 때 기대 성공 수다. card_enhance_log_profile_idx의 profile_id 범위만 읽는다.
+export async function loadEnhanceMine(
+  db: D1Database,
+  profileId: string,
+): Promise<EnhanceMineResponse> {
+  const { results } = await db
+    .prepare(
+      `SELECT from_level AS "from", COUNT(*) AS tries, SUM(success) AS success, SUM(rate_bp) AS expectedBp,
+              SUM(cost) AS spent, MIN(created_at) AS since
+         FROM card_enhance_log WHERE profile_id = ?1
+        GROUP BY from_level ORDER BY from_level`,
+    )
+    .bind(profileId)
+    .all<{
+      from: number;
+      tries: number;
+      success: number;
+      expectedBp: number;
+      spent: number;
+      since: string;
+    }>();
+  return {
+    tries: results.reduce((n, r) => n + r.tries, 0),
+    success: results.reduce((n, r) => n + r.success, 0),
+    expectedBp: results.reduce((n, r) => n + r.expectedBp, 0),
+    spent: results.reduce((n, r) => n + r.spent, 0),
+    since: results.reduce<string | null>((a, r) => (a === null || r.since < a ? r.since : a), null),
+    steps: results.map(({ from, tries, success, expectedBp }) => ({
+      from,
+      tries,
+      success,
+      expectedBp,
+    })),
+  };
+}
+
 export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
   app.get(EDGE.enhanceStats, async (c) => {
     const data = await edgeCached(c, EDGE.enhanceStats, ENHANCE_STATS_TTL, () =>
       loadEnhanceStats(c.env.DB, Date.now()),
     );
     return ok(c, EnhanceStatsResponseSchema, data, 200, `public, max-age=${ENHANCE_STATS_TTL}`);
+  });
+
+  // T-11-938 강화 창의 '내 강화 기록'을 펼칠 때만 부른다. 사람마다 달라 엣지에 담지 않는다.
+  app.get('/v1/card-enhance/mine', requireProfile, async (c) => {
+    const me = await requireOwner(c);
+    return ok(c, EnhanceMineResponseSchema, await loadEnhanceMine(c.env.DB, me.id), 200, NO_STORE);
   });
 
   // 강화 창을 열 때만 부른다(그 카드 상태 · 잔액 · 운영 수치).

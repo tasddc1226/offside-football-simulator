@@ -376,6 +376,33 @@ export const EnhanceStatsResponseSchema = z.strictObject({
 });
 export type EnhanceStatsResponse = z.infer<typeof EnhanceStatsResponseSchema>;
 
+/** T-11-938 내 강화 기록 한 단계(시도 전 단계 from → from + 1). */
+export const EnhanceMineStepSchema = z.strictObject({
+  from: z.number().int().min(0),
+  tries: z.number().int().nonnegative(),
+  success: z.number().int().nonnegative(),
+  /** 시도마다 화면에 보여 준 성공 확률(만분율)의 합. 10000으로 나누면 표시 확률대로였을 때 기대 성공 수. */
+  expectedBp: z.number().int().nonnegative(),
+});
+export type EnhanceMineStep = z.infer<typeof EnhanceMineStepSchema>;
+
+/**
+ * T-11-938 GET /v1/card-enhance/mine — 로그인한 구단주 본인의 강화 시도 요약(card_enhance_log, 11-05부터). 팔거나 은퇴한 카드의
+ * 시도도 들어간다. 사람마다 다른 응답이라 엣지에 담지 않는다.
+ */
+export const EnhanceMineResponseSchema = z.strictObject({
+  tries: z.number().int().nonnegative(),
+  success: z.number().int().nonnegative(),
+  expectedBp: z.number().int().nonnegative(),
+  /** 쓴 구단 자금 합(만 원). */
+  spent: z.number().int().nonnegative(),
+  /** 첫 시도 시각(UTC ISO). 기록이 없으면 null. */
+  since: z.string().nullable(),
+  /** 시도 전 단계가 낮은 순. */
+  steps: z.array(EnhanceMineStepSchema),
+});
+export type EnhanceMineResponse = z.infer<typeof EnhanceMineResponseSchema>;
+
 /**
  * POST /v1/cards/:careerId/enhance — 화면에서 본 단계 · 실패 수 · 비용 · 확률(만분율)을 함께 보낸다. 그 사이 다른 기기에서
  * 강화했거나 운영 수치가 바뀌어 다르면 409(ENHANCE_STALE). 같은 시도의 재시도는 Idempotency-Key를 그대로 보내 한 번만 판정 · 차감한다.
