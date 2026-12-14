@@ -27,6 +27,8 @@ export interface LogEntry {
   t: string;
   text: string;
   kind: string;
+  /** T-11-935 화면이 언어와 상관없이 알아보는 줄 종류. 'rescout' 21세 재평가(숨김), 'rescoutEnd' 24세 재평가(등급 없이 안내만). */
+  tag?: 'rescout' | 'rescoutEnd';
 }
 
 /** T-11-261 대륙 대회 녹아웃에서 내 팀이 만난(만날) 상대 한 승부. stage는 저장값 한국어('16강'), opp는 구단 id. */
