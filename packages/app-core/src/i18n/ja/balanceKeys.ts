@@ -102,6 +102,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildRewardScout: 'ギルド週間ミッションのスカウト券上限',
   guildRewardReroll: 'ギルド週間ミッションのリロール券上限',
   guildPromo: 'ギルドおすすめカードの実験',
+  guildWelcome: '新規歓迎ギルドのおすすめ',
+  guildWelcomeDays: '新規歓迎おすすめの日数',
   guildLaunchWeek: 'ギルド開始週',
   guildLaunchJoinBy: 'ギルド開始週の加入締め切り',
   guildTidyOpen: 'ギルドの長期未ログインメンバー整理を開く',

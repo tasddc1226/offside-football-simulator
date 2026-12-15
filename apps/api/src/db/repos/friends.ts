@@ -94,6 +94,16 @@ export const friendRowOf = (db: Db, profileId: string, friendId: string) =>
     .where(and(eq(friends.profileId, profileId), eq(friends.friendId, friendId)));
 
 /** T-11-142 받은 신청 수. 친구 화면 received와 같은 기준(계정이 살아 있고 친구 코드가 있는 사람만). */
+/**
+ * T-11-950 첫 구단주 팀을 만든 시각(시즌마다 한 줄이라 가장 이른 created_at). owner_teams_profile_season_unique(profile_id, season)
+ * 앞부분으로 그 구단주 줄만 읽는다. 팀이 없으면 t가 null이다.
+ */
+export const firstOwnerTeamAtQuery = (db: Db, profileId: string) =>
+  db
+    .select({ t: sql<string | null>`min(${ownerTeams.createdAt})` })
+    .from(ownerTeams)
+    .where(eq(ownerTeams.profileId, profileId));
+
 export const receivedCountOf = (db: Db, profileId: string) =>
   db
     .select({ n: sql<number>`count(*)` })

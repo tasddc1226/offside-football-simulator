@@ -1,0 +1,26 @@
+{
+  "id": "t-11-950-guild-welcome-new-owner",
+  "title": "새 구단주에게 신규 환영 길드 추천",
+  "items": [
+    "구단주 팀을 처음 만든 지 얼마 안 됐고 아직 길드가 없으면, 홈에서 신규 환영 길드를 추천해요. 누르면 신규 환영 길드만 모아 보여 줘요."
+  ],
+  "en": {
+    "title": "Welcoming guilds for new owners",
+    "items": [
+      "If you recently made your first owner team and are not in a guild yet, Home now suggests guilds that welcome new owners. Tap it to see only those guilds."
+    ]
+  },
+  "ja": {
+    "title": "新しいオーナーに初心者歓迎ギルドをおすすめ",
+    "items": [
+      "オーナーチームを作ったばかりでまだギルドに入っていない場合、ホームで初心者歓迎のギルドをおすすめします。押すと初心者歓迎のギルドだけが表示されます。"
+    ]
+  },
+  "zh": {
+    "title": "為新老闆推薦歡迎新人的公會",
+    "items": [
+      "剛建立第一支老闆球隊、還沒加入公會時，首頁會推薦歡迎新人的公會。點一下就只顯示這些公會。"
+    ]
+  },
+  "availability": "web-app"
+}
