@@ -1,0 +1,30 @@
+{
+  "id": "t-11-965-league-odds",
+  "title": "리그 경기 전 예상 승 · 무 · 패",
+  "items": [
+    "리그 경기 1시간 전, 명단이 잠기면 다음 경기와 라운드 목록에 예상 승 · 무 · 패 확률이 나와요. 경기 결과도 같은 계산으로 정해져요.",
+    "가이드 · FAQ에 잠재력 재평가, 병역 특례 기회, 은퇴 나이, 리그 이변, 랭크 RP 초기화 설명을 더했어요."
+  ],
+  "en": {
+    "title": "League pre-match odds",
+    "items": [
+      "When lineups lock 1 hour before a league match, the next match and the round list show the expected win, draw and loss chances. The result uses the same calculation.",
+      "The guide and FAQ now explain potential reassessment, military exemption chances, retirement age, league upsets and ranked RP resets."
+    ]
+  },
+  "ja": {
+    "title": "リーグの試合前予想",
+    "items": [
+      "リーグの試合1時間前にメンバーがロックされると、次の試合と節の一覧に予想勝・分・敗が表示されます。試合結果も同じ計算で決まります。",
+      "ガイド・FAQにポテンシャルの再評価、兵役特例のチャンス、引退年齢、リーグの番狂わせ、ランクRPのリセットの説明を追加しました。"
+    ]
+  },
+  "zh": {
+    "title": "聯賽賽前預測",
+    "items": [
+      "聯賽比賽前 1 小時名單鎖定後，下一場比賽與輪次列表會顯示預測勝・和・負機率。比賽結果也用同樣的計算決定。",
+      "指南與 FAQ 新增潛力重新評價、兵役特例機會、退役年齡、聯賽冷門與排位 RP 重置的說明。"
+    ]
+  },
+  "availability": "web-app"
+}

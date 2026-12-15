@@ -332,7 +332,7 @@ export function matchOdds(
   home: readonly LineupSlot[],
   away: readonly LineupSlot[],
   season: number,
-  opts: Pick<MatchOpts, 'neutral' | 'coaches' | 'atkK'> = {},
+  opts: Pick<MatchOpts, 'neutral' | 'coaches' | 'atkK' | 'homeAdv'> = {},
 ) {
   const { homeXg, awayXg } = matchSetup(home, away, season, opts);
   return { ...oddsOfXg(homeXg, awayXg), homeXg, awayXg };

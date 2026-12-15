@@ -53,6 +53,7 @@ const ko = {
   marketFeeRate: '거래 수수료율',
   marketPriceMin: '최저 판매가(기준가 배수)',
   marketPriceMax: '최고 판매가(기준가 배수)',
+  leagueAtkK: '리그 전력 차이 반영',
   cupAtkK: '컵 전력 차이 반영',
   rankAtkK: '랭크 전력 차이 반영',
   rankDefLoss: '랭크 받은 쪽 패배 감점',

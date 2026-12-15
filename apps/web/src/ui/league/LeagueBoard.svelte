@@ -121,6 +121,20 @@
             <span class="lg-my-who"><small class="muted">{L.myMatchNext} · {L.roundName({ n: my.next.match.round })}</small><span>{my.next.opponent} <small class="muted">{my.next.side}</small></span></span>
             <small class="muted lg-my-when">{my.next.when}</small>
           </div>
+          <!-- T-11-965 경기 전 예상(명단이 잠긴 뒤 경기와 같은 계산). -->
+          {#if my.next.odds}
+            <div class="lg-odds" data-league-odds>
+              <span class="fs-sm num">{C.oddsLine(my.next.odds)}</span>
+              <div class="lg-odds-bar" aria-hidden="true">
+                <span class="w" style:width="{my.next.odds.win}%"></span>
+                <span class="d" style:width="{my.next.odds.draw}%"></span>
+                <span class="l" style:width="{my.next.odds.loss}%"></span>
+              </div>
+              <small class="muted">{L.myMatchOddsNote}</small>
+            </div>
+          {:else if !my.next.match.forfeit}
+            <p class="muted fs-xs" data-league-odds-pending>{L.myMatchOddsPending}</p>
+          {/if}
         {/if}
       </section>
     {/if}
@@ -187,7 +201,7 @@
                   {#if m.played && !m.forfeit}
                     <button class="lg-mid lg-open" data-act="league-match-open" onclick={() => onopen(m, table!)}>{leagueSlotMid(m)}</button>
                   {:else}
-                    <span class="lg-mid">{leagueSlotMid(m)}{#if derbies.has(m.id)}<small class="pill warn" data-league-derby>{N.derbyTag}</small>{/if}{#if m.forfeit}<small class="pill warn">{L.forfeitScore}</small>{/if}</span>
+                    <span class="lg-mid">{leagueSlotMid(m)}{#if derbies.has(m.id)}<small class="pill warn" data-league-derby>{N.derbyTag}</small>{/if}{#if m.forfeit}<small class="pill warn">{L.forfeitScore}</small>{/if}{#if m.odds && !m.played}<small class="muted lg-mid-odds num" data-league-match-odds aria-label={L.matchOddsAria({ home: name(m.homeTeamId), away: name(m.awayTeamId), h: m.odds.home, d: m.odds.draw, a: m.odds.away })}>{L.matchOdds({ h: m.odds.home, d: m.odds.draw, a: m.odds.away })}</small>{/if}</span>
                   {/if}
                   <span class="lg-side away">{name(m.awayTeamId)}</span>
                 </li>
@@ -270,6 +284,12 @@
   .lg-my-when { flex: none; font-size: var(--fs-caption); }
   .lg-rival { margin: 0; border-top: 1px solid var(--line); padding-top: 8px; }
   .lg-my-watch { flex: none; min-height: 44px; }
+  .lg-odds { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; }
+  .lg-odds-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); }
+  .lg-odds-bar .w { background: var(--good); }
+  .lg-odds-bar .d { background: var(--muted); }
+  .lg-odds-bar .l { background: var(--bad); }
+  .lg-mid-odds { font-family: var(--body); font-weight: 400; font-size: 11px; white-space: nowrap; }
   .lg-fx { display: flex; flex-direction: column; gap: 12px; }
   .lg-fx h2 { margin: 0; }
   .lg-fx ol { list-style: none; margin: 0; padding: 0; }

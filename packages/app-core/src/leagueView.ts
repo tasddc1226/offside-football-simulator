@@ -657,6 +657,13 @@ export const leagueSlotMid = (m: LeagueMatch) =>
   m.played ? `${m.homeGoals ?? 0} : ${m.awayGoals ?? 0}` : 'vs';
 
 /** T-11-640 순위표 위 '내 경기': 내가 뛴 가장 최근 경기와 다음 경기. 내 리그가 아니면 null. */
+/** T-11-965 경기 전 예상을 내 팀 기준 승 · 무 · 패로(서버는 홈 기준). 예상이 없으면 null. */
+export function leagueMyOdds(m: Pick<LeagueMatch, 'odds'>, home: boolean) {
+  const o = m.odds;
+  if (!o) return null;
+  return { win: home ? o.home : o.away, draw: o.draw, loss: home ? o.away : o.home };
+}
+
 export function leagueMyMatches(
   table: Pick<LeagueTableResponse, 'matches' | 'teams'>,
   mineId: string | null,
@@ -678,6 +685,8 @@ export function leagueMyMatches(
       result: us > them ? ('w' as const) : us < them ? ('l' as const) : ('d' as const),
       when: leagueWhen(m.at),
       watch: m.played && !m.forfeit,
+      /** T-11-965 경기 전 예상(내 팀 기준). 명단이 잠기기 전 · 기권 경기는 null. */
+      odds: leagueMyOdds(m, home),
     };
   };
   const last = mine.filter((m) => m.played).at(-1);
