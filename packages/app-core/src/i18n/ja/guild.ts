@@ -206,6 +206,10 @@ export const guild: Translation<GuildMsgs> = {
     '最大20人で週間ミッションを進め、ギルドチャットで話せます。報酬はログインしたオーナーだけが受け取れます。',
   promoOpen: 'ギルドを見る',
   promoClose: '閉じる',
+  promoWelcomeTitle: '初心者を歓迎するギルドがあります',
+  promoWelcomeBody:
+    '初心者歓迎のギルドで週間ミッションを一緒に進め、ギルドチャットで気軽に質問できます。',
+  promoWelcomeOpen: '初心者歓迎のギルドを見る',
   rewardClaim: '報酬を受け取る',
   rewardDone: (p) => `報酬を受け取りました。${p.items}`,
   tabRank: 'ランキング',

@@ -21,6 +21,7 @@ import {
   guildModeLabel,
   guildName,
 } from '@offside/app-core/guildView';
+import { takeGuildWelcomeNext } from '@offside/app-core/guildPromo';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 import {
   GUILD_LANGS,
@@ -59,7 +60,8 @@ export function GuildFind({
   const c = useColors();
   const [lang, setLang] = useState<GuildLang | ''>(startLang ?? '');
   const [q, setQ] = useState('');
-  const [welcome, setWelcome] = useState(false);
+  // T-11-950 홈 신규 환영 추천 카드로 들어오면 '신규 환영만'을 켠 채 시작한다.
+  const [welcome, setWelcome] = useState(() => takeGuildWelcomeNext());
   const [items, setItems] = useState<GuildCard[]>([]);
   const [more, setMore] = useState(false);
   const [page, setPage] = useState(0);

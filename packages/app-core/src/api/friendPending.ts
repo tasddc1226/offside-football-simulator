@@ -54,8 +54,15 @@ export async function withOwnerHint<T>(p: Promise<ApiResult<T>>): Promise<ApiRes
 }
 
 let last = 0;
-/** T-11-944 받은 친구 신청 수와 길드 채팅 안 읽음 수(같은 조회 하나). 구단주가 아닌 기기·실패면 둘 다 0. */
-export type PendingCounts = { friendReq: number; guildChat: number };
+/**
+ * T-11-944 받은 친구 신청 수와 길드 채팅 안 읽음 수(같은 조회 하나). 구단주가 아닌 기기·실패면 둘 다 0.
+ * T-11-950 firstTeamAt: 첫 구단주 팀 시각(팀이 없으면 null). 길드원 · 실패면 undefined.
+ */
+export type PendingCounts = {
+  friendReq: number;
+  guildChat: number;
+  firstTeamAt?: string | null | undefined;
+};
 /** 받은 신청 수 · 길드 채팅 안 읽음 수. fresh면 메모를 비우고 다시 받는다(푸시를 받았을 때). 신청 수가 바뀌면 친구 목록 메모도
  *  비운다 — 점을 따라 들어간 친구 화면이 신청 전 목록을 보이지 않게. */
 export async function pendingCounts(fresh = false): Promise<PendingCounts> {
@@ -66,7 +73,11 @@ export async function pendingCounts(fresh = false): Promise<PendingCounts> {
   // '/v1/friends' 아래 메모(이 조회 포함)를 함께 비운다 — 수가 바뀔 때만이라 다음 확인에서 한 번 더 받는 정도다.
   if (r.ok && n !== last) invalidateApiCache('/v1/friends');
   last = n;
-  return { friendReq: n, guildChat: r.ok ? (r.data.guildChat ?? 0) : 0 };
+  return {
+    friendReq: n,
+    guildChat: r.ok ? (r.data.guildChat ?? 0) : 0,
+    firstTeamAt: r.ok ? r.data.firstTeamAt : undefined,
+  };
 }
 /** 받은 신청 수만(옛 호출부). */
 export const pendingFriendRequests = async (fresh = false): Promise<number> =>

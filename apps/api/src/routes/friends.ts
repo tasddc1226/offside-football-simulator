@@ -46,6 +46,7 @@ import {
   listFriendRows,
   listRecentFriendlies,
   ownerByCode,
+  firstOwnerTeamAtQuery,
   receivedCountOf,
   recordFriendlyStatements,
   requestStatements,
@@ -284,12 +285,15 @@ export function registerFriendRoutes(app: Hono<AppEnv>): void {
   // 구단주에게만 생기니 계정 확인 없이 센다(세션 + 쿼리 한 번).
   // T-11-944 길드원이면 길드 채팅 안 읽음 수도 같은 응답에 싣는다 — 길드원 줄(기본 키 한 줄)은 같은 왕복으로 읽고, 수는 그 길드
   // 채팅방(Durable Object)이 센다(D1에 쓰지 않는다). 길드원이 아니면 방을 깨우지 않는다.
+  // T-11-950 길드원이 아니면 첫 구단주 팀 시각도 싣는다(신규 환영 길드 추천 카드, 켜고 끄는 건 화면이 밸런스 guildWelcome으로).
+  // 같은 batch에서 owner_teams_profile_season_unique 앞부분으로 그 구단주 줄(시즌 수만큼)만 읽는다.
   app.get('/v1/friends/pending', requireProfile, async (c) => {
     const db = getDb(c);
     const { profileId } = getSessionOrThrow(c);
-    const [[row], [guild]] = await db.batch([
+    const [[row], [guild], [first]] = await db.batch([
       receivedCountOf(db, profileId),
       guildMemberQuery(db, profileId),
+      firstOwnerTeamAtQuery(db, profileId),
     ]);
     let guildChat: number | undefined;
     if (guild && c.env.CHAT)
@@ -301,7 +305,11 @@ export function registerFriendRoutes(app: Hono<AppEnv>): void {
     return ok(
       c,
       FriendPendingResponseSchema,
-      { received: Number(row?.n ?? 0), ...(guildChat !== undefined ? { guildChat } : {}) },
+      {
+        received: Number(row?.n ?? 0),
+        ...(guildChat !== undefined ? { guildChat } : {}),
+        ...(guild ? {} : { firstTeamAt: first?.t ?? null }),
+      },
       200,
       NO_STORE,
     );

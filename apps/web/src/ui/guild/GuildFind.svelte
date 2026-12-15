@@ -17,6 +17,7 @@
     type GuildCard,
     type GuildMeResponse,
   } from '@offside/app-core/api/guild';
+  import { takeGuildWelcomeNext } from '@offside/app-core/guildPromo';
   import { guildDateTime, guildLevelTag, guildModeLabel, guildName } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
   import { GUILD_LANGS, GUILD_MAX_MEMBERS, GUILD_QUERY_MAX, type GuildLang } from '@offside/contracts/guild';
@@ -27,7 +28,8 @@
   const mine = getLocale();
   let lang = $state<GuildLang | ''>((GUILD_LANGS as readonly string[]).includes(mine) ? (mine as GuildLang) : '');
   let q = $state('');
-  let welcome = $state(false);
+  // T-11-950 홈 신규 환영 추천 카드로 들어오면 '신규 환영만'을 켠 채 시작한다.
+  let welcome = $state(takeGuildWelcomeNext());
   let items = $state<GuildCard[]>([]);
   let more = $state(false);
   let page = $state(0);
