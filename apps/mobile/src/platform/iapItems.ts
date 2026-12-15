@@ -26,6 +26,7 @@ import {
   type OwnerItemsResponse,
 } from '@offside/app-core/api/cup';
 import { needsOwnerLogin } from '@offside/app-core/market';
+import type { PurchaseTicket } from '@offside/app-core/purchaseEvent';
 import {
   commerceOffer,
   createCheckoutFunnel,
@@ -37,6 +38,7 @@ import { scoutText as SL } from '@offside/app-core/i18n/ko/scout';
 import { toast } from '../game/host';
 import { onAnalyticsConsent, trackCommerce } from '../analytics';
 import { onSessionChanged } from './session';
+import { purchaseEvent } from './purchaseEvent';
 import { connectStore, onStoreError, onStorePurchase, STORE_SUPPORTED } from './store';
 
 const STORE = Platform.OS === 'ios' ? 'apple' : 'google';
@@ -96,7 +98,12 @@ export function trackIapOffer(item: StoreItem, entry: CommerceEntry) {
   if (item === 'boost' || item === 'scout') funnel.view({ item, entry, store: STORE });
 }
 
-async function claim(p: Purchase, quiet: boolean, attempt: CheckoutTicket | null = null) {
+async function claim(
+  p: Purchase,
+  quiet: boolean,
+  attempt: CheckoutTicket | null = null,
+  sale: PurchaseTicket | null = null,
+) {
   const productId = p.productId;
   if (!isOurs(productId) || !p.purchaseToken) return true;
   const r = await claimIap({ store: STORE, productId, token: p.purchaseToken });
@@ -118,6 +125,7 @@ async function claim(p: Purchase, quiet: boolean, attempt: CheckoutTicket | null
   };
   // 서버가 확인 · 지급을 돌려준 뒤에만 성공으로 남긴다(스토어 콜백만으로는 남기지 않는다).
   funnel.granted(attempt);
+  purchaseEvent.confirmed(sale);
   await finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
   const { item } = IAP_PRODUCTS[productId];
   toast(
@@ -150,11 +158,12 @@ onStorePurchase((p) => {
   let ticket: CheckoutTicket | null = null;
   if (mine) ticket = funnel.take(p);
   else funnel.known(p);
-  void claim(p, false, ticket);
+  void claim(p, false, ticket, mine ? purchaseEvent.take(p) : null);
 });
 onStoreError((e) => {
   if (!iapItems.busy) return;
   iapItems.busy = null;
+  purchaseEvent.end();
   if (e.code === ErrorCode.UserCancelled) funnel.cancel();
   else funnel.fail('store_error');
   if (e.code !== ErrorCode.UserCancelled) toast(L.payFail);
@@ -248,8 +257,10 @@ export async function buyIapItem(productId: IapProductId, entry: CommerceEntry =
   }
   iapItems.busy = productId;
   funnel.begin(productId, commerceOffer(productId, entry, STORE));
+  purchaseEvent.begin(productId);
   if (!(await connectStore())) {
     iapItems.busy = null;
+    purchaseEvent.end();
     funnel.fail('store_unavailable');
     return toast(L.storeFail);
   }
@@ -262,6 +273,7 @@ export async function buyIapItem(productId: IapProductId, entry: CommerceEntry =
     type: 'in-app',
   }).catch((e: unknown) => {
     iapItems.busy = null;
+    purchaseEvent.end();
     // 스토어가 취소를 거절로 돌려주는 경우도 취소로 센다(오류 문구 · 토스트는 그대로).
     if ((e as { code?: unknown } | null)?.code === ErrorCode.UserCancelled) funnel.cancel();
     else funnel.fail('start_failed');
