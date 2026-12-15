@@ -1,0 +1,30 @@
+{
+  "id": "t-11-961-manager-season-log",
+  "title": "감독 카드에서 시즌 기록 다시 보기",
+  "items": [
+    "내 감독 카드에서 시즌 기록을 펼치면 시즌마다 맡은 구단, 순위, 승무패와 우승 · 승격 · 경질 기록을 다시 볼 수 있어요.",
+    "이번 업데이트 뒤에 끝낸 감독 커리어부터 기록이 남아요. 그 전에 끝낸 감독 카드에는 시즌 기록이 없어요."
+  ],
+  "en": {
+    "title": "Season logs on manager cards",
+    "items": [
+      "Open Season log on a manager card to look back at each season's club, league position, record, and titles, promotions, or sackings.",
+      "Logs are saved for manager careers you finish after this update. Manager cards finished before it have no season log."
+    ]
+  },
+  "ja": {
+    "title": "監督カードでシーズン記録を振り返る",
+    "items": [
+      "監督カードのシーズン記録を開くと、シーズンごとの率いたクラブ、順位、勝敗と優勝・昇格・解任の記録を見返せます。",
+      "このアップデート後に終えた監督キャリアから記録が残ります。それ以前に終えた監督カードにはシーズン記録がありません。"
+    ]
+  },
+  "zh": {
+    "title": "總教練卡可回顧賽季紀錄",
+    "items": [
+      "在總教練卡上展開賽季紀錄，就能回顧每個賽季執教的球隊、排名、勝和敗，以及奪冠、升級、遭解雇的紀錄。",
+      "本次更新後結束的總教練生涯才會留下紀錄。更新前結束的總教練卡沒有賽季紀錄。"
+    ]
+  },
+  "availability": "web-app"
+}

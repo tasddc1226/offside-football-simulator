@@ -24,6 +24,7 @@ import {
 import { CLUBS, LEAGUES, type League, type Pos } from './data.js';
 import { createRng, type Rng, type RngState } from './rng.js';
 import { hashStr } from './hash.js';
+import { managerSeasonLog } from './managerLog.js';
 // 진행 중에 만드는 문장은 세이브에 남으므로 유저가 바꾼 이름 없이 원래 이름으로(T-11-647).
 import { tnBase as tn } from './i18n/names.js';
 import { gManagerText as T } from './i18n/ko/gManager.js';
@@ -817,6 +818,7 @@ export function managerResult(s: ManagerState) {
     wins: s.wins,
     draws: s.draws,
     losses: s.losses,
+    history: managerSeasonLog(s.history, MANAGER_SEASONS_MAX),
   };
 }
 export type ManagerCareerResult = NonNullable<ReturnType<typeof managerResult>>;

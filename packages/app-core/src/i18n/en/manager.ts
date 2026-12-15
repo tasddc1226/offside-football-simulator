@@ -94,6 +94,8 @@ export const manager: Translation<ManagerMsgs> = {
   historyRest: (p) => `Season ${p.n} · Off`,
   myManagers: 'My managers',
   noManagers: 'You have no finished manager careers yet.',
+  seasonLog: 'Season log',
+  seasonLogNone: 'This manager finished before season logs were saved, so there is none to show.',
   grade: (p) => `Grade ${p.grade}`,
   seasons: (p) => `${p.n} ${p.n === 1 ? 'season' : 'seasons'}`,
   specials: 'Specialties',
