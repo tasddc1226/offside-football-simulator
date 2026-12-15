@@ -108,6 +108,7 @@ true/false/unknown이다. 후속 생성 정보를 사용자 입력 원문으로 
 잠재력 강화권 · 프리미엄 스카우트권 구매 화면의 단계를 이벤트 하나 `commerce_stage`로 남긴다(웹 GA4 · 앱 Firebase).
 코드 정본은 `packages/app-core/src/commerceStage.ts`. **매출 이벤트가 아니다** — `purchase` · `in_app_purchase` · 금액 ·
 통화 · 가격 · 추정 매출은 싣지 않고, 구매 수 · 매출은 서버 거래 원장으로만 센다. iOS 자동 `in_app_purchase`와 더하지 않는다.
+결제 GA4 `purchase`는 3.3에서 따로 보낸다.
 
 매개변수는 허용 목록만: `commerce_contract=1`, `stage`, `offer_item`(`boost`/`scout`), `entrypoint`(`shop`/`player_tab`),
 `store`(`apple`/`google`/`xsolla`), `pack_size`(1·3·5·10·50·100), `reason`(오류 단계만, 고정 목록) + 기존 공통 값(앱 판 등).
@@ -123,6 +124,24 @@ true/false/unknown이다. 후속 생성 정보를 사용자 입력 원문으로 
 | `checkout_error`   | `store_unavailable` · `start_failed` · `store_error`                                  | `start_failed`(주문 생성 실패)            |
 | `grant_ack`        | 기존 `POST /v1/items/iap` 성공 응답 뒤(진단용 확인)                                   | 남기지 않음                               |
 | `grant_fail`       | 같은 응답 실패: `grant_retryable` · `grant_rejected`                                  | 남기지 않음                               |
+
+### 3.3 결제 GA4 `purchase` (T-11-966)
+
+광고 캠페인별 수익(ROAS, `firstUserCampaignName` × 구매 수익)을 GA4에서 보려고 서버가 확인한 결제에 GA4 권장 이벤트
+`purchase`를 한 번 보낸다(2026-12-15부터, 그 전에는 보내지 않았다). 코드 정본은 `packages/app-core/src/purchaseEvent.ts`.
+매출 정본은 그대로 서버 원장이고, 이 이벤트는 GA4 귀속용이다. 3.2 `commerce_stage`와는 별개다.
+
+- 매개변수: `transaction_id`(Google Play 주문 id · 웹 주문 id `wp_…`, 100자까지), `value`(한국 기준가, 서버 매출 추정과
+  같은 정가표 · 멤버십 첫 달 할인은 할인가), `currency=KRW`, `store`(`google`/`xsolla`), `items=[{item_id=상품 id, price, quantity=1}]`.
+  나라별 현지 가격 · 세금 · 수수료는 반영하지 않는다.
+- 앱(Android만): 아이템 묶음 · 시즌 패스 · 첫 구매 묶음 · 멤버십 첫 결제는 서버 확인(`POST /v1/*/iap`) 성공 뒤, 광고 제거는
+  게스트도 사서 스토어가 결제를 알린 때. 이번 실행에서 사기 버튼을 누른 그 상품의 새 거래(버튼 5분 전 이후 거래 시각)만
+  보낸다. 앱 재실행 복구 · 지급 다시 확인 · 구매 복원 · 보류 뒤 결제 · 앱 밖 구독 갱신은 보내지 않는다(적게 센다).
+- iOS는 보내지 않는다. Firebase가 StoreKit 거래를 자동 `in_app_purchase`로 남기고 GA4 구매 수익이 둘을 더해 겹친다.
+- 웹(엑솔라): 결제창에서 돌아와 주문 상태가 `PAID`로 확인되면(또는 다음 방문 때 미확인 주문을 확인하면) 한 번. 이 변경
+  전에 저장된 미확인 주문은 상품 id가 없어 보내지 않는다.
+- 이용 분석 동의를 하지 않았으면 보내지 않는다(앱 `nativeAnalytics` · 웹 `browser.ts`가 본다). 동의를 받기 전 결제는 쌓아
+  두었다가 보내지 않는다. 동의 거부 사용자까지 세려면 서버 Measurement Protocol이 필요하지만, 동의 규칙상 하지 않는다.
 
 - **동의:** 보내는 순간의 이용 분석 동의만 본다(광고 측정 동의는 보지 않음). 쌓아 두거나 나중에 다시 보내지 않는다. 앱은 SDK 줄에
   올라간 전송도 실제 호출 직전에 동의 · 계정 epoch를 다시 본다. 웹은 철회 때 기존 `stop()`이 이 탭 gtag 큐를 비운다.

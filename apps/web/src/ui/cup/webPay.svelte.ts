@@ -12,7 +12,7 @@ import {
 } from '@offside/app-core/api/webPay';
 import { webPayText as L } from '@offside/app-core/i18n/ko/webPay';
 import { commerceOffer, type CommerceEntry } from '@offside/app-core/commerceStage';
-import { commerceContext, trackCommerce } from '../../analytics/index.js';
+import { commerceContext, trackCommerce, trackPurchase } from '../../analytics/index.js';
 import { creatorTrackingId } from '../creatorTracking.js';
 import { toast } from '../helpers.js';
 import { go, goContinue } from '../nav.js';
@@ -61,7 +61,8 @@ export function loadWebPay() {
  */
 export type PhysiqueDraft = { card: string; height: number; weight: number; revision: number };
 export type WebPayBack = 'game' | 'owner' | 'pass' | 'member' | PhysiqueDraft;
-type Pending = { orderId: string; at: number; back?: WebPayBack };
+/** productId: T-11-966 결제가 확인되면 GA4 purchase에 싣는다(그 전에 저장된 주문에는 없다). */
+type Pending = { orderId: string; at: number; back?: WebPayBack; productId?: string };
 /** 구매 퍼널 자리(commerceStage). 결제창에서 돌아갈 화면이 경기면 선수 탭, 아니면 상점. */
 export const commerceEntry = (back: WebPayBack): CommerceEntry =>
   back === 'game' ? 'player_tab' : 'shop';
@@ -88,7 +89,7 @@ function writePending(p: Pending | null) {
 }
 
 /** 주문 상태를 한 번 묻는다. 끝났으면(지급 · 환불 · 없는 주문) 기기에서 지우고 true. */
-async function settle(orderId: string, back?: WebPayBack): Promise<boolean> {
+async function settle(orderId: string, back?: WebPayBack, productId?: string): Promise<boolean> {
   const r = await fetchWebPayOrder(orderId);
   if (!r.ok) {
     if (r.error.retryable) return false;
@@ -98,6 +99,8 @@ async function settle(orderId: string, back?: WebPayBack): Promise<boolean> {
   if (r.data.status === 'READY') return false;
   writePending(null);
   if (r.data.status === 'PAID') {
+    // T-11-966 서버가 지급을 확인한 주문 하나에 한 번(기기에서 주문을 지운 뒤라 다시 묻지 않는다). 동의 · 태그는 analytics가 본다.
+    trackPurchase({ transactionId: orderId, productId, store: 'xsolla' });
     clearApiCache();
     webPay.paid += 1;
     toast(back === 'pass' ? L.donePass : back === 'member' ? L.doneMember : L.done);
@@ -109,7 +112,7 @@ async function checkPending() {
   const p = readPending();
   if (!p) return;
   if (Date.now() - p.at > PENDING_TTL_MS) return writePending(null);
-  await settle(p.orderId, p.back);
+  await settle(p.orderId, p.back, p.productId);
 }
 
 /**
@@ -140,7 +143,7 @@ export async function startWebPay(
       r.error.code === 'SERVICE_UNAVAILABLE' ? L.startFail : r.error.message || L.startFail,
     );
   }
-  writePending({ orderId: r.data.orderId, at: Date.now(), back });
+  writePending({ orderId: r.data.orderId, at: Date.now(), back, productId });
   location.assign(r.data.payUrl);
 }
 
@@ -151,6 +154,7 @@ export async function handleWebPayReturn() {
   window.history.replaceState(window.history.state, '', '/');
   const p = readPending();
   const back = p?.orderId === orderId ? p.back : undefined;
+  const productId = p?.orderId === orderId ? p.productId : undefined;
   if (back === 'game' && appState.G && !appState.G.retired) goContinue();
   else if (back === 'pass' || back === 'member') {
     webPay.reopen = back;
@@ -163,7 +167,7 @@ export async function handleWebPayReturn() {
   if (!ORDER_ID.test(orderId)) return;
   toast(L.confirming);
   for (let i = 0; i < POLL_TRIES; i += 1) {
-    if (await settle(orderId, back)) return;
+    if (await settle(orderId, back, productId)) return;
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
   toast(L.pending);

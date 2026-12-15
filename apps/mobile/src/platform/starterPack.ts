@@ -15,12 +15,14 @@ import {
 import type { StarterPackResponse } from '@offside/contracts';
 import { STARTER_PACK_LIVE, STARTER_PACK_PRODUCT_ID } from '@offside/contracts/starter-pack';
 import { claimStarterPackIap, fetchStarterPack } from '@offside/app-core/api/starterPack';
+import type { PurchaseTicket } from '@offside/app-core/purchaseEvent';
 import { iapText as IL } from '@offside/app-core/i18n/ko/iap';
 import { starterPackText as L } from '@offside/app-core/i18n/ko/starterPack';
 import { toast } from '../game/host';
 import { iapItems } from './iapItems';
 import { onSessionChanged } from './session';
 import { kv } from './setup';
+import { purchaseEvent } from './purchaseEvent';
 import { connectStore, onStoreError, onStorePurchase, STORE_SUPPORTED } from './store';
 
 const STORE = Platform.OS === 'ios' ? 'apple' : 'google';
@@ -56,7 +58,11 @@ const quietUntil = () => Number(kv.getString(QUIET) ?? 0) || 0;
 const quiet = (until: number) => kv.set(QUIET, String(until));
 
 /** 거래를 서버에 보내고, 받았으면 true. 다시 하면 될 실패는 거래가 남았다고 적어 둔다(다른 계정의 거래 같은 실패는 적지 않는다). */
-async function claim(p: Purchase, silent: boolean): Promise<boolean> {
+async function claim(
+  p: Purchase,
+  silent: boolean,
+  sale: PurchaseTicket | null = null,
+): Promise<boolean> {
   const token = p.purchaseToken;
   if (!token || sending.has(token)) return false;
   sending.add(token);
@@ -68,6 +74,7 @@ async function claim(p: Purchase, silent: boolean): Promise<boolean> {
       return false;
     }
     left = false;
+    purchaseEvent.confirmed(sale);
     starterPackStore.pack = r.data.pack;
     starterPackStore.price = null;
     iapItems.items = { ...iapItems.items, ...r.data.have };
@@ -99,11 +106,12 @@ onStorePurchase((p) => {
     if (mine) toast(IL.pending);
     return;
   }
-  if (p.purchaseState === 'purchased') void claim(p, false);
+  if (p.purchaseState === 'purchased') void claim(p, false, mine ? purchaseEvent.take(p) : null);
 });
 onStoreError((e) => {
   if (!starterPackStore.busy) return;
   starterPackStore.busy = false;
+  purchaseEvent.end();
   if (e.code !== ErrorCode.UserCancelled) toast(IL.payFail);
 });
 
@@ -187,6 +195,7 @@ export async function buyStarterPack() {
     if (!got && left) toast(IL.claimFail);
     return;
   }
+  purchaseEvent.begin(STARTER_PACK_PRODUCT_ID);
   await requestPurchase({
     request: {
       apple: { sku: STARTER_PACK_PRODUCT_ID, appAccountToken: account },
@@ -195,6 +204,7 @@ export async function buyStarterPack() {
     type: 'in-app',
   }).catch(() => {
     starterPackStore.busy = false;
+    purchaseEvent.end();
     toast(IL.payStartFail);
   });
 }

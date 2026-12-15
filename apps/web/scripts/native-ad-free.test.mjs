@@ -56,6 +56,10 @@ vi.mock('../../mobile/src/platform/store', () => ({
   onStoreError: (cb) => (h.error = cb),
   STORE_SUPPORTED: true,
 }));
+// T-11-966 GA4 purchase 연결은 apps/mobile src/platform/purchaseEvent.test.mjs가 본다.
+vi.mock('../../mobile/src/platform/purchaseEvent', () => ({
+  purchaseEvent: { begin() {}, end() {}, take: () => null, confirmed() {}, reset() {} },
+}));
 vi.mock('../../mobile/src/platform/session', () => ({
   onSessionChanged: (fn) => {
     h.sessionListeners.push(fn);

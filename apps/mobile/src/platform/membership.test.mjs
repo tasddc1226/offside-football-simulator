@@ -36,6 +36,10 @@ vi.mock('@offside/app-core/i18n/ko/membership', () => ({ membershipText: {} }));
 vi.mock('../game/host', () => ({ toast: vi.fn() }));
 vi.mock('./adFree', () => ({ adFree: f.adFree }));
 vi.mock('./session', () => ({ onSessionChanged: () => {} }));
+// T-11-966 GA4 purchase 연결은 purchaseEvent.test.mjs가 본다.
+vi.mock('./purchaseEvent', () => ({
+  purchaseEvent: { begin() {}, end() {}, take: () => null, confirmed() {}, reset() {} },
+}));
 vi.mock('./setup', () => ({
   kv: {
     getString: (k) => f.store.get(k),

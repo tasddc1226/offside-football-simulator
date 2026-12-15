@@ -7,6 +7,7 @@ import { onClubSignal, setClubAccountKey } from '@offside/app-core/clubSignals';
 import type { AccountKey } from '@offside/app-core/retireExpMetrics';
 import type { ShareOutcome } from '@offside/app-core/shareMeasurement';
 import type { CommerceObservation } from '@offside/app-core/commerceStage';
+import type { PurchaseInput } from '@offside/app-core/purchaseEvent';
 import type { OfferHintAction, OfferHintPlace, OfferHintStep } from '@offside/app-core/offerHint';
 import type { FunnelEvent } from '@offside/app-core/funnelEvents';
 import type { EnhanceTryMetric } from '@offside/app-core/enhanceMetrics';
@@ -40,6 +41,7 @@ export function initializeAnalytics(initialScreen: string, restoredCareerId: str
       m.initializeAnalytics(screen, restoredCareerId);
       for (const result of pending.splice(0)) m.trackOperation(result);
       for (const e of early.splice(0)) m.trackFunnel(e);
+      for (const p of earlyPurchases.splice(0)) m.trackPurchase(p);
     })
     .catch(() => {});
 }
@@ -75,6 +77,19 @@ export const trackCommerce = (o: CommerceObservation, alive?: () => boolean) => 
   try {
     if (alive && !alive()) return;
     adapter?.trackCommerce(o);
+  } catch {
+    /* optional */
+  }
+};
+/**
+ * T-11-966 서버가 확인한 웹 결제(엑솔라)의 GA4 purchase(@offside/app-core/purchaseEvent). 결제창에서 돌아온 직후라 태그를
+ * 아직 불러오는 중일 수 있어 몇 개만 들고 있다가 넘긴다(동의는 어댑터가 본다).
+ */
+const earlyPurchases: PurchaseInput[] = [];
+export const trackPurchase = (p: PurchaseInput) => {
+  try {
+    if (adapter) adapter.trackPurchase(p);
+    else if (enabled() && earlyPurchases.length < 4) earlyPurchases.push(p);
   } catch {
     /* optional */
   }
