@@ -1,6 +1,7 @@
 // T-11-648 감독 커리어 3 결과(감독 카드). 감독 칸 효과가 바뀌지 않게 커리어 2 결과의 필드를 그대로 채우고, 3 전용 값을 더한다.
 import { FORMATION_IDS, type FormationId } from '@offside/contracts/owner-team';
 import {
+  MANAGER3_SEASONS_MAX,
   MANAGER_SPECIALS,
   MANAGER_SPECIALS_MAX,
   MANAGER_STYLES,
@@ -19,6 +20,7 @@ import {
   type M3License,
 } from './rules.js';
 import { avgAttr, baseAttrs, clamp } from './people.js';
+import { managerSeasonLog } from '../managerLog.js';
 import { startRep, startStyle } from './season.js';
 import type { M3State } from './types.js';
 
@@ -141,6 +143,7 @@ export function managerResult3(s: M3State) {
       awards: s.awards,
       youthStars: s.youthStars,
     },
+    history: managerSeasonLog(s.history, MANAGER3_SEASONS_MAX),
   };
 }
 

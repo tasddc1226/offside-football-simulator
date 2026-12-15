@@ -101,6 +101,11 @@ export const league: Translation<LeagueMsgs> = {
   myMatchLast: 'Last match',
   myMatchNext: 'Next match',
   myMatchWatch: 'Watch match',
+  myMatchOddsNote:
+    'Calculated from both locked lineups, the same way the match is played. The result follows these odds.',
+  myMatchOddsPending: 'Win, draw and loss odds appear 1 hour before kickoff, when lineups lock.',
+  matchOdds: (p) => `${p.h}% · draw ${p.d}% · ${p.a}%`,
+  matchOddsAria: (p) => `Odds: ${p.home} win ${p.h}%, draw ${p.d}%, ${p.away} win ${p.a}%`,
   fixtureTitle: 'Season fixtures',
   fixtureRest: 'Rest round',
   fixtureDone: 'Finished',

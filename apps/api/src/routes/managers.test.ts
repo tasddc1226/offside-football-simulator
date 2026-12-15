@@ -328,6 +328,60 @@ describe('감독 커리어 (T-11-310)', () => {
     expect((await start(owner.cookie, b)).status).toBe(201);
   });
 
+  it('T-11-961 시즌 기록을 보낸 결과는 목록에 그대로 남고, 기록 없는 옛 결과도 받는다', async () => {
+    const owner = await issueGoogleCookie(ctx);
+    const a = await addCard(owner.profileId);
+    const b = await addCard(owner.profileId);
+    const row = {
+      n: 1,
+      club: '테스트 FC', // i18n-ignore 저장값(구단 이름)
+      league: 'ENG2',
+      rank: 3,
+      teams: 24,
+      w: 20,
+      d: 10,
+      l: 16,
+      title: false,
+      cup: false,
+      promoted: true,
+      relegated: false,
+      sacked: false,
+    };
+    const history = [
+      row,
+      {
+        ...row,
+        n: 2,
+        club: null,
+        league: null,
+        rank: 0,
+        teams: 0,
+        w: 0,
+        d: 0,
+        l: 0,
+        promoted: false,
+      },
+    ];
+    const finishWith = async (careerId: string, result: ManagerResult) => {
+      const { career } = CareerRes.parse(await (await start(owner.cookie, careerId)).json()).data;
+      return call('POST', `/v1/managers/${career.id}/finish`, {
+        cookie: owner.cookie,
+        headers: idem(),
+        body: { result },
+      });
+    };
+    expect((await finishWith(a, { ...RESULT, history })).status).toBe(200);
+    expect((await finishWith(b, RESULT)).status).toBe(200);
+    const list = await managers(owner.cookie);
+    const byCard = new Map(list.managers.map((m) => [m.careerId, m.result]));
+    expect(byCard.get(a)?.history).toEqual(history);
+    expect(byCard.get(b)?.history).toBeUndefined();
+    // 계약 밖 시즌 기록(필드가 더 있음)은 받지 않는다.
+    const c = await addCard(owner.profileId);
+    const bad = { ...RESULT, history: [{ ...row, extra: 1 }] } as unknown as ManagerResult;
+    expect((await finishWith(c, bad)).status).toBe(400);
+  });
+
   it('감독 칸만 바꾸는 요청은 팀이 있어야 하고, 끝낸 내 감독만 받는다', async () => {
     const owner = await issueGoogleCookie(ctx);
     const other = await issueGoogleCookie(ctx);

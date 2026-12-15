@@ -444,6 +444,8 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'away_goals',
     'forfeit',
     'detail_json',
+    // T-11-965 경기 전 예상.
+    'odds_json',
   ],
   league_news_ai: [
     'season',
@@ -469,7 +471,8 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'created_at',
     'updated_at',
   ],
-  league_state: ['season', 'seed', 'tiers_json', 'drawn_at', 'done_at'],
+  // T-11-965 리그 시즌 공격 계수(배치 때 고정).
+  league_state: ['season', 'seed', 'tiers_json', 'drawn_at', 'done_at', 'atk_k'],
   manager_careers: [
     'id',
     'profile_id',

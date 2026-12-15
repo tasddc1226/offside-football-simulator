@@ -27,7 +27,7 @@ import { forgetSeasonSchedule, saveSeasonSchedule } from '../seasonSchedule.js';
 import { createTestD1, type TestD1 } from '../test/d1.js';
 import { ADMIN_EMAIL, callJson, issueAdminCookie, issueGoogleCookie } from '../test/http.js';
 import { leagueHonorsOf, runLeague } from './league.js';
-import { buildLineup, filledCount } from './sim.js';
+import { buildLineup, expectedGoals, filledCount } from './sim.js';
 
 // T-11-418b 오프사이드 리그 2차: 배치 · 경기 · 기권 · 알림 · 명단 잠금 · 순위표 API.
 
@@ -456,6 +456,106 @@ describe('오프사이드 리그 진행 (T-11-418b)', () => {
     expect(res.data.fatigue?.rate).toBe(0.03);
     // 3경기 연속 선발 → 다음 경기는 2단계.
     expect(Object.values(res.data.fatigue!.streaks)).toEqual(Array(8).fill(3));
+  }, 60_000);
+
+  it('T-11-965 공격 계수는 배치 때 고정되고, 잠긴 경기의 경기 전 예상은 경기 한 판과 같은 기대 득점이다', async () => {
+    for (let i = 0; i < 4; i++) await entrant(8, 90);
+    for (let i = 0; i < 4; i++) await entrant(8, 70);
+    const balance = async (values: Record<string, number>, at: string) => {
+      await ctx.env.DB.prepare(
+        "UPDATE balance_versions SET status = 'archived' WHERE status = 'active'",
+      ).run();
+      await ctx.db.insert(balanceVersions).values({
+        status: 'active',
+        valuesJson: JSON.stringify(values),
+        createdBy: 'test',
+        createdAt: at,
+        updatedAt: at,
+        activatedAt: at,
+      });
+    };
+    await balance({ leagueAtkK: 0.45 }, OPEN);
+    await run(L.drawAt);
+    const state = await ctx.env.DB.prepare('SELECT atk_k AS k FROM league_state').first<{
+      k: number;
+    }>();
+    expect(state?.k).toBe(0.45);
+    // 리그 중에 값을 바꿔도 이번 시즌 경기는 배치 때 값(0.45)을 쓴다.
+    await balance({ leagueAtkK: 0.6 }, at(L.drawAt, 60_000));
+    await drain(at(L.drawAt, 120_000));
+
+    const oddsRows = () =>
+      ctx.env.DB.prepare(
+        'SELECT id, at, odds_json AS o, detail_json AS d, played_at AS p FROM league_matches WHERE round = 1 ORDER BY at, id',
+      )
+        .all<{ id: string; at: string; o: string | null; d: string | null; p: string | null }>()
+        .then((r) => r.results);
+    // 잠금 전에는 예상이 없다(잠금 안내만 나간다).
+    await drain(at(L.rounds[0]!, -61 * 60_000));
+    expect((await oddsRows()).every((r) => r.o === null)).toBe(true);
+    vi.setSystemTime(new Date(at(L.rounds[0]!, -61 * 60_000)));
+    const before = TableRes.parse(
+      await (await call('GET', '/v1/leagues/2/tables/1/1')).json(),
+    ).data;
+    expect(before.matches.filter((m) => m.round === 1).every((m) => m.odds === null)).toBe(true);
+
+    // 잠긴 뒤(13:00 경기 30분 전) cron이 그 시각 경기의 예상을 한 번 채운다.
+    const first = (await oddsRows())[0]!.at;
+    const slot = (await oddsRows()).filter((r) => r.at === first).length;
+    expect(await run(at(first, -30 * 60_000))).toEqual({ season: 2, step: 'odds', n: slot });
+    expect(await run(at(first, -25 * 60_000))).toBeNull();
+    const filled = (await oddsRows()).filter((r) => r.o !== null);
+    expect(filled).toHaveLength(slot);
+    expect(filled.every((r) => r.at === first)).toBe(true);
+    vi.setSystemTime(new Date(at(first, -20 * 60_000)));
+    const locked = TableRes.parse(
+      await (await call('GET', '/v1/leagues/2/tables/1/1?fresh=1')).json(),
+    ).data;
+    expect(locked.matches.filter((m) => m.odds)).toHaveLength(slot);
+
+    // 라운드를 다 치르면 모든 경기에 예상이 있고, 예상의 기대 득점이 경기 기록의 기대 득점과 같다.
+    await drain(at(L.rounds[0]!, DAY_END));
+    const rows = await oddsRows();
+    expect(rows.every((r) => r.p && r.o && r.d)).toBe(true);
+    let strongWeak = 0;
+    for (const r of rows) {
+      const o = JSON.parse(r.o!) as { h: number; d: number; a: number; xh: number; xa: number };
+      const d = JSON.parse(r.d!) as {
+        home: {
+          xg: number;
+          lines: { atk: number; mid: number; def: number; gk: number };
+          ovr: number;
+        };
+        away: {
+          xg: number;
+          lines: { atk: number; mid: number; def: number; gk: number };
+          ovr: number;
+        };
+      };
+      expect(o.h + o.d + o.a).toBe(100);
+      expect([o.xh, o.xa]).toEqual([d.home.xg, d.away.xg]);
+      if (d.home.ovr !== d.away.ovr) {
+        // 0.45로 낸 기대 득점(0.6이 아니다). 줄 힘이 반올림돼 있어 0.15 안쪽으로 본다.
+        const xg = (k: number) => expectedGoals(d.home.lines, d.away.lines, true, 1.08, k);
+        if (Math.abs(xg(0.45) - xg(0.6)) < 0.3) continue;
+        strongWeak++;
+        expect(Math.abs(xg(0.45) - d.home.xg)).toBeLessThan(0.15);
+        expect(Math.abs(xg(0.6) - d.home.xg)).toBeGreaterThan(0.15);
+      }
+    }
+    expect(strongWeak).toBeGreaterThan(0);
+    vi.setSystemTime(new Date(at(L.rounds[0]!, DAY_END + 600_000)));
+    const after = TableRes.parse(
+      await (await call('GET', '/v1/leagues/2/tables/1/1?after=1')).json(),
+    ).data;
+    for (const m of after.matches.filter((x) => x.round === 1)) {
+      const o = JSON.parse(rows.find((r) => r.id === m.id)!.o!) as {
+        h: number;
+        d: number;
+        a: number;
+      };
+      expect(m.odds).toEqual({ home: o.h, draw: o.d, away: o.a });
+    }
   }, 60_000);
 
   it('경기 때 선발 실카드가 8명보다 적으면(카드가 팔림) 그 경기만 0:3 기권패', async () => {

@@ -1727,6 +1727,11 @@ export const leagueState = sqliteTable('league_state', {
   tiersJson: text('tiers_json').notNull(),
   drawnAt: text('drawn_at').notNull(),
   doneAt: text('done_at'),
+  /**
+   * T-11-965 이 리그 시즌 경기의 공격 계수(밸런스 leagueAtkK). 배치 때 활성 값을 적어 두고 시즌 내내 그대로 쓴다 — 바꾼 값은
+   * 다음 리그 시즌부터. 이 열 전에 배치한 시즌은 null(= SIM.atkK 0.3).
+   */
+  atkK: real('atk_k'),
 });
 
 /**
@@ -1750,6 +1755,11 @@ export const leagueMatches = sqliteTable(
     awayGoals: integer('away_goals'),
     forfeit: integer('forfeit').notNull().default(0),
     detailJson: text('detail_json'),
+    /**
+     * T-11-965 경기 전 예상(홈 기준 승 · 무 · 패 정수 %와 기대 득점, 컵 odds_json과 같은 모양). 명단이 잠긴 경기 1시간 전부터
+     * cron이 경기 한 판과 같은 계산으로 한 번 채우고, 그때까지 못 채운 경기는 경기를 치를 때 같이 채운다. 몰수 경기는 null.
+     */
+    oddsJson: text('odds_json'),
   },
   (table) => [
     uniqueIndex('league_matches_slot_unique').on(

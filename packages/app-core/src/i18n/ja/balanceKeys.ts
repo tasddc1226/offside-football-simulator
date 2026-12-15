@@ -53,6 +53,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   marketFeeRate: '取引手数料率',
   marketPriceMin: '最低販売価格(基準価格の倍率)',
   marketPriceMax: '最高販売価格(基準価格の倍率)',
+  leagueAtkK: 'リーグの戦力差の反映',
   cupAtkK: 'カップの戦力差の反映',
   rankAtkK: 'ランク戦の戦力差の反映',
   rankDefLoss: 'ランク戦の挑戦を受けた側の敗戦減点',

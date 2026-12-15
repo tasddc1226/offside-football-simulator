@@ -3,7 +3,12 @@
 import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
-import type { ManagerCandidate, ManagerCareer, ManagersResponse } from '@offside/contracts';
+import type {
+  ManagerCandidate,
+  ManagerCareer,
+  ManagerSeasonLog,
+  ManagersResponse,
+} from '@offside/contracts';
 import { FORMATION_IDS, type FormationId } from '@offside/contracts/owner-team';
 import type { ManagerStyle } from '@offside/contracts/manager-rules';
 import {
@@ -84,7 +89,7 @@ import { Manager3 } from './Manager3';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
 import { ActionBar, Btn, Card, Opt, Press, Screen, Topbar, Txt } from '../../ui';
-import { Chevron } from '../../ui/Disclosure';
+import { Chevron, DisclosureRow } from '../../ui/Disclosure';
 import { managerListFolded, setManagerListFolded } from '@offside/app-core/managerListFold';
 import { DISPLAY } from '../../theme/type';
 import { ProgBar } from '../../sheets/parts';
@@ -111,6 +116,54 @@ const small = { fontSize: rem(FONT.body2) } as const;
 const tiny = { fontSize: rem(FONT.caption) } as const;
 
 /** 감독 카드 몸통(숙련 · 성향 · 특기 · 감독 칸 효과). */
+/** T-11-961 감독 카드의 시즌 기록(접힘). 기록을 남기기 전에 끝낸 카드는 안내 한 줄. */
+function SeasonLog({ id, log }: { id: string; log: ManagerSeasonLog[] | undefined }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <DisclosureRow
+        open={open}
+        onToggle={() => setOpen((o) => !o)}
+        label={log?.length ? `${M.seasonLog} ${log.length}` : M.seasonLog}
+        testID={`manager-log-${id}`}
+      />
+      {open ? (
+        log?.length ? (
+          <View style={{ gap: 6, paddingBottom: 4 }} testID="manager-log-rows">
+            {log.map((h, i) => {
+              const tags = [
+                h.title && M.badgeTitle,
+                h.cup && M.badgeCup,
+                h.promoted && M.badgePromoted,
+                h.relegated && M.badgeRelegated,
+                h.sacked && M.badgeSacked,
+              ].filter(Boolean);
+              return (
+                <View key={i} style={{ gap: 2 }}>
+                  <Txt style={small}>
+                    {h.club
+                      ? M.historyRow({ n: h.n, club: tn(h.club), rank: h.rank, teams: h.teams })
+                      : M.historyRest({ n: h.n })}
+                  </Txt>
+                  {h.club ? (
+                    <Txt tone="muted" style={tiny}>
+                      {[M.record({ w: h.w, d: h.d, l: h.l }), ...tags].join(' · ')}
+                    </Txt>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+        ) : (
+          <Txt tone="muted" style={[small, { paddingBottom: 4 }]} testID="manager-log-none">
+            {M.seasonLogNone}
+          </Txt>
+        )
+      ) : null}
+    </View>
+  );
+}
+
 function CardBody({ r }: { r: CardRules }) {
   const f = bestFormation(r);
   return (
@@ -1122,6 +1175,7 @@ export default function Manager() {
                           })}`}
                         </Txt>
                         <CardBody r={r} />
+                        <SeasonLog id={m.careerId} log={r.history} />
                         {/* 감독 칸 버튼은 왼쪽, T-11-345 경질은 오른쪽 끝에 한 줄로. */}
                         <View
                           style={{

@@ -53,6 +53,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   marketFeeRate: '交易手續費率',
   marketPriceMin: '最低售價（基準價倍數）',
   marketPriceMax: '最高售價（基準價倍數）',
+  leagueAtkK: '聯賽戰力差反映',
   cupAtkK: '盃賽戰力差反映',
   rankAtkK: '排位賽戰力差反映',
   rankDefLoss: '排位賽被挑戰方落敗扣分',

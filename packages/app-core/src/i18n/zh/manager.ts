@@ -92,6 +92,8 @@ export const manager: Translation<ManagerMsgs> = {
   historyRest: (p) => `第${p.n}賽季 · 休息`,
   myManagers: '我的總教練',
   noManagers: '還沒有完成的總教練生涯。',
+  seasonLog: '賽季紀錄',
+  seasonLogNone: '這位總教練在保存賽季紀錄之前就已結束生涯，無法顯示。',
   grade: (p) => `等級 ${p.grade}`,
   seasons: (p) => `${p.n}個賽季`,
   specials: '專長',

@@ -297,6 +297,16 @@ test('옛 방식 진행 중 감독 커리어를 끝까지 하고 감독 칸에 �
   const card = page.locator(`[data-manager-card="${A}"]`);
   await expect(card).toContainText('감독 칸 효과');
   await expect(page.locator('[data-manager-start]')).toContainText('다른 후보');
+  // T-11-961 끝낸 결과에 시즌 기록이 실리고, 감독 카드에서 펼쳐 다시 본다.
+  const fin = s.finished as { seasons: number; history: { n: number }[] };
+  expect(fin.history.length).toBeGreaterThanOrEqual(fin.seasons);
+  const log = card.locator(`[data-manager-log="${A}"]`);
+  await log.locator('summary').click();
+  await expect(log.locator('.mg-hist li')).toHaveCount(fin.history.length);
+  await expect(log.locator('.mg-hist li').first()).toContainText('1시즌');
+  if (process.env.SHOT_DIR)
+    await card.screenshot({ path: `${process.env.SHOT_DIR}/manager-log.png` });
+  await log.locator('summary').click();
 
   await card.locator('[data-act="manager-seat"]').click();
   await expect(card).toContainText('우리 팀 감독');
@@ -385,6 +395,11 @@ test('T-11-345 끝낸 감독은 확인 창에서 받을 자금을 보고 경질�
   await page.locator('[data-act="owner"]').click();
   await page.locator('[data-act="manager"]').click();
   const card = page.locator(`[data-manager-card="${A}"]`);
+  // T-11-961 시즌 기록이 생기기 전에 끝낸 카드는 안내 한 줄만 보인다.
+  await card.locator(`[data-manager-log="${A}"] summary`).click();
+  await expect(card.locator('[data-manager-log-none]')).toContainText('시즌 기록을 남기기 전에');
+  if (process.env.SHOT_DIR)
+    await card.screenshot({ path: `${process.env.SHOT_DIR}/manager-log-none.png` });
   await card.locator('[data-act="manager-release"]').click();
   const sheet = page.locator('[data-manager-release]');
   await expect(sheet).toContainText('명장 감독을 경질할까요?');

@@ -263,9 +263,12 @@ export async function leagueHomeAdvOf(db: Db): Promise<number> {
   return (await leagueMatchBalanceOf(db)).homeAdv;
 }
 
-/** T-11-571 리그 경기가 읽는 밸런스(홈 이점 · 체력)를 한 번에. */
+/**
+ * T-11-571 리그 경기가 읽는 밸런스(홈 이점 · 체력)를 한 번에. T-11-965 atkK(leagueAtkK)는 배치(drawLeague)만 읽어
+ * league_state.atk_k에 고정한다 — 경기는 그 값을 쓴다.
+ */
 export async function leagueMatchBalanceOf(db: Db) {
   const [row] = await activeBalanceQuery(db);
   const b = resolveBalance(row && toVersion(row).values);
-  return { homeAdv: b.leagueHomeAdv, fatigue: b.leagueFatigue };
+  return { homeAdv: b.leagueHomeAdv, fatigue: b.leagueFatigue, atkK: b.leagueAtkK };
 }

@@ -571,6 +571,22 @@
           </div>
           <span class="fs-sm">{endingName(r.ending)} · {M.seasons({ n: r.seasons })} · {M.honors({ titles: r.titles, cups: r.cups, promotions: r.promotions })}</span>
           {@render cardBody(r)}
+          <!-- T-11-961 시즌 기록. 기록을 남기기 전에 끝낸 카드는 안내 한 줄. -->
+          <details class="mg-log" data-manager-log={m.careerId}>
+            <summary class="disc-row">{M.seasonLog}{#if r.history?.length}<span class="muted mg-list-n">{r.history.length}</span>{/if}<span class="disc-chev" aria-hidden="true"></span></summary>
+            {#if r.history?.length}
+              <ul class="mg-hist">
+                {#each r.history as h, i (i)}
+                  <li>
+                    {h.club ? M.historyRow({ n: h.n, club: tn(h.club), rank: h.rank, teams: h.teams }) : M.historyRest({ n: h.n })}
+                    {#if h.club}<small class="muted mg-log-sub">{[M.record({ w: h.w, d: h.d, l: h.l }), h.title && M.badgeTitle, h.cup && M.badgeCup, h.promoted && M.badgePromoted, h.relegated && M.badgeRelegated, h.sacked && M.badgeSacked].filter(Boolean).join(' · ')}</small>{/if}
+                  </li>
+                {/each}
+              </ul>
+            {:else}
+              <p class="muted fs-sm" data-manager-log-none>{M.seasonLogNone}</p>
+            {/if}
+          </details>
           <!-- 감독 칸 버튼은 왼쪽, T-11-345 경질(확인 창에서 받을 자금 · 되돌릴 수 없음을 보인다)은 오른쪽 끝에 한 줄로. -->
           <div class="mg-card-actions">
             {#if data.hasTeam}
@@ -816,6 +832,18 @@
   .mg-list-n {
     margin-left: 6px;
     font-weight: 600;
+  }
+  .mg-log {
+    border-top: 1px solid var(--line);
+  }
+  .mg-log > summary {
+    font-weight: 600;
+  }
+  .mg-log :global(.mg-hist) {
+    margin: 0 0 8px;
+  }
+  .mg-log-sub {
+    display: block;
   }
   :global(.mg-face) {
     flex: 0 0 auto;
