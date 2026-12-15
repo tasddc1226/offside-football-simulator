@@ -263,6 +263,25 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 0.01,
   },
+  // T-11-925 오퍼 다양화(건의 vox_9570). 기본값은 지금 동작 그대로다.
+  offerSpread: {
+    def: 20,
+    min: 10,
+    max: 120,
+    step: 1,
+  },
+  offerEliteFloor: {
+    def: 6,
+    min: 6,
+    max: 20,
+    step: 1,
+  },
+  offerPlayedMult: {
+    def: 1,
+    min: 0.1,
+    max: 1,
+    step: 0.05,
+  },
   koreaStr: {
     def: 75,
     min: 60,

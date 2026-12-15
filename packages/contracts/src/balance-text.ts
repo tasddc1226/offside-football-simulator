@@ -211,6 +211,21 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '브라질 오퍼 가중치',
     desc: '브라질 구단이 오퍼를 낼 가중치(1이면 다른 리그와 같다). 한국 선수의 브라질행은 드물어 낮게 둔다',
   },
+  offerSpread: {
+    group: 'transfer',
+    label: '오퍼 구단 폭', // i18n-ignore 운영 도구 설명
+    desc: '이적 제의 구단을 고르는 가중치 폭(exp(-전력차²/값)). 클수록 평가값에서 먼 구단도 제의를 낸다. 20이 예전 값', // i18n-ignore 운영 도구 설명
+  },
+  offerEliteFloor: {
+    group: 'transfer',
+    label: '최상위 오퍼 하한 폭', // i18n-ignore 운영 도구 설명
+    desc: '평가값이 아주 높은 선수의 제의 하한을 최상위 구단 전력에서 이만큼 뺀 값까지 내린다. 새로 들어온 구단은 전력 차가 커서 오퍼 구단 폭(offerSpread)을 함께 넓혀야 실제로 제의가 온다. 6이 예전 값', // i18n-ignore 운영 도구 설명
+  },
+  offerPlayedMult: {
+    group: 'transfer',
+    label: '뛴 구단 오퍼 배수', // i18n-ignore 운영 도구 설명
+    desc: '선수가 이미 뛰었던 구단이 다시 제의를 낼 가중치 배수(1이면 차이 없음). 낮출수록 새 구단 제의가 늘어난다', // i18n-ignore 운영 도구 설명
+  },
   koreaStr: {
     group: 'national',
     label: 'A대표팀 전력',
