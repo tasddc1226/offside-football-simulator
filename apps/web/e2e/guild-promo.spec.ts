@@ -97,3 +97,108 @@ for (const [name, o] of [
     await expect(page.locator('[data-guild-promo]')).toHaveCount(0);
   });
 }
+
+// T-11-950 새 구단주 신규 환영 길드 추천. 실험 밖(실험 꺼짐)이고 길드에 없고 첫 구단주 팀이 7일 안이면 같은 자리에 카드를 보이고,
+// 누르면 찾기 화면을 '신규 환영만'으로 연다. 대상 판정은 받은 신청 수 조회(?welcome=1) 한 번에 얹는다.
+async function stubWelcome(page: Page, firstTeamAt: string | null | undefined, welcome = 1) {
+  const calls = { pending: [] as string[], list: [] as string[], profile: 0 };
+  await page.clock.setFixedTime(new Date(NOW));
+  await page.addInitScript(() => {
+    localStorage.setItem('ft_session', '1');
+    localStorage.setItem('ft_owner', '1');
+  });
+  await page.route(`${API}/v1/balance`, (r) =>
+    r.fulfill(
+      ok({
+        version: 13,
+        values: { guildOpen: 1, guildWelcome: welcome },
+        activatedAt: '2026-12-01T00:00:00.000Z',
+      }),
+    ),
+  );
+  await page.route(`${API}/v1/profile`, (r) => {
+    calls.profile++;
+    return r.fulfill({ status: 500, body: '{}' });
+  });
+  await page.route(
+    (u) => u.href.startsWith(API) && u.pathname === '/v1/friends/pending',
+    (r) => {
+      calls.pending.push(new URL(r.request().url()).search);
+      return r.fulfill(ok({ received: 0, ...(firstTeamAt !== undefined ? { firstTeamAt } : {}) }));
+    },
+  );
+  await page.route(
+    (u) => u.href.startsWith(API) && u.pathname === '/v1/guilds/me',
+    (r) =>
+      r.fulfill(
+        ok({
+          open: true,
+          owner: true,
+          guild: null,
+          applications: [],
+          pending: [],
+          cooldownUntil: null,
+          createBlock: 'careers',
+          mission: null,
+          reward: null,
+        }),
+      ),
+  );
+  await page.route(
+    (u) => u.href.startsWith(API) && u.pathname === '/v1/guilds',
+    (r) => {
+      calls.list.push(new URL(r.request().url()).search);
+      return r.fulfill(
+        ok({
+          open: true,
+          items: [
+            {
+              id: 'gld_1',
+              name: '새벽축구회',
+              emblem: { shape: 's', pattern: 'plain', text: 'FC', bg: '#1c4a35', fg: '#f0b437' },
+              intro: '처음 오신 분 환영해요',
+              lang: 'ko',
+              joinMode: 'open',
+              welcomeNew: true,
+              members: 6,
+              max: 20,
+              active: 4,
+            },
+          ],
+          more: false,
+        }),
+      );
+    },
+  );
+  return calls;
+}
+
+test('신규 환영 추천: 첫 팀 7일 안이면 카드, 누르면 신규 환영만 켠 찾기 화면', async ({ page }) => {
+  const calls = await stubWelcome(page, '2026-12-03T00:00:00.000Z');
+  await page.goto('/');
+  const promo = page.locator('[data-guild-promo="welcome"]');
+  await expect(promo).toBeVisible();
+  expect(calls.pending.every((q) => q === '?welcome=1')).toBe(true);
+  expect(calls.profile).toBe(0);
+  await page.locator('[data-act="guild-promo-open"]').click();
+  await expect(page.locator('[data-guild-welcome]')).toBeChecked();
+  await expect.poll(() => calls.list.some((q) => q.includes('welcome=1'))).toBe(true);
+  // 같은 조회를 다시 부르지 않는다(메모 5분).
+  expect(calls.pending.length).toBe(1);
+});
+
+for (const [name, at, on] of [
+  ['첫 팀 7일 지남', '2026-11-29T00:00:00.000Z', 1],
+  ['길드원(싣지 않음)', undefined, 1],
+  ['팀 없음', null, 1],
+  ['추천 꺼짐', '2026-12-06T00:00:00.000Z', 0],
+] as const) {
+  test(`신규 환영 추천: ${name}이면 없다`, async ({ page }) => {
+    const calls = await stubWelcome(page, at, on);
+    await page.goto('/');
+    await expect(page.locator('[data-act="home-market"]')).toBeVisible();
+    await expect.poll(() => calls.pending.length).toBeGreaterThan(0);
+    if (!on) expect(calls.pending.every((q) => q === '')).toBe(true);
+    await expect(page.locator('[data-guild-promo]')).toHaveCount(0);
+  });
+}

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { FRIEND_CODE_RE } from './owner-team.js';
-import { supporterField } from './primitives.js';
+import { IsoUtcSchema, supporterField } from './primitives.js';
 import { TeamIdSchema, TeamLogoSchema, TeamMatchSchema, TeamRecordSchema } from './teams.js';
 
 // T-11-098 친구 · 친선전. 친구는 로그인한 구단주끼리 신청 → 수락으로 맺는다. 사람은 친구 코드로만 가리킨다(프로필 id를
@@ -80,6 +80,11 @@ export const FriendPendingResponseSchema = z.strictObject({
    * 않는다. 같은 조회(앱을 열 때 · 돌아올 때, 메모 5분)에 얹어 요청을 늘리지 않는다.
    */
   guildChat: z.number().int().min(0).optional(),
+  /**
+   * T-11-950 첫 구단주 팀을 만든 시각(팀이 없으면 null). `?welcome=1`로 물었고 길드원이 아닐 때만 싣는다(신규 환영 길드 추천 카드,
+   * 밸런스 guildWelcome). 같은 조회에 얹어 요청을 늘리지 않는다.
+   */
+  firstTeamAt: IsoUtcSchema.nullable().optional(),
 });
 export type FriendPendingResponse = z.infer<typeof FriendPendingResponseSchema>;
 

@@ -1,6 +1,7 @@
 // T-11-142 받은 친구 신청 수 — 하단 '구단주' 탭 · 구단주 '내 팀' · 내 팀 '경기' 탭 · '친구' 버튼의 점. 첫 화면 번들에 들어가니
 // 타입만 import한다. 구단주 화면(팀·친구)을 한 번이라도 연 기기만 묻는다 — 로그인하지 않은 방문자는 요청하지 않는다.
 import type { FriendPendingResponse } from '@offside/contracts';
+import { latestBalance, subscribeLatestBalance } from '@offside/game/balance';
 import { storage } from '@offside/game/storage';
 import { cachedGet, hasSessionHint, invalidateApiCache, type ApiResult } from './client.js';
 
@@ -53,20 +54,52 @@ export async function withOwnerHint<T>(p: Promise<ApiResult<T>>): Promise<ApiRes
   return r;
 }
 
+/**
+ * T-11-950 신규 환영 길드 추천(밸런스 guildOpen · guildWelcome)이 켜져 있으면 같은 조회에 `?welcome=1`을 붙여 첫 구단주 팀 시각을
+ * 함께 받는다. 꺼져 있으면 옛 경로 그대로라 서버가 쿼리를 더 하지 않는다.
+ */
+export function pendingPath(): string {
+  const v = latestBalance().values;
+  return v.guildOpen >= 1 && v.guildWelcome >= 1 ? `${PATH}?welcome=1` : PATH;
+}
+
+/** 앱을 연 직후 밸런스를 아직 못 받았으면 이만큼까지 기다린 뒤 경로를 고른다(같은 조회를 두 번 부르지 않게). */
+export const PENDING_BALANCE_WAIT_MS = 1500;
+function balanceKnown(): Promise<void> {
+  if (latestBalance().v > 0) return Promise.resolve();
+  return new Promise((done) => {
+    const finish = () => {
+      clearTimeout(timer);
+      off();
+      done();
+    };
+    const off = subscribeLatestBalance(finish);
+    const timer = setTimeout(finish, PENDING_BALANCE_WAIT_MS);
+  });
+}
+
 let last = 0;
-/** T-11-944 받은 친구 신청 수와 길드 채팅 안 읽음 수(같은 조회 하나). 구단주가 아닌 기기·실패면 둘 다 0. */
-export type PendingCounts = { friendReq: number; guildChat: number };
+/**
+ * T-11-944 받은 친구 신청 수와 길드 채팅 안 읽음 수(같은 조회 하나). 구단주가 아닌 기기·실패면 둘 다 0.
+ * T-11-950 firstTeamAt: 첫 구단주 팀 시각(팀이 없으면 null). 묻지 않았거나 길드원 · 실패면 undefined.
+ */
+export type PendingCounts = { friendReq: number; guildChat: number; firstTeamAt?: string | null };
 /** 받은 신청 수 · 길드 채팅 안 읽음 수. fresh면 메모를 비우고 다시 받는다(푸시를 받았을 때). 신청 수가 바뀌면 친구 목록 메모도
  *  비운다 — 점을 따라 들어간 친구 화면이 신청 전 목록을 보이지 않게. */
 export async function pendingCounts(fresh = false): Promise<PendingCounts> {
   if (!hasSessionHint() || !ownerHint()) return { friendReq: 0, guildChat: 0 };
   if (fresh) invalidateApiCache(PATH);
-  const r = await cachedGet<FriendPendingResponse>(PATH, FRIEND_PENDING_MS);
+  await balanceKnown();
+  const r = await cachedGet<FriendPendingResponse>(pendingPath(), FRIEND_PENDING_MS);
   const n = r.ok ? r.data.received : 0;
   // '/v1/friends' 아래 메모(이 조회 포함)를 함께 비운다 — 수가 바뀔 때만이라 다음 확인에서 한 번 더 받는 정도다.
   if (r.ok && n !== last) invalidateApiCache('/v1/friends');
   last = n;
-  return { friendReq: n, guildChat: r.ok ? (r.data.guildChat ?? 0) : 0 };
+  return {
+    friendReq: n,
+    guildChat: r.ok ? (r.data.guildChat ?? 0) : 0,
+    ...(r.ok && r.data.firstTeamAt !== undefined ? { firstTeamAt: r.data.firstTeamAt } : {}),
+  };
 }
 /** 받은 신청 수만(옛 호출부). */
 export const pendingFriendRequests = async (fresh = false): Promise<number> =>

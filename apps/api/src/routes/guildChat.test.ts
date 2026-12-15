@@ -359,4 +359,39 @@ describe('길드 채팅 (T-11-860b)', () => {
       vi.useRealTimers();
     }
   });
+
+  it('T-11-950 ?welcome=1이면 길드원이 아닌 구단주에게만 첫 구단주 팀 시각을 싣는다(팀 없으면 null)', async () => {
+    const a = await leader('가');
+    const loner = await issueGoogleCookie(ctx, { nickname: '혼자' });
+    const noTeam = await issueGoogleCookie(ctx, { nickname: '팀없음' });
+    const first = '2026-12-10T03:00:00.000Z';
+    for (const [season, at] of [
+      [1, '2026-12-12T00:00:00.000Z'],
+      [0, first],
+    ] as const)
+      await ctx.db.insert(ownerTeams).values({
+        id: `tm_w${season}`,
+        profileId: loner.profileId,
+        season,
+        name: '혼자 FC',
+        manager: '감독',
+        formation: '4-3-3',
+        slotsJson: '[]',
+        filled: 0,
+        ovr: 70,
+        createdAt: at,
+        updatedAt: at,
+      });
+    const pending = async (cookie: string, q = '?welcome=1') =>
+      (
+        (await (await call('GET', `/v1/friends/pending${q}`, { cookie })).json()) as {
+          data: Record<string, unknown>;
+        }
+      ).data;
+    expect(await pending(loner.cookie)).toEqual({ received: 0, firstTeamAt: first });
+    expect(await pending(noTeam.cookie)).toEqual({ received: 0, firstTeamAt: null });
+    // 길드원이거나 묻지 않으면 싣지 않는다(옛 응답 그대로).
+    expect(await pending(a.cookie)).not.toHaveProperty('firstTeamAt');
+    expect(await pending(loner.cookie, '')).toEqual({ received: 0 });
+  });
 });

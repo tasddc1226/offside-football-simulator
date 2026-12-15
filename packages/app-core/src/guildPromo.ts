@@ -51,3 +51,53 @@ export function dismissGuildPromo(): void {
     // 저장소를 못 쓰면 이번 화면에서만 닫힌다.
   }
 }
+
+// ───────── T-11-950 새 구단주 신규 환영 길드 추천(기본 꺼짐, 웹 · 앱 공용) ─────────
+// 12-15 운영: 길드 대부분이 바로 가입 · 신규 환영인데 새 구단주는 4%만 가입했다. 길드에 없고 첫 구단주 팀을 만든 지
+// guildWelcomeDays(기본 7)일 안인 구단주 홈에 같은 카드를 보이고, 누르면 찾기 화면을 '신규 환영만'으로 연다.
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 신규 환영 추천 대상인가. firstTeamAt은 /v1/friends/pending?welcome=1이 길드원이 아닐 때만 싣는 첫 구단주 팀 시각이다
+ * (undefined: 묻지 않음 · 길드원 · 실패, null: 팀 없음 → 둘 다 대상 아님).
+ */
+export function guildWelcomeEligible(
+  firstTeamAt: string | null | undefined,
+  values: { guildOpen?: number; guildWelcome?: number; guildWelcomeDays?: number },
+  now: number,
+): boolean {
+  if (!firstTeamAt || !(values.guildOpen! >= 1) || !(values.guildWelcome! >= 1)) return false;
+  const days = values.guildWelcomeDays! >= 1 ? values.guildWelcomeDays! : 7;
+  const age = now - Date.parse(firstTeamAt);
+  return age >= 0 && age <= days * DAY_MS;
+}
+
+/**
+ * 홈 카드 종류. 실험(guildPromo) 대상이면 실험이 정하고(A군 'promo', B군 카드 없음), 실험 밖이면 신규 환영 대상일 때 'welcome'.
+ * 실험 B군에 카드를 보이면 비교가 깨지므로 실험이 먼저다.
+ */
+export function guildHomeCard(
+  arm: GuildPromoArm | null,
+  welcome: boolean,
+): 'promo' | 'welcome' | null {
+  if (arm) return arm === 'a' ? 'promo' : null;
+  return welcome ? 'welcome' : null;
+}
+
+/** 홈 카드를 누른 뒤 찾기 화면이 그려질 때까지 기다리는 상한(길드 상태를 늦게 받아도 놓치지 않게 넉넉히). */
+export const GUILD_WELCOME_NEXT_MS = 60_000;
+let welcomeAt = 0;
+/** 다음에 여는 길드 찾기 화면을 '신규 환영만'으로 시작한다(홈 카드가 길드 화면으로 옮기기 직전에 부른다). */
+export function openGuildWelcomeNext(now = Date.now()): void {
+  welcomeAt = now;
+}
+/**
+ * 찾기 화면이 처음 그려질 때 읽는다. 카드를 누른 지 GUILD_WELCOME_NEXT_MS 안이면 참이고, 이번 그리기가 끝난 뒤(다음 틱) 지운다.
+ * 같은 그리기 안에서 두 번 불려도(React StrictMode의 초기값 함수) 같은 값을 준다.
+ */
+export function takeGuildWelcomeNext(now = Date.now()): boolean {
+  const on = welcomeAt > 0 && now - welcomeAt >= 0 && now - welcomeAt <= GUILD_WELCOME_NEXT_MS;
+  if (on) setTimeout(() => (welcomeAt = 0), 0);
+  return on;
+}
