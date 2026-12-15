@@ -108,6 +108,8 @@ const ko = {
   // 감독 카드
   myManagers: '내 감독',
   noManagers: '아직 끝낸 감독 커리어가 없어요.',
+  seasonLog: '시즌 기록',
+  seasonLogNone: '시즌 기록을 남기기 전에 끝낸 감독이라 볼 수 없어요.',
   grade: (p: { grade: string }) => `등급 ${p.grade}`,
   seasons: (p: { n: number }) => `${p.n}시즌`,
   specials: '특기',

@@ -100,6 +100,17 @@ describe('감독 커리어', () => {
     }
   });
 
+  it('T-11-961 결과에 시즌 기록이 시즌마다 실리고 합계가 결과와 맞는다', () => {
+    const s = playThrough(start(7));
+    const r = managerResult(s)!;
+    expect(r.history).toHaveLength(s.history.length);
+    expect(r.history.map((h) => h.n)).toEqual(s.history.map((h) => h.n));
+    expect(r.history.reduce((t, h) => t + h.w, 0)).toBe(r.wins);
+    expect(r.history.filter((h) => h.title).length).toBe(r.titles);
+    for (const h of r.history)
+      if (h.club === null) expect([h.league, h.rank, h.teams]).toEqual([null, 0, 0]);
+  });
+
   it('같은 시드 · 같은 선택이면 같은 결과다', () => {
     expect(managerResult(playThrough(start(42)))).toEqual(managerResult(playThrough(start(42))));
   });
