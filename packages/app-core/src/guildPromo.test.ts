@@ -150,16 +150,17 @@ describe('찾기 화면 신규 환영만으로 열기', () => {
 });
 
 describe('신규 환영 카드 계측', () => {
-  it('노출은 실행마다 한 번, 누름 · 닫음', () => {
-    expect(funnelParams({ kind: 'guild_welcome', action: 'view' })).toEqual({
+  it('길드 행동 목록으로 노출 · 누름 · 닫음을 보낸다', () => {
+    expect(funnelParams({ kind: 'guild', action: 'welcome_view' })).toEqual({
       name: 'guild_welcome_view',
       params: {},
-      once: 'guild:welcome',
     });
-    expect(funnelParams({ kind: 'guild_welcome', action: 'click' })).toEqual({
+    expect(funnelParams({ kind: 'guild', action: 'welcome_click' })).toEqual({
       name: 'guild_welcome_click',
       params: {},
     });
-    expect(funnelParams({ kind: 'guild_welcome', action: 'nope' as never })).toBeNull();
+    expect(funnelParams({ kind: 'guild', action: 'welcome_dismiss' })?.name).toBe(
+      'guild_welcome_dismiss',
+    );
   });
 });

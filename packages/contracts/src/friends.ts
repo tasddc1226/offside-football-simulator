@@ -81,8 +81,8 @@ export const FriendPendingResponseSchema = z.strictObject({
    */
   guildChat: z.number().int().min(0).optional(),
   /**
-   * T-11-950 첫 구단주 팀을 만든 시각(팀이 없으면 null). `?welcome=1`로 물었고 길드원이 아닐 때만 싣는다(신규 환영 길드 추천 카드,
-   * 밸런스 guildWelcome). 같은 조회에 얹어 요청을 늘리지 않는다.
+   * T-11-950 첫 구단주 팀을 만든 시각(팀이 없으면 null). 길드원이 아닐 때만 싣는다(신규 환영 길드 추천 카드, 밸런스 guildWelcome).
+   * 같은 조회에 얹어 요청을 늘리지 않는다.
    */
   firstTeamAt: IsoUtcSchema.nullable().optional(),
 });

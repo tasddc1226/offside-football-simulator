@@ -65,7 +65,7 @@ export function HomeGuildPromo() {
     };
   }, [welcomeOn, dismissed]);
   useEffect(() => {
-    if (welcome && !dismissed) trackFunnel({ kind: 'guild_welcome', action: 'view' });
+    if (welcome && !dismissed) trackFunnel({ kind: 'guild', action: 'welcome_view' });
   }, [welcome, dismissed]);
 
   if (!card || dismissed) return null;
@@ -82,7 +82,7 @@ export function HomeGuildPromo() {
             onPress={() => {
               trackFunnel(
                 welcome
-                  ? { kind: 'guild_welcome', action: 'dismiss' }
+                  ? { kind: 'guild', action: 'welcome_dismiss' }
                   : { kind: 'guild_promo', action: 'dismiss' },
               );
               dismissGuildPromo();
@@ -116,7 +116,7 @@ export function HomeGuildPromo() {
           testID="guild-promo-open"
           onPress={() => {
             if (welcome) {
-              trackFunnel({ kind: 'guild_welcome', action: 'click' });
+              trackFunnel({ kind: 'guild', action: 'welcome_click' });
               openGuildWelcomeNext();
             } else trackFunnel({ kind: 'guild_promo', action: 'click' });
             go('guild');

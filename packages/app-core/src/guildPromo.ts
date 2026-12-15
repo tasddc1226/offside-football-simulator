@@ -59,8 +59,8 @@ export function dismissGuildPromo(): void {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * 신규 환영 추천 대상인가. firstTeamAt은 /v1/friends/pending?welcome=1이 길드원이 아닐 때만 싣는 첫 구단주 팀 시각이다
- * (undefined: 묻지 않음 · 길드원 · 실패, null: 팀 없음 → 둘 다 대상 아님).
+ * 신규 환영 추천 대상인가. firstTeamAt은 /v1/friends/pending이 길드원이 아닐 때만 싣는 첫 구단주 팀 시각이다
+ * (undefined: 길드원 · 실패, null: 팀 없음 → 둘 다 대상 아님).
  */
 export function guildWelcomeEligible(
   firstTeamAt: string | null | undefined,

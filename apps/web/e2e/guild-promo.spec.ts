@@ -99,7 +99,7 @@ for (const [name, o] of [
 }
 
 // T-11-950 새 구단주 신규 환영 길드 추천. 실험 밖(실험 꺼짐)이고 길드에 없고 첫 구단주 팀이 7일 안이면 같은 자리에 카드를 보이고,
-// 누르면 찾기 화면을 '신규 환영만'으로 연다. 대상 판정은 받은 신청 수 조회(?welcome=1) 한 번에 얹는다.
+// 누르면 찾기 화면을 '신규 환영만'으로 연다. 대상 판정은 받은 신청 수 조회 한 번에 얹는다.
 async function stubWelcome(page: Page, firstTeamAt: string | null | undefined, welcome = 1) {
   const calls = { pending: [] as string[], list: [] as string[], profile: 0 };
   await page.clock.setFixedTime(new Date(NOW));
@@ -178,7 +178,6 @@ test('신규 환영 추천: 첫 팀 7일 안이면 카드, 누르면 신규 환�
   await page.goto('/');
   const promo = page.locator('[data-guild-promo="welcome"]');
   await expect(promo).toBeVisible();
-  expect(calls.pending.every((q) => q === '?welcome=1')).toBe(true);
   expect(calls.profile).toBe(0);
   await page.locator('[data-act="guild-promo-open"]').click();
   await expect(page.locator('[data-guild-welcome]')).toBeChecked();
@@ -198,7 +197,6 @@ for (const [name, at, on] of [
     await page.goto('/');
     await expect(page.locator('[data-act="home-market"]')).toBeVisible();
     await expect.poll(() => calls.pending.length).toBeGreaterThan(0);
-    if (!on) expect(calls.pending.every((q) => q === '')).toBe(true);
     await expect(page.locator('[data-guild-promo]')).toHaveCount(0);
   });
 }

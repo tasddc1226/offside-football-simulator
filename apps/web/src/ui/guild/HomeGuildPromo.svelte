@@ -41,18 +41,18 @@
     if (welcomeOn && !dismissed) void pendingCounts().then((n) => (firstTeamAt = n.firstTeamAt));
   });
   $effect(() => {
-    if (card === 'welcome' && !dismissed) trackFunnel({ kind: 'guild_welcome', action: 'view' });
+    if (card === 'welcome' && !dismissed) trackFunnel({ kind: 'guild', action: 'welcome_view' });
   });
 
   function open() {
     if (card === 'welcome') {
-      trackFunnel({ kind: 'guild_welcome', action: 'click' });
+      trackFunnel({ kind: 'guild', action: 'welcome_click' });
       openGuildWelcomeNext();
     } else trackFunnel({ kind: 'guild_promo', action: 'click' });
     go('guild');
   }
   function close() {
-    trackFunnel(card === 'welcome' ? { kind: 'guild_welcome', action: 'dismiss' } : { kind: 'guild_promo', action: 'dismiss' });
+    trackFunnel(card === 'welcome' ? { kind: 'guild', action: 'welcome_dismiss' } : { kind: 'guild_promo', action: 'dismiss' });
     dismissGuildPromo();
     dismissed = true;
   }
