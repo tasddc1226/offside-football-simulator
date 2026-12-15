@@ -304,7 +304,8 @@ test('옛 방식 진행 중 감독 커리어를 끝까지 하고 감독 칸에 �
   await log.locator('summary').click();
   await expect(log.locator('.mg-hist li')).toHaveCount(fin.history.length);
   await expect(log.locator('.mg-hist li').first()).toContainText('1시즌');
-  if (process.env.SHOT_DIR) await card.screenshot({ path: `${process.env.SHOT_DIR}/manager-log.png` });
+  if (process.env.SHOT_DIR)
+    await card.screenshot({ path: `${process.env.SHOT_DIR}/manager-log.png` });
   await log.locator('summary').click();
 
   await card.locator('[data-act="manager-seat"]').click();
@@ -397,7 +398,8 @@ test('T-11-345 끝낸 감독은 확인 창에서 받을 자금을 보고 경질�
   // T-11-961 시즌 기록이 생기기 전에 끝낸 카드는 안내 한 줄만 보인다.
   await card.locator(`[data-manager-log="${A}"] summary`).click();
   await expect(card.locator('[data-manager-log-none]')).toContainText('시즌 기록을 남기기 전에');
-  if (process.env.SHOT_DIR) await card.screenshot({ path: `${process.env.SHOT_DIR}/manager-log-none.png` });
+  if (process.env.SHOT_DIR)
+    await card.screenshot({ path: `${process.env.SHOT_DIR}/manager-log-none.png` });
   await card.locator('[data-act="manager-release"]').click();
   const sheet = page.locator('[data-manager-release]');
   await expect(sheet).toContainText('명장 감독을 경질할까요?');
