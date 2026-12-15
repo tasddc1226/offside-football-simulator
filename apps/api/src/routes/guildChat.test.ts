@@ -330,7 +330,7 @@ describe('길드 채팅 (T-11-860b)', () => {
         }
       ).data;
     // 길드원이 아니면 싣지 않는다(방도 깨우지 않는다).
-    expect(await pending(outsider.cookie)).toEqual({ received: 0 });
+    expect(await pending(outsider.cookie)).toEqual({ received: 0, firstTeamAt: null });
     const { ws: aWs, room } = await join(a.guildId, (await ticketOf(a.cookie)).ticket);
     const sockets = chat.named(guildRoomName(a.guildId)).sockets;
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -358,5 +358,39 @@ describe('길드 채팅 (T-11-860b)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('T-11-950 길드원이 아닌 구단주에게만 첫 구단주 팀 시각을 싣는다(팀 없으면 null)', async () => {
+    const a = await leader('가');
+    const loner = await issueGoogleCookie(ctx, { nickname: '혼자' });
+    const noTeam = await issueGoogleCookie(ctx, { nickname: '팀없음' });
+    const first = '2026-12-10T03:00:00.000Z';
+    for (const [season, at] of [
+      [1, '2026-12-12T00:00:00.000Z'],
+      [0, first],
+    ] as const)
+      await ctx.db.insert(ownerTeams).values({
+        id: `tm_w${season}`,
+        profileId: loner.profileId,
+        season,
+        name: '혼자 FC',
+        manager: '감독',
+        formation: '4-3-3',
+        slotsJson: '[]',
+        filled: 0,
+        ovr: 70,
+        createdAt: at,
+        updatedAt: at,
+      });
+    const pending = async (cookie: string) =>
+      (
+        (await (await call('GET', '/v1/friends/pending', { cookie })).json()) as {
+          data: Record<string, unknown>;
+        }
+      ).data;
+    expect(await pending(loner.cookie)).toEqual({ received: 0, firstTeamAt: first });
+    expect(await pending(noTeam.cookie)).toEqual({ received: 0, firstTeamAt: null });
+    // 길드원이면 싣지 않는다.
+    expect(await pending(a.cookie)).not.toHaveProperty('firstTeamAt');
   });
 });

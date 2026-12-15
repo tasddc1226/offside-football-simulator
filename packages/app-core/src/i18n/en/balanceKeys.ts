@@ -103,6 +103,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildRewardScout: 'Guild weekly mission: scout ticket cap',
   guildRewardReroll: 'Guild weekly mission: reroll ticket cap',
   guildPromo: 'Guild recommendation card experiment',
+  guildWelcome: 'New-owner welcome guild recommendation',
+  guildWelcomeDays: 'New-owner welcome recommendation days',
   guildLaunchWeek: 'Guilds: launch week',
   guildLaunchJoinBy: 'Guilds: launch week join deadline',
   guildTidyOpen: 'Guilds: tidy inactive members',

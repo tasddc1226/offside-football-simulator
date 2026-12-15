@@ -677,6 +677,21 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-950 새 구단주 신규 환영 길드 추천. 1이면 길드에 없고 첫 구단주 팀을 만든 지 guildWelcomeDays일 안인 구단주 홈에 길드 카드를
+  // 보이고, 누르면 찾기 화면을 '신규 환영만'으로 연다. guildOpen이 꺼져 있으면 무시한다. guildPromo 실험 대상(A · B군)은 실험이 정한다.
+  guildWelcome: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-950 신규 환영 길드 추천 대상 일수(첫 구단주 팀을 만든 뒤).
+  guildWelcomeDays: {
+    def: 7,
+    min: 1,
+    max: 30,
+    step: 1,
+  },
   // T-11-860i 길드 오픈 첫 주 예외. 첫 주 월요일 KST 날짜(YYYYMMDD)와 가입 마감 KST 시각(YYYYMMDDHH). 둘 다 있어야 켜진다.
   // 그 주에는 마감 전에 가입한 길드원의 기여를 '그 주 시작 전 가입 · 3일' 규칙 없이 인정한다(contracts/guild guildLaunchRule).
   guildLaunchWeek: {

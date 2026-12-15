@@ -103,6 +103,8 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   guildRewardScout: '公會每週任務球探券上限',
   guildRewardReroll: '公會每週任務重抽券上限',
   guildPromo: '公會推薦卡實驗',
+  guildWelcome: '歡迎新手公會推薦',
+  guildWelcomeDays: '歡迎新手推薦天數',
   guildLaunchWeek: '公會開放首週',
   guildLaunchJoinBy: '公會開放首週加入截止',
   guildTidyOpen: '開放公會久未上線成員整理',

@@ -103,6 +103,8 @@ const ko = {
   guildRewardScout: '길드 주간 보상 스카우트 상한',
   guildRewardReroll: '길드 주간 보상 리롤 상한',
   guildPromo: '길드 추천 카드 실험',
+  guildWelcome: '신규 환영 길드 추천',
+  guildWelcomeDays: '신규 환영 추천 일수',
   guildLaunchWeek: '길드 오픈 첫 주',
   guildLaunchJoinBy: '길드 오픈 첫 주 가입 마감',
   guildTidyOpen: '길드 자리 정리 열기',

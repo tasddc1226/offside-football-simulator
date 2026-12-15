@@ -25,6 +25,8 @@
  * - T-11-860f guild_view · guild_join · guild_create · guild_leave · guild_chat_send · guild_mission_claim: 길드 화면 열기(실행마다
  *   한 번) · 가입(state joined) · 만들기 · 나가기 · 채팅 보내기 · 지난주 보상 받기. guild_exposure: 길드 추천 카드 실험에 든
  *   구단주(실행마다 한 번, group a · b, exp_id). guild_promo_click · guild_promo_dismiss: A군 카드 누름 · 닫음.
+ * - T-11-950 guild_welcome_view · guild_welcome_click · guild_welcome_dismiss: 새 구단주 신규 환영 길드 추천 카드 노출(홈에
+ *   카드가 뜰 때마다) · 누름 · 닫음(밸런스 guildWelcome). guild 행동 목록에 둔다.
  */
 import { TEAM_RANK_GROUPS, type TeamRankGroup } from '@offside/contracts/owner-team';
 import { COACH_STEPS, type CoachId } from './tutorial.js';
@@ -158,6 +160,10 @@ export const GUILD_ACTIONS = [
   'leave',
   'chat_send',
   'mission_claim',
+  // T-11-950 신규 환영 길드 추천 카드 노출 · 누름 · 닫음.
+  'welcome_view',
+  'welcome_click',
+  'welcome_dismiss',
 ] as const;
 export type GuildAction = (typeof GUILD_ACTIONS)[number];
 

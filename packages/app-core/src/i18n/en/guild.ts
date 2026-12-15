@@ -210,6 +210,10 @@ export const guild: Translation<GuildMsgs> = {
     'Up to 20 owners fill weekly missions together and talk in guild chat. Only signed-in owners get rewards.',
   promoOpen: 'Browse guilds',
   promoClose: 'Close',
+  promoWelcomeTitle: 'Guilds welcome new owners',
+  promoWelcomeBody:
+    'Join a guild that welcomes new owners, clear weekly missions together and ask questions in guild chat.',
+  promoWelcomeOpen: 'See welcoming guilds',
   rewardClaim: 'Claim reward',
   rewardDone: (p) => `Reward claimed. ${p.items}`,
   tabRank: 'Ranking',
