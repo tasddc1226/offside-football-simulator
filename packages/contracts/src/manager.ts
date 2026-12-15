@@ -58,6 +58,27 @@ export const Manager3ResultExtraSchema = z.strictObject({
 });
 export type Manager3ResultExtra = z.infer<typeof Manager3ResultExtraSchema>;
 
+/**
+ * T-11-961 감독 커리어 한 시즌 기록(감독 카드의 시즌 기록). club이 null이면 쉰 시즌이다. club은 저장용 한국어 이름이라 그릴 때 tn()을
+ * 거친다. league는 contracts club-names LEAGUE_BASE id.
+ */
+export const ManagerSeasonLogSchema = z.strictObject({
+  n: z.number().int().min(1).max(MANAGER3_SEASONS_MAX),
+  club: z.string().max(40).nullable(),
+  league: z.string().max(8).nullable(),
+  rank: z.number().int().min(0).max(40),
+  teams: z.number().int().min(0).max(40),
+  w: z.number().int().min(0).max(100),
+  d: z.number().int().min(0).max(100),
+  l: z.number().int().min(0).max(100),
+  title: z.boolean(),
+  cup: z.boolean(),
+  promoted: z.boolean(),
+  relegated: z.boolean(),
+  sacked: z.boolean(),
+});
+export type ManagerSeasonLog = z.infer<typeof ManagerSeasonLogSchema>;
+
 /** 끝낸 감독 커리어의 결과(기기가 보낸다). 감독 칸 효과는 숙련 · 성향 · 특기만 쓴다. */
 export const ManagerResultSchema = z.strictObject({
   mastery: ManagerMasterySchema,
@@ -86,6 +107,8 @@ export const ManagerResultSchema = z.strictObject({
   draws: z.number().int().min(0).max(1000),
   losses: z.number().int().min(0).max(1000),
   v3: Manager3ResultExtraSchema.optional(),
+  /** T-11-961 시즌 기록. 이 필드가 생기기 전에 끝낸 카드 · 옛 앱이 보낸 결과에는 없다. */
+  history: z.array(ManagerSeasonLogSchema).max(MANAGER3_SEASONS_MAX).optional(),
 });
 export type ManagerResult = z.infer<typeof ManagerResultSchema>;
 

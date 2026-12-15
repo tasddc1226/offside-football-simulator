@@ -95,6 +95,8 @@ export const manager: Translation<ManagerMsgs> = {
   historyRest: (p) => `${p.n}シーズン · 休み`,
   myManagers: '自分の監督',
   noManagers: '終えた監督キャリアはまだありません。',
+  seasonLog: 'シーズン記録',
+  seasonLogNone: 'シーズン記録を残す前に終えた監督なので、表示できません。',
   grade: (p) => `ランク ${p.grade}`,
   seasons: (p) => `${p.n}シーズン`,
   specials: '特技',

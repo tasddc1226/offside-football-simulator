@@ -1,3 +1,4 @@
+import { ManagerResultSchema } from '@offside/contracts';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { ManagerOrigin } from '@offside/contracts/manager-rules';
@@ -158,6 +159,9 @@ describe('감독 커리어 3 진행', () => {
     expect(Object.keys(r.mastery).sort()).toEqual(['3-5-2', '4-3-3', '4-4-2']);
     expect(r.specials.length).toBeLessThanOrEqual(2);
     expect(r.seasons).toBe(s.season);
+    // T-11-961 시즌 기록은 서버 계약에 맞고 시즌마다 한 줄이다.
+    expect(r.history).toHaveLength(s.history.length);
+    expect(ManagerResultSchema.safeParse(r).success).toBe(true);
   });
 
   it('엔딩은 우승 · 재기 · 승격 · 원클럽 · 저니맨 순으로 먼저 맞는 것이고, 기준은 맡은 시즌 수를 따른다', () => {
