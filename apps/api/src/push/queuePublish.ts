@@ -9,6 +9,10 @@ export type PushWork =
 export const pushTable = (kind: 'news' | 'personal') =>
   kind === 'news' ? 'push_news_deliveries' : 'push_deliveries';
 
+/** id 목록으로 좁힌 쿼리는 `+state`로 (state, due_at) 인덱스를 끄고 기본키로 찾게 한다.
+ * D1에는 통계가 없어 id가 많으면 열린 행 전체를 훑는다(12-14 공지 발송 중 과부하). */
+export const stateCol = (ids?: string[]) => (ids ? ('+state' as const) : ('state' as const));
+
 /** D1 is a transactional delivery ledger. Only Queue consumers contact Expo.
  * Recovery republishes committed work after a missed/failed Queue publish. No tokens in messages.
  * Existing (state,due_at) indexes bound each scan; at most 300 records per state per tick.

@@ -1,6 +1,6 @@
 <script lang="ts">
   // T-11-804 첫 시즌 선수 정보 고치기 창. 첫 시즌 결산 전(career.length === 0, 은퇴 전)에 선수 탭의 '고치기'와 이름 옆 연필에서
-  // 연다. 이름 · 주발 · 체격을 무료로, 몇 번이든 고친다. 서버를 부르지 않는다(첫 시즌 업로드가 고친 값으로 처음 들어간다).
+  // 연다. 이름 · 주발 · 체격을 무료로, 몇 번이든 고친다. T-11-918 국적은 커리어당 한 번(밸런스 nationEditOpen으로 끈다). 서버를 부르지 않는다(첫 시즌 업로드가 고친 값으로 처음 들어간다).
   // 첫 화면 번들 밖 지연 청크(여는 쪽이 import()로 부른다).
   import type { GameState } from '@offside/game/types';
   import { BODY_LIMITS } from '@offside/contracts/body';
@@ -12,9 +12,14 @@
     bodyMessage,
     bodyPreview,
     bodyWaiting,
+    nationField,
+    nationFieldNote,
     playerEditDraft,
     playerEditInput,
   } from '@offside/app-core/player-edit-view';
+  import { isKorean, nationOf } from '@offside/game/nation';
+  import { tn } from '@offside/game/i18n/names';
+  import NationPicker from './NationPicker.svelte';
   import { playerEditText as L } from '@offside/app-core/i18n/ko/playerEdit';
   import { createText as C } from '@offside/app-core/i18n/ko/create';
   import PopSheet from './PopSheet.svelte';
@@ -28,6 +33,16 @@
   let h = $state<number | null>(start.h);
   let w = $state<number | null>(start.w);
   let foot = $state(start.foot);
+  let nation = $state(start.nation);
+  const nf = $derived(nationField(s));
+  const picked = $derived(nationOf({ nation }));
+  const nationLine = $derived(
+    nf !== 'open'
+      ? nationFieldNote(nf)
+      : nation === start.nation
+        ? L.nationOnce
+        : `${L.nationConfirm({ nation: tn(picked.ko) })} ${isKorean({ nation }) ? L.nationAfterHome : L.nationAfterForeign({ nation: tn(picked.ko) })}`,
+  );
   let message = $state('');
   const canBody = $derived(bodyEditable(s));
   const played = $derived(s.season.played > 0);
@@ -39,7 +54,7 @@
 
   function submit(e: SubmitEvent) {
     e.preventDefault();
-    const d = playerEditDraft(s, { name, h, w, foot });
+    const d = playerEditDraft(s, { name, h, w, foot, nation });
     if (!d.ok) {
       // 체격 오류는 체격 칸 아래 안내가 이미 보여 준다(알림으로 한 번 더 읽지 않는다).
       message = d.field === 'body' ? '' : d.message;
@@ -74,6 +89,19 @@
       </div>
       <small class="muted" data-pe-foot-note>{L.footNote}</small>
     </fieldset>
+
+    {#if nf !== 'hidden'}
+      <div class="pe-field" data-pe-nation>
+        {#if nf === 'open'}
+          <label class="fs-sm" for="pe-nation">{L.nation}</label>
+          <NationPicker id="pe-nation" bind:value={nation} />
+        {:else}
+          <span class="fs-sm">{L.nation}</span>
+          <b>{tn(nationOf(s).ko)}</b>
+        {/if}
+        <small class:muted={nf !== 'open' || nation === start.nation} class:pe-warn={nf === 'open' && nation !== start.nation} aria-live="polite" data-pe-nation-note>{nationLine}</small>
+      </div>
+    {/if}
 
     <fieldset class="pe-field">
       <legend class="fs-sm">{L.body}</legend>
@@ -178,5 +206,8 @@
   }
   .pe-err {
     color: var(--bad);
+  }
+  .pe-warn {
+    font-weight: 600;
   }
 </style>

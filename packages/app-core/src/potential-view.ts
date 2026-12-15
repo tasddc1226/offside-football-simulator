@@ -2,6 +2,7 @@
 // 육성 중에는 시즌 결산에 스카우트 한마디(scoutHint.ts)로 대략적인 수준만 알려 준다.
 import { gradeOf, truePot } from '@offside/game/stats';
 import type { GameState, HofEntry, LogEntry } from '@offside/game/types';
+import { gStatsText as GS } from '@offside/game/i18n/ko/gStats';
 import { gamePotentialNoteText } from './i18n/ko/gamePotentialNote';
 
 /** 안내 문구 — 언어가 정해진 뒤에 읽도록 함수로 둔다(모듈 최상위 상수는 영어가 안 나온다). */
@@ -57,10 +58,21 @@ export function potentialFlow(s: GameState): PotentialFlow | undefined {
 export const hofPotentialFlow = (h: HofEntry): PotentialFlow | undefined =>
   h.pot !== undefined && h.potFlow ? flowOf(h.pot, h.potFlow) : undefined;
 
-/** 옛 세이브·복원된 결산에도 적용한다. 원본은 수정하지 않아 엔진 결과와 저장 의미를 보존한다. */
+/**
+ * 옛 세이브·복원된 결산(T-11-935 전, tag 없는 로그 · 결산 notes의 재평가 문장)에만 쓰는 문장 판정. 네 언어 머리말을 본다.
+ * 새 로그는 언어와 상관없는 LogEntry.tag로, 새 결산은 SeasonEndResult.rescoutEnd로 판정한다.
+ */
 export const isPotentialReassessment = (text: string): boolean =>
-  /^(?:스카우트 재평가|Scout reassessment)(?:[: ·]|$)/.test(text);
-export const visibleSeasonNotes = (notes: readonly string[]): string[] =>
-  notes.filter((text) => !isPotentialReassessment(text));
+  /^(?:스카우트 재평가|Scout reassessment|スカウト再評価|球探重新評估)(?:[: ·：]|$)/.test(text);
+/** 시즌 결산 안내. 재평가 문장은 숨기고, 마지막(24세) 재평가를 한 시즌이면 등급 없는 안내 한 줄을 붙인다. */
+export const visibleSeasonNotes = (notes: readonly string[], rescoutEnd?: boolean): string[] => {
+  const out = notes.filter((text) => !isPotentialReassessment(text));
+  return rescoutEnd ? [...out, GS.rescoutEnd] : out;
+};
+/** 최근 소식. 21세 재평가 줄은 숨기고, 24세 재평가 줄은 등급 · 오르내림(kind) 없이 안내로 바꿔 그린다. 원본은 그대로 둔다. */
 export const visibleCareerLog = (entries: readonly LogEntry[]): LogEntry[] =>
-  entries.filter((entry) => !isPotentialReassessment(entry.text));
+  entries.flatMap((entry) => {
+    if (entry.tag === 'rescoutEnd') return [{ ...entry, text: GS.rescoutEnd, kind: '' }];
+    if (entry.tag === 'rescout' || isPotentialReassessment(entry.text)) return [];
+    return [entry];
+  });

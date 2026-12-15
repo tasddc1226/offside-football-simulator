@@ -11,8 +11,8 @@ const ko = {
   rescoutNarrow: '평가 범위가 좁혀졌습니다.',
   rescoutLog: (p: { before: string; after: string; note: string }) =>
     `스카우트 재평가: 잠재력 ${p.before} → ${p.after}등급. ${p.note}`,
-  rescoutNote: (p: { before: string; after: string }) =>
-    `스카우트 재평가 · 잠재력 ${p.before} → ${p.after}`,
+  /** T-11-935 24세(마지막) 재평가 안내. 등급은 은퇴 때만 보이므로 등급 없이 말한다(시즌 결산 · 최근 소식). */
+  rescoutEnd: '스카우트 재평가가 끝났어요. 실제 잠재력은 은퇴 때 공개되고, 그때 더 바뀔 수 있어요.',
   // 변화량 칩
   chipCond: '컨디션',
   chipMorale: '사기',

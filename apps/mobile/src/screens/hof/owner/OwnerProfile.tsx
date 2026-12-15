@@ -29,6 +29,9 @@ import { GradeEmblem } from '../../../ui/GradeEmblem';
 import { Press } from '../../../ui/Press';
 import { Txt } from '../../../ui/Txt';
 import { useOnPull } from '../../../ui/refresh';
+import { guildText as GL } from '@offside/app-core/i18n/ko/guild';
+import type { OwnerGuildBrief } from '@offside/contracts';
+import { GuildPeek } from '../../guild/GuildPeek';
 
 const rank = (n: number | null) => (n ? L.rank({ n }) : L.none);
 
@@ -38,6 +41,9 @@ export default function OwnerProfile({ teamId }: { teamId: string }) {
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [owner, setOwner] = useState<Owner | null>(null);
   const [mine, setMine] = useState(false);
+  // T-11-944 소속 길드(없거나 가려졌으면 서버가 싣지 않는다). 누르면 길드 공개 시트.
+  const [guild, setGuild] = useState<OwnerGuildBrief | null>(null);
+  const [guildOpen, setGuildOpen] = useState(false);
 
   const load = useCallback(
     async (silent = false) => {
@@ -49,6 +55,7 @@ export default function OwnerProfile({ teamId }: { teamId: string }) {
       }
       setOwner(r.data.owner);
       setMine(r.data.mine);
+      setGuild(r.data.guild ?? null);
       setStatus('ready');
     },
     [teamId],
@@ -223,11 +230,36 @@ export default function OwnerProfile({ teamId }: { teamId: string }) {
                   </Txt>
                 </Press>
               ) : null}
+              {guild ? (
+                <Press
+                  testID="owner-guild"
+                  accessibilityRole="button"
+                  accessibilityLabel={GL.profileGuildOpen({ name: guild.name })}
+                  onPress={() => setGuildOpen(true)}
+                  style={[rowStyle, team ? { borderTopWidth: 1, borderTopColor: c.line } : null]}
+                >
+                  <TeamLogo name={guild.name} logo={guild.emblem} size={36} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Txt bold numberOfLines={1}>
+                      {guild.name}
+                    </Txt>
+                    <Txt tone="muted" numberOfLines={1} style={{ fontSize: rem(FONT.caption) }}>
+                      {GL.profileGuild}
+                    </Txt>
+                  </View>
+                  <Txt tone="muted" style={{ fontSize: rem(1.25) }} importantForAccessibility="no">
+                    ›
+                  </Txt>
+                </Press>
+              ) : null}
               <Press
                 testID={mine ? 'owner-hall' : 'owner-hall-visit'}
                 accessibilityRole="button"
                 onPress={() => (mine ? go('honors') : openOwnerHallVisit(teamId))}
-                style={[rowStyle, team ? { borderTopWidth: 1, borderTopColor: c.line } : null]}
+                style={[
+                  rowStyle,
+                  team || guild ? { borderTopWidth: 1, borderTopColor: c.line } : null,
+                ]}
               >
                 <Txt bold numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
                   {mine ? L.manage : L.openHall}
@@ -314,6 +346,16 @@ export default function OwnerProfile({ teamId }: { teamId: string }) {
               </Txt>
             )}
           </Card>
+          {guildOpen && guild ? (
+            <GuildPeek
+              guild={guild}
+              onClose={() => setGuildOpen(false)}
+              onMember={(id) => {
+                setGuildOpen(false);
+                appState.hof = { ...appState.hof, team: id, owner: true };
+              }}
+            />
+          ) : null}
         </>
       ) : null}
     </LoadState>

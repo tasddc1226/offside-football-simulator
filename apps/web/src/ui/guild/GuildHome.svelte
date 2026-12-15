@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage';
+  export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage' | 'rank';
 </script>
 
 <script lang="ts">
@@ -14,6 +14,8 @@
   import TierBadge from '../TierBadge.svelte';
   import { toast } from '../helpers.js';
   import { clearApiCache } from '@offside/app-core/api/client';
+  import { guildChatSeen, unreadBadge } from '@offside/app-core/api/friendPending';
+  import { untrack } from 'svelte';
   import { go } from '../nav.js';
   import { goBack } from '../history.svelte.js';
   import { trackViewport } from '../viewport.js';
@@ -22,6 +24,7 @@
   import GuildForm, { type GuildFormValue } from './GuildForm.svelte';
   import GuildTabs from './GuildTabs.svelte';
   import GuildMission from './GuildMission.svelte';
+  import GuildRank from './GuildRank.svelte';
   import MoreIcon from './MoreIcon.svelte';
   import {
     fetchGuildPage,
@@ -30,13 +33,14 @@
     patchGuild,
     reviewGuildApplication,
     setGuildRole,
+    tidyGuildMembers,
     type GuildMember,
     type GuildMeResponse,
     type GuildPageResponse,
   } from '@offside/app-core/api/guild';
-  import { GUILD_SORTS, guildDateTime, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSortLabel, type GuildSort } from '@offside/app-core/guildView';
+  import { GUILD_SORTS, guildDateTime, guildLastRankText, guildLevelTag, guildLevelView, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSeenText, guildSortLabel, guildTidyDoneText, guildTidyTargets, type GuildSort } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
-  import { guildCan, type GuildRole } from '@offside/contracts/guild';
+  import { GUILD_IDLE_DAYS, guildCan, type GuildRole } from '@offside/contracts/guild';
   import { lastClosedSeason } from '@offside/contracts/service-seasons';
   import { LOCALE_NAMES } from '@offside/contracts/i18n';
 
@@ -47,7 +51,8 @@
 
   let inviteOpen = $state(false);
   const tabs = $derived([
-    { key: 'chat' as const, label: L.tabChat },
+    // T-11-944 다른 탭을 보는 중 안 읽은 채팅이 있으면 채팅 탭에 수(앱을 열 때 · 돌아올 때 받은 수, 99에서 멈춘다).
+    { key: 'chat' as const, label: L.tabChat, badge: tab === 'chat' ? 0 : appState.guildChat, badgeLabel: L.chatUnread({ n: unreadBadge(appState.guildChat) ?? '0' }) },
     { key: 'members' as const, label: L.tabMembers },
     // 미션이 꺼져 있으면(/v1/guilds/me에 mission이 없으면) 탭도 없다.
     ...(me.mission ? [{ key: 'mission' as const, label: L.tabMission, badge: me.reward ? 1 : 0, badgeLabel: L.rewardTitle }] : []),
@@ -58,7 +63,15 @@
       badge: guildCan.review(role) ? me.pending.length : 0,
       badgeLabel: L.pendingTitle({ n: me.pending.length }),
     },
+    // T-11-929 순위 탭은 서버가 rankOpen을 실을 때만(밸런스 guildLevel · guildRank).
+    ...(me.rankOpen ? [{ key: 'rank' as const, label: L.tabRank }] : []),
   ]);
+  // 순위 탭을 보던 중 다시 받은 상태에 rankOpen이 없으면 채팅으로 돌린다.
+  const shown = $derived<GuildHomeTab>(tab === 'rank' && !me.rankOpen ? 'chat' : tab);
+  // T-11-929 레벨 · 경험치 · 지난주 순위(서버가 실을 때만, 밸런스 guildLevel).
+  const lvTag = $derived(guildLevelTag(g));
+  const lvView = $derived(guildLevelView(g));
+  const lastRank = $derived(guildLastRankText(g, me.rankOpen));
   let page = $state<GuildPageResponse | null>(null);
   let pageStatus = $state<'loading' | 'ready' | 'error'>('loading');
   let sort = $state<GuildSort>('ovr');
@@ -76,20 +89,44 @@
   $effect(() => {
     if (tab === 'members' && !page) void loadPage();
   });
+  // T-11-944 채팅 탭을 열면 읽은 것으로 본다(서버는 소켓을 열 때 · 닫을 때 적는다). 다음 확인은 메모 대신 새 수를 받는다.
+  $effect(() => {
+    if (shown !== 'chat') return;
+    untrack(() => {
+      if (appState.guildChat) appState.guildChat = 0;
+    });
+    return () => guildChatSeen();
+  });
   const ranked = $derived(page ? guildRanked(page.members, sort) : []);
   const nameOf = (m: { name: string | null }) => m.name ?? L.ownerFallback;
 
-  async function run(p: Promise<{ ok: true } | { ok: false; error: { message: string } }>, done: string) {
+  async function run<D>(p: Promise<{ ok: true; data: D } | { ok: false; error: { message: string } }>, done: string | ((data: D) => string)) {
     busy = true;
     const r = await p;
     busy = false;
     if (!r.ok) return toast(r.error.message), false;
-    toast(done);
+    toast(typeof done === 'string' ? done : done(r.data));
     picked = null;
     page = null;
     onchange();
     if (tab === 'members') void loadPage();
     return true;
+  }
+  // T-11-927 자리 정리: 서버가 오래 접속하지 않았다고 표시한 길드원 중 내 역할로 내보낼 수 있는 사람(길드원 탭 띠 → 시트).
+  const tidyTargets = $derived(page ? guildTidyTargets(page.members, g.key, role) : []);
+  let tidyOpen = $state(false);
+  let tidyKeys = $state<string[]>([]);
+  function openTidy() {
+    tidyKeys = tidyTargets.map((m) => m.key);
+    tidyOpen = true;
+  }
+  function toggleTidy(key: string) {
+    tidyKeys = tidyKeys.includes(key) ? tidyKeys.filter((k) => k !== key) : [...tidyKeys, key];
+  }
+  async function tidy() {
+    const keys = tidyKeys;
+    if (keys.length === 0) return;
+    if (await run(tidyGuildMembers(g.id, keys), (d) => guildTidyDoneText(keys.length, d.removed))) tidyOpen = false;
   }
   function kick(m: GuildMember) {
     if (confirm(L.kickConfirm({ name: nameOf(m) }))) void run(kickGuildMember(g.id, m.key), L.done);
@@ -129,10 +166,10 @@
 </script>
 
 {#snippet tabBar()}
-  <GuildTabs {tabs} value={tab} label={L.title} onpick={ontab} />
+  <GuildTabs {tabs} value={shown} label={L.title} onpick={ontab} />
 {/snippet}
 
-{#if tab === 'chat'}
+{#if shown === 'chat'}
   <GuildChat
     {role}
     name={guildName(g)}
@@ -154,7 +191,7 @@
   <TeamLogo logo={g.emblem} name={guildName(g)} size={32} decorative />
   <div class="chat-heading">
     <h1 class="guild-head-name">{guildName(g)}</h1>
-    <span class="muted fs-xs">{guildRoleLabel(role)} · {L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })}</span>
+    <span class="muted fs-xs">{lvTag ? `${lvTag} · ` : ''}{guildRoleLabel(role)} · {L.members({ n: g.members, max: g.max })} · {L.active({ n: g.active })}</span>
   </div>
   <button class="btn btn-sm" aria-haspopup="dialog" data-act="guild-invite" onclick={() => (inviteOpen = true)}>{L.invite}</button>
 </header>
@@ -162,23 +199,32 @@
 {@render tabBar()}
 
 <div class="guild-frame-body">
-{#if me.reward && (tab === 'mission' || !me.mission)}<GuildMission {me} part="reward" {onchange} />{/if}
-{#if tab === 'mission'}
+{#if me.reward && (shown === 'mission' || !me.mission)}<GuildMission {me} part="reward" {onchange} />{/if}
+{#if shown === 'mission'}
   <GuildMission {me} part="mission" {onchange} />
-{:else if tab === 'members'}
+{:else if shown === 'rank'}
+  <GuildRank mine={g.id} />
+{:else if shown === 'members'}
   <section class="card stack" data-guild-members>
     <div class="hof-sorts" role="group" aria-label={L.sortLabel}>
       {#each GUILD_SORTS as s (s)}<button class="hof-sort" aria-pressed={sort === s} data-guild-sort={s} onclick={() => (sort = s)}>{guildSortLabel(s)}</button>{/each}
     </div>
+    {#if tidyTargets.length > 0}
+      <div class="row guild-row guild-tidy" data-guild-tidy-banner>
+        <span class="fs-sm guild-grow">{L.tidyBanner({ days: GUILD_IDLE_DAYS, n: tidyTargets.length })}</span>
+        <button class="btn btn-sm" aria-haspopup="dialog" data-act="guild-tidy-open" onclick={openTidy}>{L.tidyOpen}</button>
+      </div>
+    {/if}
     <LoadState status={pageStatus} failText={L.loadFail} retry={() => void loadPage()} rows={5}>
       <ol class="guild-members">
         {#each ranked as { member: m, rank } (m.key)}
+          {@const seen = guildSeenText(m)}
           <li class="guild-member" class:me={m.key === g.key} data-guild-member={m.key} data-rank={rank ?? ''}>
             <span class="guild-rank num" aria-label={rank ? L.rankNo({ n: rank }) : undefined}>{rank ?? '–'}</span>
             <TeamLogo logo={m.team?.logo} name={m.team?.name ?? nameOf(m)} size={36} decorative />
             <div class="stack guild-grow">
               <b class="guild-member-name">{nameOf(m)}{#if m.tier}<TierBadge tag={{ tier: m.tier, season: tierSeason }} />{/if}{#if m.role !== 'member'}<span class="pill good guild-pill">{guildRoleLabel(m.role)}</span>{/if}</b>
-              <span class="muted fs-xs">{m.team ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}` : L.noTeam}{#if !m.active}{` · ${L.inactive}`}{/if}</span>
+              <span class="muted fs-xs">{m.team ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}` : L.noTeam}{#if seen}{` · ${seen}`}{/if}</span>
             </div>
             {#if m.key !== g.key && (m.profileTeamId || guildCan.kick(role, m.role) || guildCan.appoint(role))}
               <button class="icon-btn guild-more" aria-haspopup="dialog" aria-label={L.memberMenu({ name: nameOf(m) })} data-act="guild-member-menu" onclick={() => (picked = m)}><MoreIcon /></button>
@@ -189,6 +235,20 @@
     </LoadState>
   </section>
 {:else}
+  {#if lvView}
+    <section class="card stack" data-guild-level-card>
+      <div class="row guild-row">
+        <h2 class="guild-h guild-grow">{L.levelTitle}</h2>
+        <b class="num" data-guild-level>{lvView.tag}</b>
+      </div>
+      <div class="guild-xp" role="progressbar" aria-label={L.levelTitle} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(lvView.ratio * 100)} aria-valuetext={lvView.text}>
+        <span style:width={`${Math.round(lvView.ratio * 100)}%`}></span>
+      </div>
+      <span class="muted fs-xs" data-guild-level-next>{lvView.text}</span>
+      {#if lastRank}<span class="fs-sm" data-guild-last-rank>{lastRank}</span>{/if}
+      <p class="muted fs-xs guild-intro">{L.levelHow}</p>
+    </section>
+  {/if}
   {#if !guildCan.edit(role)}
     <section class="card stack" data-guild-about>
       <h2 class="guild-h">{L.editTitle}</h2>
@@ -253,6 +313,28 @@
   </PopSheet>
 {/if}
 
+{#if tidyOpen}
+  <PopSheet label={L.tidyTitle} onclose={() => (tidyOpen = false)}>
+    <div class="stack" style="gap:8px" data-guild-tidy-sheet>
+      <b>{L.tidyTitle}</b>
+      <span class="muted fs-xs">{L.tidyLead}</span>
+      <ul class="guild-tidy-list">
+        {#each tidyTargets as m (m.key)}
+          {@const seen = guildSeenText(m)}
+          <li>
+            <label class="row guild-row" data-guild-tidy-row={m.key}>
+              <input type="checkbox" checked={tidyKeys.includes(m.key)} aria-label={L.tidyPick({ name: nameOf(m) })} onchange={() => toggleTidy(m.key)} />
+              <span class="stack guild-grow guild-pending-who"><b class="guild-pending-name">{nameOf(m)}</b>{#if seen}<span class="muted fs-xs">{seen}</span>{/if}</span>
+            </label>
+          </li>
+        {/each}
+      </ul>
+      <button class="btn btn-danger" data-act="guild-tidy-submit" disabled={busy || tidyKeys.length === 0} onclick={() => void tidy()}>{L.tidySubmit({ n: tidyKeys.length })}</button>
+      <button class="btn" onclick={() => (tidyOpen = false)}>{L.cancel}</button>
+    </div>
+  </PopSheet>
+{/if}
+
 {#if picked}
   {@const m = picked}
   <PopSheet label={L.memberMenu({ name: nameOf(m) })} onclose={() => (picked = null)}>
@@ -293,5 +375,11 @@
   .guild-intro {margin:0;overflow-wrap:anywhere;}
   .guild-more {flex:none;width:44px;padding:0;display:grid;place-items:center;}
   .guild-h {margin:0;font-size:var(--fs-body1);font-weight:700;}
+  .guild-tidy {padding:8px 10px;border-radius:var(--radius-sm);background:color-mix(in srgb, var(--line) 40%, transparent);}
+  .guild-tidy-list {list-style:none;margin:0;padding:0;max-height:50vh;overflow-y:auto;}
+  .guild-tidy-list li {padding:6px 0;border-top:1px solid var(--line);}
+  .guild-tidy-list li:first-child {border-top:0;}
+  .guild-xp {height:8px;border-radius:999px;background:color-mix(in srgb, var(--line) 70%, transparent);overflow:hidden;}
+  .guild-xp span {display:block;height:100%;background:var(--pitch);border-radius:inherit;}
   .guild-leave {display:flex;justify-content:center;margin-top:8px;padding-top:12px;border-top:1px solid var(--line);}
 </style>

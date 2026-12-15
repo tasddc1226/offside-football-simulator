@@ -23,7 +23,7 @@ import { EraCard } from '../screens/game/EraRival';
 export function SeasonResult({ v }: { v: Extract<SheetView, { kind: 'season' }> }) {
   const s = useSnapshot(v);
   const c = useColors();
-  const notes = visibleSeasonNotes(s.notes);
+  const notes = visibleSeasonNotes(s.notes, s.rescoutEnd);
   return (
     <>
       <Txt v="eyebrow">{s.eyebrow}</Txt>

@@ -1,0 +1,30 @@
+{
+  "id": "t-11-944-guild-profile-unread",
+  "title": "프로필에 소속 길드 · 길드 채팅 새 메시지 표시",
+  "items": [
+    "다른 구단주 프로필에서 소속 길드를 볼 수 있어요. 길드 이름을 누르면 그 길드의 소개와 길드원이 보여요.",
+    "길드 채팅에 아직 안 본 메시지가 있으면 구단주 화면의 길드 칸에 빨간 점이 떠요. 채팅을 열면 꺼져요."
+  ],
+  "en": {
+    "title": "Guilds on profiles and new guild chat messages",
+    "items": [
+      "Owner profiles now show which guild the owner belongs to. Tap the guild name to see its intro and members.",
+      "When your guild chat has messages you have not seen, a red dot appears on the Guild tile on the owner screen. It goes away once you open the chat."
+    ]
+  },
+  "ja": {
+    "title": "プロフィールに所属ギルド・ギルドチャットの新着表示",
+    "items": [
+      "他のオーナーのプロフィールで所属ギルドが見られます。ギルド名を押すと、そのギルドの紹介とメンバーが表示されます。",
+      "ギルドチャットに未読メッセージがあると、オーナー画面のギルドの欄に赤い点が付きます。チャットを開くと消えます。"
+    ]
+  },
+  "zh": {
+    "title": "檔案顯示所屬公會、公會聊天新訊息提示",
+    "items": [
+      "在其他老闆的檔案中可以看到所屬公會。點公會名稱就能看到該公會的介紹與成員。",
+      "公會聊天有尚未查看的訊息時，老闆畫面的公會欄位會出現紅點。打開聊天後就會消失。"
+    ]
+  },
+  "availability": "web-app"
+}

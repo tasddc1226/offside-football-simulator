@@ -139,6 +139,15 @@ export function fairnessView(): FairnessView {
             }),
           ]
         : []),
+      // T-11-939 강화 게이지(밸런스로 켰을 때만).
+      ...(values.enhanceGaugeStep > 0 && values.enhanceGaugeMax > 0
+        ? [
+            L.enhanceGauge({
+              lv: values.enhanceGaugeFrom,
+              n: Math.ceil(values.enhanceGaugeMax / values.enhanceGaugeStep - 1e-9),
+            }),
+          ]
+        : [L.enhanceNoGauge]),
       ...(values.enhanceOpen ? [] : [L.enhanceClosed]),
     ],
     hidden: [

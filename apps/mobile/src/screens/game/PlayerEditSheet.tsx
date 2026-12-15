@@ -1,6 +1,6 @@
 // T-11-804 첫 시즌 선수 정보 고치기 창(웹 PlayerEditSheet.svelte). 첫 시즌 결산 전(career.length === 0, 은퇴 전)에 선수 탭의
 // '고치기'와 이름 옆 연필(Game.tsx)에서 연다. 이름 · 주발 · 체격을 무료로, 몇 번이든 고친다. 서버를 부르지 않는다(첫 시즌
-// 업로드가 고친 값으로 처음 들어간다).
+// 업로드가 고친 값으로 처음 들어간다). T-11-918 국적은 커리어당 한 번(밸런스 nationEditOpen으로 끈다).
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { useSnapshot } from 'valtio';
@@ -13,12 +13,17 @@ import {
   bodyMessage,
   bodyWaiting,
   bodyPreview,
+  nationField,
+  nationFieldNote,
   playerEditDraft,
   playerEditInput,
 } from '@offside/app-core/player-edit-view';
 import { playerEditText as L } from '@offside/app-core/i18n/ko/playerEdit';
 import { createText as C } from '@offside/app-core/i18n/ko/create';
 import type { GameState } from '@offside/game/types';
+import { isKorean, nationOf } from '@offside/game/nation';
+import { tn } from '@offside/game/i18n/names';
+import { NationPicker } from '../create/NationPicker';
 import { save, toast } from '../../game/host';
 import { appState } from '../../store';
 import { revealFocusedInput } from '../../ui/scroll';
@@ -36,6 +41,7 @@ export function PlayerEditSheet({ close }: { close: () => void }) {
   const [h, setH] = useState<number | null>(start?.h ?? null);
   const [w, setW] = useState<number | null>(start?.w ?? null);
   const [foot, setFoot] = useState(start?.foot ?? FEET[0]!);
+  const [nation, setNation] = useState(start?.nation ?? 'KR');
   const [message, setMessage] = useState('');
   if (!s || !start) return null;
 
@@ -53,10 +59,24 @@ export function PlayerEditSheet({ close }: { close: () => void }) {
         ? `${L.bodyNote} ${L.bodyPlayed}`
         : L.bodyNote;
 
+  const nf = nationField(s);
+  const nationChanged = nf === 'open' && nation !== start.nation;
+  const picked = nationOf({ nation });
+  const nationLine =
+    nf !== 'open'
+      ? nationFieldNote(nf)
+      : !nationChanged
+        ? L.nationOnce
+        : `${L.nationConfirm({ nation: tn(picked.ko) })} ${
+            isKorean({ nation })
+              ? L.nationAfterHome
+              : L.nationAfterForeign({ nation: tn(picked.ko) })
+          }`;
+
   const submit = () => {
     const g = appState.G;
     if (!g) return;
-    const d = playerEditDraft(g, { name, h, w, foot });
+    const d = playerEditDraft(g, { name, h, w, foot, nation });
     // 체격 오류는 체격 칸 아래 안내가 이미 보여 준다(알림으로 한 번 더 읽지 않는다).
     if (!d.ok) return setMessage(d.field === 'body' ? '' : d.message);
     if (!d.changed) return setMessage(L.same);
@@ -115,6 +135,33 @@ export function PlayerEditSheet({ close }: { close: () => void }) {
           {L.footNote}
         </Txt>
       </Field>
+      {nf !== 'hidden' ? (
+        <Field label={L.nation}>
+          {nf === 'open' ? (
+            <NationPicker
+              testID="pe-nation"
+              value={nation}
+              onChange={(v) => {
+                setNation(v);
+                setMessage('');
+              }}
+            />
+          ) : (
+            <Txt bold testID="pe-nation-current">
+              {tn(nationOf(s).ko)}
+            </Txt>
+          )}
+          <Txt
+            v="sm"
+            tone={nationChanged ? undefined : 'muted'}
+            bold={nationChanged}
+            testID="pe-nation-note"
+            accessibilityLiveRegion="polite"
+          >
+            {nationLine}
+          </Txt>
+        </Field>
+      ) : null}
       <Field label={L.body}>
         {canBody ? (
           <>

@@ -20,6 +20,9 @@ import {
   ownerTitleAwards,
   ownerTitleProgress,
   appMeta,
+  balanceVersions,
+  guildMembers,
+  guilds,
 } from '../db/schema.js';
 import { createTestD1, spyDb, syncCards, type TestD1 } from '../test/d1.js';
 import { installFakeEdgeCache } from '../test/edgeCache.js';
@@ -284,6 +287,44 @@ describe('/v1/owners · /v1/owner/title (T-11-150 구단주 프로필 · 대표 
       expect((await callJson(env, 'GET', path, { cookie: a.cookie })).status).toBe(200);
       expect(seen.length).toBe(first);
     });
+  });
+
+  it('T-11-944 소속 길드를 싣고, 가려진 길드 · 길드가 꺼졌으면 싣지 않는다', async () => {
+    const a = await owner('길드원');
+    const guildOf = async () =>
+      OwnerRes.parse(await (await call('GET', `/v1/owners/by-team/${a.team.id}`)).json()).data
+        .guild;
+    const gid = `gld_${crypto.randomUUID()}`;
+    const emblem = { shape: 's', pattern: 'plain', text: 'FC', bg: '#1c4a35', fg: '#f0b437' };
+    await ctx.db.insert(guilds).values({
+      id: gid,
+      name: '새벽축구회',
+      nameKey: '새벽축구회',
+      code: 'ABC123',
+      emblemJson: JSON.stringify(emblem),
+      lang: 'ko',
+      joinMode: 'open',
+      createdAt: AT,
+      lastActiveAt: AT,
+    });
+    await ctx.db
+      .insert(guildMembers)
+      .values({ profileId: a.profileId, guildId: gid, role: 'member', joinedAt: AT, seenAt: AT });
+    // 길드가 꺼져 있으면(활성 밸런스 없음) 싣지 않는다.
+    expect(await guildOf()).toBeUndefined();
+    await ctx.db.insert(balanceVersions).values({
+      version: 1,
+      status: 'active',
+      note: '',
+      valuesJson: JSON.stringify({ guildOpen: 1 }),
+      createdBy: 'test',
+      createdAt: AT,
+      updatedAt: AT,
+      activatedAt: AT,
+    });
+    expect(await guildOf()).toEqual({ id: gid, name: '새벽축구회', emblem });
+    await ctx.db.update(guilds).set({ hidden: true });
+    expect(await guildOf()).toBeUndefined();
   });
 
   it('없는 팀이면 404, 로그인 안 했으면 명예관을 못 연다', async () => {

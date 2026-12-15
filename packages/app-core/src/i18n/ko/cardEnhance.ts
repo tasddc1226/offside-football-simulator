@@ -1,6 +1,6 @@
 // T-11-373 카드 강화(웹 team/EnhanceSheet.svelte · 앱 screens/owner/EnhanceSheet.tsx · app-core cardEnhance.ts).
 import { ns } from '../core';
-import { iGa } from '../../format';
+import { iGa, withEulReul } from '../../format';
 
 const ko = {
   title: '카드 강화',
@@ -39,6 +39,13 @@ const ko = {
   failNote: (p: { lv: number }) =>
     `실패하면 한 단계 내려가요(+${p.lv}). 유지되면 단계는 그대로예요.`,
   failSafe: '이 단계에서는 실패해도 내려가지 않아요.',
+  /** T-11-939 강화 게이지(실패 누적 → 확정 성공). */
+  gaugeLabel: '강화 게이지',
+  gaugeLeft: (p: { n: number }) => `${p.n}번 더 실패하면 다음은 확정 성공이에요.`,
+  gaugeSure: '게이지가 찼어요. 이번 시도는 확정 성공이에요.',
+  gaugeFrom: (p: { lv: number }) => `+${p.lv}부터 실패하면 게이지가 쌓여요.`,
+  gaugeNote: '게이지는 카드마다 따로 쌓이고, 성공하면 비워져요.',
+  fxSure: '확정 성공!',
   go: '강화하기',
   going: '강화하는 중…',
   close: '닫기',
@@ -94,6 +101,22 @@ const ko = {
   statsLoading: '기록을 불러오는 중…',
   statsEmpty: '아직 모인 기록이 적어요.',
   statsFail: '기록을 불러오지 못했어요.',
+  mineTitle: '내 강화 기록',
+  mineSummary: (p: { n: string; m: string; k: string }) =>
+    `지금까지 ${p.n}번 시도, ${p.m}번 성공했어요(표시 확률대로면 약 ${p.k}번).`,
+  mineSpent: (p: { value: string }) => `강화에 쓴 구단 자금 ${p.value}`,
+  mineStep: '단계',
+  mineTries: '시도',
+  mineSuccess: '성공',
+  mineExpected: '기대',
+  mineNote:
+    '기대는 시도할 때 보인 성공 확률을 모두 더한 값이에요. 판매한 카드와 은퇴한 카드의 시도도 들어가요.',
+  mineEmpty: '아직 강화한 기록이 없어요.',
+  mineSince: (p: { day: string }) => `${p.day}부터 센 기록이에요.`,
+  rankIncome: (p: { match: string; win: string }) =>
+    `랭크 경기 한 판 ${p.match}, 이기면 ${withEulReul(p.win)} 받아요.`,
+  rankIncomeLeft: (p: { n: number }) => `오늘 ${p.n}판 남았어요.`,
+  rankIncomeGo: '랭크 경기 하러 가기',
 };
 
 export type CardEnhanceMsgs = typeof ko;

@@ -10,7 +10,7 @@ export const gStats: Translation<GStatsMsgs> = {
   rescoutEarly: '評價是成長曲線比預期更早觸頂。',
   rescoutNarrow: '評估範圍縮小了。',
   rescoutLog: (p) => `球探重新評估：潛力 ${p.before} → ${p.after}級。${p.note}`,
-  rescoutNote: (p) => `球探重新評估 · 潛力 ${p.before} → ${p.after}`,
+  rescoutEnd: '球探重新評估結束了。實際潛力會在退役時公開，屆時可能還會有變化。',
   chipCond: '狀態',
   chipMorale: '士氣',
   chipFame: '人氣',

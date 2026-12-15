@@ -6,6 +6,7 @@ import type {
   EnhanceAutoBody,
   EnhanceAutoResponse,
   EnhanceBody,
+  EnhanceMineResponse,
   EnhanceResponse,
   EnhanceStateResponse,
   EnhanceStatsResponse,
@@ -14,6 +15,7 @@ import { apiFetch, cachedGet } from './client.js';
 
 export type {
   EnhanceBody,
+  EnhanceMineResponse,
   EnhanceResponse,
   EnhanceStateResponse,
   EnhanceStatsResponse,
@@ -42,3 +44,7 @@ export const enhanceCardAuto = (careerId: string, body: EnhanceAutoBody, request
 /** T-11-758 강화 실제 결과(표시 확률별 성공 수). '실제 결과 보기'를 펼칠 때만 부르고, 서버가 6시간에 한 번 집계하므로 그동안 다시 부르지 않는다. */
 export const fetchEnhanceStats = () =>
   cachedGet<EnhanceStatsResponse>('/v1/card-enhance/stats', 6 * 60 * 60_000);
+
+/** T-11-938 내 강화 기록. '내 강화 기록'을 펼칠 때만 부른다. 강화(apiFetch 쓰기)가 성공하면 메모가 비워져 다음 펼침에 새로 받는다. */
+export const fetchEnhanceMine = () =>
+  cachedGet<EnhanceMineResponse>('/v1/card-enhance/mine', 10 * 60_000);

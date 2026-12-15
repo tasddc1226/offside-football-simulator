@@ -475,8 +475,17 @@ export function createGameActions(host: GameHost) {
       label = txt(c.label, s);
     // 판정·기록·저장은 한 번에 끝낸다(연출 도중 새로고침해도 결과가 바뀌지 않게). 미니게임이면 탭 결과로 판정한다.
     const settle = (tap?: { roll: number; d: number }) => {
+      // T-11-940 데일리 입력의 탭 오차는 0~2로 줄여 남긴다. 크게 빗나가거나(2 초과) 시간이 지나면(Infinity) 엔진이 입력을
+      // 거절해 판정 장면이 멈췄다. offsetToRoll은 2 이상이면 같은 값이라 판정은 그대로다.
       const r = isDailyRun(s)
-        ? evOf(dailyStepOf(s, { t: 'ev', id: p.id, c: i, d: tap?.d }))
+        ? evOf(
+            dailyStepOf(s, {
+              t: 'ev',
+              id: p.id,
+              c: i,
+              d: tap ? Math.min(2, tap.d) : undefined,
+            }),
+          )
         : resolveChoice(s, p.id, i, tap?.roll);
       // T-10-012: 처음 겪은 스토리·특별 이벤트는 도감에서 열린다 — 결과 시트 안에서 알린다(토스트는 확인 버튼을 가린다).
       // 데일리 판에서 겪은 이벤트는 기기 도감에 넣지 않는다(일반 커리어 기록과 따로 둔다).
@@ -613,6 +622,7 @@ export function createGameActions(host: GameHost) {
         era: era ? eraCard(s, era, rec) : null,
         legend: legendGain(legendBefore, legendScore(s)),
         notes,
+        ...(res.rescoutEnd ? { rescoutEnd: true } : {}),
         scoutHint: scoutHint(s, rec.year),
         seasonTrend: seasonTrendLine(s, rec.year),
         growthDir: growthDirFor(s),

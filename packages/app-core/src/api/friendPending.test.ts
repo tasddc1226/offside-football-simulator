@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setStorage } from '@offside/game/storage';
-import { noteOwner, ownerHintState, recheckOwner } from './friendPending.js';
+import { noteOwner, ownerHintState, recheckOwner, unreadBadge } from './friendPending.js';
 
 // T-11-388 구단주에게만 가는 푸시로 홈을 열면 '로그인 필요' 표시만 '모름'으로 되돌린다.
 describe('recheckOwner', () => {
@@ -22,5 +22,14 @@ describe('recheckOwner', () => {
     noteOwner(true);
     recheckOwner();
     expect(ownerHintState()).toBe(true);
+  });
+});
+
+// T-11-944 길드 채팅 안 읽음 배지 숫자.
+describe('unreadBadge', () => {
+  it('0이면 없음, 상한부터는 99+', () => {
+    expect(unreadBadge(0)).toBeNull();
+    expect(unreadBadge(3)).toBe('3');
+    expect(unreadBadge(99)).toBe('99+');
   });
 });

@@ -55,11 +55,33 @@ describe('잠재력 표시 (T-10-073)', () => {
     expect(potAchText(80)).toMatch(/피우지 못한/);
   });
 
-  it('재평가 로그도 화면과 같은 흐린 평가로 알린다', () => {
+  it('재평가 로그도 화면과 같은 흐린 평가로 알리고, 언어와 상관없는 tag를 단다', () => {
     setActiveRng(createRng(1));
     const s = { ...st(81, 0, 4), age: 30, year: 2030, phase: 0, log: [] } as unknown as GameState;
     // 나이 30이라 bloom은 더 흔들리지 않는다 — k = round(4 × 0.5) = 2, 스카우트 83.
-    expect(bloomTick(s)).toBe('스카우트 재평가 · 잠재력 C~A → B~A');
-    expect(s.log[0]!.kind).toBe('good');
+    expect(bloomTick(s)).toBe(false);
+    expect(s.log[0]).toMatchObject({ kind: 'good', tag: 'rescout' });
+    expect(s.log[0]!.text).toMatch(/^스카우트 재평가: 잠재력 C~A → B~A등급/);
+  });
+
+  it('T-11-935 마지막(24세) 재평가는 true를 돌려주고 rescoutEnd 줄을 남긴다(평가가 그대로여도)', () => {
+    setActiveRng(createRng(1));
+    const s = { ...st(81, 1, 4), age: 30, year: 2030, phase: 0, log: [] } as unknown as GameState;
+    // k = round(4 × 0.8) = 3, 스카우트 84 — 범위가 한 등급으로 좁혀진다.
+    expect(bloomTick(s)).toBe(true);
+    expect(s.log[0]).toMatchObject({ kind: 'good', tag: 'rescoutEnd' });
+    const same = {
+      ...st(81, 1, 0),
+      age: 30,
+      year: 2030,
+      phase: 0,
+      log: [],
+    } as unknown as GameState;
+    expect(bloomTick(same)).toBe(true);
+    expect(same.log[0]).toMatchObject({ kind: '', tag: 'rescoutEnd' });
+    expect(same.log[0]!.text).toMatch(/^스카우트 재평가가 끝났어요/);
+    // 재평가가 없는 해는 아무것도 남기지 않는다.
+    expect(bloomTick(same)).toBe(false);
+    expect(same.log).toHaveLength(1);
   });
 });

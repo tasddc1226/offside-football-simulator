@@ -1,0 +1,1 @@
+ALTER TABLE `cards` ADD `enhance_gauge` integer DEFAULT 0 NOT NULL;

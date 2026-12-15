@@ -593,6 +593,8 @@ export const BALANCE_SPEC = {
   },
   // T-11-864a 팀 랭킹 구간(OVR 90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭과 홈 · 팀 화면의 '구간 n위'. 1이면 보인다. 보상은 없다.
   rankGroupsOpen: { def: 1, min: 0, max: 1, step: 1 },
+  // T-11-918 첫 시즌 국적 바꾸기(커리어당 한 번, 무료). 기본 1(열림)이고 0이면 선수 정보 고치기에서 국적 칸을 숨긴다. 이미 바꾼 국적은 그대로.
+  nationEditOpen: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-839 은퇴 카드 체격 변경권. 기본 0(닫힘)이고 1이면 상품 노출 · 구매 · 편집이 열린다. 닫아도 잔액과 바꾼 체격은 그대로.
   retiredPhysiqueOpen: { def: 0, min: 0, max: 1, step: 1 },
   // T-11-886 끝낸 감독 카드의 성향을 구단 자금으로 바꾸기. 기본 0(닫힘)이고 1이면 열린다. 닫아도 이미 바꾼 성향은 그대로.
@@ -681,6 +683,27 @@ export const BALANCE_SPEC = {
     max: 2099123123,
     step: 1,
   },
+  // T-11-927 오래(14일 넘게) 접속하지 않은 길드원 자리 정리. 1이면 공개 길드 페이지에 미접속 표시를 싣고 정리 요청을 받는다.
+  guildTidyOpen: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-928 길드 레벨 정산. 1이면 월요일 마감 뒤 cron이 길드 경험치 · 주간 점수 · 순위를 굳히고 응답에 레벨을 싣는다.
+  guildLevel: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-928 주간 길드 순위 공개. 1이면 순위 API와 순위 탭이 열린다(guildLevel이 0이면 무시).
+  guildRank: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
   enhanceCostScale: {
     def: 1,
     min: 0.1,
@@ -696,6 +719,11 @@ export const BALANCE_SPEC = {
     unit: 'x',
   },
   // T-11-864c 첫 팀을 만든 뒤 rookieEnhanceDays일 동안 강화 +1~+4 시도 비용에 곱하는 배율(로그인 구단주, 서버가 계산). 0일이면 끔(기본값, 배포 뒤 운영 도구에서 30으로 켠다).
+  // T-11-939 강화 게이지(실패 누적 → 확정 성공). 지금 단계가 enhanceGaugeFrom 이상인 시도에서 실패할 때마다 카드 게이지가
+  // enhanceGaugeStep 쌓이고, enhanceGaugeMax에 닿으면 다음 시도는 확정 성공(성공하면 0). Step · Max 중 하나라도 0이면 끔(기본값).
+  enhanceGaugeFrom: { def: 5, min: 0, max: 9, step: 1 },
+  enhanceGaugeStep: { def: 0, min: 0, max: 100, step: 1 },
+  enhanceGaugeMax: { def: 0, min: 0, max: 1000, step: 1 },
   rookieEnhanceDays: { def: 0, min: 0, max: 90, step: 1 },
   rookieEnhanceScale: { def: 0.5, min: 0.1, max: 1, step: 0.05, unit: 'x' },
   // T-11-901 첫 팀을 만든 뒤 rookieLoanDays일 동안 랭크 · 친선 경기의 빈 선발 자리를 이 OVR의 임대 선수로 채운다(서버가 계산).

@@ -461,6 +461,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '팀 랭킹 구간 · 루키 탭', // i18n-ignore 운영 도구 설명
     desc: '1이면 팀 랭킹에 OVR 구간(90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭을 보이고 홈 · 팀 화면에 구간 순위를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
   },
+  nationEditOpen: {
+    group: 'national',
+    label: '첫 시즌 국적 바꾸기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 첫 시즌 결산 전 선수 정보 고치기에서 국적을 한 번 무료로 바꿀 수 있다(대표팀 발탁 · 병역 결정 · 선택 대기 중에는 막힘). 0이면 국적 칸을 숨긴다. 이미 바꾼 국적은 그대로', // i18n-ignore 운영 도구 설명
+  },
   retiredPhysiqueOpen: {
     group: 'team',
     label: '은퇴 카드 체격 변경권', // i18n-ignore 운영 도구 설명
@@ -541,6 +546,21 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '길드 오픈 첫 주 가입 마감', // i18n-ignore 운영 도구 설명
     desc: '이 시각(한국 시간 YYYYMMDDHH, 예: 2026121004) 전에 가입한 길드원은 첫 주 기여를 그 주 시작 전 가입 · 3일 규칙 없이 인정한다. 그 주에 다른 길드에서 나왔거나 내보내진 사람은 빼고, 보상은 한 사람 한 번이다. 0이면 예외 없음', // i18n-ignore 운영 도구 설명
   },
+  guildTidyOpen: {
+    group: 'team',
+    label: '길드 자리 정리 열기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 길드장 · 부길드장이 14일 넘게 접속하지 않은 길드원을 재가입 제한 없이 내보낼 수 있다(지난 2주 미션 기여자는 남는다). 0이면 닫는다', // i18n-ignore 운영 도구 설명
+  },
+  guildLevel: {
+    group: 'team',
+    label: '길드 레벨 정산', // i18n-ignore 운영 도구 설명
+    desc: '1이면 월요일 주간 미션 마감 뒤 길드 경험치(10 × 단계 + 참여 인원 10명까지)와 주간 점수 · 순위를 굳히고, 길드 응답에 레벨 · 경험치 · 지난주 순위를 싣는다. 밀린 주는 오래된 주부터 한 번씩 정산한다. 켜려면 월요일 04:00(한국 시간) 전에 켠다. 0이면 정산하지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  guildRank: {
+    group: 'team',
+    label: '주간 길드 순위 공개', // i18n-ignore 운영 도구 설명
+    desc: '1이면 지난주 길드 순위 API와 순위 탭을 연다. 길드 레벨 정산(guildLevel)이 1일 때만 열린다. 0이면 닫는다', // i18n-ignore 운영 도구 설명
+  },
   enhanceCostScale: {
     group: 'team',
     label: '카드 강화 비용 배율',
@@ -550,6 +570,21 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'team',
     label: '카드 강화 확률 배율',
     desc: '카드 강화 단계별 성공 확률표(90% · 75% · 60% · 45% · 30%)에 곱하는 배율. 정수 퍼센트로 자르고 100%를 넘지 않는다. 단계별 확정 천장은 그대로다',
+  },
+  enhanceGaugeFrom: {
+    group: 'team',
+    label: '강화 게이지 시작 단계', // i18n-ignore 운영 도구 설명
+    desc: '지금 단계가 이 값 이상인 강화 시도의 실패(유지 · 하락)만 게이지를 쌓는다(5 = +5→+6 시도부터)', // i18n-ignore 운영 도구 설명
+  },
+  enhanceGaugeStep: {
+    group: 'team',
+    label: '강화 게이지 실패당 증가', // i18n-ignore 운영 도구 설명
+    desc: '시작 단계 이상에서 한 번 실패할 때 카드 게이지에 더하는 값. 0이면 게이지를 끈다', // i18n-ignore 운영 도구 설명
+  },
+  enhanceGaugeMax: {
+    group: 'team',
+    label: '강화 게이지 최대치', // i18n-ignore 운영 도구 설명
+    desc: '카드 게이지가 이 값에 닿으면 다음 강화 시도는 확정 성공이고, 성공하면 0으로 돌아간다. 카드마다 따로 쌓인다. 0이면 끈다(기본)', // i18n-ignore 운영 도구 설명
   },
   rookieEnhanceDays: {
     group: 'team',

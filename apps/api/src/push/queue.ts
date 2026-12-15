@@ -101,7 +101,8 @@ export async function consumePushWork(
       const ids = work.kind === 'test' ? [work.id] : [...new Set(work.ids)];
       const table = pushTable(kind);
       const outstanding = await env.DB.prepare(
-        `SELECT id, state, due_at FROM ${table} WHERE id IN (${ids.map(() => '?').join(',')}) AND state IN ('pending','accepted','sending','checking')`,
+        // `+state` keeps the planner on the primary key; without stats D1 scans every open row.
+        `SELECT id, state, due_at FROM ${table} WHERE id IN (${ids.map(() => '?').join(',')}) AND +state IN ('pending','accepted','sending','checking')`,
       )
         .bind(...ids)
         .all<{ id: string; state: string; due_at: string }>();

@@ -7,6 +7,7 @@ import {
   CHAT_SHARE_GAP_MS,
   CHAT_TICKET_MS,
   GUILD_CHAT_KEEP_MS,
+  GUILD_CHAT_UNREAD_MAX,
   isGuildRoomName,
   type ChatMessage,
   type ChatNotice,
@@ -21,7 +22,14 @@ import { LIVE_PING, LIVE_PONG } from '@offside/contracts/polling';
 import type { Bindings } from '../env.js';
 import { MAX_SOCKETS } from '../live/hub.js';
 import { checkSend } from './rules.js';
-import { addActivity, closeWeek, initMissionTables, missionState } from './guildMission.js';
+import {
+  addActivity,
+  closeWeek,
+  initMissionTables,
+  missionState,
+  peekWeek,
+  type GuildWeekClose,
+} from './guildMission.js';
 import {
   communityOwnerEmail,
   communityRecipients,
@@ -159,6 +167,45 @@ export class ChatRoom extends DurableObject<Bindings> {
     this.sql.exec('DROP TABLE IF EXISTS notices');
     // T-11-860e 길드 주간 미션 집계(길드 방에서만 쓴다).
     if (isGuildRoomName(ctx.id?.name)) initMissionTables(this.sql);
+    // T-11-944 길드원이 이 방을 마지막으로 본 시각(소켓을 열 때 · 닫을 때). 기기가 여러 대여도 같은 값을 본다. D1에 쓰지 않는다.
+    this.sql.exec(
+      'CREATE TABLE IF NOT EXISTS reads (profile_id TEXT PRIMARY KEY, at INTEGER NOT NULL)',
+    );
+  }
+
+  /** T-11-944 길드 방에서 그 길드원이 지금까지 본 것으로 적는다. */
+  private markRead(profileId: string | undefined, at = Date.now()) {
+    if (!profileId || !this.isGuild()) return;
+    this.sql.exec(
+      'INSERT INTO reads (profile_id, at) VALUES (?, ?) ON CONFLICT (profile_id) DO UPDATE SET at = max(at, excluded.at)',
+      profileId,
+      at,
+    );
+  }
+
+  /**
+   * T-11-944 마지막으로 본 뒤 온 남의 메시지 수(알림 줄 · 가린 줄 제외, GUILD_CHAT_UNREAD_MAX에서 멈춘다). 지금 소켓을 열어 두고
+   * 있으면 0. 한 번도 열지 않았으면 들고 있는 기간 전체를 센다. 시각 인덱스 범위만 읽는다.
+   */
+  unread(profileId: string, now = Date.now()): number {
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = ws.deserializeAttachment() as Attachment | null;
+      if (att && (att.pid ?? att.w?.profileId) === profileId) return 0;
+    }
+    const [read] = this.sql
+      .exec<Row>('SELECT at FROM reads WHERE profile_id = ?', profileId)
+      .toArray();
+    const since = read ? Number(read.at) : now - this.keepMs();
+    const [row] = this.sql
+      .exec<Row>(
+        `SELECT count(*) n FROM (SELECT 1 FROM messages WHERE at > ? AND profile_id != ? AND hidden = 0
+          AND system_json IS NULL LIMIT ?)`,
+        since,
+        profileId,
+        GUILD_CHAT_UNREAD_MAX,
+      )
+      .toArray();
+    return Number(row?.n ?? 0);
   }
 
   /** T-11-860e 길드원 활동을 이번 주 미션에 센다. 단계가 오르면 방에 알림 줄을 올린다. */
@@ -174,9 +221,14 @@ export class ChatRoom extends DurableObject<Bindings> {
     return missionState(this.sql, week, members, profileId);
   }
   /** T-11-860e 지난주 마감값. */
-  missionClose(week: string, members: number) {
+  missionClose(week: string, members: number): GuildWeekClose {
     initMissionTables(this.sql);
     return closeWeek(this.sql, week, members);
+  }
+  /** T-11-928 지난 주 마감값(그 주 설정이 이미 지워졌으면 null, 새로 만들지 않는다). */
+  missionPeek(week: string): GuildWeekClose | null {
+    initMissionTables(this.sql);
+    return peekWeek(this.sql, week);
   }
 
   private metaGet(k: string): string | null {
@@ -277,6 +329,7 @@ export class ChatRoom extends DurableObject<Bindings> {
       sent: [],
       ...(used ? { pid: used.profileId } : {}),
     } satisfies Attachment);
+    if (guild) this.markRead(used?.profileId);
     const hello: ChatServerEvent = {
       t: 'hello',
       ...this.page(),
@@ -390,6 +443,13 @@ export class ChatRoom extends DurableObject<Bindings> {
     }
     const like = profileId.replace(/[\\%_]/g, (ch) => `\\${ch}`);
     this.sql.exec("DELETE FROM tickets WHERE writer LIKE ? ESCAPE '\\'", `%"profileId":"${like}"%`);
+    return n;
+  }
+
+  /** T-11-927 자리 정리로 나간 길드원들의 소켓을 한 번의 호출로 닫는다. 닫은 수를 돌려준다. */
+  evictMany(profileIds: string[]): number {
+    let n = 0;
+    for (const id of profileIds) n += this.evict(id);
     return n;
   }
 
@@ -510,6 +570,8 @@ export class ChatRoom extends DurableObject<Bindings> {
   override webSocketClose(ws: WebSocket, code: number): void {
     // 1005(코드 없음)·1006(비정상)은 되돌려 보낼 수 없는 예약 코드다.
     ws.close(code === 1005 || code === 1006 ? 1000 : code);
+    const att = ws.deserializeAttachment() as Attachment | null;
+    this.markRead(att?.pid ?? att?.w?.profileId);
     const rest = this.ctx.getWebSockets().filter((s) => s !== ws);
     sendAll(rest, { t: 'online', n: rest.length });
   }
