@@ -110,6 +110,12 @@ const ko = {
   myMatchLast: '지난 경기',
   myMatchNext: '다음 경기',
   myMatchWatch: '경기 보기',
+  // T-11-965 리그 경기 전 예상(명단이 잠긴 뒤 경기와 같은 계산).
+  myMatchOddsNote: '잠긴 두 팀 명단으로 경기와 같은 계산을 했어요. 결과는 이 확률대로 정해져요.',
+  myMatchOddsPending: '예상 승 · 무 · 패는 경기 1시간 전, 명단이 잠기면 나와요.',
+  matchOdds: (p: { h: number; d: number; a: number }) => `${p.h}% · 무 ${p.d}% · ${p.a}%`,
+  matchOddsAria: (p: { home: string; away: string; h: number; d: number; a: number }) =>
+    `예상: ${p.home} 승 ${p.h}%, 무승부 ${p.d}%, ${p.away} 승 ${p.a}%`,
   fixtureTitle: '시즌 일정',
   fixtureRest: '쉬는 라운드',
   fixtureDone: '끝남',

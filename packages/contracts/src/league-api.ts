@@ -4,6 +4,7 @@ import { IsoUtcSchema } from './primitives.js';
 import {
   CupPredictionCountsSchema,
   CupPredictionPickSchema,
+  CupMatchOddsSchema,
   CupStandingSchema,
   CupTeamSchema,
 } from './cup-api.js';
@@ -162,6 +163,11 @@ export const LeagueMatchSchema = z.strictObject({
   goals: z
     .array(z.strictObject({ minute: z.number().int(), side: z.enum(['home', 'away']) }))
     .optional(),
+  /**
+   * T-11-965 경기 전 예상 승 · 무 · 패(홈 기준 정수 %, 컵과 같은 모양). 명단이 잠기는 경기 1시간 전부터 경기 한 판과 같은 계산으로
+   * 채운다. 잠금 전 · 기권 경기는 null, 옛 응답에는 없다.
+   */
+  odds: CupMatchOddsSchema.nullable().optional(),
 });
 export type LeagueMatch = z.infer<typeof LeagueMatchSchema>;
 

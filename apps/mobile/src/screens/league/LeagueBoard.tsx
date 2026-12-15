@@ -332,6 +332,36 @@ function MyMatches({
           </Txt>
         </View>
       ) : null}
+      {/* T-11-965 경기 전 예상(명단이 잠긴 뒤 경기와 같은 계산, 웹 data-league-odds와 같은 구성). */}
+      {my.next?.odds ? (
+        <View style={{ gap: 4 }} testID="league-odds">
+          <Txt v="sm" num>
+            {C.oddsLine(my.next.odds)}
+          </Txt>
+          <View
+            style={{
+              flexDirection: 'row',
+              height: 6,
+              borderRadius: 3,
+              overflow: 'hidden',
+              backgroundColor: c.line,
+            }}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <View style={{ flex: my.next.odds.win, backgroundColor: c.good }} />
+            <View style={{ flex: my.next.odds.draw, backgroundColor: c.muted }} />
+            <View style={{ flex: my.next.odds.loss, backgroundColor: c.warn }} />
+          </View>
+          <Txt v="xs" tone="muted">
+            {L.myMatchOddsNote}
+          </Txt>
+        </View>
+      ) : my.next && !my.next.match.forfeit ? (
+        <Txt v="xs" tone="muted" testID="league-odds-pending">
+          {L.myMatchOddsPending}
+        </Txt>
+      ) : null}
     </Card>
   );
 }
@@ -798,6 +828,23 @@ function Rounds({
                 {m.forfeit ? (
                   <Txt v="xs" tone="warn">
                     {L.forfeitScore}
+                  </Txt>
+                ) : null}
+                {m.odds && !m.played ? (
+                  <Txt
+                    v="xs"
+                    tone="muted"
+                    num
+                    testID={`league-match-odds-${m.id}`}
+                    accessibilityLabel={L.matchOddsAria({
+                      home: name(m.homeTeamId),
+                      away: name(m.awayTeamId),
+                      h: m.odds.home,
+                      d: m.odds.draw,
+                      a: m.odds.away,
+                    })}
+                  >
+                    {L.matchOdds({ h: m.odds.home, d: m.odds.draw, a: m.odds.away })}
                   </Txt>
                 ) : null}
                 {derbies.has(m.id) ? (

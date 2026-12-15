@@ -53,6 +53,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   marketFeeRate: 'Transfer fee rate',
   marketPriceMin: 'Minimum sale price (× base)',
   marketPriceMax: 'Maximum sale price (× base)',
+  leagueAtkK: 'League strength gap weight',
   cupAtkK: 'Cup strength gap weight',
   rankAtkK: 'Ranked strength gap weight',
   rankDefLoss: 'Ranked loss cut when challenged',

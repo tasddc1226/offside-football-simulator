@@ -54,6 +54,7 @@ import {
 import { currentLeague } from '../team/leagueSchedule.js';
 import { buildLeagueNews } from '../team/leagueNews.js';
 import { leagueNewsAiOf } from '../team/leagueNewsAi.js';
+import { matchOddsOf } from '../team/cupOdds.js';
 import { lineupsOf, toMatch } from '../team/match.js';
 import { reqLang } from '../lang.js';
 import { filledCount } from '../team/sim.js';
@@ -468,6 +469,8 @@ export function registerLeagueRoutes(app: Hono<AppEnv>): void {
           homeGoals: m.playedAt ? m.homeGoals : null,
           awayGoals: m.playedAt ? m.awayGoals : null,
           forfeit: m.forfeit !== 0,
+          // T-11-965 경기 전 예상(잠금 뒤 채운 경기만, 기권 경기는 없음).
+          odds: m.forfeit ? null : matchOddsOf(m.oddsJson),
           ...(m.round === finalRound && m.playedAt && !m.forfeit
             ? { goals: finalGoals.get(m.id) ?? [] }
             : {}),
