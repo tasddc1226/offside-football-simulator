@@ -22,6 +22,7 @@ import { prefs } from '../store';
 import { useColors } from '../theme/useColors';
 import { countTouch } from '../platform/playSignals';
 import { Press } from './Press';
+import { useSideInsets } from './sideInsets';
 
 export function PopSheet({
   label,
@@ -47,6 +48,7 @@ export function PopSheet({
 }) {
   const { motionOK } = useSnapshot(prefs);
   const c = useColors();
+  const side = useSideInsets();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
@@ -70,7 +72,7 @@ export function PopSheet({
           Android는 모달 창이 키보드만큼 줄어든다. */}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}
+        style={[{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }, side]}
         onTouchStart={countTouch}
       >
         {onClose ? (

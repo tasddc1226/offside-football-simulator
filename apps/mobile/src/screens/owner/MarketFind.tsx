@@ -26,6 +26,7 @@ import { DISPLAY, rem } from '../../theme/type';
 import { Btn, Press, Tabs, Txt } from '../../ui';
 import { ClubMark } from '../../ui/ClubBadge';
 import { Skeleton } from '../../ui/Skeleton';
+import { useSideInsets } from '../../ui/sideInsets';
 
 const fmt = (n: number) => n.toLocaleString(intlLocale());
 
@@ -41,6 +42,7 @@ export function MarketFind({
   onClose: () => void;
 }) {
   const c = useColors();
+  const side = useSideInsets();
   const insets = useSafeAreaInsets();
   const { motionOK } = useSnapshot(prefs);
   const [tab, setTab] = useState<'nation' | 'team'>('nation');
@@ -152,7 +154,7 @@ export function MarketFind({
       navigationBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <View style={[{ flex: 1, justifyContent: 'flex-end' }, side]}>
         <Pressable
           accessibilityLabel={L.findClose}
           onPress={onClose}
