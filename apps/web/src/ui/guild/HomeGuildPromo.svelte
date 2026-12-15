@@ -1,11 +1,13 @@
 <script lang="ts">
   // T-11-860f 길드 추천 카드 노출 실험(app-core guildPromo.ts). 길드 · 실험이 켜져 있고 로그인 구단주로 보이는 기기에서만 프로필을 확인해
   // 가입 3일 안이면 군을 정한다. 두 군 모두 노출 계측을 남기고 A군에만 카드를 보인다. 홈이 import()로 부르는 지연 청크다.
+  // T-11-950 실험 밖이면 신규 환영 추천(guildWelcome): 길드에 없고 첫 구단주 팀을 만든 지 guildWelcomeDays일 안이면 같은 자리에
+  // 카드를 보이고, 누르면 찾기 화면을 '신규 환영만'으로 연다. 대상 판정은 앱을 열 때 부르는 받은 신청 수 조회(메모 5분)에 얹는다.
   import { onMount } from 'svelte';
   import { latestBalance, subscribeLatestBalance } from '@offside/game/balance';
   import { hasSessionHint } from '@offside/app-core/api/client';
-  import { ownerHintState } from '@offside/app-core/api/friendPending';
-  import { dismissGuildPromo, guildPromoArm, guildPromoDismissed, type GuildPromoArm } from '@offside/app-core/guildPromo';
+  import { ownerHintState, pendingCounts } from '@offside/app-core/api/friendPending';
+  import { dismissGuildPromo, guildHomeCard, guildPromoArm, guildPromoDismissed, guildWelcomeEligible, openGuildWelcomeNext, type GuildPromoArm } from '@offside/app-core/guildPromo';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
   import { trackFunnel } from '../../analytics/index.js';
   import { accountCache, ensureAccount } from '../account-state.svelte.js';
@@ -17,10 +19,16 @@
     void balanceV;
     return latestBalance().values;
   });
-  const eligible = $derived(values.guildOpen >= 1 && values.guildPromo >= 1 && hasSessionHint() && ownerHintState() === true);
+  const signedOwner = hasSessionHint() && ownerHintState() === true;
+  const eligible = $derived(values.guildOpen >= 1 && values.guildPromo >= 1 && signedOwner);
+  const welcomeOn = $derived(values.guildOpen >= 1 && values.guildWelcome >= 1 && signedOwner);
   let dismissed = $state(guildPromoDismissed());
   const profile = $derived(typeof accountCache.value === 'object' ? accountCache.value : null);
   const arm = $derived<GuildPromoArm | null>(eligible ? guildPromoArm(profile, values, Date.now()) : null);
+  // 실험 배정은 프로필을 받은 뒤에 정해진다 — 그 전에 신규 환영 카드가 먼저 떴다가 B군으로 사라지지 않게 프로필을 기다린다.
+  const armReady = $derived(!eligible || accountCache.value !== undefined);
+  let firstTeamAt = $state<string | null | undefined>(undefined);
+  const card = $derived(armReady ? guildHomeCard(arm, guildWelcomeEligible(firstTeamAt, values, Date.now())) : null);
 
   onMount(() => subscribeLatestBalance(() => (balanceV = latestBalance().v)));
   $effect(() => {
@@ -29,26 +37,35 @@
   $effect(() => {
     if (arm) trackFunnel({ kind: 'guild_exposure', group: arm });
   });
+  $effect(() => {
+    if (welcomeOn && !dismissed) void pendingCounts().then((n) => (firstTeamAt = n.firstTeamAt));
+  });
+  $effect(() => {
+    if (card === 'welcome' && !dismissed) trackFunnel({ kind: 'guild', action: 'welcome_view' });
+  });
 
   function open() {
-    trackFunnel({ kind: 'guild_promo', action: 'click' });
+    if (card === 'welcome') {
+      trackFunnel({ kind: 'guild', action: 'welcome_click' });
+      openGuildWelcomeNext();
+    } else trackFunnel({ kind: 'guild_promo', action: 'click' });
     go('guild');
   }
   function close() {
-    trackFunnel({ kind: 'guild_promo', action: 'dismiss' });
+    trackFunnel(card === 'welcome' ? { kind: 'guild', action: 'welcome_dismiss' } : { kind: 'guild_promo', action: 'dismiss' });
     dismissGuildPromo();
     dismissed = true;
   }
 </script>
 
-{#if arm === 'a' && !dismissed}
-  <section class="card stack guild-promo" data-guild-promo>
+{#if card && !dismissed}
+  <section class="card stack guild-promo" data-guild-promo={card}>
     <div class="guild-promo-head">
-      <b>{L.promoTitle}</b>
+      <b>{card === 'welcome' ? L.promoWelcomeTitle : L.promoTitle}</b>
       <button class="guild-promo-x" aria-label={L.promoClose} data-act="guild-promo-close" onclick={close}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
     </div>
-    <span class="muted fs-sm">{L.promoBody}</span>
-    <button class="btn btn-primary btn-block" data-act="guild-promo-open" onclick={open}>{L.promoOpen}</button>
+    <span class="muted fs-sm">{card === 'welcome' ? L.promoWelcomeBody : L.promoBody}</span>
+    <button class="btn btn-primary btn-block" data-act="guild-promo-open" onclick={open}>{card === 'welcome' ? L.promoWelcomeOpen : L.promoOpen}</button>
   </section>
 {/if}
 
