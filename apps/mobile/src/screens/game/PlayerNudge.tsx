@@ -17,6 +17,7 @@ import { prefs, sheetState } from '../../store';
 import { useColors } from '../../theme/useColors';
 import { Txt } from '../../ui/Txt';
 import { Btn } from '../../ui/Btn';
+import { useSideInsets } from '../../ui/sideInsets';
 
 export function PlayerNudge({
   s,
@@ -30,6 +31,7 @@ export function PlayerNudge({
   onVisibility: (visible: boolean) => void;
 }) {
   const c = useColors();
+  const side = useSideInsets();
   const { motionOK } = useSnapshot(prefs);
   const insets = useSafeAreaInsets();
   const { open, busy } = useSnapshot(sheetState);
@@ -69,7 +71,7 @@ export function PlayerNudge({
       statusBarTranslucent
       onRequestClose={close}
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <View style={[{ flex: 1, justifyContent: 'flex-end' }, side]}>
         <Pressable
           accessibilityLabel={L.closeAria}
           onPress={close}

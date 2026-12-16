@@ -16,6 +16,7 @@ import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
 import { prefs } from '../store';
 import { useColors } from '../theme/useColors';
 import { Btn, Txt } from '../ui';
+import { useSideInsets } from '../ui/sideInsets';
 /** 모달이 닫히는 움직임보다 조금 길게 — 닫히는 중에 다음 모달을 열면 iOS가 띄우지 못한다. */
 export const DISMISS_MS = 450;
 
@@ -39,6 +40,7 @@ export function TeamDialog({
   pinned?: ReactNode;
 }) {
   const c = useColors();
+  const side = useSideInsets();
   const insets = useSafeAreaInsets();
   const { motionOK } = useSnapshot(prefs);
   // 이 창 위에 업적 시트 모달이 겹치면 iOS에서 닫은 뒤 터치가 먹지 않는다. 창이 다 닫힌 뒤 확인한다.
@@ -58,7 +60,7 @@ export function TeamDialog({
       <KeyboardAvoidingView
         enabled={avoidKeyboard}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1, justifyContent: 'flex-end' }}
+        style={[{ flex: 1, justifyContent: 'flex-end' }, side]}
       >
         <Pressable
           accessibilityLabel={L.close}

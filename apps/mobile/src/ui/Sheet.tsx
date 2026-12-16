@@ -13,12 +13,14 @@ import { CoachLayer, Coachmark } from '../components/Coachmark';
 import { countTouch } from '../platform/playSignals';
 import { Btn } from './Btn';
 import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
+import { useSideInsets } from './sideInsets';
 
 export function Sheet() {
   const s = useSnapshot(sheetState);
   const { G } = useSnapshot(appState);
   const { motionOK } = useSnapshot(prefs);
   const c = useColors();
+  const side = useSideInsets();
   const insets = useSafeAreaInsets();
   const v = sheetState.view;
   const solid = v?.kind === 'block';
@@ -54,7 +56,7 @@ export function Sheet() {
       onRequestClose={close}
     >
       {/* 모달은 앱 루트 뷰 밖에 그려져 자동 플레이 탐지 터치를 여기서 따로 센다(T-11-590). */}
-      <View style={{ flex: 1, justifyContent: 'flex-end' }} onTouchStart={countTouch}>
+      <View style={[{ flex: 1, justifyContent: 'flex-end' }, side]} onTouchStart={countTouch}>
         <Pressable
           accessibilityLabel={shellMoreText.close}
           onPress={closeOutside}

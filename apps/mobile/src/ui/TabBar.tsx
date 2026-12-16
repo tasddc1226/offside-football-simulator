@@ -175,7 +175,8 @@ export function TabBar({ items, label, sub }: { items: TabItem[]; label: string;
   return (
     <Reanimated.View
       onLayout={(e) => noteBarH(e.nativeEvent.layout.height)}
-      style={[{ position: 'absolute', left: 0, right: 0, bottom: 0 }, slide]}
+      // T-11-962 앱 틀이 좌우 inset(iPhone Duo 상태 표시 자리)만큼 좁아도 막대 배경은 화면 끝까지 칠하고 칸은 안쪽에 둔다.
+      style={[{ position: 'absolute', left: -insets.left, right: -insets.right, bottom: 0 }, slide]}
     >
       <View
         accessibilityRole="tablist"
@@ -186,7 +187,8 @@ export function TabBar({ items, label, sub }: { items: TabItem[]; label: string;
           borderTopWidth: sub ? 2 : 1,
           borderTopColor: sub ? c.accent : c.line,
           paddingTop: 6,
-          paddingHorizontal: 4,
+          paddingLeft: 4 + insets.left,
+          paddingRight: 4 + insets.right,
           paddingBottom: 6 + insets.bottom,
           shadowColor: '#14201a',
           shadowOpacity: 0.12,

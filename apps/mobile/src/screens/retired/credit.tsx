@@ -142,7 +142,7 @@ function createCtl(root: RefObject<View | null>): CreditCtl & {
 /**
  * 크레딧 화면(웹 .wrap + 아래 고정 바): 세로 스크롤 + 좌우 16 여백 + 줄 간격 14. 키트 Screen과 같은 모양이지만 스크롤
  * 위치·손 닿음을 알아야 해서 ScrollView를 직접 둔다(scroll.ts에는 그대로 등록해 뒤로 가기·맨 위로가 옮긴다).
- * overlay는 아래 고정 바 바로 위에 뜨는 것(커리어 재생 버튼).
+ * overlay는 아래 고정 바 바로 위 한 줄에 뜨는 것(이전으로 · 커리어 재생 버튼).
  */
 export function CreditScreen({
   children,
@@ -203,7 +203,14 @@ export function CreditScreen({
         {overlay ? (
           <View
             pointerEvents="box-none"
-            style={{ position: 'absolute', right: 16, bottom: footerH + 12 }}
+            style={{
+              position: 'absolute',
+              left: 16,
+              right: 16,
+              bottom: footerH + 12,
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+            }}
           >
             {overlay}
           </View>

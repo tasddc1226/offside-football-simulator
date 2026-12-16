@@ -24,6 +24,7 @@ import { rem } from '../../theme/type';
 import { Card, Press, Txt } from '../../ui';
 import { revealFocusedInput } from '../../ui/scroll';
 import { settingsText as L } from '@offside/app-core/i18n/ko/settings';
+import { useSideInsets } from '../../ui/sideInsets';
 
 /** 설정 카드(웹 .card.settings-card: 안쪽 여백 16×18). */
 export function SettingsCard({
@@ -347,6 +348,7 @@ export function SelectField<V extends string | number>({
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useColors();
+  const side = useSideInsets();
   const insets = useSafeAreaInsets();
   const { motionOK } = useSnapshot(prefs);
   const [open, setOpen] = useState(false);
@@ -394,7 +396,7 @@ export function SelectField<V extends string | number>({
         statusBarTranslucent
         onRequestClose={() => setOpen(false)}
       >
-        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <View style={[{ flex: 1, justifyContent: 'flex-end' }, side]}>
           <Pressable
             accessibilityLabel={L.close}
             onPress={() => setOpen(false)}

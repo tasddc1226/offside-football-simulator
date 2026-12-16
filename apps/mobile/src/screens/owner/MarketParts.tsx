@@ -40,6 +40,7 @@ import { PlayerCard } from '../../components/PlayerCard';
 
 import Svg, { Circle, Path } from 'react-native-svg';
 import { marketText as L } from '@offside/app-core/i18n/ko/market';
+import { useSideInsets } from '../../ui/sideInsets';
 
 /** 목록·고르기용 카드 — 진짜 PlayerCard의 compact·mini판(OVR·자리·시즌·국기·등번호). 폭은 pitch 슬롯(62)과 거의 같은 64. */
 export function MiniCard({
@@ -114,6 +115,7 @@ export function MarketSheet({
   children: ReactNode;
 }) {
   const c = useColors();
+  const side = useSideInsets();
   const { motionOK } = useSnapshot(prefs);
   const insets = useSafeAreaInsets();
   return (
@@ -125,7 +127,7 @@ export function MarketSheet({
       navigationBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <View style={[{ flex: 1, justifyContent: 'flex-end' }, side]}>
         <Pressable
           accessibilityLabel={L.close}
           onPress={onClose}
