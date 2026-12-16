@@ -133,6 +133,46 @@ test('전체 명예의 전당에서 다른 유저의 은퇴 선수 상세를 연
   await expect(page.locator(`[data-hof-id="${ID}"]`)).toBeVisible();
 });
 
+// T-11-968 하단 메뉴가 있는 화면이지만 긴 선수 상세에는 '← 이전으로'를 띄운다.
+test('선수 상세의 이전으로는 보던 순위 자리로 돌아가고 목록을 다시 부르지 않는다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const many = Array.from({ length: 10 }, (_, i) => ({
+    ...entry,
+    id: `3b1d6c1e-2a4f-4f7e-9a0b-${String(i).padStart(12, '0')}`,
+    legendScore: 612 - i,
+  }));
+  const last = many[9]!;
+  let lists = 0;
+  await page.route(HOF_LIST, (r) => {
+    lists++;
+    return r.fulfill(ok({ entries: many, total: many.length }));
+  });
+  await page.route(`${API}/v1/hof/${last.id}`, (r) => r.fulfill(ok({ entry: last, snapshot })));
+  await page.goto('/');
+  await page.locator('[data-act="hof"]').click();
+  const row = page.locator(`[data-hof-id="${last.id}"]`);
+  await row.scrollIntoViewIfNeeded();
+  const y = await page.evaluate(() => scrollY);
+  expect(y).toBeGreaterThan(100);
+  await row.click();
+  await expect(page.locator('.film-open h1')).toBeVisible();
+
+  const back = page.locator('[data-act="legend-back"]');
+  const backBox = (await back.boundingBox())!;
+  const playBox = (await page.locator('[data-act="career-play"]').boundingBox())!;
+  const tabBox = (await page.locator('[data-act="hof"]').boundingBox())!;
+  expect(backBox.x + backBox.width).toBeLessThanOrEqual(playBox.x);
+  expect(backBox.y + backBox.height).toBeLessThanOrEqual(tabBox.y);
+  await expectAccessible(page);
+
+  await back.click();
+  await expect(row).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+  expect(lists).toBe(1);
+});
+
 test('내 선수 탭: 상세 없는 옛 기록은 요약만 보여 준다', async ({ page }) => {
   await page.route(HOF_LIST, (r) =>
     r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),

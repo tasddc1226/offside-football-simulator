@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSnapshot } from 'valtio';
 import type { LegendView } from '@offside/app-core/state';
+import { go, goBack } from '../../game/nav';
 import { appState, prefs } from '../../store';
 import { alpha } from '../../theme/colors';
 import { useColors, useIsDark } from '../../theme/useColors';
@@ -20,6 +21,7 @@ import { OwnHofCards } from './OwnHofCards';
 import { rollCredits } from './roll';
 import { ShareBar } from './ShareBar';
 import { retiredText as L } from '@offside/app-core/i18n/ko/retired';
+import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
 
 export default function Legend() {
   const snap = useSnapshot(appState);
@@ -27,7 +29,14 @@ export default function Legend() {
   // 화면은 스냅숏으로 그린다 — 쓰기(이름 공개·대표 칭호)는 own.ts가 원본을 찾아 고친다.
   const v = snap.legend as unknown as LegendView | null;
   return (
-    <CreditScreen overlay={motionOK && v ? <CareerPlay /> : null}>
+    <CreditScreen
+      overlay={
+        <>
+          <LegendBack />
+          {motionOK && v ? <CareerPlay /> : null}
+        </>
+      }
+    >
       <Topbar />
       {v?.shareId ? <ShareBar inline id={v.shareId} home={false} /> : null}
       {v ? (
@@ -43,6 +52,41 @@ export default function Legend() {
         </>
       ) : null}
     </CreditScreen>
+  );
+}
+
+/**
+ * T-11-968 '← 이전으로'(웹 .legend-back): 하단 메뉴가 있는 화면이지만 길게 내려 보는 화면이라 둔다. 본문 높이를 줄이지
+ * 않게 커리어 재생과 같은 줄 왼쪽에 띄운다. 이전 기록이 없으면 연 곳(legendBack)으로 간다.
+ */
+function LegendBack() {
+  const c = useColors();
+  const dark = useIsDark();
+  return (
+    <Press
+      testID="legend-back"
+      accessibilityLabel={shellMoreText.back}
+      onPress={() => goBack(() => go(appState.legendBack))}
+      style={{
+        justifyContent: 'center',
+        minHeight: 40,
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        borderRadius: RADIUS.pill,
+        borderWidth: 1,
+        borderColor: c.line,
+        backgroundColor: alpha(c.bg, 0.94),
+        shadowColor: '#000',
+        shadowOpacity: dark ? 0.5 : 0.35,
+        shadowRadius: 9,
+        shadowOffset: { width: 0, height: 6 },
+        elevation: 6,
+      }}
+    >
+      <Txt style={{ fontSize: rem(FONT.body2), fontWeight: '700', color: c.ink }}>
+        {shellMoreText.back}
+      </Txt>
+    </Press>
   );
 }
 

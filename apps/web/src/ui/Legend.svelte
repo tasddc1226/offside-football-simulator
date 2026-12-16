@@ -1,6 +1,9 @@
 <script lang="ts">
   // T-10-005 은퇴 선수 상세 — 명예의 전당 · 구단주의 내 선수에서 언제든 다시 들어온다.
   import { appState } from './state.svelte.js';
+  import { go } from './nav.js';
+  import { goBack } from './history.svelte.js';
+  import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
   import Topbar from './Topbar.svelte';
   import LegendReport from './LegendReport.svelte';
   import OwnHofCards from './OwnHofCards.svelte';
@@ -12,7 +15,6 @@
   import { retiredText as L } from '@offside/app-core/i18n/ko/retired';
 
   const v = $derived(appState.legend);
-  /** 이전 화면 기록이 없으면 연 곳(명예의 전당·구단주·홈)으로. */
   let root: HTMLDivElement;
 
   // T-10-129 커리어 재생: 누르면 크레딧처럼 흘러가고, 다시 누르거나 화면을 만지면 멈춘다. 감속 모션이면 버튼이 없다.
@@ -47,9 +49,26 @@
       {rolling ? L.stop : L.play}
     </button>
   {/if}
+  <button class="legend-back" data-act="legend-back" onclick={() => goBack(() => go(appState.legendBack))}>{shellMoreText.back}</button>
 </div>
 
 <style>
+  /* T-11-968 커리어 재생과 같은 줄 왼쪽에 띄운다. 본문 높이를 줄이지 않는다. */
+  .legend-back {
+    position: fixed;
+    bottom: calc(var(--tabbar-h) + var(--safe-b) + 12px);
+    left: max(var(--pad-l, 16px), calc(50% - 240px + 16px));
+    z-index: 6;
+    min-height: 40px;
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: var(--fs-body2);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  }
   .career-play {
     position: fixed;
     bottom: calc(var(--tabbar-h) + var(--safe-b) + 12px);
