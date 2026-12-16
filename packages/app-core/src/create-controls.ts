@@ -27,3 +27,27 @@ export function toggleCreateFocus(draft: FormDraft, attr: AttrKey) {
     ? current.filter((a) => a !== attr)
     : [...current, attr].slice(-FOCUS_PICK);
 }
+
+// Presets choose existing focus attributes only. No bonus or extra RNG draw.
+export const academyPaths = {
+  FW: [
+    ['sho', 'pac'],
+    ['phy', 'pas'],
+  ],
+  MF: [
+    ['pas', 'dri'],
+    ['def', 'phy'],
+  ],
+  DF: [
+    ['def', 'phy'],
+    ['pas', 'pac'],
+  ],
+  GK: [
+    ['def', 'pac'],
+    ['pas', 'sho'],
+  ],
+} as const satisfies Record<Pos, readonly (readonly [AttrKey, AttrKey])[]>;
+
+export function isAcademyPath(focus: readonly AttrKey[], path: readonly AttrKey[]) {
+  return focus.length === path.length && path.every((k) => focus.includes(k));
+}

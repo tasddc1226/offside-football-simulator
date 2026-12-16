@@ -2,6 +2,10 @@ import type { Translation } from '../core';
 import type { RetiredMsgs } from '../ko/retired';
 
 export const retired: Translation<RetiredMsgs> = {
+  youthRole: (p) => `A youth player starts at ${p.slot} for your team.`,
+  lineup: 'View starting XI',
+  goalBeat: (p) => `${p.pos} · ${p.label} · Device best ${p.best} → ${p.target}`,
+  goalFirst: (p) => `${p.pos} goal · ${p.label} → 1`,
   newCareer: 'Kick off a new career →',
   myClub: 'Build your club',
   seeHof: 'View the Hall of Fame',

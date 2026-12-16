@@ -69,7 +69,7 @@ describe('T-11-379 한 판 리포트', () => {
   it('기대 득점은 앞섰는데 졌으면 운 이야기를, 비슷하면 그날 흐름을 말한다', () => {
     const weakDef = { ...even, def: 65 };
     expect(teamMatchReport(match(side(0, 2.1, even), side(1, 0.8, weakDef)))!.diagnosis).toBe(
-      '기대 득점은 앞섰지만 골이 따라오지 않았어요.',
+      '기대 득점은 앞섰지만 실제로는 0골을 넣고 1골을 내줬어요.',
     );
     const r = teamMatchReport(match(side(1, 1.3, even), side(1, 1.2, even)))!;
     expect(r.diagnosis).toBe('세 줄이 모두 비슷했어요. 결과는 그날 흐름이 갈랐어요.');

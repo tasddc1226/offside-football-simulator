@@ -6,6 +6,7 @@
   import RetiredNumberGuide from './RetiredNumberGuide.svelte';
   import ClubMark from '../ClubMark.svelte';
   import ValueChart from '../ValueChart.svelte';
+  import { loadHOF } from '@offside/game/hof-store';
   import { careerGoals, goalsNote } from '@offside/app-core/career-feedback';
   import { gameCareerText as L } from '@offside/app-core/i18n/ko/gameCareer';
   import { peakValue, seasonValue } from '@offside/contracts/market-value';
@@ -18,7 +19,8 @@
   const t = $derived(totals(s));
   const rows = $derived(s.career.slice().reverse());
   const miles = $derived((s.miles || []).slice().reverse());
-  const next = $derived('attrs' in s && !s.retired ? careerGoals(s) : []);
+  const history = $derived.by(() => 'attrs' in s && !s.retired ? loadHOF() : []);
+  const next = $derived('attrs' in s && !s.retired ? careerGoals(s, history) : []);
   const peakV = $derived(chart ? peakValue(s.career) : null);
   // T-11-627 진행 중인 커리어에만: 은퇴하기 전에 카드 등급 기준을 보여 준다.
   const track = $derived('attrs' in s && !s.retired ? legendTrack(legendScore(s), s.peak) : null);

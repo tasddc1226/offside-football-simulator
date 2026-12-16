@@ -64,6 +64,8 @@ const ko = {
   name: '이름',
   randomName: '이름 랜덤으로 바꾸기',
   number: '등번호',
+  academy: (p: { nation: string }) =>
+    `${p.nation} 유스 시절의 주력을 골라 보세요. 선택하면 주력 두 가지가 바뀌어요.`,
   nation: '국적',
   nationForeign: (p: { nation: string; cup: string }) =>
     `한국 고교로 축구 유학을 온 선수로 시작해요. ${p.nation} 대표팀에 뽑히고, 대륙컵은 ${p.cup}에 나가요. 병역은 없어요.`,

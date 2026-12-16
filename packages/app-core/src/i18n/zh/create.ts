@@ -59,6 +59,7 @@ export const create: Translation<CreateMsgs> = {
   name: '名字',
   randomName: '隨機換名字',
   number: '背號',
+  academy: (p) => `選擇在${p.nation}青訓時的訓練方向，將更換兩項主力能力。`,
   nation: '國籍',
   nationForeign: (p) =>
     `以到韓國高中足球留學的球員身分開始。會入選${p.nation}國家隊，洲際盃賽為${p.cup}。沒有兵役。`,

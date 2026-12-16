@@ -15,7 +15,8 @@ const ko = {
   lineAria: (p: { line: string; mine: number; opp: number }) => `${p.line}: ${p.mine} 대 ${p.opp}`,
   wallNote: '수비벽은 수비 70%에 골키퍼 30%를 더한 값이에요.',
   dLuckWin: '기대 득점은 밀렸지만 결과를 챙겼어요.',
-  dLuckLoss: '기대 득점은 앞섰지만 골이 따라오지 않았어요.',
+  dLuckLoss: (p: { mine: number; opp: number }) =>
+    `기대 득점은 앞섰지만 실제로는 ${p.mine}골을 넣고 ${p.opp}골을 내줬어요.`,
   dEven: '세 줄이 모두 비슷했어요. 결과는 그날 흐름이 갈랐어요.',
   dAtkUp: (p: { n: string }) => `공격이 상대 수비벽보다 ${p.n} 앞서 기회를 많이 만들었어요.`,
   dAtkDown: (p: { n: string }) => `공격이 상대 수비벽보다 ${p.n} 밀려 기회가 적었어요.`,

@@ -2,6 +2,10 @@ import type { Translation } from '../core';
 import type { RetiredMsgs } from '../ko/retired';
 
 export const retired: Translation<RetiredMsgs> = {
+  youthRole: (p) => `マイチームの${p.slot}はユース選手が先発しています。`,
+  lineup: '先発を確認',
+  goalBeat: (p) => `${p.pos} · ${p.label} · 端末記録 ${p.best} → 次の目標 ${p.target}`,
+  goalFirst: (p) => `次の挑戦 · ${p.pos} ${p.label} 1`,
   newCareer: '新しいキャリアをキックオフ →',
   myClub: 'マイクラブを作る',
   seeHof: '殿堂を見る',

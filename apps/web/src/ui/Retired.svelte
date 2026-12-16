@@ -3,6 +3,7 @@
   import { onMount, tick, type Component } from 'svelte';
   import { appState } from './state.svelte.js';
   import { go, goHome, goNew, goNextRun } from './nav.js';
+  import { careerGoal, youthRole } from '@offside/app-core/careerGoal';
   import { loadHOF } from '@offside/game/hof-store';
   import { latestBalance } from '@offside/game/balance';
   import { viewFromGame } from './legend.js';
@@ -35,7 +36,8 @@
 
   const v = $derived(viewFromGame(appState.G!));
   // T-11-611 첫 커리어만 끝내고 떠나는 사람이 가장 많다. 첫 은퇴에만 내 구단으로 가는 길을 함께 보여 준다(서버 요청 없이 기기 기록으로 판단).
-  const firstRetire = loadHOF().length <= 1;
+  const history = loadHOF();
+  const firstRetire = history.length <= 1;
 
   // ───────── T-11-669 은퇴 화면 실험(기본 꺼짐) ─────────
   // 서버 최신 밸런스의 retireExpShare가 0이면(기본 · 못 받음) 아무것도 하지 않는다(계정도 묻지 않는다).
@@ -64,14 +66,18 @@
   // ───────── T-11-898 은퇴 화면 → 팀 다리(밸런스 retireTeamBridge, 기본 켬) ─────────
   // 이번 시즌 팀이 없는 사람의 첫 화면에 '이 선수로 내 팀 만들기' 카드. 로그인한 사람만 내 팀 조회(1분 메모)로 팀 여부를 본다.
   const bridgeOn = retireTeamBridgeOn(latestBalance());
-  const retires = loadHOF().length;
+  const retires = history.length;
+  const goal = $derived(careerGoal(history, { pos: v.pos, ...v.totals }));
   let bridgeTeam = $state<BridgeTeam>('unknown');
   let upTick = $state(0);
   $effect(() => (bridgeOn ? onUploadStatus(() => upTick++) : undefined));
+  let youth = $state<string>();
   let teamLoad: Promise<void> | null = null;
   function loadBridgeTeam(): Promise<void> {
     teamLoad ??= fetchOwnerTeam().then((r) => {
-      if (alive) bridgeTeam = bridgeTeamOf(r.ok ? r.data : 'error');
+      if (!alive) return;
+      bridgeTeam = bridgeTeamOf(r.ok ? r.data : 'error');
+      if (r.ok && r.data.team?.slots) youth = youthRole(r.data.team.slots, v.pos);
     });
     return teamLoad;
   }
@@ -208,6 +214,15 @@
   {/if}
   <!-- T-11-675 같은 시즌 · 같은 포지션 은퇴 선수 중 내 기록의 자리(분포가 있을 때만). -->
   <RetireCohort {v} />
+  {#if goal}
+    <section class="card stack" data-career-goal>
+      <strong>{goal.text}</strong>
+      {#if youth && account === 'member'}
+        <p class="muted fs-sm">{L.youthRole({ slot: youth })}</p>
+        <button class="btn btn-block" data-act="goal-lineup" onclick={onBridgeTeam}>{L.lineup}</button>
+      {/if}
+    </section>
+  {/if}
   <!-- T-10-029: 명예의 전당 공개·다음 버튼은 크레딧 맨 아래에, 공유 버튼은 화면 아래에 고정된다(T-10-067). -->
   <LegendReport {v} fresh={appState.G?.cid}>
     {#snippet end()}

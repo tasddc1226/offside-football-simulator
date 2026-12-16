@@ -13,7 +13,7 @@ export const matchReport: Translation<MatchReportMsgs> = {
   lineAria: (p) => `${p.line}: ${p.mine} vs ${p.opp}`,
   wallNote: 'The wall is 70% defense plus 30% goalkeeper.',
   dLuckWin: 'You trailed on expected goals but still took the result.',
-  dLuckLoss: 'You led on expected goals, but the goals didn’t come.',
+  dLuckLoss: (p) => `You led on expected goals but scored ${p.mine} and conceded ${p.opp}.`,
   dEven: 'All three lines were close. The flow of the day decided it.',
   dAtkUp: (p) => `Your attack beat their wall by ${p.n} and made plenty of chances.`,
   dAtkDown: (p) => `Your attack trailed their wall by ${p.n} and found few chances.`,

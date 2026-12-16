@@ -57,6 +57,9 @@ export const gameCareer: Translation<GameCareerMsgs> = {
   goalsNote:
     '出場・ゴール・アシストは終えたシーズンが基準です。代表出場と優勝もキャリアに残ります。',
   goalLine: (p) => `${p.have} / ${p.target} · 残り${p.remaining}`,
+  focusProgress: (p) => `選んだ得意能力の変化 · ${p.changes}`,
+  personalGoal: (p) => `${p.pos} ${p.label} · 自己記録に挑戦`,
+  oldClub: (p) => `このクラブで${p.seasons}シーズン、${p.apps}試合に出場しました。`,
   clubApps: (p) => `${p.club}で${p.target}試合出場`,
   colSeason: 'シーズン',
   colClub: '所属',

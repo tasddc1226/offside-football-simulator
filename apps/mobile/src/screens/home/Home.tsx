@@ -61,6 +61,7 @@ import { notificationDestination } from '../../platform/notificationDestination'
 import { chatUnread } from '../../platform/chatUnread';
 import { CoachTarget } from '../../components/Coachmark';
 import { GameCenterEntry } from '../../components/GameCenterEntry';
+import { careerGoal } from '@offside/app-core/careerGoal';
 import { loadHOF } from '@offside/game/hof-store';
 
 // T-11-360 출석 창은 앱을 연 뒤 처음 그린 홈에서만 저절로 띄운다(로그아웃 뒤 · 다른 화면에서 돌아올 때는 아니다).
@@ -89,7 +90,8 @@ export default function Home() {
   const c = useColors();
   const G = s.G && !s.G.retired ? s.G : null;
   const narrow = useWindowDimensions().width < 360;
-  const [hasRetirements] = useState(() => loadHOF().length > 0);
+  const [history] = useState(loadHOF);
+  const hasRetirements = history.length > 0;
   // 커리어가 없으면 서버 현황(live)이 받을 것 바로 아래로 온다(웹과 같은 homeOrder).
   const order = homeOrder(useHomeTodo(), !!G);
   const blocks: Record<HomeBlock, ReactNode> = {
@@ -272,7 +274,9 @@ export default function Home() {
               >
                 {[L.kickoffLine1, L.kickoffLine2, L.kickoffLine3].join('\n')}
               </Txt>
-              <Txt style={{ ...p, color: alpha(c.onPitch, 0.8) }}>{L.kickoffSub}</Txt>
+              <Txt style={{ ...p, color: alpha(c.onPitch, 0.8) }}>
+                {careerGoal(history)?.text ?? L.kickoffSub}
+              </Txt>
               <CoachTarget id="new" style={{ marginTop: 18 }}>
                 <Btn kind="accent" block testID="new" onPress={goNew}>
                   {L.kickoffBtn}

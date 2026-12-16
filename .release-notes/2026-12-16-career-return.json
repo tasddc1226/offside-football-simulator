@@ -1,0 +1,10 @@
+{
+  "id": "career-return-20261216",
+  "title": "은퇴 후 다음 도전",
+  "items": ["기기 기록으로 다음 목표를 추천하고 내 팀 유스 자리를 알려 드려요. 해외 국적 선수는 유스 주력 조합을 고를 수 있어요."],
+  "en": { "title": "Your next challenge", "items": ["See a goal based on device records and a youth slot on your team. Foreign players can choose academy strengths."] },
+  "ja": { "title": "引退後の挑戦", "items": ["端末の記録に基づく目標とチームのユース枠を表示します。外国籍選手はユース時代の得意能力を選べます。"] },
+  "zh": { "title": "退休後的挑戰", "items": ["依裝置紀錄推薦目標並顯示隊中青年球員的位置。外籍球員可選擇青訓強項。"] },
+  "availability": "web-app-pending",
+  "appVersion": "1.1.11"
+}

@@ -62,6 +62,7 @@ export const create: Translation<CreateMsgs> = {
   name: 'Name',
   randomName: 'Pick a random name',
   number: 'Shirt number',
+  academy: (p) => `Choose your youth training in ${p.nation} to replace both focus attributes.`,
   nation: 'Nationality',
   nationForeign: (p) =>
     `You start as an international student who came to a Korean high school to play football. You can be called up by ${p.nation}, and the continental cup is the ${p.cup}. No military service.`,

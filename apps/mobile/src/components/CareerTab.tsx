@@ -1,11 +1,12 @@
 // 커리어 탭(웹 tabs/CareerTab.svelte, ui.ts careerTab 포트): 통산 기록 + 몸값 그래프 · 다음 목표 · 시즌별 기록 표 · 여정.
 // 게임 화면의 커리어 탭과 은퇴 리포트 '자세히 보기'가 같이 쓴다.
 import { FONT, RADIUS } from '@offside/app-core/design-tokens';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { Animated, Easing, ScrollView, View, type TextStyle } from 'react-native';
 import { useSnapshot } from 'valtio';
 import type { GameState, LegendSource } from '@offside/game/types';
 import { fmtValue, seasonLabelOf, totals } from '@offside/app-core/format';
+import { loadHOF } from '@offside/game/hof-store';
 import { careerGoals, goalsNote } from '@offside/app-core/career-feedback';
 import { gameCareerText as L } from '@offside/app-core/i18n/ko/gameCareer';
 import { peakValue, seasonValue } from '@offside/contracts/market-value';
@@ -73,7 +74,8 @@ export function CareerTab({ s, chart = true }: { s: LegendSource | GameState; ch
   const t = totals(s);
   const rows = s.career.slice().reverse();
   const miles = (s.miles || []).slice().reverse();
-  const next = 'attrs' in s && !s.retired ? careerGoals(s) : [];
+  const [history] = useState(() => ('attrs' in s && !s.retired ? loadHOF() : []));
+  const next = 'attrs' in s && !s.retired ? careerGoals(s, history) : [];
   const peakV = chart ? peakValue(s.career) : null;
   const back = s.pos === 'GK' || s.pos === 'DF';
   const totalCells: [number, string][] = [

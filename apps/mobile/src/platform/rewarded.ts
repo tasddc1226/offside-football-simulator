@@ -84,7 +84,7 @@ export const rewardOffer = (p: RewardPlacement, owned: boolean): 'free' | 'ad' |
  * 불러오지 못한 광고(게재 제한 · 광고 없음 · 네트워크)를 '끝까지 안 봤다'로 안내하지 않으려고 나눈다.
  */
 type WatchResult = 'earned' | 'closed' | 'failed';
-type Watched = { result: WatchResult; reason?: RewardFailReason };
+type Watched = { result: WatchResult; reason?: RewardFailReason; openMs?: number };
 
 /** SDK 오류를 실패 까닭으로. 보여 주는 단계의 오류는 까닭과 상관없이 show다. */
 export function failReason(error: unknown): RewardFailReason {
@@ -113,10 +113,12 @@ type Playable = Pick<RewardedAd, 'show' | 'addAdEventListener'>;
 export const EARN_GRACE_MS = 800;
 
 /** 띄우고 닫힐 때까지 기다린다. loaded가 있으면 LOADED를 기다렸다가 띄우고(바로 만든 광고), 없으면 바로 띄운다. */
-function play(ad: Playable, load?: () => boolean): Promise<Watched> {
+function play(ad: Playable, load?: () => void): Promise<Watched> {
   return new Promise((resolve) => {
     let earned = false;
-    let shown = false;
+    let openedAt: number | undefined;
+    let closedAt: number | undefined;
+    let requested = false;
     let settled = false;
     let reason: RewardFailReason = 'other';
     let grace: ReturnType<typeof setTimeout> | undefined;
@@ -127,10 +129,12 @@ function play(ad: Playable, load?: () => boolean): Promise<Watched> {
         if (grace) done();
       }),
       ad.addAdEventListener(AdEventType.OPENED, () => {
-        shown = true;
+        openedAt ??= Date.now();
+        clearTimeout(timer);
       }),
       ad.addAdEventListener(AdEventType.CLOSED, () => {
-        if (earned || !shown) return done();
+        closedAt ??= Date.now();
+        if (earned || openedAt === undefined) return done();
         grace ??= setTimeout(done, EARN_GRACE_MS);
       }),
       ad.addAdEventListener(AdEventType.ERROR, (error) => {
@@ -149,34 +153,54 @@ function play(ad: Playable, load?: () => boolean): Promise<Watched> {
       clearTimeout(timer);
       clearTimeout(grace);
       offs.forEach((off) => off());
-      if (earned) resolve({ result: 'earned' });
-      else if (shown) resolve({ result: 'closed' });
+      const timing =
+        openedAt !== undefined && closedAt !== undefined
+          ? { openMs: Math.max(0, closedAt - openedAt) }
+          : {};
+      if (earned) resolve({ result: 'earned', ...timing });
+      else if (openedAt !== undefined) resolve({ result: 'closed', ...timing });
       else resolve({ result: 'failed', reason });
     }
     const showFailed = () => {
       reason = 'show';
       done();
     };
-    if (load) {
-      offs.push(
-        ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
-          ad.show().catch(showFailed);
-        }),
-      );
+    function armTimeout() {
+      clearTimeout(timer);
       timer = setTimeout(() => {
-        if (load()) return;
+        if (openedAt !== undefined) return;
         reason = 'timeout';
         done();
       }, 20_000);
-    } else ad.show().catch(showFailed);
+    }
+    function showOnce() {
+      if (requested || settled) return;
+      requested = true;
+      armTimeout();
+      try {
+        ad.show().catch(showFailed);
+      } catch {
+        showFailed();
+      }
+    }
+    if (load) {
+      offs.push(ad.addAdEventListener(RewardedAdEventType.LOADED, showOnce));
+      armTimeout();
+      try {
+        load();
+      } catch (error) {
+        if (!requested) {
+          reason = failReason(error);
+          done();
+        }
+      }
+    } else showOnce();
   });
 }
 
 function watch(unit: string): Promise<Watched> {
   const ad = RewardedAd.createForAdRequest(unit, adRequestOptions());
-  const result = play(ad, () => ad.loaded);
-  ad.load();
-  return result;
+  return play(ad, () => ad.load());
 }
 
 /** 단위마다 미리 불러오기 풀 하나. 만들지 못하면 null로 남겨 이번 실행에서는 다시 만들지 않는다. */
@@ -191,11 +215,17 @@ const within = <T>(p: Promise<T>, ms: number, late?: (v: T) => void) =>
       over = true;
       resolve(null);
     }, ms);
-    void p.then((v) => {
-      if (over) return late?.(v);
-      clearTimeout(timer);
-      resolve(v);
-    });
+    void p.then(
+      (v) => {
+        if (over) return late?.(v);
+        clearTimeout(timer);
+        resolve(v);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(null);
+      },
+    );
   });
 
 function poolOf(unit: string) {
@@ -220,7 +250,7 @@ function poolOf(unit: string) {
 /** 보상 버튼이 보일 때 부른다. 광고 제거 구매자 · 단위 없음은 부르지 않는다. 이미 준비 중이면 아무것도 하지 않는다. */
 export function prepareReward(p: RewardPlacement) {
   const unit = unitOf(p);
-  if (!unit || adsOff(adFree)) return;
+  if (!unit || adsOff(adFree) || now() < pausedUntil) return;
   rewardFunnel('view', p);
   void poolOf(unit);
 }
@@ -240,7 +270,7 @@ async function watchPooled(unit: string): Promise<Watched | null> {
   }
   const watched = await play(ad);
   ad.destroy();
-  return watched.result === 'failed' ? null : watched;
+  return watched.result === 'failed' && watched.reason !== 'timeout' ? null : watched;
 }
 
 /** 이만큼 연달아 실패하면(곳 상관없이) 잠시 광고를 부르지 않는다. 보상을 받거나 광고가 열리면 처음부터 센다. */
@@ -257,7 +287,22 @@ const now = () => Date.now();
  * 끝까지 보지 않음 = skipped, 연달아 실패해 잠시 쉼 = rewardedPaused).
  * 광고 제거 구매자는 광고 없이 바로 받는다.
  */
+let pendingAd = false;
 export async function claimReward(
+  p: RewardPlacement,
+  onEarned: () => void,
+  skipped: string,
+): Promise<string> {
+  if (pendingAd) return adText.rewardedUnavailable;
+  pendingAd = true;
+  try {
+    return await claimOnce(p, onEarned, skipped);
+  } finally {
+    pendingAd = false;
+  }
+}
+
+async function claimOnce(
   p: RewardPlacement,
   onEarned: () => void,
   skipped: string,
@@ -283,7 +328,7 @@ export async function claimReward(
       pausedUntil = now() + PAUSE_MS;
       return adText.rewardedPaused;
     }
-    rewardFunnel(result, p);
+    rewardFunnel(result, p, undefined, watched.openMs);
     failStreak = 0;
     if (result === 'closed') return skipped;
   }

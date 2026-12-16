@@ -32,9 +32,12 @@ import {
 import { go, goHome, goNew, goNextRun } from '../../game/nav';
 import { nextRunArm, nextRunExpShare } from '@offside/app-core/retireNext';
 import { ActionBar } from '../../ui/ActionBar';
+import { careerGoal, youthRole } from '@offside/app-core/careerGoal';
 import { loadHOF } from '@offside/game/hof-store';
 import { accountCache, appState } from '../../store';
 import { retireExp, retireNext } from '../../analytics';
+import { Txt } from '../../ui/Txt';
+import { Card } from '../../ui/Card';
 import { Btn } from '../../ui/Btn';
 import { Topbar } from '../../ui/Topbar';
 import { CreditScreen } from './credit';
@@ -57,12 +60,15 @@ function useTeamBridge(cid: string, retires: number) {
   const on = useMemo(() => retireTeamBridgeOn(latestBalance()), []);
   const { value: profile } = useSnapshot(accountCache);
   const account = retireAccount(profile as typeof accountCache.value);
+  const [youth, setYouth] = useState<string>();
   const [team, setTeam] = useState<BridgeTeam>('unknown');
   const [, setTick] = useState(0);
   const load = useRef<Promise<BridgeTeam> | null>(null);
   const loadTeam = () =>
     (load.current ??= fetchOwnerTeam().then((r) => {
       const t = bridgeTeamOf(r.ok ? r.data : 'error');
+      if (r.ok && r.data.team?.slots && appState.G?.cid === cid)
+        setYouth(youthRole(r.data.team.slots, appState.G.pos));
       setTeam(t);
       return t;
     }));
@@ -99,7 +105,7 @@ function useTeamBridge(cid: string, retires: number) {
       retires,
     })?.first;
   };
-  return { view, firstNow };
+  return { view, firstNow, youth: account === 'member' ? youth : undefined };
 }
 
 /**
@@ -209,13 +215,15 @@ export default function Retired() {
   // 스냅숏(snap.G)이 바뀔 때만 다시 만든다 — viewFromGame은 원본 세이브를 읽는다.
   const v = useMemo(() => (hasG ? viewFromGame(appState.G!) : null), [snap.G]);
   // T-11-611 첫 은퇴에만 내 구단으로 가는 길을 함께 보여 준다(서버 요청 없이 기기 기록으로 판단).
-  const firstRetire = useMemo(() => loadHOF().length <= 1, []);
+  const history = useMemo(() => loadHOF(), [snap.G?.cid]);
+  const firstRetire = history.length <= 1;
   const cid = appState.G?.cid ?? '';
-  const retires = useMemo(() => loadHOF().length, []);
+  const retires = history.length;
   const bridge = useTeamBridge(cid, retires);
   const exp = useRetireExperiment(cid, firstRetire, bridge.firstNow);
   const bridgeFirst = !!bridge.view?.first;
   if (!v) return null;
+  const goal = careerGoal(history, { pos: v.pos, ...v.totals });
   const onCta = (cta: RetireCta) => {
     exp.touched();
     if (exp.arm) retireExp.cta(exp.arm, cta);
@@ -276,6 +284,29 @@ export default function Retired() {
       ) : null}
       {/* T-11-675 같은 시즌 · 같은 포지션 은퇴 선수 중 내 기록의 자리(분포가 있을 때만). */}
       <RetireCohort v={v} />
+      {goal ? (
+        <Card testID="career-goal" style={{ marginBottom: 16 }}>
+          <Txt bold>{goal.text}</Txt>
+          {bridge.youth ? (
+            <>
+              <Txt v="sm" tone="muted">
+                {L.youthRole({ slot: bridge.youth })}
+              </Txt>
+              <Btn
+                block
+                testID="goal-lineup"
+                onPress={() => {
+                  exp.touched();
+                  appState.teamView = 'team';
+                  go('team');
+                }}
+              >
+                {L.lineup}
+              </Btn>
+            </>
+          ) : null}
+        </Card>
+      ) : null}
       {/* T-10-029: 명예의 전당 공개·다음 버튼은 크레딧 맨 아래에, 공유 버튼은 화면 아래에 고정된다(T-10-067). */}
       <LegendReport
         v={v}
