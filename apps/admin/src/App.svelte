@@ -6,6 +6,7 @@
   import { clearApiCache, GAME_URL } from './api.ts';
   import { auth } from './load.svelte.ts';
   import Icon, { type IconName } from './ui/Icon.svelte';
+  import Impact from './pages/Impact.svelte';
   import Overview from './pages/Overview.svelte';
   import Users from './pages/Users.svelte';
   import Revenue from './pages/Revenue.svelte';
@@ -28,6 +29,7 @@
     page: Component<PageProps>;
   }[] = [
     { id: 'overview', label: '개요', icon: 'home', desc: '오늘 상황과 기간 매출을 한눈에', page: Overview },
+    { id: 'impact', label: '배포 성과', icon: 'pulse', desc: '재플레이 · 서비스 상태 · 유저 반응', page: Impact },
     { id: 'users', label: '사용자', icon: 'users', desc: '구단주 · 접속 · 가입', page: Users },
     { id: 'revenue', label: '수익', icon: 'revenue', desc: '아이템 · 광고 제거 · 시즌 패스 · 멤버십', page: Revenue },
     { id: 'growth', label: '그로스', icon: 'growth', desc: '광고 유입 퍼널 · 지출 · 설치', page: Growth },
@@ -103,7 +105,7 @@
         <p>{page.desc}</p>
       </div>
       <div class="controls">
-        {#if current !== 'schedules'}
+        {#if current !== 'schedules' && current !== 'impact'}
           <div class="seg" role="group" aria-label="기간">
             {#each KPI_DAYS as d (d)}
               <button class:on={days === d} aria-pressed={days === d} onclick={() => (days = d)}>{d}일</button>

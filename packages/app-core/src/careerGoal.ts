@@ -53,3 +53,17 @@ export function draftGoal(history: readonly HofEntry[], cid?: string) {
     history.length < 10 ? (history.find((h) => cid && h.id === cid) ?? history[0]) : undefined,
   );
 }
+
+// Session only. Do not persist a second copy of a save or send the career ID.
+type Goal = NonNullable<ReturnType<typeof draftGoal>>;
+let pending: { cid: string; goal: Goal } | undefined;
+export function rememberGoal(cid: string | undefined, goal: Goal | null) {
+  pending = cid && goal ? { cid, goal } : undefined;
+}
+export function takeGoalResult(cid: string, current: RecordLine) {
+  if (!pending || pending.cid !== cid) return null;
+  const { goal } = pending;
+  pending = undefined;
+  if (goal.pos !== current.pos) return null;
+  return current[goal.key] >= goal.target;
+}

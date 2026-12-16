@@ -1,4 +1,11 @@
-import { KpiIngestSchema, KpiQuerySchema, KpiReportSchema } from '@offside/contracts';
+import { impact } from '../db/repos/impact.js';
+import {
+  ImpactStart,
+  ImpactReportSchema,
+  KpiIngestSchema,
+  KpiQuerySchema,
+  KpiReportSchema,
+} from '@offside/contracts';
 import type { Hono } from 'hono';
 import { requireAdmin } from '../auth/admin.js';
 import { externalMetricAllowed, kpiReport, writeKpiDay } from '../db/repos/kpi.js';
@@ -10,6 +17,17 @@ import { NO_STORE, nowIso, ok, readBody, sameSecret } from './shared.js';
 // 외부 지표(GA4 · 광고 · 스토어)는 에이전트 Worker가 비밀 토큰으로 넣는다. 토큰이 없거나 틀리면 주소가 없는 것처럼 404.
 
 export function registerKpiRoutes(app: Hono<AppEnv>): void {
+  app.get('/v1/admin/impact', async (c) => {
+    await requireAdmin(c);
+    const at = parseWithAppError(ImpactStart, c.req.query('at'));
+    return ok(
+      c,
+      ImpactReportSchema,
+      await impact(c.env.DB, opsD1(c.env), at, Date.now()),
+      200,
+      NO_STORE,
+    );
+  });
   app.get('/v1/admin/kpi', async (c) => {
     await requireAdmin(c);
     const days = parseWithAppError(KpiQuerySchema, c.req.query('days'));

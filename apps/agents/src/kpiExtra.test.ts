@@ -116,6 +116,11 @@ describe('운영 지표 새 원천 (T-11-693)', () => {
       { metric: 'voice_open', dim: 'bug', value: 1 },
       { metric: 'voice_open', dim: 'idea', value: 1 },
       { metric: 'voice_new', dim: 'all', value: 2 },
+      ...['ads', 'pay', 'injury', 'growth', 'bug'].map((dim) => ({
+        metric: 'voice_theme',
+        dim,
+        value: 0,
+      })),
     ]);
   });
 
@@ -202,4 +207,21 @@ describe('운영 지표 새 원천 (T-11-693)', () => {
     ).toHaveLength(INSTALL_DAYS);
     expect(out.filter((x) => x.source === 'store' && x.error)).toEqual([]);
   });
+});
+
+it('exports only aggregate counts and zero fills missing picks', async () => {
+  const { ga4ImpactRows } = await import('./kpiExtra.ts');
+  const rows = await ga4ImpactRows(env({}), '2026-12-16', async () =>
+    Response.json({
+      rows: [{ dimensionValues: [{ value: 'impact_goal_offer' }], metricValues: [{ value: '3' }] }],
+    }),
+  );
+  expect(rows).toContainEqual({ metric: 'impact_goal_offer', dim: 'all', value: 3 });
+  expect(rows).toContainEqual({ metric: 'impact_goal_pick', dim: 'all', value: 0 });
+});
+it('assigns one keyword theme without returning free text', async () => {
+  const { themes } = await import('./themes.ts');
+  expect(themes('review_theme', ['injury', 'OVR growth', 'ad bug']).map((x) => x.value)).toEqual([
+    1, 0, 1, 1, 0,
+  ]);
 });

@@ -2,6 +2,7 @@
 // 운영 API `/v1/internal/kpi`(비밀값 KPI_INGEST_TOKEN)로 넣는다. 원천 하나가 실패해도 나머지는 넣는다.
 // GA4는 하루 넘게 값이 바뀌므로 어제와 그제를 함께 다시 보낸다(서버는 그 날 · 원천 · 지표를 통째로 바꾼다).
 import type { Env } from './env.ts';
+import { logCounts } from './tools/digest.ts';
 import { ga4Ready } from './ga4.ts';
 import { serviceAccountToken } from './google.ts';
 import {
@@ -21,6 +22,7 @@ import {
 } from './kpiSources.ts';
 import {
   easBatches,
+  ga4ImpactRows,
   ga4OptinRows,
   searchBatches,
   socialBatch,
@@ -149,9 +151,43 @@ export async function runKpiIngest(env: Env, at: number, fetcher: Fetch = fetch)
   const one = (f: (day: string) => Promise<Row[]>) => async (day: string) => [
     { day, rows: await f(day) },
   ];
+  if (env.CF_MCP_TOKEN) {
+    tasks.push([
+      'workers',
+      one(async (day) => {
+        const from = Date.parse(day + 'T00:00:00+09:00');
+        const counts = await logCounts(
+          {
+            repo: '',
+            workers: [],
+            accountId: env.CF_ACCOUNT_ID,
+            cfToken: env.CF_MCP_TOKEN,
+            fetcher,
+          },
+          'offside-api',
+          from,
+          from + 86400000,
+          ['route'],
+          [{ key: 'latencyBand', value: 'slow' }],
+          20,
+        );
+        if ('error' in counts) throw new Error(counts.error);
+        // Only router templates. Never ingest paths, query strings or profile IDs.
+        const totals = new Map<string, number>();
+        for (const x of counts) {
+          const route = String(x.route).toLowerCase();
+          if (!/^\/v1[/a-z0-9:_-]{1,61}$/.test(route)) continue;
+          const dim = route.slice(1).replaceAll('/', '.');
+          totals.set(dim, (totals.get(dim) ?? 0) + x.count);
+        }
+        return [...totals].map(([dim, value]) => ({ metric: 'slow_route', dim, value }));
+      }),
+    ]);
+  }
   if (ga4Ready(env)) {
     tasks.push(['ga4', one((d) => ga4Rows(env, d, fetcher))]);
     tasks.push(['ga4', (d) => ga4RetentionBatches(env, d, fetcher)]);
+    tasks.push(['ga4', one((d) => ga4ImpactRows(env, d, fetcher))]);
     tasks.push(['ga4', one((d) => ga4OptinRows(env, d, fetcher))]);
     // T-11-693 검색 성과는 늦게 확정돼, 어제 차례에 최근 며칠을 한 번에 다시 쓴다.
     tasks.push(['search', async (d) => (d === yesterday ? searchBatches(env, d, fetcher) : [])]);

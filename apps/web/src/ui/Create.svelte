@@ -5,6 +5,8 @@
 
 <script lang="ts">
   import { createScoutItems } from './createScoutItems.svelte.js';
+  import { impactOnce } from '@offside/app-core/funnelEvents';
+  import { trackFunnel } from '../analytics/index.js';
   import { academyPaths, isAcademyPath, pickCreateDetail, setCreatePosition, toggleCreateFocus } from '@offside/app-core/create-controls';
   import { createCandidateReveal } from './createCandidateReveal.svelte.js';
   import PositionGuide from './PositionGuide.svelte';
@@ -27,7 +29,7 @@
   // T-11-196 프리미엄 후보 식을 등록한다(첫 화면 번들에서 떼어 둠).
   import '@offside/game/premiumScout';
   import { appState, detailOpenNow, draftBody, draftDpos, randomName } from './state.svelte.js';
-  import { draftGoal } from '@offside/app-core/careerGoal';
+  import { rememberGoal, draftGoal } from '@offside/app-core/careerGoal';
   import { loadHOF } from '@offside/game/hof-store';
   import { CONFEDS, flagOf } from '@offside/contracts/nations';
   import { BODY_LIMITS, BODY_DEFAULT, bmiOf, bodyError } from '@offside/contracts/body';
@@ -115,6 +117,12 @@
   const title = $derived(
     appState.candidates ? L.titleCandidates : { pos: L.titlePos, focus: L.titleFocus, trait: L.titleTrait, info: L.titleInfo, extra: L.titleExtra }[appState.createStep],
   );
+  const record = impactOnce(trackFunnel);
+  $effect(()=>{
+    if(step!=='form')return;
+    if(appState.createStep==='pos' && goal && goal.pos!==C.pos) record('goal_offer');
+    if(appState.createStep==='info' && foreign) record('academy_offer');
+  });
   const lastForm = $derived(appState.createStep === 'info' || appState.createStep === 'extra');
   /** 후보를 볼 수 없는 이유. 없으면 null. */
   const blocker = $derived(bodyErr ? L.checkBody : numErr ? L.checkNumber : focusLeft > 0 ? L.focusMore({ n: focusLeft }) : null);
@@ -236,6 +244,7 @@
   function confirmPick() {
     if (!picked) return;
     startCareer(C.name, C.number, picked.attrs, picked.potential);
+    rememberGoal(appState.G?.cid,goal);
     if (appState.screen === 'game') clearCreateDraft();
   }
   // T-11-371 팩 오픈식 공개: 열 때 보이는 값(OVR · 보장 · 천장)으로만 강도를 정한다. 이 화면에서 연 카드만 연출하고,
@@ -315,7 +324,7 @@
           {#if goal.pos === C.pos}
             <p class="fs-sm" data-goal-current>{goal.text}</p>
           {:else}
-            <button class="btn btn-block" data-goal-position={goal.pos} onclick={() => setPos(goal.pos)}>{goal.text}</button>
+            <button class="btn btn-block" data-goal-position={goal.pos} onclick={() => { record('goal_pick'); setPos(goal.pos); }}>{goal.text}</button>
           {/if}
         {/if}
         {#if detailOpen && DETAILS_OF[C.pos].length > 1}
@@ -408,7 +417,7 @@
             <p class="fs-sm">{L.academy({ nation: tn(nation.ko) })}</p>
             <div class="seg two">
               {#each academyPaths[C.pos] as path (path[0])}
-                <button class="opt" aria-pressed={isAcademyPath(C.focus, path)} onclick={() => (C.focus = [...path])}>
+                <button class="opt" aria-pressed={isAcademyPath(C.focus, path)} onclick={() => { record('academy_pick'); C.focus = [...path]; }}>
                   <b>{L.archetype({ pos: C.pos, k: path[0] })}</b>
                   <small>{labels[path[0]]} · {labels[path[1]]}</small>
                 </button>

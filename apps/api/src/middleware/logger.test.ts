@@ -54,7 +54,8 @@ describe('요청 로그 샘플링', () => {
       slow: true,
       status: 200,
       route: '/career/:id',
-      durationMs: 2000,
+      durationMs: SLOW_REQUEST_MS,
+      latencyBand: 'slow',
     });
     expect(entry.sampleRate).toBeUndefined();
   });

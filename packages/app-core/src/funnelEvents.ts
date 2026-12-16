@@ -123,7 +123,26 @@ const wingerActions = [
 ] as const;
 export type WingerAction = (typeof wingerActions)[number];
 
+const impactActions = [
+  'goal_offer',
+  'goal_pick',
+  'academy_offer',
+  'academy_pick',
+  'goal_view',
+  'goal_met',
+  'goal_checked',
+] as const;
+export type ImpactAction = (typeof impactActions)[number];
+export function impactOnce(send: (e: FunnelEvent) => void) {
+  const seen = new Set<ImpactAction>();
+  return (action: ImpactAction) => {
+    if (seen.has(action)) return;
+    seen.add(action);
+    send({ kind: 'impact', action });
+  };
+}
 export type FunnelEvent =
+  | { kind: 'impact'; action: ImpactAction }
   | { kind: 'winger'; action: WingerAction }
   | {
       kind: 'login';
@@ -237,6 +256,8 @@ export function funnelParams(
   e: FunnelEvent,
 ): { name: string; params: Record<string, string>; once?: string } | null {
   switch (e.kind) {
+    case 'impact':
+      return impactActions.includes(e.action) ? { name: 'impact_' + e.action, params: {} } : null;
     case 'winger':
       return wingerActions.includes(e.action)
         ? { name: 'winger_' + e.action, params: { exp_id: 'winger_v1' } }

@@ -37,3 +37,32 @@ export const KpiIngestSchema = z.object({
   rows: z.array(KpiRowSchema).max(500),
 });
 export type KpiIngest = z.infer<typeof KpiIngestSchema>;
+
+export const ImpactStart = z.coerce
+  .number()
+  .int()
+  .refine((at) => at % 300000 === 0 && at <= Date.now() && at >= Date.now() - 27 * 86400000);
+const count = z.number().nonnegative();
+export const ImpactReportSchema = z.object({
+  minutes: count,
+  windows: z.array(
+    z.object({
+      start: IsoUtcSchema,
+      signups: count,
+      starts: count,
+      retired: count,
+      eligible: count,
+      restarted: count,
+      noClub: count,
+      joined: count,
+      requests: count,
+      slow: count,
+      errors: count,
+      ms: count,
+      feedback: count,
+      comments: count,
+    }),
+  ),
+  topics: z.array(z.object({ topic: z.string(), n: count })),
+});
+export type ImpactReport = z.infer<typeof ImpactReportSchema>;

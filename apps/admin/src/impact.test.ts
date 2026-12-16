@@ -1,0 +1,30 @@
+import { expect, it } from 'vitest';
+import type { ImpactReport, KpiReport } from '@offside/contracts';
+import { compare, releases, daily } from './impact.ts';
+it('aligns KST deploy windows and ignores invalid tags', () => {
+  const at = Date.parse('2026-12-16T11:00Z');
+  expect(releases('[["v2026.12.16.3","2026-12-16T10:59:57Z"],["draft","bad"]]', at)).toEqual([
+    { version: 'v2026.12.16.3', at },
+  ]);
+});
+it('pools denominators without treating empty windows as zero percent', () => {
+  const rows = [
+    { eligible: 0, restarted: 0 },
+    { eligible: 1, restarted: 1 },
+    { eligible: 9, restarted: 1 },
+  ] as ImpactReport['windows'];
+  expect(compare(rows, 'restarted', 'x', 'eligible')).toMatchObject({ before: 20, after: null });
+});
+it('excludes release day and unmatched observations', () => {
+  const days = [14, 15, 16, 17, 18].map((d) => '2026-12-' + d);
+  const rep: KpiReport = {
+    generatedAt: '',
+    days,
+    sources: [],
+    rows: days.slice(1).map((day, i) => ({ day, metric: 'chat', dim: 'ko', value: i + 1 })),
+  };
+  expect(daily(rep, Date.parse('2026-12-15T16:00Z'))('chat', 'x')).toMatchObject({
+    before: 1,
+    after: 3,
+  });
+});

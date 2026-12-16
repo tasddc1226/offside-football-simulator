@@ -30,7 +30,9 @@ import type { AttrKey, DetailPos, Pos } from '@offside/game/data';
 import { baseline, candidatePotentialGrades } from '@offside/game/candidates';
 // T-11-196 프리미엄 후보 식을 등록한다(첫 화면 번들에서 떼어 둠).
 import '@offside/game/premiumScout';
-import { draftGoal } from '@offside/app-core/careerGoal';
+import { impactOnce } from '@offside/app-core/funnelEvents';
+import { trackFunnel } from '../../analytics';
+import { rememberGoal, draftGoal } from '@offside/app-core/careerGoal';
 import { loadHOF } from '@offside/game/hof-store';
 import { CONFEDS, flagOf } from '@offside/contracts/nations';
 import { BODY_DEFAULT, bmiOf, bodyError } from '@offside/contracts/body';
@@ -148,11 +150,12 @@ function pick(i: number) {
   appState.candidatesOpen[i] = true;
   appState.candidatePick = i;
 }
-function confirmPick() {
+function confirmPick(goal: ReturnType<typeof draftGoal>) {
   const cand =
     appState.candidatePick == null ? null : appState.candidates?.[appState.candidatePick];
   if (!cand) return;
   startCareer(appState.C.name, appState.C.number, { ...cand.attrs }, { ...cand.potential });
+  rememberGoal(appState.G?.cid, goal);
 }
 
 export default function Create() {
@@ -356,6 +359,12 @@ export default function Create() {
   // 국적·체격
   const nation = nationOf(C);
   const foreign = !isKorean(C);
+  const [record] = useState(() => impactOnce(trackFunnel));
+  useEffect(() => {
+    if (step !== 'form') return;
+    if (formStep === 'pos' && goal && goal.pos !== C.pos) record('goal_offer');
+    if (formStep === 'info' && foreign) record('academy_offer');
+  }, [step, formStep, goal?.pos, C.pos, foreign, record]);
   const body = draftBody(C);
   const bodyErr = bodyError(body);
   /** 후보를 볼 수 없는 이유. 없으면 null. */
@@ -597,7 +606,10 @@ export default function Create() {
                       <Btn
                         block
                         testID="goal-position"
-                        onPress={() => setPos(goal.pos, detailOpen)}
+                        onPress={() => {
+                          record('goal_pick');
+                          setPos(goal.pos, detailOpen);
+                        }}
                       >
                         {goal.text}
                       </Btn>
@@ -848,7 +860,10 @@ export default function Create() {
                             <Opt
                               testID={`academy-${path[0]}`}
                               selected={isAcademyPath(C.focus, path)}
-                              onPress={() => (appState.C.focus = [...path])}
+                              onPress={() => {
+                                record('academy_pick');
+                                appState.C.focus = [...path];
+                              }}
                               style={{ flex: 1 }}
                             >
                               <Txt bold>{L.archetype({ pos: C.pos, k: path[0] })}</Txt>
@@ -1508,7 +1523,7 @@ export default function Create() {
               {...hintBtn(s.candidatePick == null)}
               testID="start"
               disabled={s.candidatePick == null || rewardBusy}
-              onPress={confirmPick}
+              onPress={() => confirmPick(goal)}
             >
               {s.candidatePick == null ? L.pickOne : L.kickoff({ n: s.candidatePick + 1 })}
             </Btn>
