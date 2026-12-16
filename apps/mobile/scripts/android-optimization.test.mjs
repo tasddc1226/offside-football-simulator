@@ -5,7 +5,7 @@ import configure from '../app.config.js';
 import optimizer from '../plugins/withAndroidOptimization.js';
 
 const base = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8')).expo;
-test('native releases enable R8 and resource shrinking without changing iOS build properties', () => {
+test('native releases enable R8 and resource shrinking; iOS keeps dynamic frameworks and adopts the scene life cycle', () => {
   const config = configure({ config: structuredClone(base) });
   const [, properties] = config.plugins.find(
     (p) => Array.isArray(p) && p[0] === 'expo-build-properties',
@@ -14,7 +14,8 @@ test('native releases enable R8 and resource shrinking without changing iOS buil
     enableMinifyInReleaseBuilds: true,
     enableShrinkResourcesInReleaseBuilds: true,
   });
-  assert.deepEqual(properties.ios, { useFrameworks: 'dynamic' });
+  // T-11-962 Xcode 27 image builds need the UIKit scene life cycle on iOS 27.
+  assert.deepEqual(properties.ios, { useFrameworks: 'dynamic', enableSceneSupport: true });
   assert.ok(config.plugins.includes('./plugins/withAndroidOptimization'));
 });
 test('prebuild switches the non-optimizing template default and preserves app keep rules', () => {
