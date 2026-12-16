@@ -141,7 +141,11 @@ jobs:
       # 저장소 변수 ADMIN_DASHBOARD_ENABLED=1을 켜야 배포한다(Access 없이 주소가 열리지 않게).
       - name: Build admin dashboard
         if: inputs.mode == 'deploy' && vars.ADMIN_DASHBOARD_ENABLED == '1'
-        run: pnpm --filter @offside/admin build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export VITE_RELEASES="$(gh api 'repos/{owner}/{repo}/releases?per_page=100' --jq '[.[] | select(.draft == false and .prerelease == false) | [.tag_name, .published_at]]' || echo '[]')"
+          pnpm --filter @offside/admin build
 
       - name: Capture recovery bookmark and inspect current schema
         id: schema

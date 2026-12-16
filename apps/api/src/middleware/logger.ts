@@ -3,7 +3,7 @@ import { createMiddleware } from 'hono/factory';
 import { AppError } from '../errors.js';
 import { logErrorText, safeStack } from '../logError.js';
 import type { AppEnv } from '../env.js';
-import { countable, flushTallies, recordRequest } from '../status/metrics.js';
+import { SLOW_MS, countable, flushTallies, recordRequest } from '../status/metrics.js';
 import {
   flushClientErrors,
   takeClientErrors,
@@ -16,7 +16,7 @@ const MAX_ERROR_MESSAGE_LENGTH = 500;
  * 넘기면 백만 건당 $0.60이고, 하루 요청 110만 건이면 호출 로그를 꺼도 전부 남기면 월 3천만 건이 넘는다. */
 export const INFO_LOG_SAMPLE_RATE = 0.1;
 /** Keep slow successful requests for diagnosis without extra DB writes. */
-export const SLOW_REQUEST_MS = 2000;
+export const SLOW_REQUEST_MS = SLOW_MS;
 
 /** 결정 7: 요청당 JSON 한 줄. 헤더·쿠키·토큰·본문·이메일·선수명은 절대 담지 않는다. */
 export const logger = createMiddleware<AppEnv>(async (c, next) => {
@@ -53,7 +53,10 @@ export const logger = createMiddleware<AppEnv>(async (c, next) => {
 
   // Hono matched route uses placeholders; never derive dimensions from user IDs.
   entry.route = c.req.routePath;
-  if ((entry.durationMs as number) >= SLOW_REQUEST_MS) entry.slow = true;
+  if ((entry.durationMs as number) >= SLOW_REQUEST_MS) {
+    entry.slow = true;
+    entry.latencyBand = 'slow';
+  }
   if (entry.level === 'info' && c.env?.ENVIRONMENT === 'production' && !entry.slow) {
     if (Math.random() >= INFO_LOG_SAMPLE_RATE) return;
     entry.sampleRate = INFO_LOG_SAMPLE_RATE;

@@ -1,5 +1,6 @@
 // T-11-693 운영 지표 대시보드에 더한 원천: 알림 권유 퍼널(GA4) · SNS 팔로워 · 검색 성과 · 유저 반응 표 · 고객 문의 메일 · OTA 게시.
 // 에이전트가 이미 쓰는 자격 증명만 쓴다. 비밀값이 없는 원천은 kpi.ts runKpiIngest가 건너뛴다.
+import { themes } from './themes.ts';
 import { EXPO_PROJECT_ID } from './appStatus.ts';
 import type { Env } from './env.ts';
 import { serviceAccountToken } from './google.ts';
@@ -189,6 +190,10 @@ export async function voiceBatch(env: Env, day: string, fetcher: Fetch = fetch):
       rows: [
         ...[...open].map(([dim, value]) => ({ metric: 'voice_open', dim, value })),
         { metric: 'voice_new', dim: 'all', value: fresh },
+        ...themes(
+          'voice_theme',
+          rows.filter((x) => x.first === day).map((x) => x.topic),
+        ),
       ],
     },
   ];
@@ -248,4 +253,56 @@ export async function easBatches(
       rows: [...count].map(([dim, value]) => ({ metric: 'ota_published', dim, value })),
     };
   });
+}
+
+const actions = [
+  'impact_goal_offer',
+  'impact_goal_pick',
+  'impact_goal_view',
+  'impact_goal_checked',
+  'impact_goal_met',
+  'impact_academy_offer',
+  'impact_academy_pick',
+  'reward_ad_earned',
+  'reward_ad_press',
+  'reward_ad_failed',
+];
+export async function ga4ImpactRows(env: Env, day: string, fetcher: Fetch = fetch): Promise<Row[]> {
+  const token = await serviceAccountToken(
+    googleAccount(env),
+    'https://www.googleapis.com/auth/analytics.readonly',
+    fetcher,
+    'GA4',
+  );
+  const r = await fetcher(
+    `https://analyticsdata.googleapis.com/v1beta/properties/${env.GA4_PROPERTY_ID}:runReport`,
+    {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        dateRanges: [{ startDate: day, endDate: day }],
+        dimensions: [{ name: 'eventName' }],
+        metrics: [{ name: 'eventCount' }],
+        dimensionFilter: {
+          filter: {
+            fieldName: 'eventName',
+            inListFilter: { values: actions, caseSensitive: true },
+          },
+        },
+      }),
+    },
+  );
+  if (!r.ok) throw Error('GA4 impact ' + r.status);
+  const data = (await r.json()) as {
+    rows?: { dimensionValues: { value: string }[]; metricValues: { value: string }[] }[];
+  };
+  if (!data.rows?.length) return [];
+  const counts = new Map(
+    data.rows.map((x) => [x.dimensionValues[0]?.value, Number(x.metricValues[0]?.value)]),
+  );
+  return actions.map((key) => ({
+    metric: key.startsWith('reward_') ? 'impact_' + key : key,
+    dim: 'all',
+    value: counts.get(key) ?? 0,
+  }));
 }

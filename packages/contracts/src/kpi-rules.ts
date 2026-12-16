@@ -10,6 +10,7 @@ export const KPI_SOURCES = [
   'voice',
   'support',
   'eas',
+  'workers',
 ] as const;
 export type KpiSource = (typeof KPI_SOURCES)[number];
 
@@ -32,6 +33,16 @@ export const KPI_EXTERNAL_METRICS = {
     'd1_retained',
     'd7_retained',
     'push_optin_users',
+    'impact_goal_offer',
+    'impact_goal_pick',
+    'impact_goal_view',
+    'impact_goal_checked',
+    'impact_goal_met',
+    'impact_academy_offer',
+    'impact_academy_pick',
+    'impact_reward_ad_earned',
+    'impact_reward_ad_press',
+    'impact_reward_ad_failed',
   ],
   admob: [
     'ad_revenue_krw',
@@ -59,11 +70,18 @@ export const KPI_EXTERNAL_METRICS = {
     'ad_spend_platform_krw',
     'ad_lpv_platform',
   ],
-  store: ['store_rating', 'store_reviews_new', 'store_review_stars', 'store_installs'],
+  store: [
+    'review_theme',
+    'store_rating',
+    'store_reviews_new',
+    'store_review_stars',
+    'store_installs',
+  ],
   social: ['followers'],
   search: ['search_clicks', 'search_impressions'],
-  voice: ['voice_open', 'voice_new'],
+  voice: ['voice_theme', 'voice_open', 'voice_new'],
   support: ['support_mails'],
+  workers: ['slow_route'],
   eas: ['ota_published'],
 } as const satisfies Record<Exclude<KpiSource, 'd1'>, readonly string[]>;
 

@@ -1,3 +1,4 @@
+import { themes } from './themes.ts';
 // T-11-577 운영 지표 추가 수집: GA4 재방문(코호트) · Meta 국가별 · 스토어(리뷰 · 평점 · 설치) · AdMob 수익.
 // 원천마다 필요한 비밀값이 없으면 건너뛴다(kpi.ts runKpiIngest가 고른다). 결과는 (KST 날짜, 행)의 묶음이고,
 // 서버는 그 날 · 원천의 보낸 지표만 바꾼다(같은 날 다른 지표는 그대로).
@@ -329,9 +330,11 @@ export async function reviewRows(
   api: StoreApi = storeApi(env),
 ): Promise<Row[]> {
   const rows: Row[] = [];
+  const texts: string[] = [];
   for (const store of ['ios', 'android'] as const) {
     if (store === 'ios' ? !ascReady(env) : !playReady(env)) continue;
     const list = (await api.list(store, 100)).filter((r) => kstDay(r.at) === day);
+    texts.push(...list.map((x) => [x.title, x.body].join(' ')));
     rows.push({ metric: 'store_reviews_new', dim: store, value: list.length });
     if (list.length)
       rows.push({
@@ -340,6 +343,7 @@ export async function reviewRows(
         value: list.reduce((s, r) => s + r.rating, 0) / list.length,
       });
   }
+  rows.push(...themes('review_theme', texts));
   return rows;
 }
 

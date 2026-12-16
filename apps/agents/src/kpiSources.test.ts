@@ -81,6 +81,11 @@ describe('운영 지표 추가 수집 (T-11-577)', () => {
       { metric: 'store_reviews_new', dim: 'ios', value: 2 },
       { metric: 'store_review_stars', dim: 'ios', value: 3.5 },
       { metric: 'store_reviews_new', dim: 'android', value: 0 },
+      ...['ads', 'pay', 'injury', 'growth', 'bug'].map((dim) => ({
+        metric: 'review_theme',
+        dim,
+        value: 0,
+      })),
     ]);
   });
 

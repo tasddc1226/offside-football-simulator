@@ -39,6 +39,30 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
     await ctx.dispose();
   });
 
+  it('restricts impact queries and excludes censored retirements', async () => {
+    const at = Math.floor(Date.now() / 300000) * 300000 - 14400000;
+    const path = '/v1/admin/impact?at=' + at;
+    expect((await call('GET', path)).status).toBe(401);
+    expect((await call('GET', path, { cookie: (await issueCookie(ctx)).cookie })).status).toBe(403);
+    const { cookie, profileId } = await issueAdminCookie(ctx);
+    expect((await call('GET', path + '1', { cookie })).status).toBe(400);
+    const iso = (n: number) => new Date(at + n * 60000).toISOString();
+    const insert = (id: string, start: number, end: number) =>
+      env.DB.prepare(
+        `INSERT INTO careers (id,profile_id,pos,foot,type,trait,start_year,status,app_version,created_at,updated_at,retired_at)
+       VALUES (?1,?2,'FW','오른발','test','test',2026,'retired','test',?3,?4,?4)`,
+      ).bind(id, profileId, iso(start), iso(end));
+    await env.DB.batch([insert('first', 0, 1), insert('next', 30, 235)]);
+    const res = await call('GET', path, { cookie });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { data: { windows: unknown[] } }).data.windows[0]).toMatchObject({
+      eligible: 1,
+      restarted: 1,
+      retired: 2,
+      starts: 2,
+    });
+  });
+
   it('운영자만 읽는다 — 세션 없음 401, 일반 프로필 403, 기간은 7 · 30 · 90일만', async () => {
     const user = await issueCookie(ctx);
     expect((await call('GET', '/v1/admin/kpi')).status).toBe(401);

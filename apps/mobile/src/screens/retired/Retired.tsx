@@ -32,10 +32,10 @@ import {
 import { go, goHome, goNew, goNextRun } from '../../game/nav';
 import { nextRunArm, nextRunExpShare } from '@offside/app-core/retireNext';
 import { ActionBar } from '../../ui/ActionBar';
-import { careerGoal, youthRole } from '@offside/app-core/careerGoal';
+import { takeGoalResult, careerGoal, youthRole } from '@offside/app-core/careerGoal';
 import { loadHOF } from '@offside/game/hof-store';
 import { accountCache, appState } from '../../store';
-import { retireExp, retireNext } from '../../analytics';
+import { trackFunnel, retireExp, retireNext } from '../../analytics';
 import { Txt } from '../../ui/Txt';
 import { Card } from '../../ui/Card';
 import { Btn } from '../../ui/Btn';
@@ -222,6 +222,16 @@ export default function Retired() {
   const bridge = useTeamBridge(cid, retires);
   const exp = useRetireExperiment(cid, firstRetire, bridge.firstNow);
   const bridgeFirst = !!bridge.view?.first;
+  const observed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!v || observed.current === cid) return;
+    observed.current = cid;
+    const current = { pos: v.pos, ...v.totals };
+    if (careerGoal(history, current)) trackFunnel({ kind: 'impact', action: 'goal_view' });
+    const met = takeGoalResult(cid, current);
+    if (met !== null) trackFunnel({ kind: 'impact', action: 'goal_checked' });
+    if (met) trackFunnel({ kind: 'impact', action: 'goal_met' });
+  }, [history, cid, v]);
   if (!v) return null;
   const goal = careerGoal(history, { pos: v.pos, ...v.totals });
   const onCta = (cta: RetireCta) => {

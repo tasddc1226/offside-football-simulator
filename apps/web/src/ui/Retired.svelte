@@ -3,7 +3,7 @@
   import { onMount, tick, type Component } from 'svelte';
   import { appState } from './state.svelte.js';
   import { go, goHome, goNew, goNextRun } from './nav.js';
-  import { careerGoal, youthRole } from '@offside/app-core/careerGoal';
+  import { takeGoalResult, careerGoal, youthRole } from '@offside/app-core/careerGoal';
   import { loadHOF } from '@offside/game/hof-store';
   import { latestBalance } from '@offside/game/balance';
   import { viewFromGame } from './legend.js';
@@ -32,7 +32,7 @@
   import { fetchOwnerTeam } from '@offside/app-core/api/team';
   import { BRIDGE_FIRST_RETIRES, bridgeTeamOf, retireTeamBridge, retireTeamBridgeOn, type BridgeTeam } from '@offside/app-core/retireTeamBridge';
   import RetireTeamBridge from './RetireTeamBridge.svelte';
-  import { retireExp, retireNext } from '../analytics/index.js';
+  import { trackFunnel, retireExp, retireNext } from '../analytics/index.js';
 
   const v = $derived(viewFromGame(appState.G!));
   // T-11-611 첫 커리어만 끝내고 떠나는 사람이 가장 많다. 첫 은퇴에만 내 구단으로 가는 길을 함께 보여 준다(서버 요청 없이 기기 기록으로 판단).
@@ -158,6 +158,10 @@
     retireExp.leave(arm, { dwellMs: performance.now() - t0, interacted, via: 'hide' });
   }
   onMount(() => {
+    if(goal) trackFunnel({kind:'impact',action:'goal_view'});
+    const met=takeGoalResult(cid,{pos:v.pos,...v.totals});
+    if(met!==null)trackFunnel({kind:'impact',action:'goal_checked'});
+    if(met)trackFunnel({kind:'impact',action:'goal_met'});
     if (bridgeOn && (accountCache.value === undefined || accountCache.value === 'error')) void refreshAccount();
     void decide();
     document.addEventListener('visibilitychange', onHide);
