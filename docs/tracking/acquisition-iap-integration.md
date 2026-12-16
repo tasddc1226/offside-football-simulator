@@ -50,7 +50,7 @@ Apple의 캠페인 표시 privacy threshold와 첫 다운로드 24시간/최종 
 
 ## 거래 정본과 매출
 
-현재 범위의 정본은 서버 검증 후 `iap_purchases`(소모성), `iap_ad_free_purchases`(광고 제거)에 들어간 거래다. 소모성은 `(store, transaction_id)` PK와 같은 D1 batch에서 지급·유입 snapshot을 확정한다. 앱 응답 손실·충돌·복원 재전송은 기존 행을 바꾸거나 다시 지급하지 않는다. 신규 구매, 복원, 재시도 요청 횟수를 매출 건수로 세지 않는다. 대기·취소·검증 실패는 행을 만들지 않는다. Sandbox/test는 운영 집계에서 제외한다. 새 GA4 `purchase`/`in_app_purchase` 이벤트는 보내지 않는다.
+현재 범위의 정본은 서버 검증 후 `iap_purchases`(소모성), `iap_ad_free_purchases`(광고 제거)에 들어간 거래다. 소모성은 `(store, transaction_id)` PK와 같은 D1 batch에서 지급·유입 snapshot을 확정한다. 앱 응답 손실·충돌·복원 재전송은 기존 행을 바꾸거나 다시 지급하지 않는다. 신규 구매, 복원, 재시도 요청 횟수를 매출 건수로 세지 않는다. 대기·취소·검증 실패는 행을 만들지 않는다. Sandbox/test는 운영 집계에서 제외한다. 2026-12-15(T-11-966)부터 광고 ROAS용으로 Android 앱 · 웹 결제에 GA4 `purchase`를 보내지만(한국 기준가, [GA4 측정 계획](ga4-measurement-plan.md) 3.3) 매출 정본은 여전히 이 원장이다.
 
 Apple 서명 JWS의 `purchaseDate`, `price`(milliunits), `currency`, `storefront`만 선택적으로 저장한다. 검증된 원문에 없거나 형식이 맞지 않으면 NULL이다. Google `products.get`의 검증된 purchaseTimeMillis만 저장하고 이 API에 없는 금액/통화는 NULL로 둔다. 표시가격·하드코딩 가격·아이템 qty·임의 환율·수수료로 매출을 만들지 않는다. 저장 금액은 검증 거래의 원시 가격 필드이며 정산금·세후수익을 뜻하지 않는다.
 

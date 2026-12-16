@@ -23,6 +23,7 @@ import type {
   TeamDivisionsResponse,
   TeamMomentResponse,
 } from '@offside/contracts';
+import type { TeamRankGroup } from '@offside/contracts/owner-team';
 import { IDEMPOTENCY_KEY_HEADER } from '@offside/contracts/headers';
 import { apiFetch, cachedGet, ownerCachedGet } from './client.js';
 import { withOwnerHint } from './friendPending.js';
@@ -126,9 +127,10 @@ export const fetchTeamRanking = (
   sort: TeamRankSort,
   page: number,
   division?: number,
+  group?: TeamRankGroup,
 ) =>
   cachedGet<TeamRankResponse>(
-    `/v1/teams?${season === undefined ? '' : `season=${season}&`}sort=${sort}&page=${page}${division === undefined ? '' : `&division=${division}`}`,
+    `/v1/teams?${season === undefined ? '' : `season=${season}&`}sort=${sort}&page=${page}${division === undefined ? '' : `&division=${division}`}${group === undefined ? '' : `&group=${group}`}`,
     sort === 'value' ? 60_000 : 300_000,
   );
 /** T-11-375 디비전별 팀 수 · 경계(랭킹 디비전 탭). 서버가 5분마다 새로 센다. */
@@ -141,9 +143,13 @@ export const fetchAchRanking = (season: number | undefined, page: number) =>
     60_000,
   );
 /** T-11-441 '내 순위로': 내 팀이 있는 페이지와 내 순위(me). 누를 때만 부르고, 1분 메모한다. */
-export const fetchMyTeamRank = (season: number | undefined, sort: TeamRankSort) =>
+export const fetchMyTeamRank = (
+  season: number | undefined,
+  sort: TeamRankSort,
+  group?: TeamRankGroup,
+) =>
   cachedGet<TeamRankResponse>(
-    `/v1/teams?${season === undefined ? '' : `season=${season}&`}sort=${sort}&me=1`,
+    `/v1/teams?${season === undefined ? '' : `season=${season}&`}sort=${sort}&me=1${group === undefined ? '' : `&group=${group}`}`,
     60_000,
   );
 /** T-11-441 업적 랭킹의 '내 순위로'. */

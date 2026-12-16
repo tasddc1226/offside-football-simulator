@@ -49,6 +49,8 @@ function server() {
     active: null as null | Record<string, unknown>,
     managers: [] as Record<string, unknown>[],
     coachId: null as string | null,
+    styleShop: undefined as undefined | { price: number; balance: number },
+    styleBodies: [] as unknown[],
     candidates: [candidate(A, '감독 후보', { inLineup: true }), candidate(B, '다른 후보')],
   };
   const body = () => ({
@@ -57,6 +59,7 @@ function server() {
     candidates: s.candidates,
     coachId: s.coachId,
     hasTeam: true,
+    ...(s.styleShop ? { styleShop: s.styleShop } : {}),
   });
   async function install(page: Page) {
     await page.route(
@@ -111,6 +114,15 @@ function server() {
       s.managers = s.managers.filter((m) => m.id !== MGR);
       return r.fulfill(ok({ amount: 3_000_000, balance: 5_000_000 }));
     });
+    await page.route(`${API}/v1/managers/${MGR}/style`, (r) => {
+      const body = r.request().postDataJSON() as { to: string; price: number };
+      s.styleBodies.push(body);
+      const m = s.managers.find((x) => x.id === MGR)!;
+      const career = { ...m, result: { ...(m.result as object), style: body.to } };
+      s.managers = s.managers.map((x) => (x.id === MGR ? career : x));
+      s.styleShop = { price: body.price, balance: s.styleShop!.balance - body.price };
+      return r.fulfill(ok({ career, balance: s.styleShop.balance }));
+    });
     await page.route(`${API}/v1/owner-team/coach`, (r) => {
       const { coach } = r.request().postDataJSON() as { coach: string | null };
       s.coachPuts.push(coach);
@@ -121,7 +133,7 @@ function server() {
   return { s, install };
 }
 
-async function stubOwner(page: Page) {
+async function stubOwner(page: Page, memberUntil?: string) {
   await page.route(`${API}/v1/profile`, (r) =>
     r.fulfill(
       ok({
@@ -131,6 +143,7 @@ async function stubOwner(page: Page) {
         recoveryCodeIssuedAt: null,
         createdAt: '2026-01-01T00:00:00.000Z',
         nickname: '구단주',
+        ...(memberUntil && { memberUntil }),
       }),
     ),
   );
@@ -284,12 +297,39 @@ test('옛 방식 진행 중 감독 커리어를 끝까지 하고 감독 칸에 �
   const card = page.locator(`[data-manager-card="${A}"]`);
   await expect(card).toContainText('감독 칸 효과');
   await expect(page.locator('[data-manager-start]')).toContainText('다른 후보');
+  // T-11-961 끝낸 결과에 시즌 기록이 실리고, 감독 카드에서 펼쳐 다시 본다.
+  const fin = s.finished as { seasons: number; history: { n: number }[] };
+  expect(fin.history.length).toBeGreaterThanOrEqual(fin.seasons);
+  const log = card.locator(`[data-manager-log="${A}"]`);
+  await log.locator('summary').click();
+  await expect(log.locator('.mg-hist li')).toHaveCount(fin.history.length);
+  await expect(log.locator('.mg-hist li').first()).toContainText('1시즌');
+  if (process.env.SHOT_DIR)
+    await card.screenshot({ path: `${process.env.SHOT_DIR}/manager-log.png` });
+  await log.locator('summary').click();
 
   await card.locator('[data-act="manager-seat"]').click();
   await expect(card).toContainText('우리 팀 감독');
   await card.locator('[data-act="manager-unseat"]').click();
   await expect(card.locator('[data-act="manager-seat"]')).toBeVisible();
   await expect.poll(() => s.coachPuts).toEqual([A, null]);
+
+  // T-11-914 '내 감독' 칸은 접을 수 있고, 다시 들어와도 접힌 채로 남는다.
+  const toggle = page.locator('[data-act="manager-list-toggle"]');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(card).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('ft_mgr_list_folded'))).toBe('true');
+  await page.reload();
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="manager"]').click();
+  await expect(page.locator('[data-act="manager-list-toggle"]')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await page.locator('[data-act="manager-list-toggle"]').click();
+  await expect(page.locator(`[data-manager-card="${A}"]`)).toBeVisible();
 });
 
 test('감독 커리어를 포기하면 원래 선수로 돌아온다', async ({ page }) => {
@@ -355,6 +395,11 @@ test('T-11-345 끝낸 감독은 확인 창에서 받을 자금을 보고 경질�
   await page.locator('[data-act="owner"]').click();
   await page.locator('[data-act="manager"]').click();
   const card = page.locator(`[data-manager-card="${A}"]`);
+  // T-11-961 시즌 기록이 생기기 전에 끝낸 카드는 안내 한 줄만 보인다.
+  await card.locator(`[data-manager-log="${A}"] summary`).click();
+  await expect(card.locator('[data-manager-log-none]')).toContainText('시즌 기록을 남기기 전에');
+  if (process.env.SHOT_DIR)
+    await card.screenshot({ path: `${process.env.SHOT_DIR}/manager-log-none.png` });
   await card.locator('[data-act="manager-release"]').click();
   const sheet = page.locator('[data-manager-release]');
   await expect(sheet).toContainText('명장 감독을 경질할까요?');
@@ -367,7 +412,7 @@ test('T-11-345 끝낸 감독은 확인 창에서 받을 자금을 보고 경질�
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => `${v.id} (${v.impact})`)).toEqual([]);
   }
-  await page.locator('.mg-scrim').click();
+  await page.locator('div.modal:not(#modal)').click({ position: { x: 4, y: 4 } });
   await card.locator('[data-act="manager-unseat"]').click();
   await expect(card.locator('[data-act="manager-seat"]')).toBeVisible();
   await card.locator('[data-act="manager-release"]').click();
@@ -506,4 +551,118 @@ test('T-11-689 감독 키우기 선수단을 포지션 · OVR · 주급 순으�
   await win.locator('[data-act="m3-sort-wage"]').click();
   await expect(sort).toHaveAttribute('data-manager3-sort', 'wage');
   await expect(win.locator('[data-act="m3-sort-wage"]')).toHaveAttribute('aria-checked', 'true');
+});
+
+// T-11-885 빠른 진행은 클럽 멤버십 혜택: 멤버가 아니면 잠긴 안내, 멤버면 정할 자리(이야기 · 이적시장 · 결산)까지 이어서 치른다.
+async function toFirstBlock3(page: Page) {
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="manager"]').click();
+  await page
+    .locator('[data-manager-candidate]')
+    .first()
+    .locator('[data-act="manager-pick"]')
+    .click();
+  await page.locator('[data-act="manager-start"]').click();
+  for (let i = 0; i < 10 && !(await page.locator('[data-manager3-block]').isVisible()); i++)
+    await step3(page);
+  await expect(page.locator('[data-manager3-block]')).toHaveAttribute('data-manager3-block', '0');
+}
+
+test('T-11-885 클럽 멤버가 아니면 빠른 진행이 잠겨 있다', async ({ page }) => {
+  await stubOwner(page);
+  const { install } = server();
+  await install(page);
+  await toFirstBlock3(page);
+  const fast = page.locator('[data-manager3-block] [data-act="m3-fast"]');
+  await expect(fast).toBeDisabled();
+  await expect(page.locator('[data-manager3-block] [data-manager3-fast]')).toContainText(
+    '클럽 멤버십 혜택',
+  );
+});
+
+test('T-11-885 클럽 멤버는 빠른 진행으로 정할 자리까지 이어서 치른다', async ({ page }) => {
+  await stubOwner(page, '2099-01-01T00:00:00.000Z');
+  const { install } = server();
+  await install(page);
+  await toFirstBlock3(page);
+  await page.locator('[data-manager3-block] [data-act="m3-fast"]').click();
+  // 이야기 · 겨울 이적시장 · 결산 중 한 곳에서 멈추고 알림 줄을 보여 준다.
+  await expect(
+    page.locator('[data-manager3-result], [data-manager3-window], [data-manager3-review]'),
+  ).toBeVisible();
+  await expect(page.getByRole('status')).toContainText(/구간을 치렀어요|멈췄어요/);
+  await expect(page.locator('[data-manager3-block]')).toHaveCount(0);
+});
+
+// T-11-886 운영에서 열면 끝낸 감독 카드의 성향을 구단 자금으로 바꾼다(지금 성향은 고를 수 없고, 감독 칸에 앉아 있으면 잠긴다).
+test('T-11-886 끝낸 감독의 성향을 구단 자금으로 바꾼다', async ({ page }) => {
+  await stubOwner(page);
+  const { s, install } = server();
+  s.managers = [
+    {
+      id: MGR,
+      careerId: A,
+      status: 'done',
+      seed: 12345,
+      origin: ORIGIN,
+      result: {
+        mastery: { '4-3-3': 'S', '4-4-2': 'B', '3-5-2': 'C' },
+        style: 'attack',
+        specials: ['wing'],
+        grade: 'A',
+        ending: 'promoter',
+        seasons: 9,
+        titles: 1,
+        cups: 0,
+        promotions: 2,
+        sacked: 0,
+        clubs: 2,
+        topLeague: 'k1',
+        wins: 150,
+        draws: 80,
+        losses: 90,
+      },
+      publicName: '명장',
+      number: 8,
+      startedAt: '2026-10-16T00:00:00.000Z',
+      finishedAt: '2026-10-16T01:00:00.000Z',
+      releaseValue: 3_000_000,
+    },
+  ];
+  s.coachId = A;
+  await install(page);
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="manager"]').click();
+  const card = page.locator(`[data-manager-card="${A}"]`);
+  // 닫혀 있으면(가게 없음) 버튼이 없다.
+  await expect(card).toBeVisible();
+  await expect(card.locator('[data-act="manager-style"]')).toHaveCount(0);
+  s.styleShop = { price: 3_000_000, balance: 5_000_000 };
+  await page.reload();
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="manager"]').click();
+  await card.locator('[data-act="manager-style"]').click();
+  const sheet = page.locator('[data-manager-style]');
+  await expect(sheet).toContainText('명장 감독 성향 바꾸기');
+  await expect(sheet.locator('[data-manager-style-pick="attack"]')).toBeDisabled();
+  await sheet.locator('[data-manager-style-pick="balance"]').click();
+  await expect(sheet.locator('[data-manager-style-seated]')).toBeVisible();
+  await expect(sheet.locator('[data-act="manager-style-confirm"]')).toBeDisabled();
+  {
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id} (${v.impact})`)).toEqual([]);
+  }
+  await page.locator('div.modal:not(#modal)').click({ position: { x: 4, y: 4 } });
+  await card.locator('[data-act="manager-unseat"]').click();
+  await expect(card.locator('[data-act="manager-seat"]')).toBeVisible();
+  await card.locator('[data-act="manager-style"]').click();
+  await sheet.locator('[data-manager-style-pick="balance"]').click();
+  await sheet.locator('[data-act="manager-style-confirm"]').click();
+  await expect
+    .poll(() => s.styleBodies)
+    .toEqual([{ from: 'attack', to: 'balance', price: 3_000_000 }]);
+  await expect(page.locator('[data-manager-released]')).toContainText('명장 감독 성향을 바꿨어요');
+  await expect(card).toContainText('균형');
 });

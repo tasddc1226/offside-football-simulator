@@ -8,6 +8,7 @@ export type Career = {
   bal?: { v: number };
   career: unknown[];
   retired: boolean;
+  wingerGroup?: 'trial' | 'control';
 };
 export const CONSENT_KEY = 'offside_analytics_consent_v1';
 export const LEDGER_KEY = 'offside_analytics_ledger_v1';
@@ -83,6 +84,7 @@ export type Entry = {
   action?: boolean;
   milestones?: number[];
   lastActionAt?: number;
+  wingerEnrollment?: { group: 'trial' | 'control'; at: number };
   retire?: boolean;
 };
 export type Ledger = {

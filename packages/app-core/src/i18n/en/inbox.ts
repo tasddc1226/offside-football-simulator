@@ -45,7 +45,7 @@ export const inbox: Translation<InboxMsgs> = {
   notFoundBody: 'It may have expired or been deleted.',
   unreadAriaN: (p) => `Unread, ${p.n}`,
   allAria: 'All notifications',
-  recent90: 'Last 90 days',
+  recent60: 'Last 60 days',
   itemHint: 'Opens the full notification and marks it as read.',
   emptyUnreadBody: 'You can find past notifications under All.',
   emptyBody: 'App and test notifications you receive will show up here.',

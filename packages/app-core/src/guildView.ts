@@ -1,10 +1,21 @@
 // T-11-860 길드 화면 규칙(웹 · 앱 공용). 서버를 부르지 않는 순수 함수만 둔다.
-import type { GuildCard, GuildMember, GuildMeResponse } from '@offside/contracts';
+import type {
+  GuildCard,
+  GuildLastRank,
+  GuildMember,
+  GuildMeResponse,
+  GuildRankingItem,
+} from '@offside/contracts';
 import type { ChatSystem } from '@offside/contracts/chat';
 import {
   GUILD_CREATE_MIN_CAREERS,
+  GUILD_LEVEL_XP,
   GUILD_STAGE_REWARDS,
+  guildCan,
   guildLaunchRule,
+  guildWeekEnd,
+  guildWeekOf,
+  guildWeekShift,
   type GuildMission,
   type GuildEmblem,
   type GuildJoinMode,
@@ -87,20 +98,69 @@ export function guildSystemText(s: ChatSystem): string {
   return s.tier === 'icon' ? L.sysRetireIconAnon({ name }) : L.sysRetireLegendAnon({ name });
 }
 
-export const GUILD_SORTS = ['ovr', 'rating', 'joined'] as const;
+export const GUILD_SORTS = ['ovr', 'rating', 'joined', 'seen'] as const;
 export type GuildSort = (typeof GUILD_SORTS)[number];
 export const guildSortLabel = (s: GuildSort): string =>
-  s === 'ovr' ? L.sortOvr : s === 'rating' ? L.sortRating : L.sortJoined;
+  s === 'ovr'
+    ? L.sortOvr
+    : s === 'rating'
+      ? L.sortRating
+      : s === 'joined'
+        ? L.sortJoined
+        : L.sortSeen;
+
+const HOUR = 3_600_000;
+const SEEN_LONG_DAYS = 30;
+/**
+ * T-11-926 길드원 마지막 접속 문장('1시간 안 접속' · '5시간 전 접속' · '3일 전 접속' · '30일 넘게 접속 안 함').
+ * 서버가 시 단위로 내린 값이라 2시간 안은 '1시간 안'으로 묶는다. seenAt이 없는 옛 응답은 7일 미접속일 때만 그 문장을 낸다.
+ */
+export function guildSeenText(
+  m: Pick<GuildMember, 'seenAt' | 'active'>,
+  now: number = Date.now(),
+): string | null {
+  if (!m.seenAt) return m.active ? null : L.inactive;
+  const hours = Math.max(0, Math.floor((now - Date.parse(m.seenAt)) / HOUR));
+  if (hours < 2) return L.seenRecent;
+  if (hours < 24) return L.seenHours({ n: hours });
+  const days = Math.floor(hours / 24);
+  return days < SEEN_LONG_DAYS ? L.seenDays({ n: days }) : L.seenLong({ n: SEEN_LONG_DAYS });
+}
+
+/**
+ * T-11-927 자리 정리 대상 — 서버가 오래 접속하지 않았다고 표시한(idle) 길드원 가운데 나를 빼고 내 역할로 내보낼 수 있는 사람
+ * (추방과 같은 권한 표). idle이 없는 응답(밸런스 guildTidyOpen 0 · 옛 캐시)이면 빈 목록이라 띠가 뜨지 않는다.
+ */
+export const guildTidyTargets = (
+  members: readonly GuildMember[],
+  myKey: string,
+  role: GuildRole,
+): GuildMember[] =>
+  members.filter((m) => m.idle === true && m.key !== myKey && guildCan.kick(role, m.role));
+
+/** T-11-927 자리 정리 뒤 문장 — 보낸 수와 실제로 나간 수로 고른다. */
+export function guildTidyDoneText(asked: number, removed: number): string {
+  if (removed <= 0) return L.tidyNone;
+  return removed < asked ? L.tidyPartial({ n: removed }) : L.tidyDone({ n: removed });
+}
 
 /**
  * 길드 안 순위. 팀 OVR · 랭크 점수 순이면 이번 시즌 팀이 있는 사람만 순위를 매기고(같으면 같은 순위), 팀이 없는 사람은
- * 순위 없이 이름 순으로 아래에 둔다(0점으로 망신 주지 않는다). 가입 순이면 순위를 매기지 않는다.
+ * 순위 없이 이름 순으로 아래에 둔다(0점으로 망신 주지 않는다). 가입 순 · 최근 접속 순이면 순위를 매기지 않는다.
  */
 export function guildRanked(
   members: readonly GuildMember[],
   sort: GuildSort,
 ): { member: GuildMember; rank: number | null }[] {
   const nameOf = (m: GuildMember) => m.name ?? '';
+  if (sort === 'seen')
+    // 최근 접속 순(접속 기록이 없는 옛 응답은 아래로). 순위는 매기지 않는다.
+    return [...members]
+      .sort(
+        (a, b) =>
+          (b.seenAt ?? '').localeCompare(a.seenAt ?? '') || nameOf(a).localeCompare(nameOf(b)),
+      )
+      .map((member) => ({ member, rank: null }));
   if (sort === 'joined')
     return [...members]
       .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt))
@@ -157,3 +217,65 @@ export const guildStageRewardLines = (): string[] =>
 /** 진행 막대 비율(3단계 목표 기준, 0~1). */
 export const guildMissionRatio = (progress: number, targets: readonly number[]) =>
   Math.min(1, progress / Math.max(1, targets[2] ?? 1));
+
+// ───────── T-11-929 길드 레벨 · 주간 길드 순위 ─────────
+
+/** 이름 옆 레벨 표시('Lv.3'). 응답에 level이 없으면(밸런스 guildLevel 0 · 옛 서버) null이라 그리지 않는다. */
+export const guildLevelTag = (g: Pick<GuildCard, 'level'>): string | null =>
+  g.level === undefined ? null : L.level({ n: g.level });
+
+/**
+ * 정보 탭 경험치 막대. level · xp가 없으면 null(화면이 카드를 그리지 않는다). ratio는 지금 레벨 시작값부터 다음 레벨까지의
+ * 비율(0~1), 최고 레벨이면 1.
+ */
+export function guildLevelView(g: {
+  level?: number | undefined;
+  xp?: number | undefined;
+  xpNext?: number | null | undefined;
+}): { tag: string; ratio: number; text: string } | null {
+  if (g.level === undefined || g.xp === undefined) return null;
+  const tag = L.level({ n: g.level });
+  const next = g.xpNext ?? null;
+  if (next === null) return { tag, ratio: 1, text: L.levelMax };
+  const floor = GUILD_LEVEL_XP[g.level - 1] ?? 0;
+  const ratio = Math.min(1, Math.max(0, (g.xp - floor) / Math.max(1, next - floor)));
+  return { tag, ratio, text: L.levelXp({ n: Math.max(0, next - g.xp) }) };
+}
+
+/**
+ * 정보 탭 지난주 순위 한 줄. 순위 탭이 열려 있지 않거나(rankOpen 없음, guildLevel만 켠 동안) lastRank가 응답에 없으면(키가 꺼짐)
+ * null, null이면 순위에 들지 않았다는 문장.
+ */
+export function guildLastRankText(
+  g: {
+    lastRank?: GuildLastRank | null | undefined;
+  },
+  rankOpen: boolean | undefined,
+): string | null {
+  if (!rankOpen || g.lastRank === undefined) return null;
+  return g.lastRank ? L.rankMine({ rank: g.lastRank.rank }) : L.rankMineNone;
+}
+
+/** 순위 한 줄의 부가 정보('3명 참여 · 2단계'). 0단계면 단계를 빼고 참여 인원만. */
+export const guildRankMeta = (r: Pick<GuildRankingItem, 'active' | 'stage'>): string =>
+  r.stage > 0
+    ? L.rankMeta({ people: r.active, stage: r.stage })
+    : L.rankMetaPeople({ people: r.active });
+
+/** 아직 정산한 주가 없을 때 문장. 첫 순위가 나오는 때는 이번 주 마감(다음 주 시작) 시각을 기기 시간대로 그린다. */
+export const guildRankEmptyText = (now: number = Date.now()): string =>
+  L.rankEmpty({ at: guildDateTime(guildWeekEnd(guildWeekOf(now))) });
+
+/**
+ * 순위 탭 제목. 서버는 지난주가 아직 정산 전이면 그 전 주 표를 주므로, 표의 주가 지난주가 아니면 '지난주' 대신 주 시작 날짜로
+ * 쓴다(주 키는 KST 월요일 날짜라 UTC로 그려 날짜가 밀리지 않게 한다).
+ */
+export function guildRankTitle(week: string | null | undefined, now: number = Date.now()): string {
+  if (!week || week === guildWeekShift(guildWeekOf(now), -1)) return L.rankTitle;
+  const from = new Date(`${week}T00:00:00.000Z`).toLocaleDateString(intlLocale(), {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  return L.rankTitleWeek({ from });
+}

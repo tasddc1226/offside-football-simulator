@@ -14,11 +14,13 @@ import {
 import type { SeasonPassResponse } from '@offside/contracts';
 import { SEASON_PASS_PRODUCT_ID } from '@offside/contracts/season-pass';
 import { claimSeasonPassIap } from '@offside/app-core/api/seasonPass';
+import type { PurchaseTicket } from '@offside/app-core/purchaseEvent';
 import { clearPassNudge } from '@offside/app-core/passNudge';
 import { iapText as IL } from '@offside/app-core/i18n/ko/iap';
 import { seasonPassText as L } from '@offside/app-core/i18n/ko/seasonPass';
 import { toast } from '../game/host';
 import { onSessionChanged } from './session';
+import { purchaseEvent } from './purchaseEvent';
 import { connectStore, onStoreError, onStorePurchase, STORE_SUPPORTED } from './store';
 
 const STORE = Platform.OS === 'ios' ? 'apple' : 'google';
@@ -34,7 +36,7 @@ export const seasonPassStore = proxy({
 
 let account: string | null = null;
 
-async function claim(p: Purchase, quiet: boolean) {
+async function claim(p: Purchase, quiet: boolean, sale: PurchaseTicket | null = null) {
   if (!p.purchaseToken) return;
   const r = await claimSeasonPassIap({ store: STORE, token: p.purchaseToken });
   if (!r.ok) {
@@ -42,6 +44,7 @@ async function claim(p: Purchase, quiet: boolean) {
     return;
   }
   seasonPassStore.pass = r.data;
+  purchaseEvent.confirmed(sale);
   await finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
   toast(L.bought);
 }
@@ -54,11 +57,12 @@ onStorePurchase((p) => {
     if (mine) toast(IL.pending);
     return;
   }
-  if (p.purchaseState === 'purchased') void claim(p, false);
+  if (p.purchaseState === 'purchased') void claim(p, false, mine ? purchaseEvent.take(p) : null);
 });
 onStoreError((e) => {
   if (!seasonPassStore.busy) return;
   seasonPassStore.busy = false;
+  purchaseEvent.end();
   if (e.code !== ErrorCode.UserCancelled) toast(IL.payFail);
 });
 
@@ -97,8 +101,10 @@ export async function syncSeasonPassStore(pass: SeasonPassResponse) {
 export async function buySeasonPass() {
   if (!STORE_SUPPORTED || seasonPassStore.busy || !account) return;
   seasonPassStore.busy = true;
+  purchaseEvent.begin(SEASON_PASS_PRODUCT_ID);
   if (!(await connectStore())) {
     seasonPassStore.busy = false;
+    purchaseEvent.end();
     return toast(IL.storeFail);
   }
   await requestPurchase({
@@ -109,6 +115,7 @@ export async function buySeasonPass() {
     type: 'in-app',
   }).catch(() => {
     seasonPassStore.busy = false;
+    purchaseEvent.end();
     toast(IL.payStartFail);
   });
 }

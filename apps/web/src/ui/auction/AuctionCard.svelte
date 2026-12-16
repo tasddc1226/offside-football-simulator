@@ -92,7 +92,7 @@
     gap: 6px;
     min-width: 0;
     padding: 12px 6px 10px;
-    border-radius: var(--radius-md, 12px);
+    border-radius: var(--radius-md);
     border: 1px solid var(--line);
     background: var(--surface-2);
     color: var(--ink);
@@ -136,7 +136,7 @@
     gap: 4px;
     margin: 10px 0 8px;
     padding: 10px 12px;
-    border-radius: var(--radius-md, 12px);
+    border-radius: var(--radius-md);
     background: var(--surface-2);
   }
   .ac-row {

@@ -40,6 +40,9 @@ describe('fairness', () => {
     expect(view.pot[0]).toEqual(['S', '1.9%', '2.6%']);
     expect(view.potNotes.join(' ')).toContain('5.6%');
     expect(view.potNotes.join(' ')).toContain('버전 2');
+    // 다시 뽑기 안내: 3명 중 S 5.5% → 평균 18번, 10번 연속 없음 56.9%.
+    expect(view.potNotes.join(' ')).toContain('평균 18번에 한 번꼴');
+    expect(view.potNotes.join(' ')).toContain('10번 연속 S 후보가 없을 확률도 56.9%');
     // 표 갱신은 현재 커리어 BAL을 덮어쓰지 않는다.
     expect(BAL.potMean).toBe(75);
     unsubscribe();
@@ -119,11 +122,46 @@ describe('fairness', () => {
     expect(view.enhance[0]).toEqual(['+0 → +1', '90%', '10%', '0%', '10억']);
     expect(view.enhance[4]).toEqual(['+4 → +5', '30%', '50%', '20%', '100억']);
     expect(view.enhance[9]).toEqual(['+9 → +10', '10%', '70%', '20%', '1,000억']);
-    expect(view.enhanceNotes).toEqual([fairnessText.enhanceNote]);
+    expect(view.enhanceNotes).toEqual([fairnessText.enhanceNote, fairnessText.enhanceNoGauge]);
     setLatestBalance({ version: 9, values: { enhanceOpen: 0, enhanceRateScale: 0.5 } });
     const closed = fairnessView();
     expect(closed.enhance[0]?.[1]).toBe('45%');
     expect(closed.enhanceNotes).toContain(fairnessText.enhanceClosed);
+  });
+
+  it('T-11-864c 새 구단주 할인을 켜면 강화 안내에 기간 · 할인율을 더한다(끄면 없다)', () => {
+    expect(fairnessView().enhanceNotes).toEqual([
+      fairnessText.enhanceNote,
+      fairnessText.enhanceNoGauge,
+    ]);
+    setLatestBalance({
+      version: 9,
+      values: { enhanceOpen: 1, rookieEnhanceDays: 30, rookieEnhanceScale: 0.5 },
+    });
+    expect(fairnessView().enhanceNotes).toEqual([
+      fairnessText.enhanceNote,
+      fairnessText.enhanceRookie({ days: 30, off: 50 }),
+      fairnessText.enhanceNoGauge,
+    ]);
+  });
+
+  it('T-11-939 강화 게이지를 켜면 규칙 한 줄을, 끄면 천장이 없다는 줄을 더한다(T-11-947)', () => {
+    setLatestBalance({
+      version: 9,
+      values: { enhanceOpen: 1, enhanceGaugeStep: 0, enhanceGaugeMax: 8 },
+    });
+    expect(fairnessView().enhanceNotes).toEqual([
+      fairnessText.enhanceNote,
+      fairnessText.enhanceNoGauge,
+    ]);
+    setLatestBalance({
+      version: 9,
+      values: { enhanceOpen: 1, enhanceGaugeStep: 1, enhanceGaugeMax: 8 },
+    });
+    expect(fairnessView().enhanceNotes).toEqual([
+      fairnessText.enhanceNote,
+      fairnessText.enhanceGauge({ lv: 5, n: 8 }),
+    ]);
   });
 
   it('공개 공정성 페이지의 카드 강화 확률 · 비용은 네 언어 모두 실제 표와 같다', () => {

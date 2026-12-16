@@ -324,6 +324,16 @@ export const EnhanceRulesSchema = z.strictObject({
   open: z.boolean(),
   costScale: z.number(),
   rateScale: z.number(),
+  /** T-11-864c 새 구단주 강화 할인(첫 팀 뒤 기간 안인 로그인 구단주에게만). until 전까지 +1~+4 시도 비용 × scale. */
+  rookie: z.strictObject({ until: z.string(), scale: z.number() }).optional(),
+  /** T-11-939 강화 게이지 규칙(켜졌을 때만). from 이상 단계의 실패마다 step, max에 닿으면 다음 시도 확정 성공. */
+  gauge: z
+    .strictObject({
+      from: z.number().int(),
+      step: z.number().positive(),
+      max: z.number().positive(),
+    })
+    .optional(),
 });
 
 /** 카드 하나의 강화 상태. */
@@ -331,6 +341,8 @@ export const EnhanceCardStateSchema = z.strictObject({
   level: enhanceLevelSchema,
   fails: z.number().int().min(0),
   tier: z.enum(ENHANCE_TIERS),
+  /** T-11-939 강화 게이지(게이지가 켜졌을 때만). */
+  gauge: z.number().min(0).optional(),
 });
 
 /** GET /v1/cards/:careerId/enhance — 강화 창을 열 때 한 번. 그 카드 상태 · 잔액 · 수치. */
@@ -364,6 +376,33 @@ export const EnhanceStatsResponseSchema = z.strictObject({
 });
 export type EnhanceStatsResponse = z.infer<typeof EnhanceStatsResponseSchema>;
 
+/** T-11-938 내 강화 기록 한 단계(시도 전 단계 from → from + 1). */
+export const EnhanceMineStepSchema = z.strictObject({
+  from: z.number().int().min(0),
+  tries: z.number().int().nonnegative(),
+  success: z.number().int().nonnegative(),
+  /** 시도마다 화면에 보여 준 성공 확률(만분율)의 합. 10000으로 나누면 표시 확률대로였을 때 기대 성공 수. */
+  expectedBp: z.number().int().nonnegative(),
+});
+export type EnhanceMineStep = z.infer<typeof EnhanceMineStepSchema>;
+
+/**
+ * T-11-938 GET /v1/card-enhance/mine — 로그인한 구단주 본인의 강화 시도 요약(card_enhance_log, 11-05부터). 팔거나 은퇴한 카드의
+ * 시도도 들어간다. 사람마다 다른 응답이라 엣지에 담지 않는다.
+ */
+export const EnhanceMineResponseSchema = z.strictObject({
+  tries: z.number().int().nonnegative(),
+  success: z.number().int().nonnegative(),
+  expectedBp: z.number().int().nonnegative(),
+  /** 쓴 구단 자금 합(만 원). */
+  spent: z.number().int().nonnegative(),
+  /** 첫 시도 시각(UTC ISO). 기록이 없으면 null. */
+  since: z.string().nullable(),
+  /** 시도 전 단계가 낮은 순. */
+  steps: z.array(EnhanceMineStepSchema),
+});
+export type EnhanceMineResponse = z.infer<typeof EnhanceMineResponseSchema>;
+
 /**
  * POST /v1/cards/:careerId/enhance — 화면에서 본 단계 · 실패 수 · 비용 · 확률(만분율)을 함께 보낸다. 그 사이 다른 기기에서
  * 강화했거나 운영 수치가 바뀌어 다르면 409(ENHANCE_STALE). 같은 시도의 재시도는 Idempotency-Key를 그대로 보내 한 번만 판정 · 차감한다.
@@ -374,6 +413,8 @@ export const EnhanceBodySchema = z.strictObject({
   cost: man,
   rateBp: z.number().int().min(0).max(10_000),
   downBp: z.number().int().min(0).max(10_000),
+  /** T-11-939 화면이 본 게이지(게이지가 켜졌을 때만 보낸다. 옛 화면은 보내지 않는다). */
+  gauge: z.number().min(0).optional(),
 });
 export type EnhanceBody = z.infer<typeof EnhanceBodySchema>;
 
@@ -385,6 +426,8 @@ export const EnhanceResponseSchema = z.strictObject({
   balance: z.number().int(),
   /** 시도 뒤 카드 상태. */
   card: EnhanceCardStateSchema,
+  /** T-11-939 게이지가 가득 차 확정 성공한 시도면 true(그 밖에는 생략). */
+  sure: z.literal(true).optional(),
   /** 이 시도로 새로 받은 칭호(없으면 생략). */
   titles: z.array(z.string()).optional(),
 });
@@ -399,6 +442,8 @@ export const EnhanceAutoBodySchema = z.strictObject({
   fails: z.number().int().min(0),
   target: z.number().int().min(1).max(ENHANCE_MAX),
   budget: z.number().int().min(1).max(1e13),
+  /** T-11-939 화면이 본 게이지(게이지가 켜졌을 때만). */
+  gauge: z.number().min(0).optional(),
 });
 export type EnhanceAutoBody = z.infer<typeof EnhanceAutoBodySchema>;
 
@@ -407,6 +452,8 @@ export const EnhanceAutoTrySchema = z.strictObject({
   from: enhanceLevelSchema,
   to: enhanceLevelSchema,
   cost: man,
+  /** T-11-939 게이지로 확정 성공한 시도면 true. */
+  sure: z.literal(true).optional(),
 });
 export type EnhanceAutoTry = z.infer<typeof EnhanceAutoTrySchema>;
 

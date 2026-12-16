@@ -146,7 +146,7 @@
 
 {#snippet check()}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5L19 8" /></svg>{/snippet}
 
-<PopSheet label={L.title} step={confirm ? 'confirm' : (def?.id ?? (done ? 'done' : 'list'))} {onclose}>
+<PopSheet label={L.title} step={confirm ? 'confirm' : (def?.id ?? (done ? 'done' : 'list'))} {onclose} closeX={false}>
   <div class="stack xc" data-card-exchange aria-busy={busy}>
     <div class="xc-head">
       {#if def && !confirm}<button class="btn btn-sm xc-icon" data-act="exchange-back" aria-label={L.back} onclick={() => (def = null)}>‹</button>{/if}
@@ -184,7 +184,7 @@
         {#if error}<p role="alert" class="xc-err">{error}</p>{/if}
         <div class="xc-actions">
           <button class="btn" disabled={busy} onclick={cancel}>{L.cancel}</button>
-          <button class="btn xc-danger" data-act="exchange-confirm" disabled={busy} onclick={() => void submit()}>{L.confirmOk({ n: chosen.length })}</button>
+          <button class="btn btn-danger" data-act="exchange-confirm" disabled={busy} onclick={() => void submit()}>{L.confirmOk({ n: chosen.length })}</button>
         </div>
       </section>
     {:else if !def}
@@ -336,7 +336,6 @@
   .xc-gold {color:var(--pitch-accent);}
   .xc-actions {display:flex;gap:8px;}
   .xc-actions button {flex:1;min-height:44px;}
-  .xc-danger {color:var(--bad);border-color:var(--bad);}
   .xc-err {color:var(--bad);}
   .xc-done {gap:10px;padding:18px 16px;border-radius:var(--radius-md);background:var(--pitch);color:var(--on-pitch);}
   .xc-done-title {font-size:1.15rem;}

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { rookieLoanOf } from './owner-team.js';
 import { BALANCE_SPEC } from './balance-spec.js';
 import {
   achGradeAt,
   achGradeCutoff,
   seasonRecordRewardOf,
+  type DetailPos,
   type SeasonRecordFacts,
   ACH_GRADES,
   DETAIL_GROUP,
@@ -18,6 +20,7 @@ import {
   matchShape,
   shapeOf,
   LINE_BASE,
+  LINE_PRESENCE_S3,
   LINES,
   YOUTH_OVR,
   fit,
@@ -128,13 +131,38 @@ describe('T-10-092 자리별 실력·줄 무게', () => {
   it('줄 기준 인원의 합은 필드 10명이라 포메이션은 무게만 옮긴다', () => {
     expect(LINES.reduce((t, l) => t + LINE_BASE[l], 0)).toBeCloseTo(10);
     for (const id of FORMATION_IDS) {
-      const l = lineStrength(FORMATIONS[id], Array(11).fill(70));
+      const l = lineStrength(FORMATIONS[id], Array(11).fill(70), null, 2);
       expect(l.gk).toBe(70);
       expect(LINES.reduce((t, k) => t + (l[k] - 70), 0)).toBeCloseTo(0);
     }
   });
+  it('T-11-874 인원 보정은 시즌 2까지 그대로, 시즌 3부터 줄마다 다르다', () => {
+    const at = (slots: readonly DetailPos[], season: number) =>
+      lineStrength(slots, Array(11).fill(70), null, season);
+    expect(at(FORMATIONS['4-4-2'], 0)).toEqual(at(FORMATIONS['4-4-2'], 2));
+    const s2 = at(FORMATIONS['4-4-2'], 2);
+    const s3 = at(FORMATIONS['4-4-2'], 3);
+    expect(s3.atk - 70).toBeCloseTo(((s2.atk - 70) * 3) / 4);
+    expect(s3.mid - 70).toBeCloseTo(((s2.mid - 70) * 6) / 4);
+    expect(s3.def - 70).toBeCloseTo(s2.def - 70);
+    expect(at(FORMATIONS['4-4-2'], 4)).toEqual(s3);
+  });
+  it('T-11-874 시즌 3 인원 보정은 어떤 배치든 정한 폭 안이다', () => {
+    const roles = ['ST', 'W', 'AM', 'CM', 'DM', 'FB', 'CB'] as const;
+    for (const a of roles)
+      for (const b of roles)
+        for (let n = 0; n <= 10; n++) {
+          const slots: DetailPos[] = ['GK', ...Array(n).fill(a), ...Array(10 - n).fill(b)];
+          // 빈 줄은 유스 실력이 바탕이라 모두 유스 실력으로 두고 인원 보정만 본다.
+          const l = lineStrength(slots, Array(11).fill(YOUTH_OVR), null, 3);
+          for (const k of LINES)
+            expect(Math.abs(l[k] - YOUTH_OVR)).toBeLessThanOrEqual(
+              LINE_PRESENCE_S3[k].k * LINE_PRESENCE_S3[k].range + 1e-9,
+            );
+        }
+  });
   it('빈 자리는 유스 선수로 센다', () => {
-    const l = lineStrength(FORMATIONS['4-3-3'], Array(11).fill(null));
+    const l = lineStrength(FORMATIONS['4-3-3'], Array(11).fill(null), null, 2);
     expect(l.gk).toBe(YOUTH_OVR);
   });
 });
@@ -466,5 +494,24 @@ describe('teamMatchAllowance', () => {
       left: 0,
       nextAt: null,
     });
+  });
+});
+
+describe('T-11-901 새 구단주 임대 선수', () => {
+  const at = '2026-12-01T00:00:00.000Z';
+  it('첫 팀 뒤 days일 안이고 유스보다 높은 실력이면 기간 끝 시각과 실력을 준다', () => {
+    expect(rookieLoanOf(at, 30, 68, '2026-12-10T00:00:00.000Z')).toEqual({
+      until: '2026-12-31T00:00:00.000Z',
+      ovr: 68,
+    });
+  });
+  it('기본값(50) · 0일 · 기간 지남 · 팀 없음 · 잘못된 시각이면 없다', () => {
+    const now = '2026-12-10T00:00:00.000Z';
+    expect(BALANCE_SPEC.rookieLoanOvr.def).toBe(YOUTH_OVR);
+    expect(rookieLoanOf(at, 30, BALANCE_SPEC.rookieLoanOvr.def, now)).toBeUndefined();
+    expect(rookieLoanOf(at, 0, 68, now)).toBeUndefined();
+    expect(rookieLoanOf(at, 30, 68, '2026-12-31T00:00:00.000Z')).toBeUndefined();
+    expect(rookieLoanOf(null, 30, 68, now)).toBeUndefined();
+    expect(rookieLoanOf('nope', 30, 68, now)).toBeUndefined();
   });
 });

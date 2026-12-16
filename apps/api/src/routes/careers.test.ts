@@ -2,6 +2,7 @@ import { authAttempts } from '../db/opsSchema.js';
 import {
   ErrorEnvelopeSchema,
   MyCareersResponseSchema,
+  MyActiveCareerResponseSchema,
   RetirementResponseSchema,
   successEnvelope,
 } from '@offside/contracts';
@@ -798,6 +799,54 @@ describe('GET /v1/careers/mine (T-10-013)', () => {
       linked: false,
       entries: [],
     });
+  });
+
+  it('T-11-889 ?active=1은 최근 14일 안에 시즌을 올린 내 진행 중 커리어 하나만 돌려준다', async () => {
+    const me = await issueCookie(ctx);
+    const other = await issueCookie(ctx);
+    const active = async (cookie: string) => {
+      const res = await createApp().request(
+        '/v1/careers/mine?active=1',
+        { headers: { Cookie: cookie } },
+        ctx.env,
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+      return successEnvelope(MyActiveCareerResponseSchema).parse(await res.json()).data.active;
+    };
+    expect(await active(me.cookie)).toBeNull();
+    const old = '11111111-1111-4111-8111-111111111111';
+    const recent = '22222222-2222-4222-8222-222222222222';
+    const done = '33333333-3333-4333-8333-333333333333';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T00:00:00.000Z'));
+    await createApp().request(
+      `/v1/careers/${old}/seasons/2026`,
+      jsonInit({ method: 'PUT', body: seasonBody(), cookie: me.cookie }),
+      ctx.env,
+    );
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+    await createApp().request(
+      `/v1/careers/${recent}/seasons/2026`,
+      jsonInit({ method: 'PUT', body: seasonBody(), cookie: me.cookie }),
+      ctx.env,
+    );
+    // 은퇴한 커리어 · 다른 프로필의 커리어는 세지 않는다.
+    vi.setSystemTime(new Date('2026-12-02T00:00:00.000Z'));
+    await retire(me.cookie, done, 100);
+    await createApp().request(
+      '/v1/careers/44444444-4444-4444-8444-444444444444/seasons/2026',
+      jsonInit({ method: 'PUT', body: seasonBody(), cookie: other.cookie }),
+      ctx.env,
+    );
+    vi.setSystemTime(new Date('2026-12-05T00:00:00.000Z'));
+    expect(await active(me.cookie)).toEqual({
+      careerId: recent,
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    });
+    // 14일이 지나면 안내하지 않는다.
+    vi.setSystemTime(new Date('2026-12-20T00:00:00.000Z'));
+    expect(await active(me.cookie)).toBeNull();
   });
 
   it('계정에 연결된 프로필은 자기 은퇴 선수만 점수순으로 받는다', async () => {

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PRODUCTION_SHAPE = {
+  VITE_WINGER_PLAYTEST: 'sample',
   VITE_PUBLIC_SITE_URL: 'https://offside-lab.com',
   VITE_ENABLE_SEARCH_INDEXING: 'true',
   VITE_API_BASE_URL: 'https://api.offside-lab.com',
@@ -28,6 +29,11 @@ const PRODUCTION_SHAPE = {
   }),
 };
 const cwd = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const env = { ...process.env, ...PRODUCTION_SHAPE };
+// T-11-967 가짜 설정 빌드는 운영보다 ~0.02KB 작게 재진다(#1408: PR 150.00KB 통과 → 운영 150.02KB 실패). 0.1KB 여유를 요구한다.
+const env = {
+  ...process.env,
+  ...PRODUCTION_SHAPE,
+  BUNDLE_MARGIN_KB: process.env.BUNDLE_MARGIN_KB ?? '0.1',
+};
 execFileSync('pnpm', ['run', 'build'], { cwd, env, stdio: 'inherit' });
 execFileSync('node', ['scripts/check-bundle.mjs'], { cwd, env, stdio: 'inherit' });

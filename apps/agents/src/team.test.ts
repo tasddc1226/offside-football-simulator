@@ -427,7 +427,7 @@ describe('주장', () => {
       expect(captainTools(env, { kind, threadTs: '1.1' } as Task)).toEqual([]);
     expect(
       captainTools(env, { kind: 'mention', threadTs: '1.1' } as Task).map((t) => t.name),
-    ).toEqual(['card_update', 'work_order']);
+    ).toEqual(['card_update', 'work_order', 'cards_list', 'cards_close', 'cards_reopen']);
   });
 
   it('낮음은 바로 띄우고, 하루 상한을 넘으면 시작 카드로 보낸다', async () => {

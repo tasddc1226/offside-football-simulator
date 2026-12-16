@@ -27,7 +27,7 @@ export function inspectQueueHealth(queues) {
   }
   return {
     failed: issues.length > 0,
-    summary: `${lines.join('\n')}\nIssues: ${[...new Set(issues)].join(', ') || 'none'}.\n`,
+    summary: `${lines.join('\n')}\nCurrent run DLQ issues: ${[...new Set(issues)].join(', ') || 'none'}.\n`,
   };
 }
 
@@ -171,11 +171,18 @@ export function inspectInfraHealth(state, now = Date.now()) {
     !state.issues.every((s) => typeof s === 'string' && /^[a-z0-9-]+$/.test(s))
   )
     throw new Error('Infrastructure health report malformed.');
+  const heartbeatAt = state.resourceWorkflow?.completedAt;
+  const heartbeat = new Date(
+    state.resourceWorkflow?.source === 'r2-resource-step' && Number.isSafeInteger(heartbeatAt)
+      ? heartbeatAt
+      : NaN,
+  );
+  const observed = `D1 report sampled at: ${new Date(state.at).toISOString()}\nScheduled R2 heartbeat completedAt in that report: ${Number.isFinite(heartbeat.getTime()) ? heartbeat.toISOString() : 'unknown'}.\n`;
   const gib = (v) => (Number.isFinite(v) ? (v / 1024 ** 3).toFixed(2) : 'unknown');
   return {
     failed: state.issues.length > 0,
     warning: state.sizeBytes >= policy.d1IncludedStorageBytes * policy.storageWarningFraction,
-    summary: `D1 storage (including reusable pages): ${gib(state.sizeBytes)} GiB. R2 recovery assurance: ${state.backupRecovery?.status ?? 'unknown (older report)'}. Live-copy completion alone does not prove recoverability. Growth: ${Number.isFinite(state.growthBytesPerDay) ? (state.growthBytesPerDay / 1e6).toFixed(1) + ' MB/day' : 'unknown'}; days to 10 GB limit: ${Number.isFinite(state.daysToLimit) ? state.daysToLimit.toFixed(1) : 'unknown or no growth'}. The 5 GB included storage reference is account-wide, not a database limit.\nIssues: ${state.issues.join(', ') || 'none'}.\n`,
+    summary: `${observed}D1 storage (including reusable pages): ${gib(state.sizeBytes)} GiB. R2 recovery assurance: ${state.backupRecovery?.status ?? 'unknown (older report)'}. Live-copy completion alone does not prove recoverability. Growth: ${Number.isFinite(state.growthBytesPerDay) ? (state.growthBytesPerDay / 1e6).toFixed(1) + ' MB/day' : 'unknown'}; days to 10 GB limit: ${Number.isFinite(state.daysToLimit) ? state.daysToLimit.toFixed(1) : 'unknown or no growth'}. The 5 GB included storage reference is account-wide, not a database limit.\nD1 report issues: ${state.issues.join(', ') || 'none'}.\n`,
   };
 }
 

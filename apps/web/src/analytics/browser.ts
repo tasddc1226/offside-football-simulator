@@ -18,8 +18,14 @@ import {
   type CommerceObservation,
 } from '@offside/app-core/commerceStage';
 import { createOfferHint } from '@offside/app-core/offerHint';
+import { createEnhanceTry } from '@offside/app-core/enhanceMetrics';
 import { createRetireNextMetrics } from '@offside/app-core/retireNext';
 import { funnelParams, type FunnelEvent } from '@offside/app-core/funnelEvents';
+import {
+  PURCHASE_EVENT,
+  purchaseParams,
+  type PurchaseInput,
+} from '@offside/app-core/purchaseEvent';
 import type { AppStorePlace } from './index.js';
 import {
   AD_CONSENT_KEY,
@@ -241,6 +247,7 @@ async function loadTag() {
   retireNext.ready();
   for (const result of initialOperations.splice(0)) trackOperation(result);
   for (const e of funnelEarly.splice(0)) trackFunnel(e);
+  for (const x of purchaseEarly.splice(0)) trackPurchase(x);
 }
 function stop() {
   if (!enabled()) return;
@@ -250,6 +257,7 @@ function stop() {
   metricEpoch++;
   initialOperations.length = 0;
   funnelEarly.length = 0;
+  purchaseEarly.length = 0;
   playerMetrics.reset();
   if (w().dataLayer) w().dataLayer!.length = 0;
   try {
@@ -422,6 +430,27 @@ export const trackCommerce = (o: CommerceObservation) => {
 };
 
 /**
+ * T-11-966 서버가 확인한 웹 결제의 GA4 purchase(@offside/app-core/purchaseEvent, 앱 nativeAnalytics.purchase와 같은 이벤트).
+ * 동의했지만 태그를 아직 불러오는 중이면(결제창에서 돌아온 직후) 들고 있다가 보낸다. 같은 주문 id는 이 탭에서 한 번만 보낸다.
+ */
+const purchaseEarly: PurchaseInput[] = [];
+const purchaseSeen = new Set<string>();
+export const trackPurchase = (input: PurchaseInput) => {
+  try {
+    if (!allowed() || screen === 'admin') return;
+    if (!loaded) return void (purchaseEarly.length < 4 && purchaseEarly.push(input));
+    const x = purchaseParams(input);
+    if (!x) return;
+    if (purchaseSeen.has(x.transaction_id)) return;
+    purchaseSeen.add(x.transaction_id);
+    const r = send(PURCHASE_EVENT, x as unknown as Params) as { then?: unknown } | undefined;
+    if (r && typeof r.then === 'function') (r as Promise<unknown>).then(undefined, () => {});
+  } catch {
+    /* optional */
+  }
+};
+
+/**
  * T-11-792 로그인 시도 · 이번 시즌 팀 저장 · 따라가기 안내 단계(funnelEvents의 허용 목록 값만). 동의했지만 태그를 아직 불러오는 중이면
  * (로그인에서 돌아온 직후) 몇 개만 들고 있다가 보낸다. once가 붙은 이벤트는 이 탭에서 한 번만 보낸다.
  */
@@ -472,6 +501,19 @@ const offerHint = createOfferHint({
 export const trackOfferHint = (...a: Parameters<typeof offerHint>) => {
   try {
     offerHint(...a);
+  } catch {
+    /* optional */
+  }
+};
+
+/** T-11-939 강화 게이지 실험: 강화 시도(@offside/app-core/enhanceMetrics, 앱 nativeAnalytics.enhanceTry와 같은 이벤트). */
+const enhanceTry = createEnhanceTry({
+  allowed: () => allowed() && loaded && screen !== 'admin',
+  send,
+});
+export const trackEnhanceTry = (...a: Parameters<typeof enhanceTry>) => {
+  try {
+    enhanceTry(...a);
   } catch {
     /* optional */
   }

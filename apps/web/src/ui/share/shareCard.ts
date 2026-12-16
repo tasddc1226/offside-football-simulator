@@ -165,7 +165,7 @@ export function drawShareCard(
 
   // 레전드 점수(영구결번이면 왼쪽으로 비키고 오른쪽에 결번 유니폼)
   const scoreX = c.jersey ? mid - 200 : mid;
-  text(String(c.score), scoreX, 500, F.score, C.gold);
+  text(c.scoreText ?? String(c.score), scoreX, 500, F.score, C.gold);
   spaced('LEGEND SCORE', 546, F.label, C.muted, 8, scoreX);
   if (c.jersey) {
     drawJersey(ctx, { cx: mid + 215, top: 300, scale: 3 }, c.jersey);
@@ -231,7 +231,7 @@ export function drawShareCard(
   // 플레이 성향(없으면 대표 우승) — 기록 아래~바닥 줄 사이 가운데.
   let y = lowerBlockY(c);
   if (c.honours.length) {
-    spaced('HONOURS', y, F.heading, C.gold, 6);
+    spaced(c.honoursHead ?? 'HONOURS', y, F.heading, C.gold, 6);
     y += 56;
     for (const h of c.honours) {
       text(h.count, YEAR_X, y, F.years, C.gold, { align: 'right' });
@@ -251,7 +251,8 @@ export function drawShareCard(
   rule(CARD_H - 100);
   const bw = text(cardBrand(), PAD, CARD_H - 44, F.brand, C.ink, { align: 'left' });
   text(tagline(), PAD + bw + 24, CARD_H - 46, F.tagline, C.muted, { align: 'left' });
-  text('offside-lab.com', CARD_W - PAD, CARD_H - 44, F.url, C.gold, { align: 'right' });
+  if (!c.noUrl)
+    text('offside-lab.com', CARD_W - PAD, CARD_H - 44, F.url, C.gold, { align: 'right' });
 }
 
 /** 캔버스 → PNG 파일(공유 시트·저장에 넘긴다). */

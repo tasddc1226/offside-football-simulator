@@ -6,6 +6,7 @@ import type { TeamPlayer } from '@offside/app-core/api/team';
 import {
   enhanceCard,
   enhanceCardAuto,
+  fetchEnhanceMine,
   fetchEnhanceState,
   fetchEnhanceStats,
   type EnhanceResponse,
@@ -24,19 +25,26 @@ import {
   enhanceEffectText,
   enhanceErrorText,
   enhanceKeepKey,
+  enhanceMineView,
   enhanceResultKind,
   enhanceResultText,
   enhanceStatsNow,
   enhanceTitleText,
+  enhanceTryMetrics,
   enhanceView,
+  rankIncomeHint,
+  rankIncomePlace,
   runEnhanceAuto,
   type EnhanceAutoRun,
+  type EnhanceMineView,
 } from '@offside/app-core/cardEnhance';
 import { fmtValue } from '@offside/app-core/format';
 import { fundsText } from '@offside/app-core/funds';
 import { cardEnhanceText as L } from '@offside/app-core/i18n/ko/cardEnhance';
 import { EnhanceFx } from '../../components/EnhanceFx';
+import { enhanceTry } from '../../platform/enhanceMetrics';
 import { goFairness } from '../../game/nav';
+import { offerHint } from '../../platform/offerHint';
 import { EnhanceStage, type EnhanceRoll } from '../../components/EnhanceStage';
 import { TeamDialog } from '../../components/TeamDialog';
 import { prefs } from '../../store';
@@ -48,12 +56,18 @@ export function EnhanceSheet({
   name,
   close,
   onResult,
+  matchesLeft = 0,
+  onRank,
 }: {
   player: TeamPlayer;
   name: string;
   close: () => void;
   /** 성공 · 실패 모두 — 그 카드의 새 단계. */
   onResult: (careerId: string, r: EnhanceResponse) => void;
+  /** T-11-934 오늘 남은 랭크 경기 수(팀 화면이 이미 가진 값). */
+  matchesLeft?: number;
+  /** T-11-934 랭크 경기로 가기. 지금 랭크 경기를 걸 수 없는 화면(지난 시즌 등)이면 넘기지 않아 줄이 빠진다. */
+  onRank?: (() => void) | undefined;
 }) {
   const c = useColors();
   // 열 때의 카드로 고정한다(창이 열린 동안 부모가 다른 카드를 골라도 이 창은 이 카드만 다룬다).
@@ -75,6 +89,26 @@ export function EnhanceSheet({
       if (alive.current && r.ok) setStatsData(r.data);
     });
   }, []);
+  // T-11-938 내 강화 기록. 펼칠 때만 받는다(강화가 성공하면 메모가 비워져 다시 펼칠 때 새 숫자를 받는다).
+  const [mineOpen, setMineOpen] = useState(false);
+  const [mine, setMine] = useState<EnhanceMineView | 'empty' | 'error' | null>(null);
+  const fetchMine = () =>
+    void fetchEnhanceMine().then((r) => {
+      if (alive.current) setMine(r.ok ? (enhanceMineView(r.data) ?? 'empty') : 'error');
+    });
+  function toggleMine() {
+    const next = !mineOpen;
+    setMineOpen(next);
+    if (!next) return;
+    setMine((m) => (m === 'error' ? null : m));
+    fetchMine();
+  }
+  // 펼친 채 강화하면 끝난 뒤 새 숫자로 바꾼다(강화 성공이 메모를 비웠다).
+  const mineOpenRef = useRef(false);
+  mineOpenRef.current = mineOpen;
+  const refreshMine = () => {
+    if (mineOpenRef.current) fetchMine();
+  };
   const [target, setTarget] = useState(0);
   const [budgetPick, setBudgetPick] = useState(0);
   const [autoBusy, setAutoBusy] = useState(false);
@@ -132,6 +166,8 @@ export function EnhanceSheet({
     setAutoRun(null);
     setAutoTarget(targetNow);
     const from = info.card.level;
+    const rules = info.rules;
+    let before = info.card;
     const target = targetNow;
     const started = Date.now();
     const motion = prefs.motionOK;
@@ -153,6 +189,9 @@ export function EnhanceSheet({
       newKey: () => crypto.randomUUID(),
       cancelled: () => stopRef.current,
       onChunk: (r, tries) => {
+        // T-11-939 게이지 실험 계측(게이지가 켜졌을 때만 보낸다).
+        for (const m of enhanceTryMetrics(rules, before, tries, 'auto')) enhanceTry(m);
+        before = r.card;
         if (!alive.current) return;
         setAutoRun({ ...r });
         if (motion && tries.length) {
@@ -188,6 +227,7 @@ export function EnhanceSheet({
         ...(run.titles.length ? { titles: run.titles } : {}),
       });
     if (!alive.current) return;
+    if (run.tries) refreshMine();
     setAutoRun(run);
     setAutoBusy(false);
     setShown(null);
@@ -220,18 +260,21 @@ export function EnhanceSheet({
       return;
     }
     requestKey.current = crypto.randomUUID();
+    if (info)
+      for (const m of enhanceTryMetrics(info.rules, info.card, [r.data], 'one')) enhanceTry(m);
     // 게이지가 다 찬 뒤 결과를 연다. 판정은 이미 끝났고 연출만 기다린다.
     const wait = prefs.motionOK ? ENHANCE_CHARGE_MS - (Date.now() - started) : 0;
     if (wait > 0) await new Promise((done) => setTimeout(done, wait));
     // 창을 닫은 뒤에 온 결과도 그 카드에는 반영한다.
     onResult(careerId, r.data);
+    refreshMine();
     if (!alive.current) return;
     setBusy(false);
     setInfo((s) => (s ? { ...s, balance: r.data.balance, card: r.data.card } : s));
     setResult(r.data);
   }
 
-  const cell = (label: string, value: string, testID: string) => (
+  const cell = (label: string, value: string, testID: string, sub?: string | null) => (
     <View
       style={{
         flexBasis: '47%',
@@ -248,6 +291,11 @@ export function EnhanceSheet({
       <Txt bold num testID={testID}>
         {value}
       </Txt>
+      {sub ? (
+        <Txt v="xs" tone="muted" style={{ textDecorationLine: 'line-through' }}>
+          {sub}
+        </Txt>
+      ) : null}
     </View>
   );
 
@@ -260,9 +308,43 @@ export function EnhanceSheet({
       charging={busy}
       roll={autoBusy ? roll : null}
       kind={result ? enhanceResultKind(result) : null}
-      text={result ? enhanceResultText(result) : ''}
+      text={
+        result
+          ? `${'sure' in result && result.sure ? `${L.fxSure} ` : ''}${enhanceResultText(result)}`
+          : ''
+      }
     />
   );
+
+  // T-11-934 랭크 경기 수입 한 줄. 자금이 모자라면 막힘 안내 바로 밑에, 아니면 자금 줄 밑에 둔다. 새 요청 없이 부팅 때 받은 밸런스로 그린다.
+  const rankHint = onRank ? rankIncomeHint(matchesLeft) : null;
+  const rankPlace = rankIncomePlace(view?.block ?? null);
+  const rankShown = !!rankHint && status === 'ready';
+  useEffect(() => {
+    if (rankShown) offerHint('view', rankPlace);
+  }, [rankShown, rankPlace]);
+  const rankLine = rankHint ? (
+    <View
+      testID={`enhance-rank-${rankPlace}`}
+      style={{ gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: c.line }}
+    >
+      <Txt v="sm">{rankHint}</Txt>
+      {matchesLeft > 0 ? (
+        <Btn
+          sm
+          testID="enhance-rank"
+          disabled={busy || autoBusy || held}
+          onPress={() => {
+            offerHint('click', rankPlace, 'go');
+            close();
+            onRank?.();
+          }}
+        >
+          {`${L.rankIncomeGo} ›`}
+        </Btn>
+      ) : null}
+    </View>
+  ) : null;
 
   return (
     <TeamDialog
@@ -306,12 +388,65 @@ export function EnhanceSheet({
             {cell(L.rate, view.next === null ? '-' : view.ratePct, 'enhance-rate')}
             {cell(L.keep, view.next === null ? '-' : view.keepPct, 'enhance-keep')}
             {cell(L.fail, view.next === null ? '-' : view.downPct, 'enhance-down')}
-            {cell(L.cost, view.costText, 'enhance-cost')}
+            {cell(L.cost, view.costText, 'enhance-cost', view.listCostText)}
             {cell(L.fxLabel, view.fxText, 'enhance-fx')}
           </View>
           {view.ovrText ? (
             <Txt bold testID="enhance-ovr">
               {view.ovrText}
+            </Txt>
+          ) : null}
+          {/* T-11-939 강화 게이지(밸런스로 켰을 때만 서버가 rules.gauge · card.gauge를 준다). */}
+          {view.gauge ? (
+            <View
+              testID="enhance-gauge"
+              style={{
+                gap: 4,
+                padding: 10,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: view.gauge.sure ? '#e0a91b' : c.line,
+              }}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                <Txt v="sm" bold>
+                  {L.gaugeLabel}
+                </Txt>
+                <Txt v="sm" tone="muted" num>
+                  {`${view.gauge.value} / ${view.gauge.max}`}
+                </Txt>
+              </View>
+              <View
+                accessibilityRole="progressbar"
+                accessibilityLabel={L.gaugeLabel}
+                accessibilityValue={{ min: 0, max: view.gauge.max, now: view.gauge.value }}
+                style={{ height: 8, borderRadius: 4, backgroundColor: c.line, overflow: 'hidden' }}
+              >
+                <View
+                  style={{
+                    width: `${Math.round(view.gauge.pct * 100)}%`,
+                    height: '100%',
+                    backgroundColor: '#ffb020',
+                  }}
+                />
+              </View>
+              <Txt
+                v="sm"
+                bold={view.gauge.sure}
+                testID="enhance-gauge-text"
+                style={view.gauge.sure ? { color: c.accentText } : undefined}
+              >
+                {view.gauge.text}
+              </Txt>
+              <Txt v="xs" tone="muted">
+                {L.gaugeNote}
+              </Txt>
+            </View>
+          ) : null}
+          {/* T-11-864c 새 구단주 강화 할인(서버가 기간 안인 로그인 구단주에게만 준다, 비용도 서버가 센다). */}
+          {view.rookieText ? (
+            <Txt v="sm" bold testID="enhance-rookie" style={{ color: c.accentText }}>
+              {view.rookieText}
             </Txt>
           ) : null}
           {view.tierText ? (
@@ -357,6 +492,7 @@ export function EnhanceSheet({
               {view.block}
             </Txt>
           ) : null}
+          {rankPlace === 'rank_short' ? rankLine : null}
           <Btn
             block
             kind="primary"
@@ -468,9 +604,82 @@ export function EnhanceSheet({
               ) : null}
             </View>
           ) : null}
+          <View
+            testID="enhance-mine"
+            style={{ borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 10, gap: 8 }}
+          >
+            <Btn
+              sm
+              kind="ghost"
+              onPress={toggleMine}
+              accessibilityState={{ expanded: mineOpen }}
+              testID="enhance-mine-toggle"
+            >
+              {`${L.mineTitle} ${mineOpen ? '▲' : '▼'}`}
+            </Btn>
+            {!mineOpen ? null : mine === null ? (
+              <Skeleton height={96} />
+            ) : mine === 'error' ? (
+              <Txt v="sm" tone="muted">
+                {L.statsFail}
+              </Txt>
+            ) : mine === 'empty' ? (
+              <Txt v="sm" tone="muted" testID="enhance-mine-empty">
+                {L.mineEmpty}
+              </Txt>
+            ) : (
+              <>
+                <Txt bold testID="enhance-mine-summary">
+                  {mine.summary}
+                </Txt>
+                <View>
+                  {[
+                    {
+                      from: -1,
+                      step: L.mineStep,
+                      tries: L.mineTries,
+                      success: L.mineSuccess,
+                      expected: L.mineExpected,
+                    },
+                    ...mine.lines,
+                  ].map((l) => (
+                    <View
+                      key={l.from}
+                      testID={l.from < 0 ? undefined : `enhance-mine-row-${l.from}`}
+                      style={{
+                        flexDirection: 'row',
+                        paddingVertical: 6,
+                        borderBottomWidth: 1,
+                        borderBottomColor: c.line,
+                      }}
+                    >
+                      <Txt v="sm" tone={l.from < 0 ? 'muted' : undefined} style={{ flex: 1.4 }}>
+                        {l.step}
+                      </Txt>
+                      {[l.tries, l.success, l.expected].map((v, i) => (
+                        <Txt
+                          key={i}
+                          v="sm"
+                          num
+                          tone={l.from < 0 ? 'muted' : undefined}
+                          style={{ flex: 1, textAlign: 'right' }}
+                        >
+                          {v}
+                        </Txt>
+                      ))}
+                    </View>
+                  ))}
+                </View>
+                <Txt v="xs" tone="muted">
+                  {`${mine.spent}\n${L.mineNote}${mine.since ? ` ${mine.since}` : ''}`}
+                </Txt>
+              </>
+            )}
+          </View>
           <Txt v="xs" tone="muted">
             {`${L.balance} ${fundsText(info.balance)}`}
           </Txt>
+          {rankPlace === 'rank_enhance' ? rankLine : null}
         </>
       )}
     </TeamDialog>

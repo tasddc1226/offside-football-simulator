@@ -242,6 +242,108 @@ describe('league3Comeback', () => {
   });
 });
 
+describe('guildOpen', () => {
+  const at = new Date(NOW).toISOString();
+  const guild = () =>
+    sql(
+      `INSERT INTO guilds (id, name, name_key, code, emblem_json, lang, join_mode, created_at, last_active_at)
+       VALUES ('gld_1', 'G', 'g', 'ABC123', '{}', 'ko', 'open', ?, ?)`,
+      at,
+      at,
+    );
+
+  it('길드에 안 든 로그인 구단주에게만 쌓고, 내 구단 화면을 열고, 다시 불러도 한 번이다', async () => {
+    const yes = await issueGoogleCookie(ctx);
+    const member = await issueGoogleCookie(ctx);
+    const cooldown = await issueGoogleCookie(ctx);
+    const noticeOff = await issueGoogleCookie(ctx);
+    const stale = await issueGoogleCookie(ctx);
+    const anon = await issueCookie(ctx);
+    for (const p of [yes, member, cooldown, noticeOff, stale, anon])
+      await addAppPushDevice(ctx, p.profileId);
+    await guild();
+    await sql(
+      `INSERT INTO guild_members (profile_id, guild_id, role, joined_at, seen_at) VALUES (?, 'gld_1', 'leader', ?, ?)`,
+      member.profileId,
+      at,
+      at,
+    );
+    await sql(
+      `INSERT INTO guild_bans (profile_id, guild_id, until) VALUES (?, '*', ?)`,
+      cooldown.profileId,
+      new Date(NOW + DAY).toISOString(),
+    );
+    await sql(
+      `INSERT INTO push_preferences (profile_id, notice) VALUES (?, 0)`,
+      noticeOff.profileId,
+    );
+    await sql(
+      `UPDATE push_devices SET updated_at = ? WHERE profile_id = ?`,
+      new Date(NOW - 15 * DAY).toISOString(),
+      stale.profileId,
+    );
+    expect(await runOpsPush(ctx.env, { key: 'guildOpen', dryRun: true }, NOW)).toEqual({
+      key: 'guildOpen',
+      dryRun: true,
+      created: 0,
+      remaining: 1,
+    });
+    expect(await runOpsPush(ctx.env, { key: 'guildOpen', dryRun: false }, NOW)).toMatchObject({
+      created: 1,
+      remaining: 0,
+    });
+    expect(
+      await runOpsPush(ctx.env, { key: 'guildOpen', dryRun: false }, NOW + 60_000),
+    ).toMatchObject({ created: 0, remaining: 0 });
+    const [n] = await rows('notifications');
+    expect(n).toMatchObject({
+      profile_id: yes.profileId,
+      kind: 'team',
+      topic: null,
+      title: opsPushText.guildOpen.title,
+      source_key: `ops:guildOpen:${yes.profileId}`,
+      expires_at: '2026-12-04T15:00:00.000Z',
+    });
+    expect(JSON.parse(String(n!.target_json))).toEqual({ type: 'screen', screen: 'owner' });
+    const send = transport();
+    await runPersonalPush(ctx.env, NOW, send);
+    expect(sentTitles(send)).toEqual([opsPushText.guildOpen.title]);
+  });
+
+  it('쌓은 뒤 보내기 전에 길드에 들었거나 공지 알림을 껐으면 보내지 않는다', async () => {
+    const joined = await issueGoogleCookie(ctx);
+    const muted = await issueGoogleCookie(ctx);
+    for (const p of [joined, muted]) await addAppPushDevice(ctx, p.profileId);
+    expect(await runOpsPush(ctx.env, { key: 'guildOpen', dryRun: false }, NOW)).toMatchObject({
+      created: 2,
+    });
+    await guild();
+    await sql(
+      `INSERT INTO guild_members (profile_id, guild_id, role, joined_at, seen_at) VALUES (?, 'gld_1', 'member', ?, ?)`,
+      joined.profileId,
+      at,
+      at,
+    );
+    await sql(`INSERT INTO push_preferences (profile_id, notice) VALUES (?, 0)`, muted.profileId);
+    const send = transport();
+    await runPersonalPush(ctx.env, NOW + 60_000, send);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('오늘 다른 독려를 받았어도 쌓는다(독려 하루 한 번 규칙과 따로다)', async () => {
+    const p = await issueGoogleCookie(ctx);
+    await addAppPushDevice(ctx, p.profileId);
+    await sql(
+      `INSERT INTO notifications (id, profile_id, source_key, kind, title, body, target_json, created_at, expires_at)
+       VALUES ('ntf_r', ?, 'retention:x', 'return', 't', 'b', '{"type":"screen","screen":"home"}', ?, ?)`,
+      p.profileId,
+      at,
+      new Date(NOW + DAY).toISOString(),
+    );
+    expect((await runOpsPush(ctx.env, { key: 'guildOpen', dryRun: true }, NOW)).remaining).toBe(1);
+  });
+});
+
 describe('ops push route · text', () => {
   it('관리자만 부를 수 있고 기본은 dryRun이다', async () => {
     const env: TestD1['env'] = { ...ctx.env, ENVIRONMENT: baseEnv, ADMIN_EMAILS: ADMIN_EMAIL };

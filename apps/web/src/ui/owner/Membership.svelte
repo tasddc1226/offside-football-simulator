@@ -44,7 +44,7 @@
   const tenure = $derived(m ? memberTenureView(m) : null);
 </script>
 
-<PopSheet label={L.title} step={m ? 'member' : 'load'} {onclose}>
+<PopSheet label={L.title} step={m ? 'member' : 'load'} {onclose} closeX={false}>
   <div class="stack mb" data-membership>
     <div class="mb-head">
       <h2>{L.title}</h2>

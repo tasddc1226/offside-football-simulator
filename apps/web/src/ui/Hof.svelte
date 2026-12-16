@@ -10,6 +10,7 @@
   import { hofText as L } from '@offside/app-core/i18n/ko/hof';
   import { best11Text as B } from '@offside/app-core/i18n/ko/best11';
   import Best11 from './Best11.svelte';
+  import Tabs from './Tabs.svelte';
 
   // 문구는 그릴 때 읽어야 해서(언어 등록 뒤) 함수로 둔다.
   const tabs = (): Record<HofTab, string> => ({
@@ -21,28 +22,20 @@
     ach: L.tabAch,
   });
 
-  const tabKeys: HofTab[] = ['legends', 'daily', 'best11', 'rn', 'teams', 'ach'];
-  function onTabKey(event: KeyboardEvent, tab: HofTab) {
-    const index = tabKeys.indexOf(tab);
-    let next: number;
-    if (event.key === 'ArrowRight') next = (index + 1) % tabKeys.length;
-    else if (event.key === 'ArrowLeft') next = (index + tabKeys.length - 1) % tabKeys.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = tabKeys.length - 1;
-    else return;
-    event.preventDefault();
-    document.getElementById(`hof-tab-${tabKeys[next]}`)?.focus();
-  }
 </script>
 
 <div class="wrap">
   <Topbar />
   <h1 class="sr-only">{tabs()[appState.hof.tab]}</h1>
-  <div class="hof-tabs" role="tablist" aria-label={L.tabsLabel}>
-    {#each Object.entries(tabs()) as [k, label] (k)}
-      <button type="button" role="tab" id="hof-tab-{k}" aria-selected={appState.hof.tab === k} aria-controls="hof-tab-panel" tabindex={appState.hof.tab === k ? 0 : -1} data-hof-tab={k} onclick={() => (appState.hof.tab = k as HofTab)} onkeydown={(event) => onTabKey(event, k as HofTab)}>{label}</button>
-    {/each}
-  </div>
+  <Tabs
+    tabs={Object.entries(tabs()).map(([key, label]) => ({ key: key as HofTab, label }))}
+    value={appState.hof.tab}
+    label={L.tabsLabel}
+    onpick={(k) => (appState.hof.tab = k)}
+    data="hof-tab"
+    idPrefix="hof-tab"
+    panelId="hof-tab-panel"
+  />
   <div id="hof-tab-panel" role="tabpanel" aria-labelledby="hof-tab-{appState.hof.tab}" tabindex="0">
     {#if appState.hof.tab === 'rn'}
       <RetiredWall />

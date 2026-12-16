@@ -96,6 +96,12 @@ export const league: Translation<LeagueMsgs> = {
   myMatchLast: '前の試合',
   myMatchNext: '次の試合',
   myMatchWatch: '試合を見る',
+  myMatchOddsNote:
+    '締め切った両チームのメンバーで、試合と同じ計算をしています。結果はこの確率どおりに決まります。',
+  myMatchOddsPending:
+    '勝ち · 引き分け · 負けの予想は、試合の1時間前にメンバーが締め切られると出ます。',
+  matchOdds: (p) => `${p.h}% · 引き分け ${p.d}% · ${p.a}%`,
+  matchOddsAria: (p) => `予想: ${p.home}の勝ち ${p.h}%、引き分け ${p.d}%、${p.away}の勝ち ${p.a}%`,
   fixtureTitle: 'シーズン日程',
   fixtureRest: '休みの節',
   fixtureDone: '終了',

@@ -1,8 +1,10 @@
 import {
   PERMANENT_TITLES,
   TITLE_CRITERIA_VERSION,
+  TITLE_TOUR_PODIUM,
   CAREER_FEATS,
 } from '@offside/contracts/owner-title';
+import { TOUR_MAIN_STAGES, tourWeekOf } from '@offside/contracts/squad-tour';
 import { DEFAULT_NATION } from '@offside/contracts/nations';
 import type { PermanentTitleId, TitleMetric } from '@offside/contracts/owner-title';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
@@ -10,11 +12,13 @@ import type { Db } from '../client.js';
 import { ownerTitleAwards, ownerTitleProgress, profiles, careers } from '../schema.js';
 import { enhanceRules } from './cardEnhance.js';
 import { accountLinkedSql } from './profiles.js';
+import { tourAheadSql } from './squadTour.js';
 
 type Metrics = Record<TitleMetric, number>;
 type EnhanceMetric =
   'enhanceTries' | 'enhanceKeeps' | 'enhanceDowns' | 'enhanceNear' | 'enhanceSpent';
 type ManagerMetric = 'mgrDone' | 'mgrTitles' | 'mgrPro' | 'mgrLegends';
+type TourMetric = 'tourClears' | 'tourPodiums';
 
 /** Scalar aggregates use careers.profile_id, never the transferable cards.owner_id.
  * Pin the owner index: the global HOF peak index can otherwise scan every owner's retirees.
@@ -22,13 +26,31 @@ type ManagerMetric = 'mgrDone' | 'mgrTitles' | 'mgrPro' | 'mgrLegends';
  * Korean players are stored with a NULL nation, so they count as DEFAULT_NATION.
  * T-11-692 The preseason subquery is pinned too: unpinned, production chose the all-owner careers_hof_count_idx
  * (about 40k rows per call, D1 overload on 2026-11-09). */
-export async function titleMetricsOf(db: Db, profileId: string): Promise<Metrics> {
-  const [row, enhance, manager] = await Promise.all([
+export async function titleMetricsOf(db: Db, profileId: string, now: string): Promise<Metrics> {
+  const [row, enhance, manager, tour] = await Promise.all([
     careerTitleMetricsOf(db, profileId),
     enhanceTitleMetricsOf(db, profileId),
     managerTitleMetricsOf(db, profileId),
+    tourTitleMetricsOf(db, profileId, now),
   ]);
-  return { ...row, ...enhance, ...manager };
+  return { ...row, ...enhance, ...manager, ...tour };
+}
+
+/**
+ * T-11-879 원정 투어 칭호의 재료. 끝난 주만 센다(week는 한국 월요일 날짜라 이번 주보다 작은 주가 끝난 주다) — 진행 중인 주는
+ * 순위가 바뀌므로 세지 않는다. 완주는 본선을 모두 이긴 주, 시상대는 순위표와 같은 규칙(tourAheadSql) · 같은 대상(점수가 있는
+ * 구단)으로 3위 안인 주다. 내 주는 기본 키(profile_id, week)로 주마다 한 줄, 순위는 tour_progress_rank_idx에서 내 점수 이상인
+ * 줄만 읽다가 앞선 구단이 TITLE_TOUR_PODIUM곳이 되면 멈춘다(주마다 같은 점수 줄 + 3줄 안쪽).
+ */
+async function tourTitleMetricsOf(db: Db, profileId: string, now: string) {
+  const row = await db.get<Record<TourMetric, number>>(sql`
+    select coalesce(sum(p.cleared >= ${TOUR_MAIN_STAGES}), 0) as tourClears,
+      coalesce(sum(p.score > 0 and not exists (
+        select 1 from tour_progress o INDEXED BY tour_progress_rank_idx
+        where o.week = p.week and o.score >= p.score and ${sql.raw(tourAheadSql('o', 'p'))}
+        limit 1 offset ${TITLE_TOUR_PODIUM - 1})), 0) as tourPodiums
+    from tour_progress p where p.profile_id = ${profileId} and p.week < ${tourWeekOf(now)}`);
+  return row!;
 }
 
 /** T-11-648 감독 칭호의 재료: 끝낸 감독 결과(manager_careers_profile_idx). 옛 결과에는 v3가 없어 P 자격은 감독 키우기만 센다. */
@@ -97,7 +119,7 @@ export async function enhanceTitlesAfter(db: Db, profileId: string, now: string)
 }
 
 async function careerTitleMetricsOf(db: Db, profileId: string) {
-  const row = await db.get<Omit<Metrics, EnhanceMetric | ManagerMetric>>(sql`
+  const row = await db.get<Omit<Metrics, EnhanceMetric | ManagerMetric | TourMetric>>(sql`
     select
       (select count(*) from careers c INDEXED BY careers_profile_status_season_idx
        where c.profile_id = ${profileId}
@@ -140,7 +162,7 @@ export async function refreshOwnerTitles(db: Db, profileId: string, now: string,
     .where(and(eq(profiles.id, profileId), accountLinkedSql(), isNull(profiles.deletedAt)));
   if (!owner) return [];
   const [metrics, held] = await Promise.all([
-    titleMetricsOf(db, profileId),
+    titleMetricsOf(db, profileId, now),
     db.select().from(ownerTitleAwards).where(eq(ownerTitleAwards.profileId, profileId)),
   ]);
   const newlyEarned = PERMANENT_TITLES.filter(
@@ -208,10 +230,12 @@ export async function permanentTitlesOf(db: Db, profileId: string, now: string) 
     .select()
     .from(ownerTitleProgress)
     .where(eq(ownerTitleProgress.profileId, profileId));
+  // T-11-879 투어 주가 바뀐 뒤(한국 월요일 0시) 처음 열면 다시 센다 — 막 끝난 주의 완주 · 순위 칭호가 하루를 기다리지 않는다.
   const stale =
     !progress ||
     progress.criteriaVersion !== TITLE_CRITERIA_VERSION ||
-    Date.parse(now) - Date.parse(progress.updatedAt) > TITLE_PROGRESS_TTL_MS;
+    Date.parse(now) - Date.parse(progress.updatedAt) > TITLE_PROGRESS_TTL_MS ||
+    Date.parse(progress.updatedAt) < Date.parse(`${tourWeekOf(now)}T00:00:00+09:00`);
   // Indexed existence check repairs a retirement whose post-response award task was interrupted.
   const pending =
     progress && !stale

@@ -237,6 +237,10 @@ test('오늘의 커리어 결과: 끝낸 판은 결과 화면에서 한 번만 �
   expect(calls.finish).toBe(1);
   expect(calls.me).toBe(1);
 
+  // T-11-865d 공유 이미지: 이 기기 결과로 1080×1350 이미지를 만든다(주소는 이미지에 없다).
+  await page.locator('[data-act="daily-share-make"]').click();
+  await expect(page.locator('[data-daily-share-preview]')).toBeVisible();
+
   // 순위표: 결과 화면의 [순위표 보기]는 기록실 데일리 탭 '같은 선수' 칸(오늘 순위 + 어제 확정 1~3위)으로 간다. 다른 탭에 갔다 와도
   // 날마다 1분 메모로 한 번만 받는다(오늘 · 어제 두 번).
   await page.locator('[data-act="daily-board"]').click();

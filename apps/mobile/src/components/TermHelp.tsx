@@ -39,7 +39,12 @@ export function TermHelp({ of, more = true }: { of: TermHelpKey; more?: boolean 
         </Txt>
       </Press>
       {open ? (
-        <PopSheet label={L.sheetLabel} testID={`term-sheet-${of}`} onClose={() => setOpen(false)}>
+        <PopSheet
+          label={L.sheetLabel}
+          testID={`term-sheet-${of}`}
+          onClose={() => setOpen(false)}
+          closeTestID="term-close"
+        >
           <View style={{ gap: 12 }}>
             {terms.map((t) => (
               <View key={t.id} style={{ gap: 4 }}>
@@ -63,9 +68,6 @@ export function TermHelp({ of, more = true }: { of: TermHelpKey; more?: boolean 
                 {L.more}
               </Btn>
             ) : null}
-            <Btn block kind="tonal" testID="term-close" onPress={() => setOpen(false)}>
-              {L.close}
-            </Btn>
           </View>
         </PopSheet>
       ) : null}

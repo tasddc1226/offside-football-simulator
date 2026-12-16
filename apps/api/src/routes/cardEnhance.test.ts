@@ -112,8 +112,15 @@ describe('카드 강화 (T-11-373)', () => {
     await syncCards(ctx, 1_000_000);
     return id;
   }
-  /** 이 카드를 선발에 넣은 팀(그 시즌). */
-  async function addTeam(profileId: string, slots: (string | null)[], season = 0) {
+  /**
+   * 이 카드를 선발에 넣은 팀(그 시즌). T-11-864c 기본은 첫 팀을 만든 지 30일이 넘은 구단주(새 구단주 할인 없음, 기존 비용 그대로)다.
+   */
+  async function addTeam(
+    profileId: string,
+    slots: (string | null)[],
+    season = 0,
+    createdAt = '2026-08-01T00:00:00.000Z',
+  ) {
     const id = `tem_${crypto.randomUUID()}`;
     await ctx.db.insert(ownerTeams).values({
       id,
@@ -125,8 +132,8 @@ describe('카드 강화 (T-11-373)', () => {
       slotsJson: JSON.stringify(slots),
       filled: slots.filter(Boolean).length,
       ovr: 60,
-      createdAt: '2026-09-29T00:00:00.000Z',
-      updatedAt: '2026-09-29T00:00:00.000Z',
+      createdAt,
+      updatedAt: createdAt,
     });
     return id;
   }
@@ -476,7 +483,7 @@ describe('카드 강화 (T-11-373)', () => {
     expect(down.titles).toContain('owner-enh-near');
     const again = await enhanceTitlesAfter(ctx.db, me, '2026-09-30T00:00:00.000Z');
     expect(again).toEqual([]);
-    const m = await titleMetricsOf(ctx.db, me);
+    const m = await titleMetricsOf(ctx.db, me, new Date().toISOString());
     expect(m).toMatchObject({
       enhanceTries: 1,
       enhanceDowns: 1,
@@ -755,6 +762,128 @@ describe('카드 강화 (T-11-373)', () => {
     expect(band.max).toBeLessThan(tradeValue(1_000_000, 5) * me.rules.priceMax);
     expect((await list(band.max)).status).toBe(201);
   });
+  describe('T-11-864c 새 구단주 강화 할인', () => {
+    const half = (l: number) => ENHANCE_COSTS[l]! / 2;
+    /** 첫 팀을 어제(09-29) 만든 구단주. */
+    async function rookie(balance = 100_000_000, withBalance = true) {
+      const owner = await issueGoogleCookie(ctx);
+      const id = await addCard(owner.profileId);
+      await fund(owner.profileId, balance);
+      if (withBalance) await activate({ enhanceOpen: 1, rookieEnhanceDays: 30 });
+      await addTeam(
+        owner.profileId,
+        [id, ...Array<null>(10).fill(null)],
+        0,
+        '2026-09-29T00:00:00.000Z',
+      );
+      return { owner, id };
+    }
+
+    it('첫 팀 30일 안이면 +1~+4 시도를 반값으로 받고, 옛 화면이 정가를 보내도 반값만 뺀다', async () => {
+      const { owner, id } = await rookie();
+      expect((await state(owner.cookie, id)).rules).toEqual({
+        open: true,
+        costScale: 1,
+        rateScale: 1,
+        rookie: { until: '2026-10-29T00:00:00.000Z', scale: 0.5 },
+      });
+      nextRoll(0);
+      const a = EnhanceRes.parse(
+        await (await enhance(owner.cookie, id, { ...first, cost: half(0) })).json(),
+      ).data;
+      expect(a).toMatchObject({ success: true, cost: half(0), balance: 100_000_000 - half(0) });
+      // 할인을 모르는 옛 화면(정가)도 받되 서버가 센 반값만 뺀다.
+      nextRoll(0);
+      const b = EnhanceRes.parse(
+        await (
+          await enhance(owner.cookie, id, {
+            level: 1,
+            fails: 0,
+            cost: ENHANCE_COSTS[1],
+            rateBp: 7500,
+            downBp: 500,
+          })
+        ).json(),
+      ).data;
+      expect(b).toMatchObject({ cost: half(1), balance: 100_000_000 - half(0) - half(1) });
+      expect(await balanceOf(owner.profileId)).toBe(100_000_000 - half(0) - half(1));
+      // 다른 값(정가도 할인가도 아님)은 받지 않는다.
+      expect(
+        await reason(
+          await enhance(owner.cookie, id, {
+            level: 2,
+            fails: 0,
+            cost: half(2) - 100,
+            rateBp: 6000,
+            downBp: 1000,
+          }),
+        ),
+      ).toBe('ENHANCE_STALE');
+      // +5 시도(지금 단계 4)부터는 정가다.
+      await ctx.db.update(cards).set({ enhance: 4, enhanceFails: 0 }).where(eq(cards.careerId, id));
+      const at4 = { level: 4, fails: 0, rateBp: 3000, downBp: 2000 };
+      expect(await reason(await enhance(owner.cookie, id, { ...at4, cost: half(4) }))).toBe(
+        'ENHANCE_STALE',
+      );
+      nextRoll(0);
+      const c = EnhanceRes.parse(
+        await (await enhance(owner.cookie, id, { ...at4, cost: ENHANCE_COSTS[4] })).json(),
+      ).data;
+      expect(c.cost).toBe(ENHANCE_COSTS[4]);
+    });
+
+    it('일반 구단주(첫 팀 30일 지남) · 팀이 없는 구단주 · 밸런스로 끈 경우는 비용이 그대로다', async () => {
+      const { owner, id } = await ready();
+      expect((await state(owner.cookie, id)).rules.rookie).toBeUndefined();
+      expect(await reason(await enhance(owner.cookie, id, { ...first, cost: half(0) }))).toBe(
+        'ENHANCE_STALE',
+      );
+      nextRoll(0);
+      expect(
+        EnhanceRes.parse(await (await enhance(owner.cookie, id, first)).json()).data.cost,
+      ).toBe(ENHANCE_COSTS[0]);
+      expect(await balanceOf(owner.profileId)).toBe(100_000_000 - ENHANCE_COSTS[0]);
+
+      const noTeam = await issueGoogleCookie(ctx);
+      const card = await addCard(noTeam.profileId);
+      await fund(noTeam.profileId, 1_000_000);
+      expect((await state(noTeam.cookie, card)).rules.rookie).toBeUndefined();
+
+      const r = await rookie(100_000_000, false);
+      await ctx.db
+        .update(balanceVersions)
+        .set({ valuesJson: JSON.stringify({ enhanceOpen: 1, rookieEnhanceDays: 0 }) });
+      expect((await state(r.owner.cookie, r.id)).rules.rookie).toBeUndefined();
+      // 30일이 지나면 끝난다.
+      await ctx.db.update(balanceVersions).set({ valuesJson: JSON.stringify({ enhanceOpen: 1 }) });
+      vi.setSystemTime(new Date('2026-10-29T00:00:00.000Z'));
+      expect((await state(r.owner.cookie, r.id)).rules.rookie).toBeUndefined();
+    });
+
+    it('자동 강화도 서버가 센 할인 비용으로 쓴다', async () => {
+      const { owner, id } = await rookie();
+      vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => {
+        a[0] = 0;
+        return a;
+      }) as unknown as typeof crypto.getRandomValues);
+      const res = await call('POST', `/v1/cards/${id}/enhance/auto`, {
+        cookie: owner.cookie,
+        headers: { 'Idempotency-Key': 'auto-rookie-1' },
+        body: { level: 0, fails: 0, target: 5, budget: 1_000_000_000 },
+      });
+      expect(res.status).toBe(200);
+      const d = AutoRes.parse(await res.json()).data;
+      const spent = half(0) + half(1) + half(2) + half(3) + ENHANCE_COSTS[4];
+      expect(d).toMatchObject({ stop: 'target', spent, balance: 100_000_000 - spent });
+      expect(d.tries.map((t) => t.cost)).toEqual([
+        half(0),
+        half(1),
+        half(2),
+        half(3),
+        ENHANCE_COSTS[4],
+      ]);
+    });
+  });
   describe('T-11-679 자동 강화', () => {
     /** 판정 난수를 차례대로 고정한다(다 쓰면 마지막 값을 계속). */
     const rolls = (list: number[]) => {
@@ -969,6 +1098,163 @@ describe('카드 강화 (T-11-373)', () => {
         expect(d.card.level).toBe(stopLevel);
         expect(d.stop).toBe(stopLevel === 10 ? 'target' : 'cup');
       }
+    });
+  });
+
+  describe('T-11-939 강화 게이지', () => {
+    /** 판정 난수를 차례대로 고정한다(다 쓰면 마지막 값을 계속). */
+    const rolls = (list: number[]) => {
+      let i = 0;
+      return vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => {
+        a[0] = list[Math.min(i++, list.length - 1)]!;
+        return a;
+      }) as unknown as typeof crypto.getRandomValues);
+    };
+    const KEEP = 9999 - 2000; // 단계 5 이상: 성공 25%(이하) · 실패 20% 다음 칸 = 유지
+    /** +5 카드(밸런스: 게이지 +5부터 · 실패 1 · 최대 3). */
+    async function gaugeReady(values: Record<string, number> = {}) {
+      const owner = await issueGoogleCookie(ctx);
+      const id = await addCard(owner.profileId);
+      await fund(owner.profileId, 1_000_000_000);
+      await activate({
+        enhanceOpen: 1,
+        enhanceGaugeFrom: 5,
+        enhanceGaugeStep: 1,
+        enhanceGaugeMax: 3,
+        ...values,
+      });
+      await ctx.db.update(cards).set({ enhance: 5 }).where(eq(cards.careerId, id));
+      return { owner, id };
+    }
+    const body5 = (fails: number, gauge?: number, sure = false): EnhanceBody => ({
+      level: 5,
+      fails,
+      cost: ENHANCE_COSTS[5],
+      rateBp: sure ? 10_000 : 2500,
+      downBp: sure ? 0 : 2000,
+      ...(gauge === undefined ? {} : { gauge }),
+    });
+
+    it('키가 0(기본)이면 응답 · 기록 · 카드 칸이 게이지 이전과 같다', async () => {
+      const { owner, id } = await ready();
+      expect(await state(owner.cookie, id)).toEqual({
+        rules: { open: true, costScale: 1, rateScale: 1 },
+        card: { level: 0, fails: 0, tier: 'normal' },
+        balance: 100_000_000,
+      });
+      await ctx.db.update(cards).set({ enhance: 5 }).where(eq(cards.careerId, id));
+      rolls([KEEP]);
+      for (let i = 0; i < 5; i++) {
+        const res = await enhance(owner.cookie, id, body5(i));
+        expect(EnhanceRes.parse(await res.json()).data).toEqual({
+          success: false,
+          from: 5,
+          to: 5,
+          cost: ENHANCE_COSTS[5],
+          balance: 100_000_000 - ENHANCE_COSTS[5] * (i + 1),
+          card: { level: 5, fails: i + 1, tier: 'normal' },
+        });
+      }
+      expect(await cardOf(id)).toMatchObject({ enhance: 5, enhanceFails: 5, enhanceGauge: 0 });
+      const logs = await ctx.db.select().from(cardEnhanceLog);
+      expect(logs.every((l) => l.rateBp === 2500 && l.downBp === 2000)).toBe(true);
+    });
+
+    it('Step 또는 Max만 0이어도 꺼진다', async () => {
+      for (const values of [{ enhanceGaugeStep: 0 }, { enhanceGaugeMax: 0 }]) {
+        await ctx.db.delete(balanceVersions);
+        const { owner, id } = await gaugeReady(values);
+        expect((await state(owner.cookie, id)).rules.gauge).toBeUndefined();
+        expect((await state(owner.cookie, id)).card.gauge).toBeUndefined();
+      }
+    });
+
+    it('켜면 시작 단계 이상의 실패마다 쌓이고, 가득 차면 다음 시도는 확정 성공 · 0으로 돌아간다', async () => {
+      const { owner, id } = await gaugeReady();
+      expect(await state(owner.cookie, id)).toMatchObject({
+        rules: { gauge: { from: 5, step: 1, max: 3 } },
+        card: { level: 5, fails: 0, gauge: 0 },
+      });
+      rolls([KEEP]);
+      for (let i = 0; i < 3; i++) {
+        const d = EnhanceRes.parse(
+          await (await enhance(owner.cookie, id, body5(i, i))).json(),
+        ).data;
+        expect(d).toMatchObject({ success: false, card: { level: 5, fails: i + 1, gauge: i + 1 } });
+        expect(d.sure).toBeUndefined();
+      }
+      // 게이지 3/3: 난수가 실패 쪽이어도 확정 성공(100% · 0%로 본 값).
+      const d = EnhanceRes.parse(
+        await (await enhance(owner.cookie, id, body5(3, 3, true))).json(),
+      ).data;
+      expect(d).toMatchObject({
+        success: true,
+        sure: true,
+        from: 5,
+        to: 6,
+        card: { level: 6, fails: 0, gauge: 0 },
+      });
+      expect(await cardOf(id)).toMatchObject({ enhance: 6, enhanceFails: 0, enhanceGauge: 0 });
+      const last = (await ctx.db.select().from(cardEnhanceLog)).find((l) => l.toLevel === 6)!;
+      expect(last).toMatchObject({ rateBp: 10_000, downBp: 0, success: true });
+    });
+
+    it('일반 성공도 게이지를 비우고, 시작 단계 아래 실패는 쌓이지 않는다', async () => {
+      const { owner, id } = await gaugeReady();
+      rolls([KEEP]);
+      await enhance(owner.cookie, id, body5(0, 0));
+      rolls([0]);
+      const up = EnhanceRes.parse(await (await enhance(owner.cookie, id, body5(1, 1))).json()).data;
+      expect(up.card).toMatchObject({ level: 6, gauge: 0 });
+      await ctx.db.update(cards).set({ enhance: 4, enhanceFails: 0 }).where(eq(cards.careerId, id));
+      rolls([9999]); // +4: 성공 30% · 실패 20% 뒤의 나머지라 유지
+      const low = EnhanceRes.parse(
+        await (
+          await enhance(owner.cookie, id, {
+            level: 4,
+            fails: 0,
+            cost: ENHANCE_COSTS[4],
+            rateBp: 3000,
+            downBp: 2000,
+            gauge: 0,
+          })
+        ).json(),
+      ).data;
+      expect(low.card).toMatchObject({ level: 4, gauge: 0 });
+    });
+
+    it('게이지를 모르는 옛 화면이 표 확률을 보내도 확정 성공으로 판정하고, 본 게이지가 다르면 409', async () => {
+      const { owner, id } = await gaugeReady();
+      await ctx.db
+        .update(cards)
+        .set({ enhanceGauge: 3, enhanceFails: 3 })
+        .where(eq(cards.careerId, id));
+      expect(await reason(await enhance(owner.cookie, id, body5(3, 2, true)))).toBe(
+        'ENHANCE_STALE',
+      );
+      rolls([9999]);
+      const d = EnhanceRes.parse(await (await enhance(owner.cookie, id, body5(3))).json()).data;
+      expect(d).toMatchObject({ success: true, sure: true, to: 6 });
+    });
+
+    it('자동 강화도 시도마다 게이지를 세고, 가득 찬 시도는 확정 성공으로 기록한다', async () => {
+      const { owner, id } = await gaugeReady();
+      rolls([KEEP]);
+      const res = await call('POST', `/v1/cards/${id}/enhance/auto`, {
+        cookie: owner.cookie,
+        headers: { 'Idempotency-Key': `auto-gauge-${++seq}` },
+        body: { level: 5, fails: 0, gauge: 0, target: 6, budget: 1_000_000_000 },
+      });
+      expect(res.status).toBe(200);
+      const d = AutoRes.parse(await res.json()).data;
+      expect(d.tries.map((t) => [t.success, t.sure ?? false])).toEqual([
+        [false, false],
+        [false, false],
+        [false, false],
+        [true, true],
+      ]);
+      expect(d.card).toEqual({ level: 6, fails: 0, tier: 'normal', gauge: 0 });
+      expect(await cardOf(id)).toMatchObject({ enhance: 6, enhanceGauge: 0 });
     });
   });
 });

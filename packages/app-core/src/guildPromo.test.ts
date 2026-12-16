@@ -1,14 +1,19 @@
 // T-11-860f 길드 추천 카드 실험 배정 · 닫기, 길드 계측 이벤트 허용 목록.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setStorage } from '@offside/game/storage';
 import { funnelParams } from './funnelEvents.js';
 import {
   GUILD_PROMO_ID,
   GUILD_PROMO_NEW_MS,
+  GUILD_WELCOME_NEXT_MS,
   dismissGuildPromo,
+  guildHomeCard,
   guildPromoArm,
   guildPromoArmOf,
   guildPromoDismissed,
+  guildWelcomeEligible,
+  openGuildWelcomeNext,
+  takeGuildWelcomeNext,
 } from './guildPromo.js';
 
 const NOW = Date.parse('2026-12-01T00:00:00.000Z');
@@ -93,5 +98,69 @@ describe('길드 계측 이벤트', () => {
       name: 'guild_promo_click',
       params: { exp_id: GUILD_PROMO_ID },
     });
+  });
+});
+
+// T-11-950 새 구단주 신규 환영 길드 추천.
+describe('guildWelcomeEligible', () => {
+  const W = { guildOpen: 1, guildWelcome: 1, guildWelcomeDays: 7 };
+  const at = (ageMs: number) => new Date(NOW - ageMs).toISOString();
+  const DAY = 24 * 60 * 60 * 1000;
+  it('켜져 있고 첫 구단주 팀을 만든 지 대상 일수 안이면 참', () => {
+    expect(guildWelcomeEligible(at(0), W, NOW)).toBe(true);
+    expect(guildWelcomeEligible(at(7 * DAY), W, NOW)).toBe(true);
+    expect(guildWelcomeEligible(at(7 * DAY + 1), W, NOW)).toBe(false);
+    expect(guildWelcomeEligible(at(-1000), W, NOW)).toBe(false);
+    expect(guildWelcomeEligible(at(10 * DAY), { ...W, guildWelcomeDays: 14 }, NOW)).toBe(true);
+  });
+  it('꺼져 있거나 팀이 없거나 묻지 않았으면(길드원) 거짓', () => {
+    expect(guildWelcomeEligible(at(0), { ...W, guildWelcome: 0 }, NOW)).toBe(false);
+    expect(guildWelcomeEligible(at(0), { ...W, guildOpen: 0 }, NOW)).toBe(false);
+    expect(guildWelcomeEligible(null, W, NOW)).toBe(false);
+    expect(guildWelcomeEligible(undefined, W, NOW)).toBe(false);
+  });
+});
+
+describe('guildHomeCard', () => {
+  it('실험 대상이면 실험이 정하고(B군은 신규 환영이어도 카드 없음), 실험 밖이면 신규 환영', () => {
+    expect(guildHomeCard('a', false)).toBe('promo');
+    expect(guildHomeCard('a', true)).toBe('promo');
+    expect(guildHomeCard('b', true)).toBeNull();
+    expect(guildHomeCard(null, true)).toBe('welcome');
+    expect(guildHomeCard(null, false)).toBeNull();
+  });
+});
+
+describe('찾기 화면 신규 환영만으로 열기', () => {
+  it('카드를 누른 뒤 처음 그릴 때만 켜지고, 같은 그리기 안의 두 번째 호출도 같다', () => {
+    vi.useFakeTimers();
+    try {
+      expect(takeGuildWelcomeNext(NOW)).toBe(false);
+      openGuildWelcomeNext(NOW);
+      expect(takeGuildWelcomeNext(NOW + 10)).toBe(true);
+      expect(takeGuildWelcomeNext(NOW + 10)).toBe(true);
+      vi.runAllTimers();
+      expect(takeGuildWelcomeNext(NOW + 20)).toBe(false);
+      openGuildWelcomeNext(NOW);
+      expect(takeGuildWelcomeNext(NOW + GUILD_WELCOME_NEXT_MS + 1)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('신규 환영 카드 계측', () => {
+  it('길드 행동 목록으로 노출 · 누름 · 닫음을 보낸다', () => {
+    expect(funnelParams({ kind: 'guild', action: 'welcome_view' })).toEqual({
+      name: 'guild_welcome_view',
+      params: {},
+    });
+    expect(funnelParams({ kind: 'guild', action: 'welcome_click' })).toEqual({
+      name: 'guild_welcome_click',
+      params: {},
+    });
+    expect(funnelParams({ kind: 'guild', action: 'welcome_dismiss' })?.name).toBe(
+      'guild_welcome_dismiss',
+    );
   });
 });

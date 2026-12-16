@@ -36,6 +36,17 @@ export function canDismissSheet(
   );
 }
 
+/**
+ * T-11-895c 배경 누르기 · 끌어 내리기로 닫아도 되는지. 진행 중 결정(이벤트 · 이적 제안)이 걸린 시트는 잠시 닫을 수는
+ * 있어도(canDismissSheet) 실수로 닫히지 않게 "잠시 닫기" · × · 뒤로처럼 직접 누른 닫기만 받는다.
+ */
+export function canTapOutsideSheet(
+  state: Pick<SheetState, 'busy' | 'view'>,
+  pending: GameState['pending'] | undefined,
+): boolean {
+  return !pending && canDismissSheet(state, pending);
+}
+
 export const initialSheetState = (): SheetState => ({
   open: false,
   busy: false,

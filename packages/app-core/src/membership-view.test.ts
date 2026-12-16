@@ -5,7 +5,14 @@ import { tenureGiftLines } from './attendance-view';
 
 describe('T-11-512 클럽 멤버십 화면', () => {
   it('혜택은 출석 2배 · 매일 강화권 · 광고 제거 · 서포터 뱃지 · 연속 구독 선물 다섯 가지다', () => {
-    expect(memberPerks().map((p) => p.key)).toEqual(['attend', 'boost', 'ads', 'badge', 'tenure']);
+    expect(memberPerks().map((p) => p.key)).toEqual([
+      'attend',
+      'boost',
+      'ads',
+      'badge',
+      'tenure',
+      'fast',
+    ]);
   });
 
   it('T-11-818 서포터 뱃지는 단계별 글자를 쓰고, 단계가 없는 구독 중 응답은 1단계로 본다', () => {

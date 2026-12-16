@@ -176,7 +176,7 @@ export default function AdminPush() {
             ['yesterday', L.yesterday],
             ['7', L.week],
             ['30', L.month],
-            ['90', L.quarter],
+            ['60', L.days60],
           ] as const
         ).map(([value, label]) => (
           <Press

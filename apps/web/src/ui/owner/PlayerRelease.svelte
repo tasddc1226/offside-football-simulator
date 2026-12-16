@@ -135,8 +135,8 @@
         {#if pm.confirm}
           <p>{releaseConfirmText(selected.length, amount)}</p>
           {#if enhanceLossNote(selected)}<p class="fs-sm" data-enhance-loss>{enhanceLossNote(selected)}</p>{/if}
-          <div class="pm-actions"><button class="btn" disabled={pm.busy} onclick={() => manager.confirm(false)}>{M.close}</button><button class="btn pm-danger" data-act="players-release-confirm" disabled={pm.busy} onclick={() => manager.release()}>{M.releaseBtn({n:selected.length})}</button></div>
-        {:else}<p class="pm-warn">{M.dockWarn}</p><button class="btn pm-danger" data-act="players-release" disabled={pm.busy} onclick={() => manager.confirm(true)}>{M.releaseBtn({n:selected.length})}</button>{/if}
+          <div class="pm-actions"><button class="btn" disabled={pm.busy} onclick={() => manager.confirm(false)}>{M.close}</button><button class="btn btn-danger" data-act="players-release-confirm" disabled={pm.busy} onclick={() => manager.release()}>{M.releaseBtn({n:selected.length})}</button></div>
+        {:else}<p class="pm-warn">{M.dockWarn}</p><button class="btn btn-danger" data-act="players-release" disabled={pm.busy} onclick={() => manager.confirm(true)}>{M.releaseBtn({n:selected.length})}</button>{/if}
       </section>
     {/if}
   {/if}
@@ -197,6 +197,5 @@
   .pm-warn {font-size:var(--fs-caption);color:var(--bad);}
   .pm-actions {display:flex;gap:8px;flex-wrap:wrap;}
   .pm-actions button {flex:1;min-height:44px;}
-  .pm-danger {border:0;background:var(--bad);color:#fff;}
-  .pm-dock > .pm-danger {min-height:44px;}
+  .pm-dock > .btn-danger {min-height:44px;}
 </style>

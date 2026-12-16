@@ -1046,13 +1046,17 @@ export default function SquadTour() {
               })}
             </View>
             <View style={{ gap: 4 }}>
-              {[L.infoTries({ n: TOUR_TRIES_PER_DAY }), L.infoFee, L.infoDraw, L.infoWeek].map(
-                (t) => (
-                  <Txt key={t} v="xs" tone="muted">
-                    {`· ${t}`}
-                  </Txt>
-                ),
-              )}
+              {[
+                L.infoTries({ n: TOUR_TRIES_PER_DAY }),
+                L.infoFee,
+                L.infoDraw,
+                L.infoWeek,
+                L.infoTitle,
+              ].map((t) => (
+                <Txt key={t} v="xs" tone="muted">
+                  {`· ${t}`}
+                </Txt>
+              ))}
             </View>
           </>
         ) : view === 'prep' && stage && draft ? (

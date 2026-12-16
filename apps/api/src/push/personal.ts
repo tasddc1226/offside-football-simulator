@@ -6,6 +6,7 @@ import { latePushResult } from './result.js';
 import { communityOwnerEmail } from './community.js';
 import { badgeOf, unreadBadges } from './badge.js';
 import { prefAllowsRow } from './prefs.js';
+import { stateCol } from './queuePublish.js';
 
 const BATCH = 100;
 const MINUTE = 60_000;
@@ -114,6 +115,7 @@ async function claim(
   lease: string,
   only: string = '',
   params: string[] = [],
+  st: 'state' | '+state' = 'state',
 ) {
   const db = env.DB;
   const from = checking ? 'accepted' : 'pending';
@@ -122,7 +124,7 @@ async function claim(
     .prepare(
       `UPDATE push_deliveries SET state = ?, lease_id = ?, due_at = ?, updated_at = ?,
     attempts = attempts + ?, receipt_attempts = receipt_attempts + ?
-    WHERE id IN (SELECT id FROM push_deliveries WHERE state = ? AND due_at <= ?${only} ORDER BY due_at LIMIT ${BATCH})`,
+    WHERE id IN (SELECT id FROM push_deliveries WHERE ${st} = ? AND due_at <= ?${only} ORDER BY due_at LIMIT ${BATCH})`,
     )
     .bind(
       state,
@@ -156,6 +158,8 @@ async function claim(
           WHERE cm.id = substr(n.source_key, 25) AND cm.deleted_at IS NULL AND bp.deleted_at IS NULL))))
       AND (n.source_key NOT LIKE 'ops:league3Entry:%' OR NOT EXISTS (SELECT 1 FROM league_entries e
         WHERE e.profile_id=q.profile_id AND e.season=3 AND e.status NOT IN ('withdrawn', 'dropped')))
+      AND (n.source_key NOT LIKE 'ops:guildOpen:%' OR (COALESCE(pref.notice, 1) = 1
+        AND NOT EXISTS (SELECT 1 FROM guild_members g WHERE g.profile_id=q.profile_id)))
       AND (n.kind <> 'return' OR CASE WHEN n.source_key LIKE 'career-reminder:%' THEN
         ? = '1' AND EXISTS (SELECT 1 FROM career_activity a WHERE a.profile_id=q.profile_id
           AND a.state='active' AND a.retired_at IS NULL AND a.last_active_at <= ? AND a.last_active_at <= n.created_at)
@@ -165,6 +169,7 @@ async function claim(
         WHEN n.source_key LIKE 'attendance-reminder:%' THEN NOT EXISTS (SELECT 1 FROM owner_attendance o
           WHERE o.profile_id=q.profile_id AND o.last_day = substr(n.source_key, 21, 10))
         WHEN n.source_key LIKE 'gift-reminder:%' THEN 0
+        WHEN n.source_key LIKE 'daily-result:%' THEN 1
         WHEN n.source_key LIKE 'ops:%' THEN NOT EXISTS (SELECT 1 FROM push_devices active
             WHERE active.profile_id=q.profile_id AND active.updated_at > n.created_at)
           AND NOT EXISTS (SELECT 1 FROM career_activity a WHERE a.profile_id=q.profile_id AND a.last_active_at > n.created_at)
@@ -328,6 +333,7 @@ export async function runPersonalPush(
     return { enabled: false };
   if (ids && !ids.length) return { enabled: true, states: {} };
   const idScope = ids ? ` AND id IN (${ids.map(() => '?').join(',')})` : '';
+  const st = stateCol(ids);
   const lease = crypto.randomUUID();
   // Bound source key and kind keep Queue messages away from ordinary user notifications.
   const retentionBatch =
@@ -361,12 +367,16 @@ export async function runPersonalPush(
         ];
   await env.DB.batch([
     env.DB.prepare(
-      "UPDATE push_deliveries SET state = 'unknown', token = '', lease_id = NULL, updated_at = ? WHERE state = 'sending' AND due_at <= ?" +
+      "UPDATE push_deliveries SET state = 'unknown', token = '', lease_id = NULL, updated_at = ? WHERE " +
+        st +
+        " = 'sending' AND due_at <= ?" +
         scope +
         idScope,
     ).bind(iso(now), iso(now), ...scopeParams, ...(ids ?? [])),
     env.DB.prepare(
-      "UPDATE push_deliveries SET state = 'accepted', lease_id = NULL WHERE state = 'checking' AND due_at <= ?" +
+      "UPDATE push_deliveries SET state = 'accepted', lease_id = NULL WHERE " +
+        st +
+        " = 'checking' AND due_at <= ?" +
         scope +
         idScope,
     ).bind(iso(now), ...scopeParams, ...(ids ?? [])),
@@ -392,7 +402,7 @@ export async function runPersonalPush(
         AND (source_key LIKE 'career-reminder:%' OR source_key LIKE 'cup-complete:%') AND created_at > ?)`;
       onlyParams.push(iso(now - 5 * MINUTE));
     }
-    const rows = await claim(env, checking, now, lease, only, onlyParams);
+    const rows = await claim(env, checking, now, lease, only, onlyParams, st);
     const eligible = checking ? rows : rows.filter((r) => r.eligible === 1);
     const reserved = checking ? null : await reserveBudget(env.DB, eligible, now);
     const active = checking ? eligible : eligible.filter((r) => reserved!.has(r.notification_id));

@@ -17,6 +17,8 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   tierTop: 'Cards with a peak OVR of 95 or higher have 0.8x the success chance.',
   newTitle: (p: { names: string }) => `New title earned: ${p.names}`,
   cost: 'Cost',
+  rookie: (p) => `New owner discount: ${p.off}% off +1 to +4 enhance costs · ${p.days}d left`,
+  rookieList: (p) => `List ${p.cost}`,
   balance: 'Club funds',
   ovr: (p) => `Enhance OVR +${p.now} → +${p.next}`,
   effectNote:
@@ -35,6 +37,13 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   failNote: (p: { lv: number }) =>
     `A failed attempt drops the card one level (+${p.lv}). If it stays, the level doesn't change.`,
   failSafe: "A failed attempt won't drop the card at this level.",
+  gaugeLabel: 'Enhance gauge',
+  gaugeLeft: (p) =>
+    `${p.n} more ${p.n === 1 ? 'failure' : 'failures'} and the next attempt is a guaranteed success.`,
+  gaugeSure: 'The gauge is full. This attempt is a guaranteed success.',
+  gaugeFrom: (p) => `Failures from +${p.lv} fill the gauge.`,
+  gaugeNote: 'Each card has its own gauge, and it empties on a success.',
+  fxSure: 'Guaranteed success!',
   go: 'Enhance',
   going: 'Enhancing…',
   close: 'Close',
@@ -91,4 +100,18 @@ export const cardEnhance: Translation<CardEnhanceMsgs> = {
   statsLoading: 'Loading records…',
   statsEmpty: 'Not enough records yet.',
   statsFail: "Couldn't load the records.",
+  mineTitle: 'My enhance record',
+  mineSummary: (p) => `${p.n} attempts so far, ${p.m} succeeded (about ${p.k} at the shown rates).`,
+  mineSpent: (p) => `Club funds spent on enhancing: ${p.value}`,
+  mineStep: 'Step',
+  mineTries: 'Attempts',
+  mineSuccess: 'Success',
+  mineExpected: 'Expected',
+  mineNote:
+    'Expected is the sum of the success rates shown at each attempt. Attempts on cards you sold or retired are included.',
+  mineEmpty: 'No enhance attempts yet.',
+  mineSince: (p) => `Counted since ${p.day}.`,
+  rankIncome: (p) => `A ranked match pays ${p.match}, or ${p.win} if you win.`,
+  rankIncomeLeft: (p) => `${plural(p.n, 'match', 'matches')} left today.`,
+  rankIncomeGo: 'Play a ranked match',
 };

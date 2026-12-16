@@ -2,6 +2,8 @@
 // 감독 커리어는 기기에서 돌고, 서버는 시작(카드를 감독으로 분류 · 선발에서 빼기 · 판매 내리기) · 포기(원래 선수로) ·
 // 완료(감독 카드)만 맡는다.
 import {
+  ChangeManagerStyleBodySchema,
+  ChangeManagerStyleResponseSchema,
   FinishManagerBodySchema,
   ManagerCareerIdSchema,
   ManagerCareerResponseSchema,
@@ -21,6 +23,8 @@ import { requireOwner } from '../middleware/requireOwner.js';
 import {
   abandonManagerCareer,
   cardForManager,
+  changeManagerStyle,
+  fundsBalanceOf,
   finishManagerCareer,
   isActiveConflict,
   listManagers,
@@ -54,6 +58,24 @@ import { refreshAfterChange } from '../team/ownerAchievements.js';
 import { buildLineup, filledCount, lineupOvr } from '../team/sim.js';
 import type { Db } from '../db/client.js';
 import { managerTitlesAfter } from '../db/repos/ownerTitles.js';
+import { resolveBalance } from '@offside/contracts';
+import { getActiveBalance } from '../db/repos/balance.js';
+import { reqLang } from '../lang.js';
+import { managerStyleErrors } from '../managerStyleText.js';
+
+/** T-11-886 감독 성향 바꾸기 규칙(활성 밸런스 버전). 닫혀 있으면 null. */
+async function styleRules(db: Db) {
+  const b = resolveBalance((await getActiveBalance(db))?.values);
+  return b.managerStyleOpen === 1 ? { price: b.managerStylePrice } : null;
+}
+
+/** 지금 시즌 · 프리시즌 팀 감독 칸에 앉아 있는지(경질 · 성향 바꾸기 전에 본다). */
+async function seatedNow(db: Db, profileId: string, careerId: string, now: string) {
+  const current = teamSeasonAt(now);
+  return (await listMyTeams(db, profileId)).some(
+    (t) => (t.season === current || t.season === 0) && t.coachId === careerId,
+  );
+}
 
 const managerGone = () => notFoundError('감독 커리어를 찾을 수 없어요.', 'MANAGER_NOT_FOUND');
 const cardGone = () => notFoundError('내 선수 카드를 찾을 수 없어요.', 'CARD_NOT_FOUND');
@@ -119,7 +141,9 @@ export function registerManagerRoutes(app: Hono<AppEnv>): void {
     const db = getDb(c);
     const now = nowIso();
     const season = teamSeasonAt(now);
-    const [list, cards, teams] = await Promise.all([
+    // T-11-886 새 클라이언트(?style=1)에게만, 운영에서 열었을 때 성향 바꾸기 가격 · 자금을 붙인다.
+    const wantStyle = c.req.query('style') === '1';
+    const [list, cards, teams, styleShop] = await Promise.all([
       listManagers(
         db,
         me.id,
@@ -128,6 +152,11 @@ export function registerManagerRoutes(app: Hono<AppEnv>): void {
       // 지금 가진 카드 전부(시즌 상관없이 · 감독 아닌 카드) — listEligibleCareers는 시즌 이하로 거르므로 넉넉히 준다.
       listEligibleCareers(db, me.id, Number.MAX_SAFE_INTEGER),
       listMyTeams(db, me.id),
+      wantStyle
+        ? styleRules(db).then(async (r) =>
+            r ? { price: r.price, balance: await fundsBalanceOf(db, me.id) } : null,
+          )
+        : null,
     ]);
     const team = teams.find((t) => t.season === season);
     const lineup = new Set(team ? slotIdsOf(team) : []);
@@ -151,6 +180,7 @@ export function registerManagerRoutes(app: Hono<AppEnv>): void {
         })),
         coachId: team?.coachId ?? null,
         hasTeam: !!team,
+        ...(styleShop ? { styleShop } : {}),
       },
       200,
       NO_STORE,
@@ -232,11 +262,8 @@ export function registerManagerRoutes(app: Hono<AppEnv>): void {
     const now = nowIso();
     const found = await managerCareerOf(db, id, me.id);
     if (!found || found.status !== 'done') throw managerGone();
-    const current = teamSeasonAt(now);
-    const seated = (await listMyTeams(db, me.id)).some(
-      (t) => (t.season === current || t.season === 0) && t.coachId === found.careerId,
-    );
-    if (seated) throw conflictError('감독 칸에서 내린 뒤 경질할 수 있어요.', 'MANAGER_SEATED');
+    if (await seatedNow(db, me.id, found.careerId, now))
+      throw conflictError('감독 칸에서 내린 뒤 경질할 수 있어요.', 'MANAGER_SEATED');
     const res = await releaseManagerCard(db, {
       profileId: me.id,
       careerId: found.careerId,
@@ -245,6 +272,42 @@ export function registerManagerRoutes(app: Hono<AppEnv>): void {
     });
     if (!res) throw managerGone();
     return ok(c, ReleaseManagerResponseSchema, res, 200, NO_STORE);
+  });
+
+  // T-11-886 끝낸 감독 카드의 성향을 구단 자금으로 바꾼다(운영에서 열었을 때만). 감독 칸에 앉아 있으면 먼저 내려야 한다 — 컵
+  // 명단 잠금 동안 감독 효과가 바뀌지 않게 하고, 공개 팀 화면 캐시를 건드리지 않는다. 원래 결과 기록은 그대로 둔다.
+  app.post('/v1/managers/:managerId/style', requireProfile, idempotency, async (c) => {
+    const me = await requireOwner(c);
+    const db = getDb(c);
+    const text = managerStyleErrors(reqLang(c));
+    const rules = await styleRules(db);
+    if (!rules) throw notFoundError(text.closed, 'MANAGER_STYLE_CLOSED');
+    const id = managerIdOf(c);
+    const input = readBody(c, ChangeManagerStyleBodySchema);
+    const now = nowIso();
+    if (input.from === input.to) throw conflictError(text.same, 'MANAGER_STYLE_SAME');
+    if (input.price !== rules.price) throw conflictError(text.price, 'PRICE_CHANGED');
+    const found = await managerCareerOf(db, id, me.id);
+    if (!found || found.status !== 'done' || !found.result)
+      throw notFoundError(text.missing, 'MANAGER_NOT_FOUND');
+    if (found.result.style !== input.from) throw conflictError(text.changed, 'MANAGER_CHANGED');
+    if (await seatedNow(db, me.id, found.careerId, now))
+      throw conflictError(text.seated, 'MANAGER_SEATED');
+    const res = await changeManagerStyle(db, {
+      id,
+      profileId: me.id,
+      from: input.from,
+      to: input.to,
+      price: rules.price,
+      now,
+    });
+    if (!res.won) {
+      if (res.balance < rules.price) throw conflictError(text.short, 'FUNDS_SHORT');
+      throw conflictError(text.changed, 'MANAGER_CHANGED');
+    }
+    const career = await managerCareerOf(db, id, me.id);
+    if (!career) throw notFoundError(text.missing, 'MANAGER_NOT_FOUND');
+    return ok(c, ChangeManagerStyleResponseSchema, { career, balance: res.balance }, 200, NO_STORE);
   });
 
   // 감독 커리어 완료: 결과(감독 카드)를 적는다. 그 뒤 다른 선수로 새 감독 커리어를 시작할 수 있다.

@@ -32,6 +32,8 @@ import { kstTodayStart } from '../time.js';
 import { requireOwner } from '../middleware/requireOwner.js';
 import { newId } from '../db/ids.js';
 import { runBatch } from '../db/repos/batch.js';
+import { guildMemberQuery } from '../db/repos/guilds.js';
+import { guildRoom } from '../chat/socket.js';
 import { commitNotifiedEvent } from '../push/events.js';
 import {
   acceptStatements,
@@ -44,6 +46,7 @@ import {
   listFriendRows,
   listRecentFriendlies,
   ownerByCode,
+  firstOwnerTeamAtQuery,
   receivedCountOf,
   recordFriendlyStatements,
   requestStatements,
@@ -73,6 +76,9 @@ import { idempotency } from '../middleware/idempotency.js';
 import { getSessionOrThrow, requireProfile } from '../middleware/requireProfile.js';
 import { lineupsOf, matchDetailOf, matchViews, playedMatch } from '../team/match.js';
 import { filledCount, simulateMatch } from '../team/sim.js';
+import { loanFill, rookieLoansOf } from '../team/rookieLoan.js';
+import { activeBalanceQuery, balanceVersionOf } from '../db/repos/balance.js';
+import { resolveBalance } from '@offside/contracts/balance';
 import { reqLang, type Lang } from '../lang.js';
 
 // T-11-098 친구 · 친선전. 로그인한 구단주끼리 친구 코드(초대 링크)나 팀 프로필에서 신청하고 수락하면 친구가 된다. 친선전은
@@ -277,9 +283,36 @@ export function registerFriendRoutes(app: Hono<AppEnv>): void {
 
   // T-11-142 받은 신청 수(하단 메뉴 점). 구단주 화면을 연 적 있는 기기가 시작·복귀할 때(메모 5분) 부른다. 신청 줄은
   // 구단주에게만 생기니 계정 확인 없이 센다(세션 + 쿼리 한 번).
+  // T-11-944 길드원이면 길드 채팅 안 읽음 수도 같은 응답에 싣는다 — 길드원 줄(기본 키 한 줄)은 같은 왕복으로 읽고, 수는 그 길드
+  // 채팅방(Durable Object)이 센다(D1에 쓰지 않는다). 길드원이 아니면 방을 깨우지 않는다.
+  // T-11-950 길드원이 아니면 첫 구단주 팀 시각도 싣는다(신규 환영 길드 추천 카드, 켜고 끄는 건 화면이 밸런스 guildWelcome으로).
+  // 같은 batch에서 owner_teams_profile_season_unique 앞부분으로 그 구단주 줄(시즌 수만큼)만 읽는다.
   app.get('/v1/friends/pending', requireProfile, async (c) => {
-    const [row] = await receivedCountOf(getDb(c), getSessionOrThrow(c).profileId);
-    return ok(c, FriendPendingResponseSchema, { received: Number(row?.n ?? 0) }, 200, NO_STORE);
+    const db = getDb(c);
+    const { profileId } = getSessionOrThrow(c);
+    const [[row], [guild], [first]] = await db.batch([
+      receivedCountOf(db, profileId),
+      guildMemberQuery(db, profileId),
+      firstOwnerTeamAtQuery(db, profileId),
+    ]);
+    let guildChat: number | undefined;
+    if (guild && c.env.CHAT)
+      try {
+        guildChat = await guildRoom(c.env.CHAT, guild.guildId).unread(profileId);
+      } catch {
+        // 채팅방이 잠시 안 되면 신청 수만 보낸다(점은 다음 확인에).
+      }
+    return ok(
+      c,
+      FriendPendingResponseSchema,
+      {
+        received: Number(row?.n ?? 0),
+        ...(guildChat !== undefined ? { guildChat } : {}),
+        ...(guild ? {} : { firstTeamAt: first?.t ?? null }),
+      },
+      200,
+      NO_STORE,
+    );
   });
 
   // 친구 신청(친구 코드 또는 팀 프로필의 팀). 상대가 이미 나에게 신청했으면 곧바로 친구가 된다. 이미 신청했거나 친구면 그대로
@@ -442,11 +475,12 @@ export function registerFriendRoutes(app: Hono<AppEnv>): void {
     const preseason = c.req.query('season') === '0';
     const season = preseason ? 0 : currentSeasonOrThrow(now);
     const teamWord = preseason ? '프리시즌 팀' : '이번 시즌 팀';
-    const [[link], [myRow], [theirRow], [played]] = await db.batch([
+    const [[link], [myRow], [theirRow], [played], [active]] = await db.batch([
       friendRowOf(db, me.id, target.id),
       myTeamIn(db, me.id, season),
       myTeamIn(db, target.id, season),
       countFriendliesSince(db, me.id, kstTodayStart(now)),
+      activeBalanceQuery(db),
     ]);
     // 프리시즌 친선전은 친선전용 편성으로 겨룬다.
     const asPlayed = (t: OwnerTeamRow | undefined) => (t && preseason ? friendlyTeamOf(t) : t);
@@ -467,7 +501,12 @@ export function registerFriendRoutes(app: Hono<AppEnv>): void {
       throw conflictError(`친구가 아직 ${teamWord}을 꾸리지 않았어요.`, 'FRIEND_TEAM_REQUIRED');
     }
 
-    const lineups = await lineupsOf(db, season, mine, theirs);
+    // T-11-901 새 구단주 임대 선수(꺼져 있으면 쿼리하지 않는다).
+    const bal = resolveBalance(active ? balanceVersionOf(active).values : undefined);
+    const loans = await rookieLoansOf(db, [mine.profileId, theirs.profileId], bal, now);
+    const lineups = await lineupsOf(db, season, mine, theirs, {
+      loan: loanFill(loans, mine, theirs),
+    });
     if (filledCount(lineups.home) === 0) {
       throw conflictError('은퇴 선수를 한 명 이상 넣어야 경기할 수 있어요.', 'TEAM_EMPTY');
     }

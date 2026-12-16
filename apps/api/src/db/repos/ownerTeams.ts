@@ -14,9 +14,13 @@ import type {
 import { anonName } from '@offside/contracts/positions';
 import {
   LINEUP_SIZE,
+  TEAM_OVR_GROUP_RANGE,
   TEAM_RANK_PER_PAGE,
+  teamOvrGroupOf,
   type DetailPos,
   type FormationId,
+  type TeamOvrGroup,
+  type TeamRankGroup,
 } from '@offside/contracts/owner-team';
 import { DEFAULT_NATION } from '@offside/contracts/nations';
 import { defaultClubIds, isAmateurClubId } from '@offside/contracts/club-names';
@@ -484,11 +488,32 @@ export const challengedAtSince = (db: Db, profileId: string, sinceIso: string) =
 let clubIdByName: Map<string, string> | null = null;
 /**
  * T-11-237 선수마다 커리어 중 뛴 프로 구단 id(업적 '11명 모두 같은 구단에서 뛴 적 있음'). 고교·대학·병역 시즌은 뺀다.
- * 구단 id가 없는 옛 시즌은 기본 구단 이름으로 찾는다. 선발 11명뿐이라 career_seasons 기본 키로 한 번에 읽는다.
+ * 구단 id가 없는 옛 시즌은 기본 구단 이름으로 찾는다. 이미 읽은 시즌 기록을 쓰고 남은 선발만 한 번에 읽는다.
  */
-export async function proClubsOf(db: Db, ids: string[]): Promise<Map<string, string[]>> {
+export async function proClubsOf(
+  db: Db,
+  ids: string[],
+  loadedCareers: readonly {
+    id: string;
+    seasons: readonly Pick<AchievementSeason, 'club' | 'clubId' | 'mil'>[];
+  }[],
+): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
-  if (ids.length === 0) return out;
+  const missing = new Set(ids);
+  const add = (careerId: string, season: Pick<AchievementSeason, 'club' | 'clubId'>) => {
+    clubIdByName ??= defaultClubIds();
+    const id = season.clubId ?? clubIdByName.get(season.club);
+    if (!id || isAmateurClubId(id)) return;
+    const list = out.get(careerId) ?? [];
+    if (!list.includes(id)) list.push(id);
+    out.set(careerId, list);
+  };
+  // Season achievement inputs already contain every season of these careers.
+  for (const career of loadedCareers) {
+    if (!missing.delete(career.id)) continue;
+    for (const season of career.seasons) if (!season.mil) add(career.id, season);
+  }
+  if (!missing.size) return out;
   const rows = await db
     .select({
       careerId: careerSeasons.careerId,
@@ -496,15 +521,8 @@ export async function proClubsOf(db: Db, ids: string[]): Promise<Map<string, str
       club: careerSeasons.club,
     })
     .from(careerSeasons)
-    .where(and(inArray(careerSeasons.careerId, ids), eq(careerSeasons.mil, 0)));
-  clubIdByName ??= defaultClubIds();
-  for (const r of rows) {
-    const id = r.clubId ?? clubIdByName.get(r.club);
-    if (!id || isAmateurClubId(id)) continue;
-    const list = out.get(r.careerId) ?? [];
-    if (!list.includes(id)) list.push(id);
-    out.set(r.careerId, list);
-  }
+    .where(and(inArray(careerSeasons.careerId, [...missing]), eq(careerSeasons.mil, 0)));
+  for (const row of rows) add(row.careerId, row);
   return out;
 }
 
@@ -719,6 +737,24 @@ const rankOrder = (
 /** T-11-375 디비전 탭: 그 디비전의 레이팅 구간 [min, max). 레이팅 인덱스(season, rating)로 고른다. */
 export type RatingRange = { min: number | null; max: number | null };
 
+/**
+ * T-11-864a 이번 시즌에 처음 팀을 만든 구단주(그 전 시즌 팀이 없다). (구단주, 시즌) 유니크 인덱스로 구단주마다 한 번 짚는다 —
+ * 새 표 없이 owner_teams만 본다.
+ */
+const rookieTeam = (season: number) =>
+  sql`not exists (select 1 from owner_teams prev where prev.profile_id = ${ownerTeams.profileId} and prev.season < ${season})`;
+
+/** T-11-864a 구간 · 루키 탭 조건. OVR 구간은 (season, ovr) 인덱스로 고른다. */
+export function rankGroupWhere(season: number, group: TeamRankGroup | undefined): SQL | undefined {
+  if (!group) return undefined;
+  if (group === 'rookie') return rookieTeam(season);
+  const r = TEAM_OVR_GROUP_RANGE[group];
+  return and(
+    r.min != null ? gte(ownerTeams.ovr, r.min) : undefined,
+    r.max != null ? lt(ownerTeams.ovr, r.max) : undefined,
+  );
+}
+
 export async function listTeamRanking(
   db: Db,
   season: number,
@@ -726,6 +762,8 @@ export async function listTeamRanking(
   page: number,
   now: string,
   range?: RatingRange,
+  group?: TeamRankGroup,
+  cachedTotal?: (load: () => Promise<number>) => Promise<number>,
 ) {
   const value = teamSeasonClosed(season, now)
     ? ownerTeams.lineupValueClosed
@@ -734,6 +772,7 @@ export async function listTeamRanking(
     rankedIn(season),
     range?.min != null ? gte(ownerTeams.rating, range.min) : undefined,
     range?.max != null ? lt(ownerTeams.rating, range.max) : undefined,
+    rankGroupWhere(season, group),
   );
   const columns = {
     team: ownerTeams,
@@ -751,7 +790,7 @@ export async function listTeamRanking(
     .limit(TEAM_RANK_PER_PAGE)
     .offset((page - 1) * TEAM_RANK_PER_PAGE)
     .as('team_page');
-  const [rows, [total]] = await db.batch([
+  const pageQuery =
     sort === 'value'
       ? db
           .select(columns)
@@ -766,16 +805,20 @@ export async function listTeamRanking(
           .from(ownerTeams)
           .innerJoin(pageIds, eq(pageIds.id, ownerTeams.id))
           .innerJoin(profiles, eq(profiles.id, ownerTeams.profileId))
-          .orderBy(...order),
-    db
-      .select({ n: sql<number>`count(*)` })
-      .from(ownerTeams)
-      .innerJoin(profiles, eq(profiles.id, ownerTeams.profileId))
-      .where(where),
-  ]);
+          .orderBy(...order);
+  const countQuery = db
+    .select({ n: sql<number>`count(*)` })
+    .from(ownerTeams)
+    .innerJoin(profiles, eq(profiles.id, ownerTeams.profileId))
+    .where(where);
+  const [rows, total] = cachedTotal
+    ? await Promise.all([pageQuery, cachedTotal(async () => Number((await countQuery)[0]?.n ?? 0))])
+    : await db
+        .batch([pageQuery, countQuery])
+        .then(([items, [n]]) => [items, Number(n?.n ?? 0)] as const);
   return {
     rows: rows.map((r) => ({ ...r.team, value: Number(r.value), title: r.title })),
-    total: Number(total?.n ?? 0),
+    total,
   };
 }
 
@@ -855,20 +898,61 @@ async function rankBefore(
   return Number(row?.n ?? 0) + 1;
 }
 
-/** 레이팅 · OVR · 생성 시각 · ID 순서. */
-export function ratingRankOf(db: Db, t: OwnerTeamRow): Promise<number | null> {
-  return rankBefore(
-    db,
-    t,
-    or(
-      gt(ownerTeams.rating, t.rating),
-      and(
-        eq(ownerTeams.rating, t.rating),
-        or(gt(ownerTeams.ovr, t.ovr), and(eq(ownerTeams.ovr, t.ovr), earlierTeam(t))),
-      ),
+/** 레이팅순 랭킹에서 t보다 앞선 팀(레이팅 · OVR · 생성 시각 · ID). */
+const ratingBefore = (t: OwnerTeamRow) =>
+  or(
+    gt(ownerTeams.rating, t.rating),
+    and(
+      eq(ownerTeams.rating, t.rating),
+      or(gt(ownerTeams.ovr, t.ovr), and(eq(ownerTeams.ovr, t.ovr), earlierTeam(t))),
     ),
   );
+
+/** 레이팅 · OVR · 생성 시각 · ID 순서. */
+export function ratingRankOf(db: Db, t: OwnerTeamRow): Promise<number | null> {
+  return rankBefore(db, t, ratingBefore(t));
 }
+
+/**
+ * T-11-864a 내 팀의 구간 순위(구간 탭 목록과 같은 레이팅순). rookie면 루키 탭 순위도 센다. 랭킹에 오르지 않은 팀(선발 0명)은
+ * null. 팀이 든 구간만 세므로 쿼리는 한두 개다.
+ */
+export async function groupRankOf(
+  db: Db,
+  t: OwnerTeamRow,
+  rookie: boolean,
+): Promise<{ group: TeamOvrGroup; rank: number; rookie?: number } | null> {
+  const group = teamOvrGroupOf(t.ovr);
+  const [rank, rookieRank] = await Promise.all([
+    rankBefore(db, t, and(rankGroupWhere(t.season, group), ratingBefore(t))),
+    rookie
+      ? rankBefore(db, t, and(rankGroupWhere(t.season, 'rookie'), ratingBefore(t)))
+      : Promise.resolve(null),
+  ]);
+  if (rank === null) return null;
+  return { group, rank, ...(rookieRank !== null ? { rookie: rookieRank } : {}) };
+}
+
+/** T-11-864a 한 탭에서의 내 순위(팀이 그 탭에 들지 않으면 null). 루키 탭은 지난 시즌 팀이 있는지 한 번 더 본다. */
+export async function groupRankIn(
+  db: Db,
+  t: OwnerTeamRow,
+  group: TeamRankGroup,
+): Promise<number | null> {
+  if (group === 'rookie') {
+    const [prev] = await db
+      .select({ id: ownerTeams.id })
+      .from(ownerTeams)
+      .where(and(eq(ownerTeams.profileId, t.profileId), lt(ownerTeams.season, t.season)))
+      .limit(1);
+    if (prev) return null;
+  } else if (teamOvrGroupOf(t.ovr) !== group) return null;
+  return rankBefore(db, t, and(rankGroupWhere(t.season, group), ratingBefore(t)));
+}
+
+/** T-11-864a 그 구단주의 팀들(listMyTeams) 가운데 season보다 앞선 시즌 팀이 없으면 이번 시즌 루키다. */
+export const isRookieIn = (teams: readonly { season: number }[], season: number) =>
+  !teams.some((t) => t.season < season);
 
 /** T-11-441 OVR 순위(OVR순 랭킹과 같은 순서 — OVR · 레이팅 · 먼저 만든 팀). 랭킹에 오르지 않은 팀이면 null. */
 export function ovrRankOf(db: Db, t: OwnerTeamRow): Promise<number | null> {

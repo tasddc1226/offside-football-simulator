@@ -10,7 +10,8 @@ export const gStats: Translation<GStatsMsgs> = {
   rescoutEarly: '成長曲線が予想より早く頭打ちになったという評価です。',
   rescoutNarrow: '評価の幅が絞られました。',
   rescoutLog: (p) => `スカウト再評価：ポテンシャル ${p.before} → ${p.after}ランク。${p.note}`,
-  rescoutNote: (p) => `スカウト再評価 · ポテンシャル ${p.before} → ${p.after}`,
+  rescoutEnd:
+    'スカウトの再評価が終わりました。実際のポテンシャルは引退時に公開され、その時さらに変わっていることがあります。',
   chipCond: 'コンディション',
   chipMorale: '士気',
   chipFame: '人気',

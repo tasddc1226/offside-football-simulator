@@ -9,7 +9,9 @@ import {
 } from './analytics-model.js';
 import { createTracker } from './analytics-tracker.js';
 import { COMMERCE_EVENT, commerceParams, type CommerceObservation } from './commerceStage.js';
+import { PURCHASE_EVENT, type PurchaseParams } from './purchaseEvent.js';
 import { createOfferHint } from './offerHint.js';
+import { createEnhanceTry } from './enhanceMetrics.js';
 import { funnelParams, type FunnelEvent } from './funnelEvents.js';
 import { createRetireExpMetrics } from './retireExpMetrics.js';
 import { createRetireNextMetrics } from './retireNext.js';
@@ -73,11 +75,13 @@ export type RewardFailReason = (typeof REWARD_FAIL_REASONS)[number];
 /** OS 권한 요청 결과. failed는 권한은 받았지만 기기 등록이 실패한 경우다. */
 export type PushAskResult = 'granted' | 'denied' | 'blocked' | 'failed';
 
+/** SDK에 넘기는 매개변수. purchase의 items(상품 목록)만 배열이다. */
+export type EventParams = Record<string, Params[string] | PurchaseParams['items']>;
 export type NativeAnalyticsSDK = {
   consent(granted: boolean): Promise<void>;
   collect(enabled: boolean): Promise<void>;
   reset(): Promise<void>;
-  event(name: string, params: Params): Promise<void>;
+  event(name: string, params: EventParams): Promise<void>;
 };
 type IO = {
   enabled: () => boolean;
@@ -123,7 +127,7 @@ export function createNativeAnalytics(io: IO) {
     });
   }
   // alive: 보내는 쪽이 따로 보는 조건(구매 퍼널의 계정 · 동의 epoch). 줄에 올린 뒤 실제 SDK 호출 직전에 다시 본다.
-  function send(name: string, params: Params = {}, alive?: () => boolean) {
+  function send(name: string, params: EventParams = {}, alive?: () => boolean) {
     if (!allowed() || screen === 'admin' || (alive && !alive())) return;
     const epoch = generation;
     const data = { measurement_version: '2', app_version: io.appVersion, ...params };
@@ -174,6 +178,7 @@ export function createNativeAnalytics(io: IO) {
     needAccount: () => io.retireNeedAccount?.(),
   });
   const offerHint = createOfferHint({ allowed: () => allowed() && screen !== 'admin', send });
+  const enhanceTry = createEnhanceTry({ allowed: () => allowed() && screen !== 'admin', send });
   // T-11-856 은퇴 화면 '다음 판' 실험. 노출은 SDK가 준비될 때까지 들고 있다가 보낸다.
   const retireNext = createRetireNextMetrics({
     allowed: () => allowed() && screen !== 'admin',
@@ -300,11 +305,24 @@ export function createNativeAnalytics(io: IO) {
     },
     /** T-11-779 상품 안내 보임 · 누름 · 닫음(offerHint, 웹 trackOfferHint와 같은 이벤트). view는 실행마다 곳별로 한 번만 보낸다. */
     offerHint,
+    /** T-11-939 강화 게이지 실험: 강화 시도(게이지가 켜졌을 때만, 웹 trackEnhanceTry와 같은 이벤트). */
+    enhanceTry,
     /** 강화권 · 스카우트권 구매 퍼널(commerceStage). 보내는 순간의 이용 분석 동의만 본다. 쌓아 두거나 다시 보내지 않는다. */
     commerce(o: CommerceObservation, alive?: () => boolean) {
       try {
         const params = commerceParams(o);
         if (params) send(COMMERCE_EVENT, params, alive);
+      } catch {
+        /* 계측은 결제 · 지급 · 화면에 영향을 주지 않는다. */
+      }
+    },
+    /**
+     * T-11-966 서버가 확인한 결제의 GA4 purchase(purchaseEvent). 보내는 순간의 이용 분석 동의만 본다. 쌓아 두거나 다시 보내지
+     * 않는다. alive: 계정 · 동의가 바뀌었으면 SDK 줄에 올라간 전송도 버린다.
+     */
+    purchase(params: PurchaseParams, alive?: () => boolean) {
+      try {
+        send(PURCHASE_EVENT, { ...params, items: params.items.map((i) => ({ ...i })) }, alive);
       } catch {
         /* 계측은 결제 · 지급 · 화면에 영향을 주지 않는다. */
       }

@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clearApiCache } from '@offside/app-core/api/client';
+import { guildChatSeen, unreadBadge } from '@offside/app-core/api/friendPending';
+import { useSnapshot } from 'valtio';
 import {
   fetchGuildPage,
   kickGuildMember,
@@ -14,23 +16,30 @@ import {
   patchGuild,
   reviewGuildApplication,
   setGuildRole,
+  tidyGuildMembers,
   type GuildMember,
   type GuildMeResponse,
   type GuildPageResponse,
 } from '@offside/app-core/api/guild';
 import {
   GUILD_SORTS,
+  guildSeenText,
   guildDateTime,
+  guildLastRankText,
+  guildLevelTag,
+  guildLevelView,
   guildModeLabel,
   guildName,
   guildRanked,
   guildRoleLabel,
   guildSortLabel,
+  guildTidyDoneText,
+  guildTidyTargets,
   type GuildSort,
 } from '@offside/app-core/guildView';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 import { hofStart } from '@offside/app-core/state';
-import { guildCan, type GuildRole } from '@offside/contracts/guild';
+import { GUILD_IDLE_DAYS, guildCan, type GuildRole } from '@offside/contracts/guild';
 import { LOCALE_NAMES } from '@offside/contracts/i18n';
 import { lastClosedSeason } from '@offside/contracts/service-seasons';
 import { trackFunnel } from '../../analytics';
@@ -42,18 +51,19 @@ import { go } from '../../game/nav';
 import { appState } from '../../store';
 import { alpha } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
-import { Btn, Card, Pill, Row, Txt } from '../../ui';
+import { Btn, Card, Pill, Press, Row, Txt } from '../../ui';
 import { PopSheet } from '../../ui/PopSheet';
 import { TabOpt, confirmAsync } from '../board/parts';
 import { GuildChat } from './GuildChat';
 import { GuildMission } from './GuildMission';
+import { GuildRank } from './GuildRank';
 import { GuildForm, type GuildFormValue } from './GuildForm';
 import { GuildTabs, MoreButton } from './GuildTabs';
 import { GuildTop } from './GuildTop';
 
-export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage';
+export type GuildHomeTab = 'chat' | 'members' | 'mission' | 'manage' | 'rank';
 
-type Done = { ok: true } | { ok: false; error: { message: string } };
+type Done<D = unknown> = { ok: true; data: D } | { ok: false; error: { message: string } };
 const tierSeason = lastClosedSeason(new Date().toISOString()) ?? 0;
 
 export function GuildHome({
@@ -61,11 +71,13 @@ export function GuildHome({
   tab,
   onTab,
   onchange,
+  onBrowse,
 }: {
   me: GuildMeResponse;
   tab: GuildHomeTab;
   onTab: (t: GuildHomeTab) => void;
   onchange: () => void;
+  onBrowse: () => void;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -77,6 +89,18 @@ export function GuildHome({
   const [sort, setSort] = useState<GuildSort>('ovr');
   const [picked, setPicked] = useState<GuildMember | null>(null);
   const [busy, setBusy] = useState(false);
+  // T-11-929 순위 탭을 보던 중 다시 받은 상태에 rankOpen이 없으면 채팅으로 돌린다. 레벨 · 경험치 · 지난주 순위는 서버가 실을 때만.
+  const shown: GuildHomeTab = tab === 'rank' && !me.rankOpen ? 'chat' : tab;
+  const { guildChat } = useSnapshot(appState);
+  // T-11-944 채팅 탭을 열면 읽은 것으로 본다(서버는 소켓을 열 때 · 닫을 때 적는다). 다음 확인은 메모 대신 새 수를 받는다.
+  useEffect(() => {
+    if (shown !== 'chat') return;
+    if (appState.guildChat) appState.guildChat = 0;
+    return () => guildChatSeen();
+  }, [shown]);
+  const lvTag = guildLevelTag(g);
+  const lvView = guildLevelView(g);
+  const lastRank = guildLastRankText(g, me.rankOpen);
 
   async function loadPage() {
     setPageStatus('loading');
@@ -93,15 +117,35 @@ export function GuildHome({
   const ranked = useMemo(() => (page ? guildRanked(page.members, sort) : []), [page, sort]);
   const nameOf = (m: { name: string | null }) => m.name ?? L.ownerFallback;
 
-  async function run(p: Promise<Done>, done: string) {
+  async function run<D>(p: Promise<Done<D>>, done: string | ((data: D) => string)) {
     setBusy(true);
     const r = await p;
     setBusy(false);
-    if (!r.ok) return toast(r.error.message);
-    toast(done);
+    if (!r.ok) return (toast(r.error.message), false);
+    toast(typeof done === 'string' ? done : done(r.data));
     setPicked(null);
     setPage(null);
     onchange();
+    return true;
+  }
+  // T-11-927 자리 정리: 서버가 오래 접속하지 않았다고 표시한 길드원 중 내 역할로 내보낼 수 있는 사람(길드원 탭 띠 → 시트).
+  const tidyTargets = useMemo(
+    () => (page ? guildTidyTargets(page.members, g.key, role) : []),
+    [page, g.key, role],
+  );
+  const [tidyOpen, setTidyOpen] = useState(false);
+  const [tidyKeys, setTidyKeys] = useState<string[]>([]);
+  function openTidy() {
+    setTidyKeys(tidyTargets.map((m) => m.key));
+    setTidyOpen(true);
+  }
+  const toggleTidy = (key: string) =>
+    setTidyKeys((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
+  async function tidy() {
+    const keys = tidyKeys;
+    if (keys.length === 0) return;
+    if (await run(tidyGuildMembers(g.id, keys), (d) => guildTidyDoneText(keys.length, d.removed)))
+      setTidyOpen(false);
   }
   async function kick(m: GuildMember) {
     if (await confirmAsync(L.kickConfirm({ name: nameOf(m) })))
@@ -159,7 +203,13 @@ export function GuildHome({
     <>
       <GuildTabs
         tabs={[
-          { key: 'chat', label: L.tabChat },
+          // T-11-944 다른 탭을 보는 중 안 읽은 채팅이 있으면 채팅 탭에 수(앱을 열 때 · 돌아올 때 받은 수, 99에서 멈춘다).
+          {
+            key: 'chat',
+            label: L.tabChat,
+            badge: shown === 'chat' ? 0 : guildChat,
+            badgeLabel: L.chatUnread({ n: unreadBadge(guildChat) ?? '0' }),
+          },
           { key: 'members', label: L.tabMembers },
           // 미션이 꺼져 있으면(/v1/guilds/me에 mission이 없으면) 탭도 없다.
           ...(me.mission
@@ -179,8 +229,10 @@ export function GuildHome({
             badge: guildCan.review(role) ? me.pending.length : 0,
             badgeLabel: L.pendingTitle({ n: me.pending.length }),
           },
+          // T-11-929 순위 탭은 서버가 rankOpen을 실을 때만(밸런스 guildLevel · guildRank).
+          ...(me.rankOpen ? [{ key: 'rank' as const, label: L.tabRank }] : []),
         ]}
-        value={tab}
+        value={shown}
         label={L.title}
         onPick={onTab}
       />
@@ -205,7 +257,7 @@ export function GuildHome({
     </>
   );
 
-  if (tab === 'chat')
+  if (shown === 'chat')
     return (
       <GuildChat
         role={role}
@@ -230,8 +282,8 @@ export function GuildHome({
           name={guildName(g)}
           emblem={g.emblem}
           sub={
-            <Txt v="xs" tone="muted" numberOfLines={1}>
-              {`${guildRoleLabel(role)} · ${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })}`}
+            <Txt v="xs" tone="muted" numberOfLines={2}>
+              {`${lvTag ? `${lvTag} · ` : ''}${guildRoleLabel(role)} · ${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })}`}
             </Txt>
           }
           action={
@@ -248,12 +300,14 @@ export function GuildHome({
           contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 + insets.bottom }}
           keyboardShouldPersistTaps="handled"
         >
-          {me.reward && (tab === 'mission' || !me.mission) ? (
+          {me.reward && (shown === 'mission' || !me.mission) ? (
             <GuildMission me={me} part="reward" onchange={onchange} />
           ) : null}
-          {tab === 'mission' ? (
+          {shown === 'mission' ? (
             <GuildMission me={me} part="mission" onchange={onchange} />
-          ) : tab === 'members' ? (
+          ) : shown === 'rank' ? (
+            <GuildRank mine={g.id} />
+          ) : shown === 'members' ? (
             <Card testID="guild-members">
               <Row gap={6}>
                 {GUILD_SORTS.map((s) => (
@@ -267,6 +321,26 @@ export function GuildHome({
                   />
                 ))}
               </Row>
+              {tidyTargets.length > 0 ? (
+                <View
+                  testID="guild-tidy-banner"
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: 10,
+                    borderRadius: 8,
+                    backgroundColor: alpha(c.line, 0.4),
+                  }}
+                >
+                  <Txt v="sm" style={{ flex: 1 }}>
+                    {L.tidyBanner({ days: GUILD_IDLE_DAYS, n: tidyTargets.length })}
+                  </Txt>
+                  <Btn sm testID="guild-tidy-open" onPress={openTidy}>
+                    {L.tidyOpen}
+                  </Btn>
+                </View>
+              ) : null}
               <LoadState
                 status={pageStatus}
                 failText={L.loadFail}
@@ -276,6 +350,7 @@ export function GuildHome({
                 <View style={{ gap: 4 }}>
                   {ranked.map(({ member: m, rank }) => {
                     const isMe = m.key === g.key;
+                    const seen = guildSeenText(m);
                     const menu =
                       !isMe &&
                       (!!m.profileTeamId || guildCan.kick(role, m.role) || guildCan.appoint(role));
@@ -319,7 +394,7 @@ export function GuildHome({
                           <Txt v="xs" tone="muted">
                             {(m.team
                               ? `${m.team.name} · OVR ${m.team.ovr} · ${m.team.rating}`
-                              : L.noTeam) + (m.active ? '' : ` · ${L.inactive}`)}
+                              : L.noTeam) + (seen ? ` · ${seen}` : '')}
                           </Txt>
                         </View>
                         {menu ? (
@@ -337,6 +412,55 @@ export function GuildHome({
             </Card>
           ) : (
             <>
+              {lvView ? (
+                <Card testID="guild-level-card">
+                  <Row gap={8} wrap={false}>
+                    <Txt v="h3" style={{ flex: 1 }}>
+                      {L.levelTitle}
+                    </Txt>
+                    <Txt num bold testID="guild-level">
+                      {lvView.tag}
+                    </Txt>
+                  </Row>
+                  <View
+                    accessible
+                    accessibilityRole="progressbar"
+                    accessibilityLabel={L.levelTitle}
+                    accessibilityValue={{
+                      min: 0,
+                      max: 100,
+                      now: Math.round(lvView.ratio * 100),
+                      text: lvView.text,
+                    }}
+                    style={{
+                      height: 8,
+                      borderRadius: 999,
+                      overflow: 'hidden',
+                      backgroundColor: alpha(c.line, 0.7),
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: `${Math.round(lvView.ratio * 100)}%`,
+                        height: '100%',
+                        borderRadius: 999,
+                        backgroundColor: c.pitch,
+                      }}
+                    />
+                  </View>
+                  <Txt v="xs" tone="muted">
+                    {lvView.text}
+                  </Txt>
+                  {lastRank ? (
+                    <Txt v="sm" testID="guild-last-rank">
+                      {lastRank}
+                    </Txt>
+                  ) : null}
+                  <Txt v="xs" tone="muted">
+                    {L.levelHow}
+                  </Txt>
+                </Card>
+              ) : null}
               {!guildCan.edit(role) ? (
                 <Card testID="guild-about">
                   <Txt v="h3">{L.editTitle}</Txt>
@@ -388,6 +512,11 @@ export function GuildHome({
                   )}
                 </Card>
               ) : null}
+              <Card testID="guild-browse">
+                <Btn block testID="guild-browse-open" onPress={onBrowse}>
+                  {L.browseOthers}
+                </Btn>
+              </Card>
               <Card testID="guild-invite">
                 <Txt v="h3">{L.inviteCode}</Txt>
                 {invite(false)}
@@ -432,6 +561,68 @@ export function GuildHome({
             <Txt bold>{L.inviteCode}</Txt>
             {invite(true)}
             <Btn onPress={() => setInviteOpen(false)}>{L.cancel}</Btn>
+          </View>
+        </PopSheet>
+      ) : null}
+      {tidyOpen ? (
+        <PopSheet label={L.tidyTitle} onClose={() => setTidyOpen(false)} testID="guild-tidy-sheet">
+          <View style={{ gap: 8 }}>
+            <Txt bold>{L.tidyTitle}</Txt>
+            <Txt v="xs" tone="muted">
+              {L.tidyLead}
+            </Txt>
+            <ScrollView style={{ maxHeight: 360 }}>
+              {tidyTargets.map((m) => {
+                const on = tidyKeys.includes(m.key);
+                const seen = guildSeenText(m);
+                return (
+                  <Press
+                    key={m.key}
+                    testID={`guild-tidy-row-${m.key}`}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={L.tidyPick({ name: nameOf(m) })}
+                    accessibilityState={{ checked: on }}
+                    onPress={() => toggleTidy(m.key)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                      minHeight: 48,
+                      borderTopWidth: 1,
+                      borderTopColor: c.line,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: 4,
+                        borderWidth: 2,
+                        borderColor: on ? c.bad : c.muted,
+                        backgroundColor: on ? c.bad : 'transparent',
+                      }}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Txt bold>{nameOf(m)}</Txt>
+                      {seen ? (
+                        <Txt v="xs" tone="muted">
+                          {seen}
+                        </Txt>
+                      ) : null}
+                    </View>
+                  </Press>
+                );
+              })}
+            </ScrollView>
+            <Btn
+              testID="guild-tidy-submit"
+              kind="danger"
+              disabled={busy || tidyKeys.length === 0}
+              onPress={() => void tidy()}
+            >
+              {L.tidySubmit({ n: tidyKeys.length })}
+            </Btn>
+            <Btn onPress={() => setTidyOpen(false)}>{L.cancel}</Btn>
           </View>
         </PopSheet>
       ) : null}

@@ -22,6 +22,7 @@ import { RenameShop } from './RenameShop';
 import { RerollShop } from './RerollShop';
 import { ScoutShop } from './ScoutShop';
 import { StarterPackCard } from './StarterPackCard';
+import { ResultState } from '../../ui/ResultState';
 
 export default function Shop() {
   const cache = useSnapshot(accountCache);
@@ -93,9 +94,12 @@ export default function Shop() {
           <ScoutShop focus={scoutFocus} onBought={bought} />
         </>
       ) : guest ? (
-        <Card gap={12} testID="shop-guest">
-          <Txt tone="muted">{L.shopLoginNeeded}</Txt>
-          <LoginButtons place="shop" />
+        <Card testID="shop-guest">
+          <ResultState
+            variant="loginGate"
+            body={L.shopLoginNeeded}
+            action={<LoginButtons place="shop" />}
+          />
         </Card>
       ) : null}
     </Screen>

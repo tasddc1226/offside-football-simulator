@@ -91,7 +91,7 @@
     gap: 4px;
     padding: 12px;
     border-radius: 12px;
-    background: var(--surface-2, rgba(127, 127, 127, 0.08));
+    background: var(--surface-2);
   }
   .daily-attrs {
     display: grid;

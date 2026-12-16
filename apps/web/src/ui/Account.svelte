@@ -1,6 +1,7 @@
 <script lang="ts">
   import { appState } from './state.svelte.js';
   import { noteOwner } from '@offside/app-core/api/friendPending';
+  import AccountManagement from './AccountManagement.svelte';
   import { onMount } from 'svelte';
   // ───────── 계정 영역: 구글 로그인 · 프로필 · 연동 해제 · 로그아웃 · 탈퇴 (account.ts 포트) ─────────
   // 게임 데이터는 전부 localStorage에 남고, 여기서 다루는 건 로그인 상태뿐이다. 오프라인/서버
@@ -67,10 +68,8 @@
       ],
     );
   }
-  /** T-11-441 계정 삭제도 연동 해제와 같은 확인 시트를 거치고, 끝나면 결과를 토스트로 알린다.
-   *  실패는 연결 오류 카드로 덮지 않고 계정 카드를 그대로 둔다. */
+  /** 실패할 때는 계정 카드를 유지하고 결과만 알린다. */
   async function doDelete() {
-    closeSheet();
     const done = await runProfileDeletion({
       start: startProfileDeletion,
       confirm: (t) => confirmProfileDeletion(t),
@@ -81,15 +80,6 @@
     refreshChatIdentity();
     set(null);
     toast(L.deleteDone);
-  }
-  function askDelete() {
-    showSheet(
-      { kind: 'notice', eyebrow: 'Account', title: L.deleteAccount, muted: true, text: L.deleteBody },
-      [
-        { label: L.deleteConfirm, cls: 'btn-primary', fn: () => void doDelete() },
-        { label: L.cancel, fn: closeSheet },
-      ],
-    );
   }
 </script>
 
@@ -111,11 +101,7 @@
     <div class="who"><b>{label.title}</b><span class="muted">{label.via}</span></div>
     <button class="btn btn-primary btn-sm" data-act="logout" onclick={askLogout}>{L.logout}</button>
   </div>
-  <div class="account-more">
-    {#if profile.linked.google}
-      <button class="link-btn" data-act="unlink" onclick={askUnlink}>{L.unlinkGoogle}</button>
-      <span aria-hidden="true">·</span>
-    {/if}
-    <button class="link-btn bad" data-act="delete-account" onclick={askDelete}>{L.deleteAccount}</button>
-  </div>
+  {#key profile.id}
+    <AccountManagement google={!!profile.linked.google} unlink={askUnlink} remove={doDelete} />
+  {/key}
 {/if}

@@ -2,7 +2,7 @@
 // 서브패스(`@offside/contracts/card-enhance`)라 웹 · 앱 · 서버가 같은 표로 확률 · 비용 · 효과를 그린다. 판정은 서버만 한다.
 // - 효과: 단계마다 정수 강화 OVR(ENHANCE_OVR). 자리 실력 · 팀 OVR · 경기 · 컵 구간이 같은 값을 쓴다. 커리어 최고 OVR
 //   (레전드 점수 · 명예의 전당 · BEST 11 · 기준가)은 바꾸지 않는다.
-// - 결과는 셋이다: 성공(+1) · 유지(그대로) · 실패(-1, +0에서는 내려가지 않는다). 천장은 없다(확률은 몇 번을 실패해도 그대로다).
+// - 결과는 셋이다: 성공(+1) · 유지(그대로) · 실패(-1, +0에서는 내려가지 않는다). 확률은 몇 번을 실패해도 그대로이고, 게이지(T-11-939)를 켜면 실패가 쌓인 뒤 한 번 확정 성공한다.
 // 표의 모양은 여기에 고정하고, 운영 도구에서는 열기 · 비용 · 확률 배율(balance-spec enhance*)만 바꾼다.
 
 import { priceBand } from './market-value.js';
@@ -43,7 +43,73 @@ export type EnhanceRules = {
   open: boolean;
   costScale: number;
   rateScale: number;
+  /**
+   * T-11-864c 새 구단주 강화 할인. 첫 팀을 만든 뒤 rookieEnhanceDays일 동안(until 전까지) +1~+4 시도(지금 단계 0~3) 비용에
+   * scale을 더 곱한다. 서버가 그 구단주에게만 계산해 넣고, 기간 밖 · 다른 구단주에게는 없다. 확률 · 강화 가치 · 판매 가격엔 영향이 없다.
+   */
+  rookie?: { until: string; scale: number } | undefined;
+  /**
+   * T-11-939 강화 게이지(실패 누적 → 확정 성공). 켜졌을 때만 있다(enhanceGaugeOf). 없으면 판정 · 확률 · 비용이 게이지 이전과 같다.
+   */
+  gauge?: EnhanceGaugeRule | undefined;
 };
+
+/**
+ * T-11-939 강화 게이지 규칙. 지금 단계가 from 이상인 시도에서 실패(유지 · 하락)하면 카드 게이지가 step 쌓이고(max에서 멈춘다),
+ * 게이지가 max에 닿은 카드의 다음 시도는 단계와 상관없이 확정 성공이다. 성공하면(확정이든 아니든) 0으로 돌아간다. 게이지는 카드마다
+ * 따로이고(구단주 전체에 모이지 않는다) 거래해도 카드에 남는다. from 아래 단계의 실패는 쌓이지 않는다.
+ */
+export type EnhanceGaugeRule = { from: number; step: number; max: number };
+
+/** 밸런스 키(enhanceGaugeFrom · Step · Max)로 게이지 규칙. max 또는 step이 0이면 끈다(undefined, 기본값). */
+export function enhanceGaugeOf(
+  from: number,
+  step: number,
+  max: number,
+): EnhanceGaugeRule | undefined {
+  if (!(max > 0) || !(step > 0)) return undefined;
+  return { from: Math.max(0, Math.floor(from)), step, max };
+}
+
+/** 그 카드의 다음 시도가 게이지로 확정 성공인가. 게이지가 꺼졌으면 늘 false. */
+export const enhanceSure = (
+  level: number,
+  gauge: number,
+  r: Pick<Partial<EnhanceRules>, 'gauge'>,
+): boolean => !!r.gauge && level < ENHANCE_MAX && gauge >= r.gauge.max;
+
+/**
+ * 확정 성공까지 남은 실패 수(지금 단계가 from 아래면 그 단계에선 쌓이지 않지만 남은 수는 같다). 이미 찼으면 0, 꺼졌으면 null.
+ */
+export const enhanceGaugeLeft = (
+  gauge: number,
+  r: Pick<Partial<EnhanceRules>, 'gauge'>,
+): number | null =>
+  r.gauge ? Math.max(0, Math.ceil((r.gauge.max - gauge) / r.gauge.step - 1e-9)) : null;
+
+/** 0~max로 자른 게이지(옛 값 · 규칙이 바뀐 뒤의 값). */
+export const enhanceGaugeClamp = (gauge: number, g: EnhanceGaugeRule) =>
+  Math.min(g.max, Math.max(0, gauge));
+
+/** T-11-864c 새 구단주 할인을 받는 단계 수(지금 단계 0~3 = +1~+4 시도). */
+export const ROOKIE_ENHANCE_LEVELS = 4;
+
+/**
+ * T-11-864c 새 구단주 강화 할인 기간. firstTeamAt: 그 구단주가 처음 팀을 만든 시각(없으면 할인 없음). days 0 · scale 1 이상이면 끈다.
+ * now가 기간 안일 때만 돌려준다.
+ */
+export function rookieEnhanceOf(
+  firstTeamAt: string | null | undefined,
+  days: number,
+  scale: number,
+  now: string,
+): { until: string; scale: number } | undefined {
+  if (!firstTeamAt || !(days > 0) || !(scale > 0 && scale < 1)) return undefined;
+  const start = Date.parse(firstTeamAt);
+  if (!Number.isFinite(start)) return undefined;
+  const until = new Date(start + days * 86_400_000).toISOString();
+  return now < until ? { until, scale } : undefined;
+}
 
 export const DEFAULT_ENHANCE_RULES: EnhanceRules = {
   open: false,
@@ -96,10 +162,15 @@ export function enhanceRateBp(level: number, r: Pick<EnhanceRules, 'rateScale'>)
   return Math.min(100, Math.max(1, Math.round(base * r.rateScale * 100))) * 100;
 }
 
-/** 지금 단계에서 한 번 시도하는 비용(만 원, 100 단위). +10이면 null. */
-export function enhanceCost(level: number, r: Pick<EnhanceRules, 'costScale'>): number | null {
+/** 지금 단계에서 한 번 시도하는 비용(만 원, 100 단위). +10이면 null. T-11-864c 새 구단주 할인(rookie)이 있으면 +1~+4에 더 곱한다. */
+export function enhanceCost(
+  level: number,
+  r: Pick<EnhanceRules, 'costScale'> & Pick<Partial<EnhanceRules>, 'rookie'>,
+): number | null {
   const base = ENHANCE_COSTS[level];
-  return base === undefined ? null : Math.max(100, Math.round((base * r.costScale) / 100) * 100);
+  if (base === undefined) return null;
+  const rookie = r.rookie && level < ROOKIE_ENHANCE_LEVELS ? r.rookie.scale : 1;
+  return Math.max(100, Math.round((base * r.costScale * rookie) / 100) * 100);
 }
 
 /**
@@ -111,8 +182,16 @@ export function enhanceDownBp(level: number, r: Pick<EnhanceRules, 'rateScale'>)
   return Math.min(Math.round(base * 100) * 100, 10_000 - enhanceRateBp(level, r));
 }
 
-/** 카드의 강화 상태(서버 응답). fails는 마지막 성공 뒤 실패 · 유지한 수로, 화면이 본 상태가 지금과 같은지 잴 때만 쓴다(확률에 영향 없음). */
-export type EnhanceCardState = { level: number; fails: number; tier: EnhanceTier };
+/**
+ * 카드의 강화 상태(서버 응답). fails는 마지막 성공 뒤 실패 · 유지한 수로, 화면이 본 상태가 지금과 같은지 잴 때만 쓴다(확률에 영향 없음).
+ * T-11-939 gauge는 게이지가 켜졌을 때만 싣는다.
+ */
+export type EnhanceCardState = {
+  level: number;
+  fails: number;
+  tier: EnhanceTier;
+  gauge?: number | undefined;
+};
 
 /**
  * 0에서 target 단계까지 가는 기대 비용(만 원)과 기대 시도 수. 내려간 단계를 다시 올리는 몫까지 넣는다:
@@ -120,7 +199,8 @@ export type EnhanceCardState = { level: number; fails: number; tier: EnhanceTier
  */
 export function enhanceExpectedCost(
   target: number,
-  r: Pick<EnhanceRules, 'costScale' | 'rateScale'> = DEFAULT_ENHANCE_RULES,
+  r: Pick<EnhanceRules, 'costScale' | 'rateScale'> &
+    Pick<Partial<EnhanceRules>, 'rookie'> = DEFAULT_ENHANCE_RULES,
 ): { cost: number; tries: number } {
   let cost = 0;
   let tries = 0;
@@ -135,6 +215,51 @@ export function enhanceExpectedCost(
     tries += stepTries;
   }
   return { cost, tries };
+}
+
+/**
+ * T-11-939 게이지까지 넣은 0 → target 기대 비용 · 시도 수. 상태(단계, 게이지)의 마르코프 사슬을 값 반복으로 푼다. 게이지가
+ * 꺼졌으면 enhanceExpectedCost와 같다. 시뮬레이터 · 테스트용(화면 · 판정은 쓰지 않는다).
+ */
+export function enhanceExpectedCostGauge(
+  target: number,
+  r: Pick<EnhanceRules, 'costScale' | 'rateScale'> & Pick<Partial<EnhanceRules>, 'gauge'>,
+): { cost: number; tries: number } {
+  const g = r.gauge;
+  if (!g) return enhanceExpectedCost(target, r);
+  const t = Math.min(target, ENHANCE_MAX);
+  const n = Math.ceil(g.max / g.step - 1e-9); // 확정까지 실패 수
+  // v[l][k]: 단계 l, 게이지 k*step(k=n이면 가득)에서 target까지 남은 기대 비용 · 시도 수.
+  const mk = () => Array.from({ length: t + 1 }, () => new Array<number>(n + 1).fill(0));
+  let vc = mk();
+  let vt = mk();
+  for (let it = 0; it < 20_000; it++) {
+    const nc = mk();
+    const nt = mk();
+    let diff = 0;
+    for (let l = 0; l < t; l++) {
+      for (let k = 0; k <= n; k++) {
+        const cost = enhanceCost(l, r) ?? 0;
+        if (k === n) {
+          nc[l]![k] = cost + vc[l + 1]![0]!;
+          nt[l]![k] = 1 + vt[l + 1]![0]!;
+        } else {
+          const up = enhanceRateBp(l, r) / 10_000;
+          const down = enhanceDownBp(l, r) / 10_000;
+          const keep = 1 - up - down;
+          const k2 = l >= g.from ? k + 1 : k;
+          const dl = Math.max(0, l - 1);
+          nc[l]![k] = cost + up * vc[l + 1]![0]! + down * vc[dl]![k2]! + keep * vc[l]![k2]!;
+          nt[l]![k] = 1 + up * vt[l + 1]![0]! + down * vt[dl]![k2]! + keep * vt[l]![k2]!;
+        }
+        diff = Math.max(diff, Math.abs(nc[l]![k]! - vc[l]![k]!));
+      }
+    }
+    vc = nc;
+    vt = nt;
+    if (diff < 1e-6) break;
+  }
+  return { cost: vc[0]![0]!, tries: vt[0]![0]! };
 }
 
 /**
@@ -157,6 +282,40 @@ export function enhanceOutcome(
   if (roll < up) return { success: true, to: level + 1, fails: 0 };
   const to = roll < up + enhanceDownBp(level, r) ? level - 1 : level;
   return { success: false, to, fails: fails + 1 };
+}
+
+/**
+ * T-11-939 게이지까지 넣은 판정(서버). 게이지가 꺼졌으면 enhanceOutcome과 똑같고 gauge는 들어온 값 그대로다. 켜졌으면 가득 찬
+ * 카드는 roll과 상관없이 성공(sure), 그 밖에는 enhanceOutcome대로 판정한 뒤 from 이상 단계의 실패면 step을 더하고 성공이면 0으로.
+ */
+export function enhanceOutcomeGauge(
+  level: number,
+  fails: number,
+  gauge: number,
+  roll: number,
+  r: Pick<EnhanceRules, 'rateScale'> & Pick<Partial<EnhanceRules>, 'gauge'>,
+): { success: boolean; to: number; fails: number; gauge: number; sure: boolean } {
+  const g = r.gauge;
+  if (!g) return { ...enhanceOutcome(level, fails, roll, r), gauge, sure: false };
+  if (enhanceSure(level, gauge, r))
+    return { success: true, to: level + 1, fails: 0, gauge: 0, sure: true };
+  const out = enhanceOutcome(level, fails, roll, r);
+  const next = out.success
+    ? 0
+    : level >= g.from
+      ? enhanceGaugeClamp(gauge + g.step, g)
+      : enhanceGaugeClamp(gauge, g);
+  return { ...out, gauge: next, sure: false };
+}
+
+/** T-11-939 이번 시도에 보여 주고 판정하는 성공 · 실패 확률(만분율). 확정 성공이면 100% · 0%. */
+export function enhanceOddsBp(
+  level: number,
+  gauge: number,
+  r: Pick<EnhanceRules, 'rateScale'> & Pick<Partial<EnhanceRules>, 'gauge'>,
+): { rateBp: number; downBp: number; sure: boolean } {
+  if (enhanceSure(level, gauge, r)) return { rateBp: 10_000, downBp: 0, sure: true };
+  return { rateBp: enhanceRateBp(level, r), downBp: enhanceDownBp(level, r), sure: false };
 }
 
 /**

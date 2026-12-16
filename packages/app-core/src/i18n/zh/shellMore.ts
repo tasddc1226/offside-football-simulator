@@ -18,6 +18,8 @@ export const shellMore: Translation<ShellMoreMsgs> = {
   storeUpdateBtn: '更新',
   keepLoginTitle: '登入保護你的紀錄',
   keepLoginBody: '登入後，在其他裝置上也能查看退役紀錄。分享連結不需登入也能建立。',
+  keepLoginTeamTitle: '登入並組建球隊',
+  keepLoginTeamBody: '登入後可以用退役球員組建我的球隊並打排位賽。退役紀錄也能在其他裝置查看。',
   keepLoginGoogle: '使用 Google 登入',
   storeUnavailable: '此裝置無法開啟商店。',
 };

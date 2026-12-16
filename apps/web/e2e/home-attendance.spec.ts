@@ -70,7 +70,7 @@ test('출석 체크: 출석 창이 하루 한 번 뜨고, 출석하면 그날 �
   expect((await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations).toEqual(
     [],
   );
-  await sheet.locator('[data-act="attendance-close"]').click();
+  await page.locator('[data-act="attendance-close"]').click(); // × 는 시트 머리 줄(PopSheet)에 있어 본문 범위 밖이다
   await expect(sheet).toHaveCount(0);
 
   // 홈에는 한 줄 입구만 남고, 누르면 다시 연다.
@@ -96,7 +96,7 @@ test('출석 체크: 출석 전이라도 오늘 이미 띄웠으면 다시 열 �
   await page.goto('/');
   const sheet = page.locator('[data-attendance-sheet="owner"]');
   await expect(sheet).toBeVisible();
-  await sheet.locator('[data-act="attendance-close"]').click();
+  await page.locator('[data-act="attendance-close"]').click(); // × 는 시트 머리 줄(PopSheet)에 있어 본문 범위 밖이다
   await page.reload();
   const entry = page.locator('[data-act="attendance-open"]');
   await expect(entry).toContainText('오늘 보상 · 잠재력 강화권 2장');
@@ -188,7 +188,7 @@ test('출석 체크: 받을 출석이 있으면 히어로 바로 아래, 출석�
 
   await sheet.locator('[data-act="attendance-check-in"]').click();
   await expect(sheet.locator('[data-attendance-done]')).toBeVisible();
-  await sheet.locator('[data-act="attendance-close"]').click();
+  await page.locator('[data-act="attendance-close"]').click(); // × 는 시트 머리 줄(PopSheet)에 있어 본문 범위 밖이다
   // 출석한 화면에서는 자리를 옮기지 않는다(누른 곳이 갑자기 사라지지 않게).
   expect(await heroNext()).toBe('attendance-open');
 

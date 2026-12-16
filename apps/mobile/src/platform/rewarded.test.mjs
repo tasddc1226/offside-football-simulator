@@ -103,11 +103,64 @@ describe('candidate report rewarded placement', () => {
       expect(f.listeners.size).toBe(0);
     },
   );
-  it('tells the viewer they skipped when the ad opened but closed before reward', async () => {
-    const { grant, result } = await begin();
+  it('grants once when the reward signal arrives just after the close signal (T-11-877b)', async () => {
+    vi.useFakeTimers();
+    const { claimReward } = await import('./rewarded');
+    const grant = vi.fn();
+    const result = claimReward('boost', grant, 'skipped');
+    await vi.advanceTimersByTimeAsync(0);
     f.listeners.get('loaded')();
     f.listeners.get('opened')();
     f.listeners.get('closed')();
+    // 닫힘만으로는 아직 판정하지 않는다.
+    await vi.advanceTimersByTimeAsync(300);
+    expect(grant).not.toHaveBeenCalled();
+    const earned = f.listeners.get('earned');
+    const closed = f.listeners.get('closed');
+    earned();
+    expect(await result).toBe('');
+    // 판정 뒤에는 리스너가 없고, 붙들고 있던 신호가 다시 와도 보상은 한 번뿐이다.
+    expect(f.listeners.size).toBe(0);
+    earned();
+    closed();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(grant).toHaveBeenCalledOnce();
+    expect(f.countReward).toHaveBeenCalledExactlyOnceWith('boost', false);
+    expect(f.funnel.mock.calls).toEqual([
+      ['press', 'boost'],
+      ['earned', 'boost'],
+    ]);
+    vi.useRealTimers();
+  });
+  it('does not grant twice when close and reward signals repeat', async () => {
+    const { grant, result } = await begin();
+    f.listeners.get('loaded')();
+    f.listeners.get('opened')();
+    const earned = f.listeners.get('earned');
+    const closed = f.listeners.get('closed');
+    earned();
+    earned();
+    closed();
+    closed();
+    earned();
+    expect(await result).toBe('');
+    await flush();
+    expect(grant).toHaveBeenCalledOnce();
+    expect(f.funnel.mock.calls.filter(([e]) => e === 'earned')).toHaveLength(1);
+  });
+  it('tells the viewer they skipped when the ad opened but closed before reward', async () => {
+    vi.useFakeTimers();
+    const { EARN_GRACE_MS, claimReward } = await import('./rewarded');
+    const grant = vi.fn();
+    const result = claimReward('candidates', grant, 'skipped');
+    await vi.advanceTimersByTimeAsync(0);
+    f.listeners.get('loaded')();
+    f.listeners.get('opened')();
+    f.listeners.get('closed')();
+    f.listeners.get('closed')?.();
+    // 보상 신호를 잠깐 기다린 뒤 '끝까지 보지 않음'으로 끝낸다.
+    await vi.advanceTimersByTimeAsync(EARN_GRACE_MS);
+    vi.useRealTimers();
     expect(await result).toBe('skipped');
     expect(grant).not.toHaveBeenCalled();
     expect(f.countReward).not.toHaveBeenCalled();

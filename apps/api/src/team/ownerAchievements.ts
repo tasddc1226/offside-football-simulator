@@ -10,6 +10,7 @@ import {
 } from '@offside/contracts/service-seasons';
 import type { Db } from '../db/client.js';
 import {
+  LINEUP_SIZE,
   ACH_REWARD_FIRST_SEASON,
   ACH_REWARD_MIN,
   ACH_ENDLESS_FROM_SEASON,
@@ -107,56 +108,61 @@ export async function computeOwnerAchievements(
   const end = teamSeasonEndsAt(season);
   const team = seasonTeam && !(end && seasonTeam.createdAt >= end) ? seasonTeam : undefined;
   const ids = team ? slotIdsOf(team).filter((id): id is string => id !== null) : [];
-  const [activity, slotRows, clubs, cupBest] = await Promise.all([
+  const [activity, slotRows, cupBest] = await Promise.all([
     ownerActivityIn(db, owner.id, season, team?.id ?? null, asOf),
     careersByIds(db, ids),
-    proClubsOf(db, ids),
     team ? cupBestOf(db, owner.id, team.id) : null,
   ]);
   // T-11-103 선발은 화면과 같이 카드로 판정한다 — 영입한 선수도 들어가고, 지금 시즌은 지금 가진 선수만(eligibleMap).
   const eligible = eligibleMap(slotRows, owner.id, season, open);
   const byId = new Map(slotRows.filter((r) => eligible.has(r.id)).map((r) => [r.id, r]));
-  const slots = team
-    ? buildLineup(team.formation as FormationId, slotIdsOf(team), eligible, layoutOf(team)).map(
-        (s) => {
-          const r = s.careerId ? byId.get(s.careerId) : undefined;
-          return {
-            careerId: r ? s.careerId : null,
-            fit: s.fit,
-            lastClubId: r?.lastClubId ?? null,
-            clubIds: (s.careerId && clubs.get(s.careerId)) || [],
-            ballon: r?.ballon ?? 0,
-            nation: r?.nation ?? null,
-            peak: r?.peak ?? 0,
-            caps: r?.caps ?? 0,
-            retiredNumber: !!r?.rn,
-          };
-        },
-      )
-    : null;
+  const kept = keptOf(prev?.teamKept);
+  const lineup = team
+    ? buildLineup(team.formation as FormationId, slotIdsOf(team), eligible, layoutOf(team))
+    : [];
+  const starters = lineup.flatMap((slot) => (slot.careerId ? [slot.careerId] : []));
+  // Only the unearned eleven-teammates achievement depends on these histories.
+  const teammatesEarned = (kept?.['team-mates'] ?? 0) > 0;
+  const clubs =
+    starters.length === LINEUP_SIZE && !teammatesEarned
+      ? await proClubsOf(db, starters, allCareers)
+      : null;
+  const slots = lineup.map((s) => {
+    const r = s.careerId ? byId.get(s.careerId) : undefined;
+    return {
+      careerId: r ? s.careerId : null,
+      fit: s.fit,
+      lastClubId: r?.lastClubId ?? null,
+      clubIds: (s.careerId && clubs?.get(s.careerId)) || [],
+      ballon: r?.ballon ?? 0,
+      nation: r?.nation ?? null,
+      peak: r?.peak ?? 0,
+      caps: r?.caps ?? 0,
+      retiredNumber: !!r?.rn,
+    };
+  });
   // 팀이 없는 지금 시즌은 빈 팀으로 판정해 팀 업적을 목표로 보인다. 지난 시즌에 팀이 없었으면 팀 업적을 감춘다.
-  const teamInput =
-    team && slots
-      ? {
-          slots,
-          wins: team.wins,
-          bestStreak: team.bestStreak,
-          bestMargin: team.bestMargin,
-          goalsFor: team.goalsFor,
-          rating: team.rating,
-          likes: team.likes,
-          cupBest,
-          coach: !!team.coachId,
-          draws: team.draws,
-          losses: team.losses,
-          goalsAgainst: team.goalsAgainst,
-          cleanWins: activity.cleanWins,
-          bigWins: activity.bigWins,
-          topScore: activity.topScore,
-        }
-      : open
-        ? { slots: [], wins: 0, bestStreak: 0, bestMargin: 0, goalsFor: 0, rating: 0, likes: 0 }
-        : null;
+  const teamInput = team
+    ? {
+        slots,
+        wins: team.wins,
+        bestStreak: team.bestStreak,
+        bestMargin: team.bestMargin,
+        goalsFor: team.goalsFor,
+        rating: team.rating,
+        likes: team.likes,
+        cupBest,
+        coach: !!team.coachId,
+        draws: team.draws,
+        losses: team.losses,
+        goalsAgainst: team.goalsAgainst,
+        cleanWins: activity.cleanWins,
+        bigWins: activity.bigWins,
+        topScore: activity.topScore,
+      }
+    : open
+      ? { slots: [], wins: 0, bestStreak: 0, bestMargin: 0, goalsFor: 0, rating: 0, likes: 0 }
+      : null;
   // T-11-373 카드 강화 업적: 다양해진 시즌부터, 강화가 열려 있거나 그 시즌에 시도한 기록이 있을 때만 보인다.
   const enhance = await enhanceAchInput(db, owner.id, season, open, asOf);
   const groups = clubAchievements({
@@ -172,7 +178,7 @@ export async function computeOwnerAchievements(
     },
     detail: detailPosInSeason(season),
     retireAt: retireAtOf(season),
-    kept: keptOf(prev?.teamKept),
+    kept,
     ladder: usesRankLadder(season),
     endless: season >= ACH_ENDLESS_FROM_SEASON,
     varied: season >= ACH_VARIETY_FROM_SEASON,

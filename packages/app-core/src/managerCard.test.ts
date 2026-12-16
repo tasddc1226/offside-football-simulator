@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ManagerCardRules } from '@offside/contracts/manager-rules';
 import type { TeamSynergy } from '@offside/contracts/owner-team';
-import { coachBreakdown, coachLineBonus, coachLineTag } from './managerCard.js';
+import { coachBreakdown, coachLineBonus, coachLineTag, coachedLines } from './managerCard.js';
 
 // T-11-323 팀 화면 줄 힘에 보이는 감독 보정은 경기 계산(team/sim.ts withCoach)과 같아야 한다.
 
@@ -22,6 +22,16 @@ const synergy = (ids: [string, TeamSynergy['active'][number]['kind']][]): TeamSy
   active: ids.map(([id, kind]) => active(id, kind)),
   foot: [],
   lines: { atk: 0, mid: 0, def: 0, gk: 0 },
+});
+
+describe('coachedLines', () => {
+  it('감독 보정을 반올림 전 값에 더한다. 감독이 없으면 그대로다', () => {
+    const lines = { atk: 117.3, mid: 117.3, def: 100, gk: 90 };
+    expect(coachedLines(lines, null)).toBe(lines);
+    const out = coachedLines(lines, { atk: 1, mid: 0.4, def: 0.2, gk: 0 });
+    expect(Math.round(out.mid)).toBe(118);
+    expect(out).toMatchObject({ atk: 118.3, def: 100.2, gk: 90 });
+  });
 });
 
 describe('coachLineBonus', () => {

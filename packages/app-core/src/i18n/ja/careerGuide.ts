@@ -8,6 +8,8 @@ export const careerGuide: CareerGuideMsgs = {
     'タイプは作成時に選んだ得意能力の組み合わせで決まります。能力を上げてもタイプは変わりません。',
   focusLabel: 'おすすめの得意能力',
   combosLabel: 'このタイプになる得意能力の組み合わせ',
+  exceptionLabel: (p: { slots: string; type: string }) =>
+    `${p.slots}で作ると${p.type}タイプになる組み合わせ`,
   synergyLabel: 'チームシナジー',
   synergyNote: 'チームシナジーはクラブチームでタイプと配置(括弧)の両方が合うと発動します。',
   synergyItem: (p: { name: string; slots: string }) => `${p.name}(${p.slots})`,

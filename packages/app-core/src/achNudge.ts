@@ -26,6 +26,7 @@ import { num } from './teamText.js';
 import { tn } from '@offside/game/i18n/names';
 import { sheetAchieveText as L } from './i18n/ko/sheetAchieve.js';
 import { achGradeName, achRewardItems } from './teamOwner.js';
+import { homePopupDailyCap } from './homePopup.js';
 
 /** 이 기기에 본 기록이 없을 때(기능이 나오기 전부터 쌓은 구단주) 이보다 많이 새로 보이면 알리지 않고 기준만 잡는다. */
 export const FIRST_RUN_MAX = 3;
@@ -142,6 +143,14 @@ const gotOf = (r: ClubAchievementNotifications): Record<string, [number, number]
 const pendingRetirement = () =>
   (loadKey<{ kind: string }[]>(OUTBOX_KEY) ?? []).some((i) => i.kind === 'retirement');
 
+/** T-11-900 새 사용자 안내 중에는 시트 대신 띄우는 한 줄(등급이 오르면 등급, 아니면 업적 수와 얻은 점수, 보상이 있으면 보상). */
+export function achieveToast(n: AchNudge): string {
+  const head = n.from
+    ? L.gradeUp({ grade: achGradeName(n.grade) })
+    : `${L.achieved({ n: n.fresh.length })} · ${L.gainedPts({ n: num(n.fresh.reduce((s, f) => s + f.gained, 0)) })}`;
+  return n.reward ? `${head} · ${L.reward({ items: achRewardItems(n.reward) })}` : head;
+}
+
 /** 업적 시트 본문(sheets.ts 'achieve'). */
 export function achieveView(n: AchNudge): Extract<SheetView, { kind: 'achieve' }> {
   const shown = n.fresh.slice(0, LIST_MAX);
@@ -173,6 +182,8 @@ export interface AchNudgeHost {
   closeSheet(): void;
   /** 내 팀 업적 탭을 연다. */
   openAchievements(): void;
+  /** T-11-900 새 사용자 안내 중(첫날 팝업 정리)에는 시트 대신 토스트로 알린다. 없으면 늘 시트. */
+  toast?(text: string): void;
 }
 
 export function createAchNudge(host: AchNudgeHost) {
@@ -208,6 +219,7 @@ export function createAchNudge(host: AchNudgeHost) {
       const { seen, nudge } = absorbAch(loadSeen(), r.data);
       saveSeen(seen);
       if (!nudge || host.sheetOpen()) return;
+      if (host.toast && homePopupDailyCap()) return host.toast(achieveToast(nudge));
       host.showSheet(achieveView(nudge), [
         {
           label: L.viewAch,

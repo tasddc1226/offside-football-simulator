@@ -1,0 +1,1 @@
+ALTER TABLE `manager_careers` ADD `style_edit` text;

@@ -32,7 +32,10 @@ export const account: Translation<AccountMsgs> = {
   deleteAccount: 'Delete account',
   deleteBody:
     "Delete your account and the player records, teams, comments and chat saved on the server? This can't be undone. Payment records are kept for 5 years as required by law. Game progress on this device stays.",
-  deleteConfirm: 'Delete',
+  manageAccount: 'Manage account',
+  deleteInstruction: 'To delete your account, type DELETE.',
+  deleteWord: 'DELETE',
+  deleteConfirm: 'Permanently delete account',
   deleteDone: 'Your account was deleted. Game progress on this device stays.',
   deleteFail: "Couldn't delete your account. Try again in a moment.",
   googleTitle: 'Google account',

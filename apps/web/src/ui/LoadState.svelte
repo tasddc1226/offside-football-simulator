@@ -5,8 +5,8 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
   import Skeleton from './Skeleton.svelte';
+  import ResultState from './ResultState.svelte';
 
   // 목록 화면의 불러오는 중(뼈대, T-11-389) / 실패 + 다시 시도 / 내용. failText: '댓글을 불러오지 못했어요.'처럼 문장 그대로.
   // rows: 뼈대 줄 수(내용과 비슷하게). skeleton: 화면 모양 뼈대(T-11-392, 팀 · 컵처럼 줄 모양이 맞지 않는 화면).
@@ -30,10 +30,8 @@
 {#if status === 'loading'}
   {#if skeleton}{@render skeleton()}{:else}<Skeleton {rows} />{/if}
 {:else if status === 'error'}
-  <div class="stack" style="gap:8px">
-    <p class="muted" style="margin:0">{failText}</p>
-    <button class="icon-btn self-start" onclick={() => retry()}>{shellMoreText.retry}</button>
-  </div>
+  <!-- T-11-895e 오류는 결과 화면 한 틀(가운데 아이콘 + 문장 + 다시 시도). -->
+  <ResultState variant="error" title={failText} {retry} compact />
 {:else}
   {@render children()}
 {/if}

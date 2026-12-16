@@ -11,9 +11,13 @@ import {
   bodyMessage,
   bodyPreview,
   bodyWaiting,
+  nationEditFlag,
+  nationField,
   playerEditDraft,
+  playerEditHint,
   playerEditInput,
 } from './player-edit-view';
+import { playerEditText } from './i18n/ko/playerEdit';
 
 const stored = new Map<string, string>();
 
@@ -55,7 +59,7 @@ describe('T-11-804 첫 시즌 선수 정보 고치기 화면 규칙', () => {
   it('처음 값은 지금 세이브 값이고, 그대로 저장하면 바뀐 게 없다', () => {
     const s = game();
     const input = playerEditInput(s);
-    expect(input).toEqual({ name: '처음이름', h: 180, w: 74, foot: '오른발' });
+    expect(input).toEqual({ name: '처음이름', h: 180, w: 74, foot: '오른발', nation: 'KR' });
     expect(playerEditDraft(s, input)).toEqual({ ok: true, edit: {}, changed: false });
   });
 
@@ -109,11 +113,16 @@ describe('T-11-804 첫 시즌 선수 정보 고치기 화면 규칙', () => {
   it('고치면 세이브와 이 기기 이름표가 바뀌고, 첫 시즌 업로드에 고친 값이 실린다', async () => {
     const s = game();
     stored.set('ft_names', JSON.stringify({ [s.cid]: '처음이름', other: '남' }));
-    const d = playerEditDraft(s, { name: '새이름', h: 190, w: 82, foot: '왼발' });
+    const d = playerEditDraft(s, { name: '새이름', h: 190, w: 82, foot: '왼발', nation: 'JP' });
     expect(d.ok).toBe(true);
     if (!d.ok) return;
     expect(applyPlayerEdit(s, d.edit)).toBe(true);
-    expect(s).toMatchObject({ name: '새이름', foot: '왼발', body: { h: 190, w: 82 } });
+    expect(s).toMatchObject({
+      name: '새이름',
+      foot: '왼발',
+      body: { h: 190, w: 82 },
+      nation: 'JP',
+    });
     expect(JSON.parse(stored.get('ft_names')!)).toEqual({ [s.cid]: '새이름', other: '남' });
     expect(fetch).not.toHaveBeenCalled();
     // 아직 업로드할 기록이 없다(첫 시즌 결산 전).
@@ -129,7 +138,12 @@ describe('T-11-804 첫 시즌 선수 정보 고치기 화면 규칙', () => {
     const upload = createUploader({ appVersion: 'test', outbox: () => new Promise(() => {}) });
     upload.uploadSeason(s, s.career[0]!);
     const queue = JSON.parse(stored.get('ft_outbox')!);
-    expect(queue[0].body.career).toMatchObject({ foot: '왼발', height: 190, weight: 82 });
+    expect(queue[0].body.career).toMatchObject({
+      foot: '왼발',
+      height: 190,
+      weight: 82,
+      nation: 'JP',
+    });
     expect(queue[0].body.publicName).toBe('새이름');
     // 결산이 끝나면 닫힌다.
     expect(playerEditDraft(s, playerEditInput(s))).toMatchObject({ ok: false, field: 'closed' });
@@ -151,5 +165,48 @@ describe('T-11-804 첫 시즌 선수 정보 고치기 화면 규칙', () => {
     const d = playerEditDraft(s, { ...playerEditInput(s), h: 199, w: 90, foot: '왼발' });
     expect(d).toEqual({ ok: true, edit: { foot: '왼발' }, changed: true });
     expect(bodyPreview(s, { h: 199, w: 90 })).toBeNull();
+  });
+
+  it('T-11-918 국적은 한 번만 바꾸고, 밸런스로 닫으면 칸이 숨는다', () => {
+    const s = game(11);
+    expect(nationEditFlag({ nationEditOpen: 1 } as never)).toBe(true);
+    expect(nationEditFlag({ nationEditOpen: 0 } as never)).toBe(false);
+    expect(nationField(s, true)).toBe('open');
+    expect(nationField(s, false)).toBe('hidden');
+    const d = playerEditDraft(s, { ...playerEditInput(s), nation: 'BR' });
+    expect(d).toEqual({ ok: true, edit: { nation: 'BR' }, changed: true });
+    if (!d.ok) return;
+    expect(applyPlayerEdit(s, d.edit)).toBe(true);
+    expect(s.nation).toBe('BR');
+    // 한 번 쓰면 닫힌 이유를 보이고(밸런스와 상관없이), 다른 나라로 바꾸려 하면 막는다.
+    expect(nationField(s, true)).toBe('used');
+    expect(nationField(s, false)).toBe('used');
+    expect(playerEditDraft(s, { ...playerEditInput(s), nation: 'JP' })).toMatchObject({
+      ok: false,
+      field: 'nation',
+    });
+    // 이름 · 주발은 계속 고친다.
+    expect(playerEditDraft(s, { ...playerEditInput(s), foot: '왼발' })).toMatchObject({
+      ok: true,
+      edit: { foot: '왼발' },
+    });
+  });
+
+  it('T-11-918 대표팀 기록 · 선택 대기 중에는 이유를 보이고 국적을 싣지 않는다', () => {
+    const s = game(12);
+    expect(playerEditHint(s, true)).toBe(playerEditText.hintNation);
+    expect(playerEditHint(s, false)).toBe(playerEditText.hint);
+    s.pending = { type: 'event', id: 'x' };
+    expect(nationField(s, true)).toBe('waiting');
+    // 잠깐 막힌 동안에도 시트에 국적 칸이 보이므로 안내는 그대로 둔다.
+    expect(playerEditHint(s, true)).toBe(playerEditText.hintNation);
+    s.pending = null;
+    s.nat.caps = 2;
+    expect(nationField(s, true)).toBe('national');
+    expect(playerEditHint(s, true)).toBe(playerEditText.hint);
+    expect(playerEditDraft(s, { ...playerEditInput(s), nation: 'JP' })).toMatchObject({
+      ok: false,
+      field: 'nation',
+    });
   });
 });

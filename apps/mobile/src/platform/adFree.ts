@@ -20,6 +20,7 @@ import {
 } from 'expo-iap';
 import { Platform } from 'react-native';
 import { kv } from './setup';
+import { purchaseEvent } from './purchaseEvent';
 import { connectStore, onStoreError, onStorePurchase, STORE_SUPPORTED } from './store';
 import { adText as L } from '@offside/app-core/i18n/ko/ad';
 
@@ -142,6 +143,8 @@ async function onPurchase(p: Purchase) {
     return;
   }
   if (p.purchaseState !== 'purchased') return;
+  // T-11-966 광고 제거는 게스트도 사서 서버 확인을 기다리지 않는다. 지금 누른 결제의 새 거래면 스토어가 결제를 알린 이때 보낸다.
+  if (adFree.busy) purchaseEvent.confirmed(purchaseEvent.take(p));
   // 마무리를 못 해도 구매는 끝났으니 먼저 광고를 끈다. 마무리는 다음 시작 때 스토어가 다시 알려 준다.
   grant();
   adFree.busy = false;
@@ -157,6 +160,7 @@ onStorePurchase((p) => void onPurchase(p));
 onStoreError((e) => {
   if (!adFree.busy) return;
   adFree.busy = false;
+  purchaseEvent.end();
   adFree.message = e.code === ErrorCode.UserCancelled ? '' : L.payFail;
 });
 
@@ -190,8 +194,10 @@ export async function buyAdFree() {
   if (!SUPPORTED || adFree.busy || adFree.owned || adFree.account) return;
   adFree.busy = true;
   adFree.message = '';
+  purchaseEvent.begin(REMOVE_ADS);
   if (!(await connectStore())) {
     adFree.busy = false;
+    purchaseEvent.end();
     adFree.message = L.storeFail;
     return;
   }
@@ -204,6 +210,7 @@ export async function buyAdFree() {
     type: 'in-app',
   }).catch(() => {
     adFree.busy = false;
+    purchaseEvent.end();
     adFree.message = L.payStartFail;
   });
 }

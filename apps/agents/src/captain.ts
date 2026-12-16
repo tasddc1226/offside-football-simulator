@@ -3,12 +3,14 @@
 // 높음은 시작하지 않고 운영자에게 묻는다. 머지 · 배포는 위험도와 상관없이 지금처럼 승인 카드로만 한다.
 import type { Tool } from './claude.ts';
 import { cardOf, isStatus, type CardSource, type CardStatus } from './card.ts';
+import { cardBulkTools } from './cardBulk.ts';
 import { appGh, dispatchWork, workRunsUrl } from './dev.ts';
 import { isRole, list, type Env } from './env.ts';
 import type { Gh } from './github.ts';
 import { kstDay, ledger, type WorkOrder } from './ledger.ts';
 import { higher, isRisk, RISK_LABEL, riskOf, type Risk } from './risk.ts';
 import { chatClient, threadLink } from './chat.ts';
+import { wakeApproval } from './orcaWake.ts';
 import { threadReply } from './reply.ts';
 import type { Task } from './thread.ts';
 
@@ -219,10 +221,12 @@ export function captainTools(
             label: `작업 시작 ${title}`.slice(0, 120),
             at: Date.now(),
           });
+        if (posted.ts) await wakeApproval(env, 'start', 'plan', posted.ts);
         await opened('승인 대기', '시작 카드 승인 대기');
         return `${why ? `${why} ` : ''}#agent-approvals에 시작 카드를 올렸어요(위험도 ${RISK_LABEL[risk]}). 운영자가 누르면 @dev 작업이 시작돼요.`;
       },
     },
+    ...cardBulkTools(env, task),
   ];
 }
 

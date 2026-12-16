@@ -85,6 +85,30 @@ describe('ad request options', () => {
     expect(m.adRequestOptions()).toEqual({ requestNonPersonalizedAdsOnly: true });
   });
 
+  it('does not remember a failed check: the next request asks again (T-11-877b)', async () => {
+    f.gather.mockRejectedValueOnce(new Error('network'));
+    f.gather.mockResolvedValue({ canRequestAds: true, status: 'NOT_REQUIRED' });
+    f.inTest.mockReturnValue(false);
+    const m = await import('./adConsent');
+    // 진행 중인 확인은 같이 기다린다(한 번만 묻는다).
+    const [a, b] = await Promise.all([m.askConsent(), m.askConsent()]);
+    expect([a, b]).toEqual([false, false]);
+    expect(f.gather).toHaveBeenCalledTimes(1);
+    expect(await m.askConsent()).toBe(true);
+    expect(f.gather).toHaveBeenCalledTimes(2);
+    // 성공은 기억한다.
+    expect(await m.askConsent()).toBe(true);
+    expect(f.gather).toHaveBeenCalledTimes(2);
+  });
+
+  it('remembers an answered "cannot request ads" so the consent form is not shown again', async () => {
+    f.gather.mockResolvedValue({ canRequestAds: false, status: 'REQUIRED' });
+    const m = await import('./adConsent');
+    expect(await m.askConsent()).toBe(false);
+    expect(await m.askConsent()).toBe(false);
+    expect(f.gather).toHaveBeenCalledTimes(1);
+  });
+
   it('passes the iOS tracking permission (T-11-698)', async () => {
     f.os = 'ios';
     f.granted = true;

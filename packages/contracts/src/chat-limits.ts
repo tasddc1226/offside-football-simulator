@@ -174,3 +174,5 @@ export type ChatClientEvent =
 
 /** 입장권을 못 받는 이유 — login: 계정 로그인 전, nickname: 닉네임을 아직 안 정함, muted: 채팅 정지 중. */
 export const CHAT_DENY_REASONS = ['login', 'nickname', 'muted'] as const;
+/** T-11-944 길드 채팅 안 읽음 수의 상한(점 · 숫자 배지는 이 수에서 '99+'로 멈춘다). */
+export const GUILD_CHAT_UNREAD_MAX = 99;

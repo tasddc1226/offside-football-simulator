@@ -33,6 +33,7 @@ export const legend: Translation<LegendMsgs> = {
   nationalTitle: '國家隊',
   natGa: (p) => `${p.goals}球 · ${p.assists}助攻`,
   honoursTitle: '冠軍歷程',
+  awardsMore: (p) => `另有 ${p.n} 項獎項`,
   potTitle: '退役時的潛力評價',
   potLine: (p) => `潛力 ${p.value} · 退役時記錄的數值`,
   peakOvrLabel: '最高 OVR',

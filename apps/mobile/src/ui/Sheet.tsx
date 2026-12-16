@@ -3,7 +3,7 @@
 import { PanResponder, Keyboard, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSnapshot } from 'valtio';
-import { canDismissSheet } from '@offside/app-core/sheet-controller';
+import { canDismissSheet, canTapOutsideSheet } from '@offside/app-core/sheet-controller';
 import { sheetLabel, type SheetView } from '@offside/app-core/sheets';
 import { appState, prefs, sheetState } from '../store';
 import { buzz, dismissSheet } from '../game/host';
@@ -26,15 +26,20 @@ export function Sheet() {
     { busy: s.busy, view: s.view as SheetView | null },
     G?.pending as Parameters<typeof canDismissSheet>[1],
   );
+  // T-11-895c 배경 누르기 · 끌어 내리기는 진행 중 결정(이벤트 · 이적 제안)이 없는 시트만. Android 뒤로는 직접 누른 닫기라 받는다.
+  const outside = canTapOutsideSheet(
+    { busy: s.busy, view: s.view as SheetView | null },
+    G?.pending as Parameters<typeof canTapOutsideSheet>[1],
+  );
   const close = () => dismissible && dismissSheet();
+  const closeOutside = () => outside && dismissSheet();
   // 경기 중계를 넘길 수 있는 동안은 시트 어디를 눌러도 건너뛴다. 장면을 고를 때는 skip이 비어 눌리지 않는다.
   const skip =
     s.view?.kind === 'block' && s.view.skip ? () => (v as typeof s.view)?.skip?.() : undefined;
   const handlePan = PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) =>
-      dismissible && v?.kind === 'market' && g.dy > 10 && Math.abs(g.dy) > Math.abs(g.dx),
+    onMoveShouldSetPanResponder: (_, g) => outside && g.dy > 10 && Math.abs(g.dy) > Math.abs(g.dx),
     onPanResponderRelease: (_, g) => {
-      if (g.dy > 90) close();
+      if (g.dy > 90) closeOutside();
     },
   });
   return (
@@ -52,7 +57,7 @@ export function Sheet() {
       <View style={{ flex: 1, justifyContent: 'flex-end' }} onTouchStart={countTouch}>
         <Pressable
           accessibilityLabel={shellMoreText.close}
-          onPress={close}
+          onPress={closeOutside}
           style={{
             position: 'absolute',
             top: 0,

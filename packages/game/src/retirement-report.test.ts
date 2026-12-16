@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  awardsRoll,
   careerChapters,
   careerClubs,
   honoursRoll,
@@ -118,6 +119,36 @@ describe('은퇴 리포트 타임라인 (T-10-062)', () => {
       { name: '득점왕', years: [2028, 2029] },
       { name: '영플레이어상', years: [2027] },
     ]);
+  });
+
+  it('개인상 목록은 한 번 받은 세계 개인상도 맨 앞에 두고, 잘린 상 종류 수를 센다', () => {
+    // 매년 받는 상 9종(각 2~10회) + 한 번 받은 발롱도르 · 야신 트로피.
+    const yearly = Array.from({ length: 9 }, (_, k) =>
+      Array.from({ length: 10 - k }, (_, y) => ({ year: 2030 + y, t: `리그 상 ${k}` })),
+    ).flat();
+    const items = [...yearly, { year: 2036, t: '야신 트로피' }, { year: 2035, t: '발롱도르' }];
+    expect(
+      honoursRoll(items)
+        .slice(0, 8)
+        .some((h) => h.name === '발롱도르'),
+    ).toBe(false);
+    const { list, more } = awardsRoll(items);
+    expect(list.map((h) => h.name)).toEqual([
+      '발롱도르',
+      '야신 트로피',
+      '리그 상 0',
+      '리그 상 1',
+      '리그 상 2',
+      '리그 상 3',
+      '리그 상 4',
+      '리그 상 5',
+    ]);
+    expect(list[0]).toEqual({ name: '발롱도르', years: [2035] });
+    expect(more).toBe(3);
+  });
+
+  it('개인상이 limit 이하면 잘리지 않고 honoursRoll 순서를 지킨다', () => {
+    expect(awardsRoll(src.awards)).toEqual({ list: honoursRoll(src.awards), more: 0 });
   });
 
   it('자잘한 이정표는 챕터에서 뺀다', () => {

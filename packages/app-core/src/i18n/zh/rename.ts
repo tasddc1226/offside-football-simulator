@@ -28,4 +28,6 @@ export const rename: Translation<RenameMsgs> = {
   shopHave: (p) => `持有改名券 ${p.n} 張`,
   shopWeb: '改名券可在 App 中購買。',
   shopNote: '現役球員在球員畫面的名字旁更改，退役或簽下的球員則在「我的球員」清單中更改。',
+  liveNote:
+    '現役球員的名字只有在設定中開啟「公開球員名字」時才會公開，最晚會在上傳下個賽季紀錄時套用。',
 };

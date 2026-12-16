@@ -1,6 +1,7 @@
 // T-11-310 감독 커리어(웹 ui/Manager.svelte · 앱 screens/owner/Manager.tsx 공용). 감독 커리어는 기기에서 돌고(게임 엔진
 // manager.ts, 세이브 ft_mgr_save), 서버는 시작 · 포기 · 완료와 팀 감독 칸만 맡는다. 감독 화면(지연 청크)만 import한다.
 import type {
+  ChangeManagerStyleResponse,
   ReleaseManagerResponse,
   ManagerCandidate,
   ManagerCareer,
@@ -23,6 +24,8 @@ import {
   type MgrSnapshot,
 } from '@offside/game/manager';
 import type { Chip } from '@offside/game/stats';
+import { IDEMPOTENCY_KEY_HEADER } from '@offside/contracts/headers';
+import type { ManagerStyle } from '@offside/contracts/manager-rules';
 import { apiFetch, ownerCachedGet } from './api/client.js';
 import { fmtValue } from './format.js';
 import { managerText as M } from './i18n/ko/manager.js';
@@ -31,7 +34,8 @@ export type { Chip, ManagerCandidate, ManagerCareer, ManagersResponse, TeamCoach
 export { coachEffectText, managerName } from './managerCard.js';
 
 /** 감독 화면 데이터(진행 중 · 끝낸 감독 · 시작할 수 있는 카드). 쓰기가 성공하면 메모가 비워진다. */
-export const fetchManagers = () => ownerCachedGet<ManagersResponse>('/v1/managers', 60_000);
+// T-11-886 style=1: 운영에서 열었으면 감독 성향 바꾸기 가격 · 자금(styleShop)을 같이 받는다.
+export const fetchManagers = () => ownerCachedGet<ManagersResponse>('/v1/managers?style=1', 60_000);
 export const startManager = (careerId: string) =>
   apiFetch<ManagerCareerResponse>('/v1/managers', {
     method: 'POST',
@@ -48,6 +52,20 @@ export const finishManager = (id: string, result: ManagerResult) =>
 /** T-11-345 끝낸 감독 경질(되돌릴 수 없다). 직접 키운 선수면 방출처럼 자금을 받는다. */
 export const releaseManager = (id: string) =>
   apiFetch<ReleaseManagerResponse>(`/v1/managers/${id}/release`, { method: 'POST' });
+/**
+ * T-11-886 끝낸 감독 성향 바꾸기(구단 자금). from · price는 화면에서 본 값(그 사이 바뀌었으면 409). key는 한 번의 '바꾸기'
+ * 시도마다 하나라 응답을 못 받아 다시 눌러도 두 번 내지 않는다.
+ */
+export const changeManagerStyle = (
+  id: string,
+  body: { from: ManagerStyle; to: ManagerStyle; price: number },
+  key: string,
+) =>
+  apiFetch<ChangeManagerStyleResponse>(`/v1/managers/${id}/style`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: { [IDEMPOTENCY_KEY_HEADER]: key },
+  });
 export const setTeamCoach = (coach: string | null) =>
   apiFetch<PutTeamCoachResponse>('/v1/owner-team/coach', {
     method: 'PUT',

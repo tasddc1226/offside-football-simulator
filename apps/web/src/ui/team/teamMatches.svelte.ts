@@ -14,6 +14,7 @@ import { loadKey, saveKey } from '@offside/game/storage';
 import type { TeamView } from '@offside/app-core/state';
 import type { LoadStatus } from '../loadStatus.js';
 import { toast } from '../helpers.js';
+import { trackFunnel } from '../../analytics/index.js';
 
 type MatchHost = {
   team: () => OwnerTeam | null;
@@ -78,6 +79,9 @@ export function createTeamMatches(host: MatchHost) {
       return toast(r.error.message);
     }
     state.oppPick = 0;
+    // T-11-864b 랭크 경기 시작(내 팀 OVR 구간만 보낸다, GA4 rank_match_start).
+    const mine = host.team();
+    if (mine) trackFunnel({ kind: 'rank_match', ovr: mine.ovr });
     state.rankFound = null;
     state.result = r.data.match;
     // 고를 장면이 없는 경기는 시작 응답이 곧 마감이다(중계가 onfinal을 부르지 않는다).

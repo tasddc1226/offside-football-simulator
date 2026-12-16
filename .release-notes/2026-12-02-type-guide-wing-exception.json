@@ -1,0 +1,26 @@
+{
+  "id": "t-11-873-type-guide-wing-exception",
+  "title": "선수 유형 도감에 LW · RW 예외를 표시해요",
+  "items": [
+    "선수 유형 도감의 스피드스터 항목에서 LW · RW로 만들면 윙어 유형이 되는 주력 조합을 볼 수 있어요. 유형이 정해지는 규칙은 그대로예요."
+  ],
+  "en": {
+    "title": "Player type guide now shows the LW/RW exception",
+    "items": [
+      "The Speedster entry in the player type guide now lists the focus pairs that give the Winger type at LW or RW. The rules for types have not changed."
+    ]
+  },
+  "ja": {
+    "title": "選手タイプ図鑑にLW・RWの例外を表示します",
+    "items": [
+      "選手タイプ図鑑のスピードスターの項目で、LW・RWで作るとウインガータイプになる得意能力の組み合わせを確認できます。タイプが決まるルールは変わりません。"
+    ]
+  },
+  "zh": {
+    "title": "球員類型圖鑑新增 LW・RW 例外說明",
+    "items": [
+      "在球員類型圖鑑的速度型項目中，可以查看以 LW・RW 建立時會成為邊鋒類型的主力組合。決定類型的規則不變。"
+    ]
+  },
+  "availability": "web-app"
+}

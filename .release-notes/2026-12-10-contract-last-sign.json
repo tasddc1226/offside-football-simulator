@@ -1,0 +1,24 @@
+{
+  "id": "t-11-915-contract-last-sign",
+  "title": "계약서에 지난 사인 쓰기",
+  "items": [
+    "이적 · 연장 계약서에서 '지난 사인'을 누르면 이 커리어에서 전에 그린 사인을 그대로 다시 쓸 수 있어요."
+  ],
+  "en": {
+    "title": "Reuse your last signature",
+    "items": [
+      "On transfer and renewal contracts, tap 'Last signature' to reuse the signature you drew earlier in this career."
+    ]
+  },
+  "ja": {
+    "title": "契約書で前回のサインを使えます",
+    "items": [
+      "移籍・延長の契約書で「前回のサイン」を押すと、このキャリアで前に書いたサインをそのまま使えます。"
+    ]
+  },
+  "zh": {
+    "title": "合約可沿用上次的簽名",
+    "items": ["在轉會與續約合約中點選「上次的簽名」，就能直接沿用這段生涯先前畫過的簽名。"]
+  },
+  "availability": "web-app"
+}

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   FORMATIONS,
+  LOAN_NAME,
   REPORT_LINE_WEIGHT,
   YOUTH_NAME,
   YOUTH_OVR,
@@ -15,12 +16,14 @@ import {
   lineupOvr,
   lineupSynergy,
   matchOdds,
+  matchSetup,
   oddsOfXg,
   rankedAtkK,
   SIM,
   simulateMatch,
   type LineupCareer,
 } from './sim.js';
+import { linesOf } from './view.js';
 
 const GROUP_OF_SLOT: Record<string, PosGroup> = {
   GK: 'GK',
@@ -55,6 +58,13 @@ function fullTeam(prefix: string, peak: number, formation: keyof typeof FORMATIO
 const youthTeam = () => buildLineup('4-4-2', Array(11).fill(null), new Map());
 
 describe('buildLineup', () => {
+  it('T-11-901 임대 실력을 주면 빈 자리는 임대 선수 표기로 뛴다', () => {
+    const loan = buildLineup('4-4-2', Array(11).fill(null), new Map(), null, 68);
+    expect(loan.every((s) => s.ref.anon === LOAN_NAME && s.loan === true && s.rating === 68)).toBe(
+      true,
+    );
+    expect(youthTeam().every((s) => s.ref.anon === YOUTH_NAME && !s.loan)).toBe(true);
+  });
   it('빈 자리·자격 없는 커리어는 유스 선수로 채운다', () => {
     const star: LineupCareer = {
       id: 'a',
@@ -120,9 +130,9 @@ describe('T-10-092 자리별 실력·포메이션', () => {
   });
 
   it('같은 실력이면 4-4-2는 공격, 3-5-2는 수비, 4-3-3은 중원이 가장 세다', () => {
-    const l433 = lineupLines(fullTeam('A', 75, '4-3-3'));
-    const l442 = lineupLines(fullTeam('A', 75, '4-4-2'));
-    const l352 = lineupLines(fullTeam('A', 75, '3-5-2'));
+    const l433 = lineupLines(fullTeam('A', 75, '4-3-3'), null, 2);
+    const l442 = lineupLines(fullTeam('A', 75, '4-4-2'), null, 2);
+    const l352 = lineupLines(fullTeam('A', 75, '3-5-2'), null, 2);
     expect(l442.atk).toBeGreaterThan(l433.atk);
     expect(l433.atk).toBeGreaterThan(l352.atk);
     expect(l352.def).toBeGreaterThan(l433.def);
@@ -166,11 +176,11 @@ describe('simulateMatch', () => {
   });
 
   it('실력이 오를수록 기대 득점이 오르고 상대 기대 득점은 내려간다', () => {
-    const opp = lineupLines(fullTeam('B', 70));
+    const opp = lineupLines(fullTeam('B', 70), null, 2);
     let prevFor = 0;
     let prevAgainst = Infinity;
     for (const peak of [55, 65, 75, 85, 95]) {
-      const me = lineupLines(fullTeam('A', peak));
+      const me = lineupLines(fullTeam('A', peak), null, 2);
       const forXg = expectedGoals(me, opp, true);
       const againstXg = expectedGoals(opp, me, false);
       expect(forXg).toBeGreaterThanOrEqual(prevFor);
@@ -280,7 +290,9 @@ describe('T-11-105 시너지', () => {
     );
     // T-11-225 국적이 비면 기본 국적이라 같은 국적 11명 — 국가대표 라인업만 켜진다.
     expect(r.synergy?.away).toEqual(['national']);
-    expect(lineupLines(syn, lineupSynergy(syn)).atk).toBeGreaterThan(lineupLines(syn).atk);
+    expect(lineupLines(syn, lineupSynergy(syn), 2).atk).toBeGreaterThan(
+      lineupLines(syn, null, 2).atk,
+    );
   });
 
   it('유스 선수 자리는 시너지에 들지 않는다', () => {
@@ -321,7 +333,7 @@ describe('감독 보정', () => {
   it('가장 센 감독도 같은 전력 승률을 5%p 안쪽으로만 올린다', async () => {
     const { managerLines, addLines } = await import('@offside/contracts/manager-rules');
     const team = fullTeam('h', 80);
-    const base = lineupLines(team);
+    const base = lineupLines(team, null, 2);
     // 특기 대상 시너지가 모두 켜진 경우(가장 큰 보정).
     const boosted = addLines(
       base,
@@ -374,8 +386,8 @@ describe('T-11-379 경기 리포트', () => {
     const home = varied('a', 80, '4-3-3');
     const away = varied('b', 74, '4-4-2');
     const r = simulateMatch('rep', home, away, 0);
-    const hl = lineupLines(home);
-    const al = lineupLines(away);
+    const hl = lineupLines(home, null, 2);
+    const al = lineupLines(away, null, 2);
     expect(r.report.home.lines).toEqual(hl);
     expect(r.report.away.lines).toEqual(al);
     expect(r.report.home.xg).toBe(expectedGoals(hl, al, true));
@@ -411,6 +423,28 @@ describe('T-11-405 경기 전 예상', () => {
       if (m.homeGoals > m.awayGoals) win++;
     }
     expect(Math.abs(win / n - o.win)).toBeLessThan(0.03);
+  });
+});
+
+describe('T-11-874 시즌 3 포메이션 인원 보정', () => {
+  it('시즌 2까지 경기는 그대로고, 시즌 3부터 경기 · 예상 · 팀 화면이 같은 줄 힘을 쓴다', () => {
+    const home = fullTeam('a', 80, '4-4-2');
+    const away = fullTeam('b', 78, '3-5-2');
+    const s2 = matchSetup(home, away, 2);
+    expect(s2.report.home.lines).toEqual(matchSetup(home, away, 1).report.home.lines);
+    const s3 = matchSetup(home, away, 3);
+    expect(s3.report.home.lines).toEqual(lineupLines(home, lineupSynergy(home, 3), 3));
+    expect(s3.report.home.lines).not.toEqual(s2.report.home.lines);
+    expect(matchOdds(home, away, 3).homeXg).toBe(s3.homeXg);
+    expect(simulateMatch('s3', home, away, 3).report.home.lines).toEqual(s3.report.home.lines);
+    const round = (l: typeof s3.report.home.lines) => ({
+      atk: Math.round(l.atk),
+      mid: Math.round(l.mid),
+      def: Math.round(l.def),
+      gk: Math.round(l.gk),
+    });
+    expect(linesOf(home, 3)).toEqual(round(s3.report.home.lines));
+    expect(linesOf(home, 2)).toEqual(round(s2.report.home.lines));
   });
 });
 

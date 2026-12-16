@@ -263,6 +263,25 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 0.01,
   },
+  // T-11-925 오퍼 다양화(건의 vox_9570). 기본값은 지금 동작 그대로다.
+  offerSpread: {
+    def: 20,
+    min: 10,
+    max: 120,
+    step: 1,
+  },
+  offerEliteFloor: {
+    def: 6,
+    min: 6,
+    max: 20,
+    step: 1,
+  },
+  offerPlayedMult: {
+    def: 1,
+    min: 0.1,
+    max: 1,
+    step: 0.05,
+  },
   koreaStr: {
     def: 75,
     min: 60,
@@ -384,6 +403,14 @@ export const BALANCE_SPEC = {
     max: 0.1,
     step: 0.01,
     unit: 'pct',
+  },
+  // T-11-965 오프사이드 리그 경기의 공격 계수(공격 − 상대 벽 10점당 지수). 기본 0.3 = 리그 시작 때부터 쓰던 값(SIM.atkK).
+  // 리그 배치 때 league_state.atk_k에 고정돼 바꾼 값은 다음 리그 시즌부터 적용된다(진행 중 리그는 그대로).
+  leagueAtkK: {
+    def: 0.3,
+    min: 0.2,
+    max: 0.6,
+    step: 0.01,
   },
   // T-11-409 오프사이드 컵 경기의 공격 계수(공격 − 상대 벽 10점당 지수). 3회 컵부터 랭크 경기(T-11-510)와 같은 0.45.
   cupAtkK: {
@@ -572,8 +599,21 @@ export const BALANCE_SPEC = {
     max: 500,
     step: 1,
   },
+  // T-11-864a 팀 랭킹 구간(OVR 90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭과 홈 · 팀 화면의 '구간 n위'. 1이면 보인다. 보상은 없다.
+  rankGroupsOpen: { def: 1, min: 0, max: 1, step: 1 },
+  // T-11-918 첫 시즌 국적 바꾸기(커리어당 한 번, 무료). 기본 1(열림)이고 0이면 선수 정보 고치기에서 국적 칸을 숨긴다. 이미 바꾼 국적은 그대로.
+  nationEditOpen: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-839 은퇴 카드 체격 변경권. 기본 0(닫힘)이고 1이면 상품 노출 · 구매 · 편집이 열린다. 닫아도 잔액과 바꾼 체격은 그대로.
   retiredPhysiqueOpen: { def: 0, min: 0, max: 1, step: 1 },
+  // T-11-886 끝낸 감독 카드의 성향을 구단 자금으로 바꾸기. 기본 0(닫힘)이고 1이면 열린다. 닫아도 이미 바꾼 성향은 그대로.
+  managerStyleOpen: { def: 0, min: 0, max: 1, step: 1 },
+  managerStylePrice: {
+    def: 3_000_000,
+    min: 100_000,
+    max: 100_000_000,
+    step: 100_000,
+    unit: 'man',
+  },
   // T-11-850 앱 홈 스타터팩 카드. 0 = 끔, 1 = 정한 기간(starter-pack-rules STARTER_HOME_FROM ~ UNTIL)만, 2 = 기간이 시작된 뒤 계속.
   // 카드 노출만 정한다. 판매 · 계정당 1회 규칙은 그대로이고 상점 · 은퇴 화면 카드와도 무관하다.
   starterHomeCard: { def: 1, min: 0, max: 2, step: 1 },
@@ -585,9 +625,20 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-864b 가입 3일 안 홈 '오늘 할 3가지' 단계 카드. 0이면 끈다(보상 없음).
+  onboardingOpen: { def: 1, min: 0, max: 1, step: 1 },
+  // T-11-898 은퇴 화면 → 팀 다리. 1이면 이번 시즌 팀이 없는 사람의 은퇴 첫 화면에 '이 선수로 내 팀 만들기' 카드를 둔다. 게임 엔진은 읽지 않는다.
+  retireTeamBridge: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-825 원정 투어(주간 스쿼드 챌린지). 화면이 나가기 전에는 닫아 둔다. 1이면 도전 · 순위를 받는다.
   tourOpen: {
     def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-834 크리스마스 이벤트. 기간(contracts xmas-rules)은 코드에 있고, 0이면 기간이어도 닫는다(문제가 생겼을 때 끄는 스위치).
+  xmasEvent: {
+    def: 1,
     min: 0,
     max: 1,
     step: 1,
@@ -626,6 +677,21 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-950 새 구단주 신규 환영 길드 추천. 1이면 길드에 없고 첫 구단주 팀을 만든 지 guildWelcomeDays일 안인 구단주 홈에 길드 카드를
+  // 보이고, 누르면 찾기 화면을 '신규 환영만'으로 연다. guildOpen이 꺼져 있으면 무시한다. guildPromo 실험 대상(A · B군)은 실험이 정한다.
+  guildWelcome: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-950 신규 환영 길드 추천 대상 일수(첫 구단주 팀을 만든 뒤).
+  guildWelcomeDays: {
+    def: 7,
+    min: 1,
+    max: 30,
+    step: 1,
+  },
   // T-11-860i 길드 오픈 첫 주 예외. 첫 주 월요일 KST 날짜(YYYYMMDD)와 가입 마감 KST 시각(YYYYMMDDHH). 둘 다 있어야 켜진다.
   // 그 주에는 마감 전에 가입한 길드원의 기여를 '그 주 시작 전 가입 · 3일' 규칙 없이 인정한다(contracts/guild guildLaunchRule).
   guildLaunchWeek: {
@@ -638,6 +704,27 @@ export const BALANCE_SPEC = {
     def: 0,
     min: 0,
     max: 2099123123,
+    step: 1,
+  },
+  // T-11-927 오래(14일 넘게) 접속하지 않은 길드원 자리 정리. 1이면 공개 길드 페이지에 미접속 표시를 싣고 정리 요청을 받는다.
+  guildTidyOpen: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-928 길드 레벨 정산. 1이면 월요일 마감 뒤 cron이 길드 경험치 · 주간 점수 · 순위를 굳히고 응답에 레벨을 싣는다.
+  guildLevel: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // T-11-928 주간 길드 순위 공개. 1이면 순위 API와 순위 탭이 열린다(guildLevel이 0이면 무시).
+  guildRank: {
+    def: 0,
+    min: 0,
+    max: 1,
     step: 1,
   },
   enhanceCostScale: {
@@ -654,6 +741,18 @@ export const BALANCE_SPEC = {
     step: 0.01,
     unit: 'x',
   },
+  // T-11-864c 첫 팀을 만든 뒤 rookieEnhanceDays일 동안 강화 +1~+4 시도 비용에 곱하는 배율(로그인 구단주, 서버가 계산). 0일이면 끔(기본값, 배포 뒤 운영 도구에서 30으로 켠다).
+  // T-11-939 강화 게이지(실패 누적 → 확정 성공). 지금 단계가 enhanceGaugeFrom 이상인 시도에서 실패할 때마다 카드 게이지가
+  // enhanceGaugeStep 쌓이고, enhanceGaugeMax에 닿으면 다음 시도는 확정 성공(성공하면 0). Step · Max 중 하나라도 0이면 끔(기본값).
+  enhanceGaugeFrom: { def: 5, min: 0, max: 9, step: 1 },
+  enhanceGaugeStep: { def: 0, min: 0, max: 100, step: 1 },
+  enhanceGaugeMax: { def: 0, min: 0, max: 1000, step: 1 },
+  rookieEnhanceDays: { def: 0, min: 0, max: 90, step: 1 },
+  rookieEnhanceScale: { def: 0.5, min: 0.1, max: 1, step: 0.05, unit: 'x' },
+  // T-11-901 첫 팀을 만든 뒤 rookieLoanDays일 동안 랭크 · 친선 경기의 빈 선발 자리를 이 OVR의 임대 선수로 채운다(서버가 계산).
+  // 50(유스 선수와 같음)이면 끔(기본값). 팀 OVR · 매칭 · 판매 · 강화 · 가치 · 시너지에는 넣지 않는다.
+  rookieLoanOvr: { def: 50, min: 50, max: 70, step: 1 },
+  rookieLoanDays: { def: 30, min: 0, max: 60, step: 1 },
   teamDivReward3: {
     def: 1,
     min: 0,

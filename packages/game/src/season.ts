@@ -86,6 +86,8 @@ export interface SeasonEndResult {
    * 시즌 결산에 '레전드 점수 +N'을 보인다. 옛 세이브의 pending.res에는 없다.
    */
   legendBefore?: number | undefined;
+  /** T-11-935 이번 해 넘기기에서 마지막(24세) 스카우트 재평가를 했으면 true. 결산이 등급 없는 안내 한 줄을 보인다. */
+  rescoutEnd?: true | undefined;
 }
 /** 지난 시즌 대륙 챔피언이면 4년마다 열리는 FIFA 클럽 월드컵 결과(무작위 단계). 해당 없으면 null. */
 function clubWorldCup(s: GameState, tier: number): string | null {
@@ -141,8 +143,8 @@ function seasonRecord(
   } as CareerRecord;
 }
 
-/** 한 해를 넘긴다: 나이·연도, 늦게 피는 재능, 노쇠, 대학 연차·계약 연수, 컨디션·사기 회복. 스카우트 소식이 있으면 돌려준다. */
-function nextYear(s: GameState, o: number): string | null {
+/** 한 해를 넘긴다: 나이·연도, 늦게 피는 재능, 노쇠, 대학 연차·계약 연수, 컨디션·사기 회복. 마지막 재평가를 했으면 true. */
+function nextYear(s: GameState, o: number): boolean {
   // T-11-513 이번 시즌에 받은 몸 관리는 해를 넘기기 전에 읽는다.
   const keep = careKeep(s);
   s.age++;
@@ -240,8 +242,7 @@ export function endSeason(s: GameState): SeasonEndResult {
   const mil = milSeasonEnd(s);
   if (mil) notes.push(mil);
 
-  const scout = nextYear(s, o);
-  if (scout) notes.push(scout);
+  const rescoutEnd = nextYear(s, o);
   return {
     rec,
     trophies,
@@ -255,6 +256,7 @@ export function endSeason(s: GameState): SeasonEndResult {
     titles,
     promo,
     ...(era ? { era } : {}),
+    ...(rescoutEnd ? { rescoutEnd: true as const } : {}),
   };
 }
 
@@ -327,7 +329,8 @@ export function makeOffers(s: GameState) {
     );
   // T-11-737 평가값이 최상위 구단보다 훨씬 높아도(OVR 99 + 좋은 평점 + 인기) 제의가 0개가 되지 않게, 하한은 최상위 구단
   // 전력 - 6까지만 올린다. 전엔 평가값 101을 넘으면 후보가 비어 재계약밖에 없었다(라운지 '로마 감옥').
-  let pool = eligible(Math.min(value - 14, TOP_STR - 6));
+  // T-11-925 그 폭(기본 6)을 밸런스로 넓히면 최상위 선수에게 오는 구단이 빅클럽 몇 곳에 몰리지 않는다(건의 vox_9570).
+  let pool = eligible(Math.min(value - 14, TOP_STR - BAL.offerEliteFloor));
   // 고교·대학은 갈 수 있는 리그가 정해져 있어 너무 잘 크면 하한에 걸려 후보가 빈다. 그때는 하한 없이
   // 갈 수 있는 구단 중 센 곳부터 오게 한다(전엔 K3 최약체 입단 테스트로 떨어졌다).
   if (am && !pool.length) pool = eligible(-Infinity);
@@ -341,7 +344,15 @@ export function makeOffers(s: GameState) {
           ? BAL.braPull
           : 1;
   const center = Math.min(value - 3, TOP_STR);
-  const wt = (c: (typeof CLUBS)[number]) => pull(c) * Math.exp(-((c.str - center) ** 2) / 20);
+  // T-11-925 가중치 폭(기본 20)과 이미 뛴 구단 배수(기본 1)는 밸런스로 연다. 뽑기마다 난수 한 번은 그대로다(하한을 넓혀
+  // 후보가 늘면 제의 수 n이 커질 수 있다 — 기본값에선 예전과 같다). 이미 뛴 구단은 임대 시즌을 빼고 센다. clubId가 없는
+  // 옛 시즌 기록(T-10-066 전)은 구단 이름으로 맞춘다.
+  const playedRecs = s.career.filter((r) => r.pro && !r.mil && !r.loan);
+  const played = new Set(playedRecs.map((r) => r.clubId ?? r.club));
+  const wt = (c: (typeof CLUBS)[number]) =>
+    pull(c) *
+    Math.exp(-((c.str - center) ** 2) / BAL.offerSpread) *
+    (played.has(c.id) || played.has(c.name) ? BAL.offerPlayedMult : 1);
   const n = Math.min(pool.length, value >= 60 ? ri(1, 3) : ri(0, 2));
   const chosen: (typeof CLUBS)[number][] = [];
   for (let i = 0; i < n; i++) {

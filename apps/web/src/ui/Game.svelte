@@ -168,8 +168,8 @@
       <span class="pill">{focusName}</span>
     </div>
   </section>
-  <!-- T-11-437 첫 시즌에 한 번 · 기록 저장 위치와 백업 코드 자리 -->
-  {#if appState.tab === 'season'}<SaveHint pastSeasons={s.career.length} />{/if}
+  <!-- T-11-437 첫 시즌에 한 번 · 기록 저장 위치와 백업 코드 자리. 오늘의 커리어는 백업 코드로 옮길 수 없어 띄우지 않는다. -->
+  {#if appState.tab === 'season' && !s.daily}<SaveHint pastSeasons={s.career.length} />{/if}
   <!-- 탭 전환 모션(T-10-003 goal 3): appState.tab을 key로 써서 탭이 바뀔 때만 새로 마운트해
        in 트랜지션이 걸리게 한다. opacity는 고정(1)해 transform만 움직인다 — 전환 중에도 텍스트
        명도 대비가 최종 값과 같게 유지돼(axe color-contrast가 중간 프레임을 스냅샷해도 값이

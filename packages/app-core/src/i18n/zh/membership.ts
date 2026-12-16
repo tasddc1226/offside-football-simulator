@@ -17,6 +17,8 @@ export const membership: Translation<MembershipMsgs> = {
   perkTenure: '連續訂閱禮物',
   perkTenureSub:
     '從第 2 個月起，每月簽到時可領取禮物。潛力強化券每月多 1 張，最多 6 張；每 3 個月另送 1 張高級球探券。',
+  perkFast: '總教練快速進行',
+  perkFastSub: '在總教練生涯中一次進行到出現故事、轉會窗或賽季總結為止。結果與手動進行相同。',
   streak: (p) => `已連續訂閱 ${p.months} 個月`,
   nextGift: (p) => `第 ${p.months} 個月禮物 · ${p.reward}`,
   join: (p) => `每月${p.price}加入`,

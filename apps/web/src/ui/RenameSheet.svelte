@@ -79,7 +79,7 @@
   }
 </script>
 
-<PopSheet label={L.title} {onclose}>
+<PopSheet label={L.title} {onclose} closeX={false}>
   <form class="rename" data-rename-sheet={have === null ? 'guest' : 'owner'} onsubmit={submit}>
     <h2>{L.title}</h2>
     {#if have === null}
@@ -87,6 +87,7 @@
       <LoginButtons act="rename-google-login" place="rename" />
     {:else}
       <p class="muted fs-sm">{L.lead}</p>
+      {#if back === 'game'}<p class="muted fs-sm" data-rename-live>{L.liveNote}</p>{/if}
       <label class="rn-field">
         <span class="fs-sm">{L.label}</span>
         <input type="text" maxlength={PLAYER_NAME_MAX} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" bind:value={input} disabled={busy || !have || confirming !== null} aria-describedby="rn-rule" data-rename-input />

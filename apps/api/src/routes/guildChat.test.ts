@@ -318,4 +318,79 @@ describe('길드 채팅 (T-11-860b)', () => {
       vi.useRealTimers();
     }
   });
+
+  it('T-11-944 안 읽음 수: 받은 신청 수 조회에 얹고, 소켓을 열면 0 · 닫은 뒤 온 남의 줄만 센다', async () => {
+    const a = await leader('가');
+    const b = await member(a.guildId, '나');
+    const outsider = await issueGoogleCookie(ctx, { nickname: '남' });
+    const pending = async (cookie: string) =>
+      (
+        (await (await call('GET', '/v1/friends/pending', { cookie })).json()) as {
+          data: { received: number; guildChat?: number };
+        }
+      ).data;
+    // 길드원이 아니면 싣지 않는다(방도 깨우지 않는다).
+    expect(await pending(outsider.cookie)).toEqual({ received: 0, firstTeamAt: null });
+    const { ws: aWs, room } = await join(a.guildId, (await ticketOf(a.cookie)).ticket);
+    const sockets = chat.named(guildRoomName(a.guildId)).sockets;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 도배 방지 간격을 넘겨 한 줄씩 쓴다.
+    const later = (body: string) => {
+      vi.setSystemTime(Date.now() + 10_000);
+      say(aWs!, room, body);
+    };
+    try {
+      later('첫 줄');
+      later('둘째 줄');
+      // 가입 알림 줄은 세지 않고, 한 번도 열지 않은 길드원은 들고 있는 줄을 모두 센다.
+      expect(await pending(b.cookie)).toEqual({ received: 0, guildChat: 2 });
+      // 내가 쓴 줄은 세지 않는다(소켓을 연 동안은 0).
+      expect((await pending(a.cookie)).guildChat).toBe(0);
+      const { ws: bWs } = await join(a.guildId, (await ticketOf(b.cookie)).ticket);
+      later('보는 중');
+      expect((await pending(b.cookie)).guildChat).toBe(0);
+      vi.setSystemTime(Date.now() + 1_000);
+      room.webSocketClose(bWs as unknown as WebSocket, 1000);
+      sockets.splice(sockets.indexOf(bWs!), 1);
+      expect((await pending(b.cookie)).guildChat).toBe(0);
+      later('나간 뒤');
+      expect((await pending(b.cookie)).guildChat).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('T-11-950 길드원이 아닌 구단주에게만 첫 구단주 팀 시각을 싣는다(팀 없으면 null)', async () => {
+    const a = await leader('가');
+    const loner = await issueGoogleCookie(ctx, { nickname: '혼자' });
+    const noTeam = await issueGoogleCookie(ctx, { nickname: '팀없음' });
+    const first = '2026-12-10T03:00:00.000Z';
+    for (const [season, at] of [
+      [1, '2026-12-12T00:00:00.000Z'],
+      [0, first],
+    ] as const)
+      await ctx.db.insert(ownerTeams).values({
+        id: `tm_w${season}`,
+        profileId: loner.profileId,
+        season,
+        name: '혼자 FC',
+        manager: '감독',
+        formation: '4-3-3',
+        slotsJson: '[]',
+        filled: 0,
+        ovr: 70,
+        createdAt: at,
+        updatedAt: at,
+      });
+    const pending = async (cookie: string) =>
+      (
+        (await (await call('GET', '/v1/friends/pending', { cookie })).json()) as {
+          data: Record<string, unknown>;
+        }
+      ).data;
+    expect(await pending(loner.cookie)).toEqual({ received: 0, firstTeamAt: first });
+    expect(await pending(noTeam.cookie)).toEqual({ received: 0, firstTeamAt: null });
+    // 길드원이면 싣지 않는다.
+    expect(await pending(a.cookie)).not.toHaveProperty('firstTeamAt');
+  });
 });

@@ -10,7 +10,7 @@
   import { gamePotentialText as P } from '@offside/app-core/i18n/ko/gamePotential';
   import { tick, type Snippet } from 'svelte';
   import { legendScoreBreakdown, legendTitle } from '@offside/game/season';
-  import { careerChapters, careerClubs, nationalEvents, honoursRoll, type ChapterEvent, type HonourLine } from '@offside/game/retirement-report';
+  import { careerChapters, careerClubs, nationalEvents, honoursRoll, awardsRoll, type ChapterEvent, type HonourLine } from '@offside/game/retirement-report';
   import { POS_LABEL } from '@offside/game/pos-label';
   import { fmtValue, seasonLabelOf, totals } from '@offside/app-core/format';
   import { peakValue, retireValue } from '@offside/contracts/market-value';
@@ -80,7 +80,9 @@
   const national = $derived(d ? nationalEvents(d) : []);
   const caps = $derived(d ? d.nat.caps : v.totals.caps);
   const honours = $derived(d ? honoursRoll(d.trophies) : []);
-  const awards = $derived(d ? honoursRoll(d.awards).slice(0, 8) : []);
+  // T-11-888 세계 개인상(발롱도르 등)은 횟수와 상관없이 먼저, 나머지는 많이 받은 순으로 8개까지.
+  const awardRoll = $derived(d ? awardsRoll(d.awards) : { list: [], more: 0 });
+  const awards = $derived(awardRoll.list);
   const span = $derived(d?.career.length ? `${d.career[0]!.year} — ${d.career.at(-1)!.year}` : null);
   const breakdown = $derived(d ? legendScoreBreakdown(d) : null);
   // T-10-100 은퇴 가치: 가장 비쌌던 세 시즌 몸값 평균에 레전드 점수만큼 웃돈.
@@ -288,6 +290,7 @@
       {#if awards.length}
         <div class="eyebrow film-kicker roll-gap">Individual Awards</div>
         {@render roll(awards, honours.length)}
+        {#if awardRoll.more}<p class="roll-more" data-awards-more>{L.awardsMore({ n: awardRoll.more })}</p>{/if}
       {/if}
     </section>
   {/if}
@@ -350,6 +353,7 @@
 
 <style>
   .roll-years-btn {align-self:center; margin-top:6px;}
+  .roll-more {margin:4px 0 0; text-align:center; color:var(--film-muted); font-size:0.875rem;}
   .roll-years {text-align:left; padding:4px 14px; border-radius:var(--radius-md); background:rgba(255,255,255,0.04); border:1px solid var(--film-line); --muted:var(--film-muted); --line:var(--film-line); --accent:var(--film-gold);}
   /* T-11-371 공개 연출 결과 글자는 크레딧의 금색을 그대로 쓴다(어두운 배경). */
   .film-pot :global(.rv-text) {

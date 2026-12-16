@@ -1,7 +1,8 @@
 // My club: shared owner identity and operations, with team-specific play in the team card.
 import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import { SupporterBadge } from '../../ui/SupporterBadge';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { latestBalance, subscribeLatestBalance } from '@offside/game/balance';
 import { shapeOf, usesRankLadder } from '@offside/contracts/owner-team';
 import { Alert, Platform, View } from 'react-native';
 import { useSnapshot } from 'valtio';
@@ -61,6 +62,8 @@ import { openFriends } from '../../platform/inbox';
 import { myTeamTarget, ownerDotLabel } from '@offside/app-core/ownerDots';
 import { askLockerFocus } from './lockerFocus';
 import { hallDotLabel, hallSeason } from '@offside/app-core/hallEntry';
+import { unreadBadge } from '@offside/app-core/api/friendPending';
+import { refreshFriendPending } from '../../platform/friendPending';
 
 function openTeam(v: TeamView = 'team') {
   appState.teamView = v;
@@ -245,12 +248,15 @@ function PerkRow({
   );
 }
 
+const balanceVersion = () => latestBalance().v;
 export default function Owner() {
   const cache = useSnapshot(accountCache);
   // T-11-567 계정 카드가 설정으로 옮겨 가서, 로그인 여부는 이 화면이 직접 확인한다(5분 메모).
   useEffect(ensureAccount, []);
   // 받은 친구 신청(T-11-142)이나 아직 안 본 새 업적이 있으면 '내 팀' 버튼에 빨간 점, 누르면 바로 친구 · 업적 탭으로.
-  const { achNew, friendReq, recapNew } = useSnapshot(appState);
+  const { achNew, friendReq, recapNew, guildChat } = useSnapshot(appState);
+  // T-11-944 길드 채팅 안 읽음 수(하단 탭 점과 같은 조회, 메모 5분이라 이 화면을 열 때마다 새로 묻지 않는다).
+  const guildUnread = unreadBadge(guildChat);
   const teamDot = ownerDotLabel({ friendReq, achNew });
   // T-11-604 안 본 새 시즌 결산이 있으면 명예관 칸에도 점, 누르면 그 시즌 결산부터 연다(하단 '구단주' 탭 점이 꺼진다).
   const hallDot = hallDotLabel(recapNew);
@@ -347,6 +353,7 @@ export default function Owner() {
         setCard(ownerTeamCard(r.data));
         setTourOn(!!r.data.tourOpen);
         setGuildOn(!!r.data.guildOpen);
+        if (r.data.guildOpen) refreshFriendPending();
       } else setCardFailed(true);
     });
     void track(fetchMarketFunds()).then((r) => alive && r.ok && setMarket(r.data));
@@ -365,6 +372,9 @@ export default function Owner() {
   const memberEntry =
     (MEMBERSHIP_LIVE && (Platform.OS !== 'ios' || MEMBERSHIP_IOS_LIVE)) || __DEV__;
   const playersTile = !guest || localCount > 0;
+  // T-11-892 로그인하지 않은 구단주에게도 길드 입구를 보인다(목록은 누구나 본다). 내 팀 응답이 없으니 공개 밸런스 설정의 guildOpen을 본다.
+  useSyncExternalStore(subscribeLatestBalance, balanceVersion);
+  const guestGuild = guest && latestBalance().values.guildOpen >= 1;
 
   return (
     <Screen>
@@ -583,7 +593,7 @@ export default function Owner() {
       ) : null}
 
       {/* T-11-567 바로가기: 한 줄 카드 여섯 장을 2열 칸으로 줄였다. 상점 넷은 상점 화면으로 옮겼다. */}
-      {linked || playersTile ? (
+      {linked || playersTile || guestGuild ? (
         <View
           testID="owner-tiles"
           accessibilityLabel={L.shortcutsHeading}
@@ -599,6 +609,16 @@ export default function Owner() {
                 appState.playersView = linked ? 'manage' : 'records';
                 go('players');
               }}
+            />
+          ) : null}
+          {guestGuild ? (
+            <Tile
+              testID="guild"
+              label={GD.entryAria}
+              title={GD.entryTitle}
+              sub={GD.entrySub}
+              fresh={XC.entryNew}
+              onPress={() => go('guild')}
             />
           ) : null}
           {linked ? (
@@ -642,10 +662,15 @@ export default function Owner() {
               {guildOn ? (
                 <Tile
                   testID="guild"
-                  label={GD.entryAria}
+                  label={
+                    guildUnread
+                      ? `${GD.entryAria} · ${GD.chatUnread({ n: guildUnread })}`
+                      : GD.entryAria
+                  }
                   title={GD.entryTitle}
                   sub={GD.entrySub}
                   fresh={XC.entryNew}
+                  dot={!!guildUnread}
                   onPress={() => go('guild')}
                 />
               ) : null}

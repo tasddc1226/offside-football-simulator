@@ -103,6 +103,11 @@ export interface Env {
   INSTAGRAM_ACCESS_TOKEN?: string;
   /** T-11-395 Threads 읽기: 장기 사용자 토큰. 60일 안에 Worker가 갱신해 원장에 둔다. */
   THREADS_ACCESS_TOKEN?: string;
+  /**
+   * T-11-875 새 승인 카드 · 새 사건을 알릴 외부 웹훅 주소(비밀값, orcaWake.ts). 없으면 알리지 않는다.
+   * 주소가 곧 인증이라 로그 · 오류 문구에 남기지 않는다.
+   */
+  ORCA_WEBHOOK_URL?: string;
   CF_D1_READ_TOKEN: string;
   CF_MCP_TOKEN?: string;
   GITHUB_TOKEN?: string;

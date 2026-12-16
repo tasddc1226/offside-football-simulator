@@ -45,7 +45,6 @@
     <div class="comp-sheet-actions">
       <label class="btn btn-primary btn-block">{T.pick}<input type="file" accept="image/*" hidden onchange={upload} data-act="comp-icon-pick" /></label>
       {#if compIcons.map[ko]}<button class="btn btn-block" data-act="comp-icon-reset" onclick={restore}>{T.reset}</button>{/if}
-      <button class="btn btn-block" onclick={onclose}>{T.close}</button>
     </div>
     <p class="muted fs-xs">{T.where}</p>
   </div>

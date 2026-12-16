@@ -99,7 +99,7 @@
 </LoadState>
 
 <style>
-  .lmd-article { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-left: 3px solid var(--accent); background: var(--surface-2, transparent); border-radius: var(--radius-sm, 8px); }
+  .lmd-article { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--radius-sm); }
   .lmd-article h2, .lmd-article p { margin: 0; }
   .lmd-article h2 { font-size: 1.1rem; line-height: 1.35; }
   .lmd-article p { line-height: 1.55; }

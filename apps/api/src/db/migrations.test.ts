@@ -261,12 +261,28 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'renamed_at',
     'last_active_at',
     'disbanded_at',
+    'xp',
   ],
   guild_members: ['profile_id', 'guild_id', 'role', 'joined_at', 'seen_at'],
   guild_applications: ['guild_id', 'profile_id', 'created_at', 'expires_at'],
   guild_bans: ['profile_id', 'guild_id', 'until'],
-  guild_weeks: ['guild_id', 'week', 'mission', 'progress', 'stage', 'members', 'closed_at'],
+  guild_weeks: [
+    'guild_id',
+    'week',
+    'mission',
+    'progress',
+    'stage',
+    'members',
+    'closed_at',
+    'target',
+    'base_members',
+    'active',
+    'score',
+    'rank',
+    'xp',
+  ],
   guild_week_members: ['week', 'profile_id', 'guild_id', 'contribution', 'claimed_at'],
+  guild_tidied: ['profile_id', 'guild_id', 'joined_at', 'at'],
   career_renames: ['id', 'career_id', 'profile_id', 'old_name', 'new_name', 'created_at'],
   owner_item_purchases: ['id', 'profile_id', 'item', 'qty', 'price', 'created_at'],
   scout_pity: ['profile_id', 'used', 'streak', 'elites', 'mode', 'updated_at'],
@@ -366,6 +382,7 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     // T-11-373 카드 강화 단계 · 그 단계 실패 수.
     'enhance',
     'enhance_fails',
+    'enhance_gauge',
   ],
   // T-11-373 카드 강화 시도 기록(구단 자금 지출 원장 · 멱등 키).
   card_enhance_log: [
@@ -427,6 +444,8 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'away_goals',
     'forfeit',
     'detail_json',
+    // T-11-965 경기 전 예상.
+    'odds_json',
   ],
   league_news_ai: [
     'season',
@@ -452,7 +471,8 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'created_at',
     'updated_at',
   ],
-  league_state: ['season', 'seed', 'tiers_json', 'drawn_at', 'done_at'],
+  // T-11-965 리그 시즌 공격 계수(배치 때 고정).
+  league_state: ['season', 'seed', 'tiers_json', 'drawn_at', 'done_at', 'atk_k'],
   manager_careers: [
     'id',
     'profile_id',
@@ -465,6 +485,7 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'service_season',
     'created_at',
     'finished_at',
+    'style_edit',
   ],
   market_daily: [
     'season',

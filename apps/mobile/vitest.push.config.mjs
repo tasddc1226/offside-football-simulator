@@ -8,6 +8,9 @@ export default {
     include: [
       'src/ui/scroll.test.mjs',
       'src/ui/barScroll.test.mjs',
+      'src/ui/rowWindow.test.mjs',
+      'src/ui/screenBack.test.mjs',
+      'src/components/rnFrameImage.test.mjs',
       'src/platform/push.test.mjs',
       'src/platform/pushTracking.test.mjs',
       'src/platform/pushPreferences.test.mjs',
@@ -27,6 +30,7 @@ export default {
       'src/platform/membership.test.mjs',
       'src/platform/adFree.test.mjs',
       'src/platform/starterPack.test.mjs',
+      'src/platform/purchaseEvent.test.mjs',
       'src/platform/playSignals.test.mjs',
       'src/analytics/retireExp.test.mjs',
       'src/game/nav.test.mjs',

@@ -19,13 +19,14 @@ import {
 } from '@offside/contracts';
 import { resolveBalance } from '@offside/contracts/balance';
 import { divisionRules, type DivisionRules } from '@offside/contracts/team-division';
-import { getActiveBalance } from '../db/repos/balance.js';
+import { activeBalanceQuery, getActiveBalance, rankGroupsOpenFrom } from '../db/repos/balance.js';
 import {
   ACH_RANK_PER_PAGE,
   TEAM_RANK_PER_PAGE,
   TEAM_STATS_MATCHES_MAX,
   usesRankLadder,
   type FormationId,
+  type TeamRankGroup,
 } from '@offside/contracts/owner-team';
 import { teamSeasonAt, teamSeasonClosed, teamSeasonName } from '@offside/contracts/service-seasons';
 import type { Context, Hono } from 'hono';
@@ -45,6 +46,7 @@ import {
   myTeamIn,
   ovrRankOf,
   ratingRankOf,
+  groupRankIn,
   valueRankOf,
   setTeamLike,
   slotIdsOf,
@@ -105,17 +107,35 @@ export function registerTeamRoutes(app: Hono<AppEnv>): void {
     const now = nowIso();
     const q = parseWithAppError(TeamRankQuerySchema, queryWithoutLang(c));
     const season = teamSeasonParam(q.season, now);
+    // T-11-864a 구간 · 루키 탭도 레이팅순에만 있고 디비전 탭보다 앞선다(엣지 키는 구간 4개 + 루키 1개만 늘어난다).
+    const group = q.sort === 'rating' ? q.group : undefined;
     // T-11-375 디비전 탭은 레이팅순에만 있다(다른 정렬에 붙으면 무시해 캐시 키를 늘리지 않는다).
-    const division = q.sort === 'rating' && usesRankLadder(season) ? q.division : undefined;
+    const division =
+      q.sort === 'rating' && usesRankLadder(season) && !group ? q.division : undefined;
     const buildPage = async (
       page: number,
       division?: number,
+      group?: TeamRankGroup,
     ): Promise<Omit<TeamRankResponse, 'seasons'>> => {
       const range =
         division === undefined
           ? undefined
           : divisionRange(await activeDivisionRules(getDb(c)), division);
-      const { rows, total } = await listTeamRanking(getDb(c), season, q.sort, page, now, range);
+      // 밸런스로 탭을 닫았으면 전체 목록을 준다(캐시가 빈 때만 읽는다).
+      const open = group ? rankGroupsOpenFrom((await activeBalanceQuery(getDb(c)))[0]) : false;
+      const picked = open ? group : undefined;
+      const { rows, total } = await listTeamRanking(
+        getDb(c),
+        season,
+        q.sort,
+        page,
+        now,
+        range,
+        picked,
+        !range && !picked
+          ? (load) => edgeCached(c, EDGE.teamRankTotal(season), 60, load)
+          : undefined,
+      );
       const [forms, supporters] = await Promise.all([
         listTeamRecentForm(
           getDb(c),
@@ -133,6 +153,7 @@ export function registerTeamRoutes(app: Hono<AppEnv>): void {
         sort: q.sort,
         page,
         total,
+        ...(picked ? { group: picked } : {}),
         items: rows.map((t, i) => ({
           rank: (page - 1) * TEAM_RANK_PER_PAGE + i + 1,
           teamId: t.id,
@@ -153,26 +174,30 @@ export function registerTeamRoutes(app: Hono<AppEnv>): void {
         })),
       };
     };
-    const pageOf = (page: number, division?: number) =>
-      edgeCached(c, EDGE.teamRank(season, q.sort, page, division), RANK_TTL, () =>
-        buildPage(page, division),
+    const pageOf = (page: number, division?: number, group?: TeamRankGroup) =>
+      edgeCached(c, EDGE.teamRank(season, q.sort, page, division, group), RANK_TTL, () =>
+        buildPage(page, division, group),
       );
     // 내 순위는 저장된 지표로 세고, 개인별 응답은 공유 캐시에 담지 않는다.
     if (q.me) {
       const session = await resolveSession(c);
       const db = getDb(c);
       const [team] = session ? await myTeamIn(db, session.profileId, season) : [];
+      // T-11-864a 구간 · 루키 탭의 '내 순위로'는 내 팀이 그 탭에 들 때만 순위가 있다(탭이 닫혔으면 전체 순위).
+      const g = group && rankGroupsOpenFrom((await activeBalanceQuery(db))[0]) ? group : undefined;
       const rank = team
-        ? await (q.sort === 'value'
-            ? valueRankOf(db, team, now)
-            : q.sort === 'ovr'
-              ? ovrRankOf(db, team)
-              : ratingRankOf(db, team))
+        ? await (g
+            ? groupRankIn(db, team, g)
+            : q.sort === 'value'
+              ? valueRankOf(db, team, now)
+              : q.sort === 'ovr'
+                ? ovrRankOf(db, team)
+                : ratingRankOf(db, team))
         : null;
       const me = team && rank ? { teamId: team.id, rank } : null;
       const page = me ? Math.ceil(me.rank / TEAM_RANK_PER_PAGE) : q.page;
       const targetPage = Math.min(page, 500);
-      let data = await pageOf(targetPage);
+      let data = await pageOf(targetPage, undefined, g);
       // 캐시된 공개 순서가 최근 변경으로 내 실제 순위와 다르면 최신 페이지를 직접 읽는다.
       if (
         q.sort === 'value' &&
@@ -188,7 +213,7 @@ export function registerTeamRoutes(app: Hono<AppEnv>): void {
         NO_STORE,
       );
     }
-    const data = await pageOf(q.page, division);
+    const data = await pageOf(q.page, division, group);
     return ok(c, TeamRankResponseSchema, withSeasons(data, now, reqLang(c)), 200, RANK_CACHE);
   });
 

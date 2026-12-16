@@ -135,5 +135,7 @@ export const tour: Translation<TourMsgs> = {
   infoTries: (p) => `You get ${p.n} attempts a day, refilled at 00:00 (KST)`,
   infoFee: 'The match fee is paid once, the first time you win that match',
   infoWeek: 'The ladder and ranking reset every Monday at 00:00 (KST)',
+  infoTitle:
+    'Clearing the main matches or finishing a week in the top 3 earns a permanent title in the Hall of Honors once the week ends',
   infoDraw: 'A draw after 90 minutes goes to penalties',
 };

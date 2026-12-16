@@ -30,4 +30,6 @@ export const rename: Translation<RenameMsgs> = {
   shopWeb: 'Rename tickets are sold in the app.',
   shopNote:
     'Rename a current player next to the name on the player screen, and retired or signed players from My players.',
+  liveNote:
+    "For a player still in their career, the name is public only while 'Show player name' is on in Settings, and it is applied by the next season upload at the latest.",
 };

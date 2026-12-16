@@ -12,7 +12,7 @@ import {
   type DetailPos,
   type ReportLine,
 } from '@offside/contracts/owner-team';
-import { oddsOfXg, oddsPercent } from '@offside/contracts/owner-team';
+import { oddsOfXg, oddsPercent, slotRating, type SlotPlayer } from '@offside/contracts/owner-team';
 import { tn } from '@offside/game/i18n/names';
 import { matchReportText as L } from './i18n/ko/matchReport.js';
 
@@ -104,6 +104,8 @@ export type MatchOddsView = {
   text: string;
   /** 예상이 낮았던 결과(이변 · 드문 패배)면 그 설명, 아니면 null. */
   rare: string | null;
+  /** rare가 패배 쪽 설명이다(T-11-877a 진 사람에게는 굵게 강조하지 않는다). */
+  rareLoss: boolean;
 };
 
 /**
@@ -116,13 +118,11 @@ export function matchOddsView(m: TeamMatch): MatchOddsView | null {
   if (me.xg === undefined || opp.xg === undefined) return null;
   const o = oddsPercent(oddsOfXg(me.xg, opp.xg));
   const p = me.goals > opp.goals ? o.win : me.goals < opp.goals ? o.loss : null;
+  const won = me.goals > opp.goals;
+  // T-11-877a 패배 문구("예상은 앞섰어요")가 늘 사실이도록, 예상 승률이 패배 확률보다 높았던 경기에만 낸다.
   const rare =
-    p === null || p > RARE_PCT
-      ? null
-      : me.goals > opp.goals
-        ? L.rareWin({ p })
-        : L.rareLoss({ p, n: Math.round(100 / Math.max(1, p)) });
-  return { ...o, text: L.oddsLine(o), rare };
+    p === null || p > RARE_PCT ? null : won ? L.rareWin({ p }) : o.win > o.loss ? L.rareLoss : null;
+  return { ...o, text: L.oddsLine(o), rare, rareLoss: rare !== null && !won };
 }
 
 /**
@@ -154,6 +154,19 @@ export function fixSlot(
   });
   return best;
 }
+
+/**
+ * T-11-877a 그 자리에 지금 선수보다 자리 실력이 높은 대기 카드(선발이 아닌 내 선수)가 있는지. 없으면 '바꾸기' 버튼을 내지 않는다
+ * (이미 가장 좋은 편성인데 바꾸라고 하지 않는다). 빈 자리는 유스 실력과 견준다.
+ */
+export const hasBetterBench = (
+  slot: DetailPos,
+  rating: number | null,
+  slots: readonly (string | null)[],
+  players: readonly (SlotPlayer & { careerId: string })[],
+  youth: number,
+): boolean =>
+  players.some((p) => !slots.includes(p.careerId) && slotRating(slot, p) > (rating ?? youth));
 
 /** 자리 이름(지금 언어). */
 export const slotName = (slot: DetailPos): string => tn(DETAIL_LABEL[slot]);

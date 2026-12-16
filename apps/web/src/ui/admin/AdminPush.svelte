@@ -15,7 +15,7 @@
   let error = $state('');
   let page = $state(0);
   let revision = 0;
-  const periods = () => [['1', L.today], ['yesterday', L.yesterday], ['7', L.week], ['30', L.month], ['90', L.quarter]] as const;
+  const periods = () => [['1', L.today], ['yesterday', L.yesterday], ['7', L.week], ['30', L.month], ['60', L.days60]] as const;
   onMount(() => { void load(); return () => { revision++; }; });
   async function load(fresh = false, more = false) {
     const rev = ++revision;

@@ -14,7 +14,7 @@ import { loadSeasonGauge } from '@offside/app-core/seasonSchedule';
 import { alpha } from '../../theme/colors';
 import { num, rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
-import { Btn, Card, Press, Txt } from '../../ui';
+import { Card, Press, Txt } from '../../ui';
 import { PopSheet } from '../../ui/PopSheet';
 import { useOnPull } from '../../ui/refresh';
 
@@ -141,7 +141,12 @@ export function SeasonGauge() {
         </Card>
       </Press>
       {open ? (
-        <PopSheet label={T.infoTitle} testID="season-gauge-sheet" onClose={() => setOpen(false)}>
+        <PopSheet
+          label={T.infoTitle}
+          testID="season-gauge-sheet"
+          onClose={() => setOpen(false)}
+          closeTestID="season-gauge-info-close"
+        >
           <View style={{ gap: 2 }}>
             <Txt v="eyebrow">Season progress</Txt>
             <Txt v="h3" bold accessibilityRole="header">
@@ -158,9 +163,6 @@ export function SeasonGauge() {
               </Txt>
             </View>
           ))}
-          <Btn block testID="season-gauge-info-close" onPress={() => setOpen(false)}>
-            {T.infoClose}
-          </Btn>
         </PopSheet>
       ) : null}
     </>

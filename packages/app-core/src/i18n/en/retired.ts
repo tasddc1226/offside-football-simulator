@@ -24,4 +24,14 @@ export const retired: Translation<RetiredMsgs> = {
     `See candidates right away with the same setup as the player you just retired (${p.pos} · focus ${p.focus}).`,
   nextSame: 'See candidates with this setup',
   nextOther: 'Pick another position',
+  bridgeEyebrow: 'My team',
+  bridgeTitle: 'Build your team with this player',
+  bridgeLoginBody:
+    'Log in to put the player you just retired in your starting lineup and play ranked matches against other owners.',
+  bridgeLoginNote: "Log in with Google or Apple and you'll go straight to building your team.",
+  bridgeTeamBody:
+    'Put the player you just retired in your lineup and start your first ranked match.',
+  bridgeTeamBtn: 'Build my team →',
+  bridgeWaiting: "Uploading the record. You can add the player to your team once it's done.",
+  bridgeLater: 'Next player first',
 };

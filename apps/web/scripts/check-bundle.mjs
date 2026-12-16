@@ -29,7 +29,10 @@ import { fileURLToPath } from 'node:url';
 // 운영 빌드 147.03KB로 넘었다(로컬 146.84KB). 유형 표는 선수 생성 엔진이 동기로 쓴다. 운영자 결정으로 148KB로.
 // T-11-865b: 오늘의 커리어 진입 연결 코드(화면 라우트 · 판에서 나오는 훅 · 홈 칸 지연 import · 세이브 분기)가 첫 화면에 실려
 // 로컬 147.42KB → 148.24KB(+0.82KB). 엔진(데일리 저널 · 그날 선수)과 화면 본체는 모두 지연 청크다. 운영자 결정으로 149KB로.
-const LIMIT_BYTES = 149 * 1024;
+// T-11-834: main이 운영 빌드 148.94KB인 상태에서 크리스마스 카드 입구(지연 import 한 블록) · 밸런스 키 xmasEvent가 실려 149.01KB.
+// 기간 판정 · 카드 본체는 모두 지연 청크다. 운영자 결정(12-07)으로 150KB로.
+// TODO(T-11-834): 크리스마스 이벤트 코드 정리(2027-01-05 이후) 때 149KB로 되돌린다.
+const LIMIT_BYTES = 150 * 1024;
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(scriptDir, '../dist');
@@ -84,6 +87,15 @@ console.log(`합계: ${totalKb} KB gzip (예산 ${LIMIT_BYTES / 1024} KB)`);
 
 if (totalGzipBytes > LIMIT_BYTES) {
   console.error(`첫 화면 JS gzip 합이 ${LIMIT_BYTES / 1024}KB 예산을 초과했다.`);
+  process.exit(1);
+}
+// T-11-967 PR CI(check-bundle-prod)는 가짜 공개 설정으로 빌드해 운영 빌드보다 조금(0.02KB) 작게 잰다. 예산에 바짝 붙은 PR이
+// 통과하고 운영 배포 검사에서 멈추지 않게, 그 검사는 이만큼 여유를 남기라고 요구한다(예산 숫자는 그대로).
+const marginBytes = Math.round(Number(process.env.BUNDLE_MARGIN_KB ?? 0) * 1024);
+if (marginBytes > 0 && totalGzipBytes > LIMIT_BYTES - marginBytes) {
+  console.error(
+    `첫 화면 JS gzip 합이 예산까지 ${(marginBytes / 1024).toFixed(2)}KB 여유를 남기지 않았다(운영 빌드는 조금 더 크다).`,
+  );
   process.exit(1);
 }
 

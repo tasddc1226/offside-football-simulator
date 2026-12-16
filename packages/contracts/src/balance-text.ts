@@ -211,6 +211,21 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '브라질 오퍼 가중치',
     desc: '브라질 구단이 오퍼를 낼 가중치(1이면 다른 리그와 같다). 한국 선수의 브라질행은 드물어 낮게 둔다',
   },
+  offerSpread: {
+    group: 'transfer',
+    label: '오퍼 구단 폭', // i18n-ignore 운영 도구 설명
+    desc: '이적 제의 구단을 고르는 가중치 폭(exp(-전력차²/값)). 클수록 평가값에서 먼 구단도 제의를 낸다. 20이 예전 값', // i18n-ignore 운영 도구 설명
+  },
+  offerEliteFloor: {
+    group: 'transfer',
+    label: '최상위 오퍼 하한 폭', // i18n-ignore 운영 도구 설명
+    desc: '평가값이 아주 높은 선수의 제의 하한을 최상위 구단 전력에서 이만큼 뺀 값까지 내린다. 새로 들어온 구단은 전력 차가 커서 오퍼 구단 폭(offerSpread)을 함께 넓혀야 실제로 제의가 온다. 6이 예전 값', // i18n-ignore 운영 도구 설명
+  },
+  offerPlayedMult: {
+    group: 'transfer',
+    label: '뛴 구단 오퍼 배수', // i18n-ignore 운영 도구 설명
+    desc: '선수가 이미 뛰었던 구단이 다시 제의를 낼 가중치 배수(1이면 차이 없음). 낮출수록 새 구단 제의가 늘어난다', // i18n-ignore 운영 도구 설명
+  },
   koreaStr: {
     group: 'national',
     label: 'A대표팀 전력',
@@ -300,6 +315,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'team',
     label: '리그 체력',
     desc: '오프사이드 리그에 연속 선발로 나간 선수의 자리 실력을 단계마다 깎는 비율. 3경기 연속부터 1단계, 최대 3단계이고 한 경기 쉬면 회복한다. 0이면 끈다. 랭크 경기 · 친선 · 컵에는 없다',
+  },
+  leagueAtkK: {
+    group: 'team',
+    label: '리그 전력 차이 반영', // i18n-ignore admin-only copy
+    desc: '오프사이드 리그 경기에서 공격과 상대 수비벽 10점 차이가 기대 득점에 주는 무게(지수). 0.3이 지금까지 값이고 높일수록 강한 팀이 이변 없이 이긴다. 리그 배치 때 고정돼 다음 리그 시즌부터 적용되고, 경기 전 예상에도 같이 쓴다', // i18n-ignore admin-only copy
   },
   cupAtkK: {
     group: 'team',
@@ -441,15 +461,45 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '디비전 보상 최소 경기 수',
     desc: '시즌 마감 디비전 보상을 받으려면 그 시즌 팀이 치른 랭크 경기(건 경기 + 받은 경기) 수가 이만큼 있어야 한다',
   },
+  rankGroupsOpen: {
+    group: 'division',
+    label: '팀 랭킹 구간 · 루키 탭', // i18n-ignore 운영 도구 설명
+    desc: '1이면 팀 랭킹에 OVR 구간(90 미만 · 90~94 · 95~99 · 100+) · 이번 시즌 루키 탭을 보이고 홈 · 팀 화면에 구간 순위를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
+  },
+  nationEditOpen: {
+    group: 'national',
+    label: '첫 시즌 국적 바꾸기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 첫 시즌 결산 전 선수 정보 고치기에서 국적을 한 번 무료로 바꿀 수 있다(대표팀 발탁 · 병역 결정 · 선택 대기 중에는 막힘). 0이면 국적 칸을 숨긴다. 이미 바꾼 국적은 그대로', // i18n-ignore 운영 도구 설명
+  },
   retiredPhysiqueOpen: {
     group: 'team',
     label: '은퇴 카드 체격 변경권', // i18n-ignore 운영 도구 설명
     desc: '1이면 체격 변경권을 판매하고 카드 표시 체격을 편집할 수 있다', // i18n-ignore 운영 도구 설명
   },
+  managerStyleOpen: {
+    group: 'team',
+    label: '감독 성향 바꾸기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 끝낸 감독 카드의 성향을 구단 자금으로 바꿀 수 있다. 0으로 닫아도 이미 바꾼 성향은 그대로', // i18n-ignore 운영 도구 설명
+  },
+  managerStylePrice: {
+    group: 'team',
+    label: '감독 성향 바꾸기 가격', // i18n-ignore 운영 도구 설명
+    desc: '한 번 바꿀 때 드는 구단 자금(만 원)', // i18n-ignore 운영 도구 설명
+  },
   starterHomeCard: {
     group: 'team',
     label: '홈 스타터팩 카드', // i18n-ignore 운영 도구 설명
     desc: '0이면 끔, 1이면 12/6 00:00 ~ 12/7 23:59(한국 시각)만, 2면 12/6부터 계속 앱 홈에 스타터팩 카드를 보인다. 아직 안 산 로그인 구단주에게만 보인다', // i18n-ignore 운영 도구 설명
+  },
+  onboardingOpen: {
+    group: 'team',
+    label: '첫 3일 안내 카드', // i18n-ignore 운영 도구 설명
+    desc: '1이면 가입 3일 안의 사용자 홈에 "오늘 할 3가지"(선수 은퇴 → 팀 만들기 → 랭크 경기) 단계 카드를 보인다. 0이면 숨긴다(보상 없음)', // i18n-ignore 운영 도구 설명
+  },
+  retireTeamBridge: {
+    group: 'team',
+    label: '은퇴 화면 팀 만들기 카드', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
+    desc: '1이면 이번 시즌 팀이 없는 사람의 은퇴 첫 화면에 "이 선수로 내 팀 만들기" 카드를 두고, 첫 은퇴 3회까지는 다음 선수 버튼보다 먼저 보인다. 로그인 카드 문구도 팀 만들기로 바꾼다. 0이면 지금 화면 그대로다', // i18n-ignore 운영 도구 설명
   },
   enhanceOpen: {
     group: 'team',
@@ -460,6 +510,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'team',
     label: '원정 투어 열기',
     desc: '1이면 원정 투어 도전과 주간 순위를 받는다. 0이면 닫는다(쌓인 진행 · 순위는 그대로 남는다)',
+  },
+  xmasEvent: {
+    group: 'team',
+    label: '크리스마스 이벤트 켜기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 정해진 기간(12/19~1/4)에 크리스마스 이벤트를 연다. 0이면 기간이어도 닫는다(받은 보상 · 칭호는 그대로 남는다)', // i18n-ignore 운영 도구 설명
   },
   dailyOpen: {
     group: 'team',
@@ -486,6 +541,16 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '길드 추천 카드 실험', // i18n-ignore 운영 도구 설명
     desc: '1이면 가입 3일 안 로그인 구단주를 프로필 해시로 반씩 나눠 A군 홈에만 길드 추천 카드를 보인다(B군은 계측만). 2주 뒤 0으로 끈다', // i18n-ignore 운영 도구 설명
   },
+  guildWelcome: {
+    group: 'team',
+    label: '신규 환영 길드 추천', // i18n-ignore 운영 도구 설명
+    desc: "1이면 길드에 없고 첫 구단주 팀을 만든 지 '신규 환영 추천 일수' 안인 구단주 홈에 길드 카드를 보이고, 누르면 찾기 화면을 '신규 환영만'으로 연다. 길드 추천 카드 실험 대상은 실험이 정한다", // i18n-ignore 운영 도구 설명
+  },
+  guildWelcomeDays: {
+    group: 'team',
+    label: '신규 환영 추천 일수', // i18n-ignore 운영 도구 설명
+    desc: '신규 환영 길드 추천 카드를 보일 기간(첫 구단주 팀을 만든 뒤 일수)', // i18n-ignore 운영 도구 설명
+  },
   guildLaunchWeek: {
     group: 'team',
     label: '길드 오픈 첫 주', // i18n-ignore 운영 도구 설명
@@ -496,6 +561,21 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '길드 오픈 첫 주 가입 마감', // i18n-ignore 운영 도구 설명
     desc: '이 시각(한국 시간 YYYYMMDDHH, 예: 2026121004) 전에 가입한 길드원은 첫 주 기여를 그 주 시작 전 가입 · 3일 규칙 없이 인정한다. 그 주에 다른 길드에서 나왔거나 내보내진 사람은 빼고, 보상은 한 사람 한 번이다. 0이면 예외 없음', // i18n-ignore 운영 도구 설명
   },
+  guildTidyOpen: {
+    group: 'team',
+    label: '길드 자리 정리 열기', // i18n-ignore 운영 도구 설명
+    desc: '1이면 길드장 · 부길드장이 14일 넘게 접속하지 않은 길드원을 재가입 제한 없이 내보낼 수 있다(지난 2주 미션 기여자는 남는다). 0이면 닫는다', // i18n-ignore 운영 도구 설명
+  },
+  guildLevel: {
+    group: 'team',
+    label: '길드 레벨 정산', // i18n-ignore 운영 도구 설명
+    desc: '1이면 월요일 주간 미션 마감 뒤 길드 경험치(10 × 단계 + 참여 인원 10명까지)와 주간 점수 · 순위를 굳히고, 길드 응답에 레벨 · 경험치 · 지난주 순위를 싣는다. 밀린 주는 오래된 주부터 한 번씩 정산한다. 켜려면 월요일 04:00(한국 시간) 전에 켠다. 0이면 정산하지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  guildRank: {
+    group: 'team',
+    label: '주간 길드 순위 공개', // i18n-ignore 운영 도구 설명
+    desc: '1이면 지난주 길드 순위 API와 순위 탭을 연다. 길드 레벨 정산(guildLevel)이 1일 때만 열린다. 0이면 닫는다', // i18n-ignore 운영 도구 설명
+  },
   enhanceCostScale: {
     group: 'team',
     label: '카드 강화 비용 배율',
@@ -505,6 +585,41 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'team',
     label: '카드 강화 확률 배율',
     desc: '카드 강화 단계별 성공 확률표(90% · 75% · 60% · 45% · 30%)에 곱하는 배율. 정수 퍼센트로 자르고 100%를 넘지 않는다. 단계별 확정 천장은 그대로다',
+  },
+  enhanceGaugeFrom: {
+    group: 'team',
+    label: '강화 게이지 시작 단계', // i18n-ignore 운영 도구 설명
+    desc: '지금 단계가 이 값 이상인 강화 시도의 실패(유지 · 하락)만 게이지를 쌓는다(5 = +5→+6 시도부터)', // i18n-ignore 운영 도구 설명
+  },
+  enhanceGaugeStep: {
+    group: 'team',
+    label: '강화 게이지 실패당 증가', // i18n-ignore 운영 도구 설명
+    desc: '시작 단계 이상에서 한 번 실패할 때 카드 게이지에 더하는 값. 0이면 게이지를 끈다', // i18n-ignore 운영 도구 설명
+  },
+  enhanceGaugeMax: {
+    group: 'team',
+    label: '강화 게이지 최대치', // i18n-ignore 운영 도구 설명
+    desc: '카드 게이지가 이 값에 닿으면 다음 강화 시도는 확정 성공이고, 성공하면 0으로 돌아간다. 카드마다 따로 쌓인다. 0이면 끈다(기본)', // i18n-ignore 운영 도구 설명
+  },
+  rookieEnhanceDays: {
+    group: 'team',
+    label: '새 구단주 강화 할인 기간', // i18n-ignore 운영 도구 설명
+    desc: '첫 팀을 만든 뒤 이 날수 동안 카드 강화 +1~+4 시도 비용을 rookieEnhanceScale배로 받는다(로그인 구단주만, 서버 계산). 0이면 끈다. 판매 · 유료 상품과 섞지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  rookieEnhanceScale: {
+    group: 'team',
+    label: '새 구단주 강화 할인 배율', // i18n-ignore 운영 도구 설명
+    desc: '새 구단주 강화 할인 기간에 +1~+4 시도 비용에 곱하는 배율(0.5 = 반값). 카드 강화 비용 배율과 함께 곱한다', // i18n-ignore 운영 도구 설명
+  },
+  rookieLoanOvr: {
+    group: 'team',
+    label: '새 구단주 임대 선수 OVR', // i18n-ignore 운영 도구 설명
+    desc: '첫 팀을 만든 뒤 rookieLoanDays일 동안 랭크 · 친선 경기의 빈 선발 자리를 이 실력의 임대 선수로 채운다(서버 계산). 50이면 유스 선수와 같아 꺼진다. 팀 OVR · 매칭 · 순위 · 판매 · 강화 · 가치 · 시너지에는 넣지 않는다', // i18n-ignore 운영 도구 설명
+  },
+  rookieLoanDays: {
+    group: 'team',
+    label: '새 구단주 임대 선수 기간', // i18n-ignore 운영 도구 설명
+    desc: '임대 선수가 뛰는 날수(첫 팀을 만든 시각부터). 0이면 끈다', // i18n-ignore 운영 도구 설명
   },
   teamDivReward3: {
     group: 'division',

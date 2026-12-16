@@ -178,6 +178,16 @@ const ko = {
   next: '다음',
   toWinter: '겨울 이적시장으로',
   toReview: '시즌 결산',
+  // T-11-885 빠른 진행(클럽 멤버십 혜택)
+  fastBtn: '빠른 진행',
+  fastLead:
+    '이야기 · 이적시장 · 시즌 결산이 나올 때까지 지금 지시로 이어서 치러요. 결과는 직접 진행할 때와 같아요.',
+  fastLocked: '빠른 진행은 클럽 멤버십 혜택이에요. 구단주 화면의 클럽 멤버십에서 가입할 수 있어요.',
+  fastDone: (p: { n: number; w: number; d: number; l: number }) =>
+    `${p.n}구간을 치렀어요. ${p.w}승 ${p.d}무 ${p.l}패예요.`,
+  fastStop_event: '선택지 이야기가 나와서 멈췄어요.',
+  fastStop_window: '겨울 이적시장이 열려서 멈췄어요.',
+  fastStop_review: '시즌이 끝나서 결산에서 멈췄어요.',
   // 선수 이야기(감독 커리어 3에서 새로 생긴 것)
   ev_playtime_t: '출전 시간 불만',
   ev_playtime_b: (p: { name: string }) =>

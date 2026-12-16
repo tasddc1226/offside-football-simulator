@@ -198,7 +198,12 @@ export function LeaguePicker({
         </View>
       ) : null}
       {open ? (
-        <PopSheet label={L.pickLeague} testID="league-pick-sheet" onClose={() => setOpen(false)}>
+        <PopSheet
+          label={L.pickLeague}
+          testID="league-pick-sheet"
+          onClose={() => setOpen(false)}
+          closeTestID="league-pick-close"
+        >
           <View style={{ gap: 16 }}>
             <Txt v="h3" bold accessibilityRole="header">
               {L.pickLeague}
@@ -250,9 +255,6 @@ export function LeaguePicker({
                 </View>
               </View>
             ))}
-            <Btn block onPress={() => setOpen(false)} testID="league-pick-close">
-              {L.sheetClose}
-            </Btn>
           </View>
         </PopSheet>
       ) : null}
@@ -329,6 +331,36 @@ function MyMatches({
             {my.next.when}
           </Txt>
         </View>
+      ) : null}
+      {/* T-11-965 경기 전 예상(명단이 잠긴 뒤 경기와 같은 계산, 웹 data-league-odds와 같은 구성). */}
+      {my.next?.odds ? (
+        <View style={{ gap: 4 }} testID="league-odds">
+          <Txt v="sm" num>
+            {C.oddsLine(my.next.odds)}
+          </Txt>
+          <View
+            style={{
+              flexDirection: 'row',
+              height: 6,
+              borderRadius: 3,
+              overflow: 'hidden',
+              backgroundColor: c.line,
+            }}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <View style={{ flex: my.next.odds.win, backgroundColor: c.good }} />
+            <View style={{ flex: my.next.odds.draw, backgroundColor: c.muted }} />
+            <View style={{ flex: my.next.odds.loss, backgroundColor: c.warn }} />
+          </View>
+          <Txt v="xs" tone="muted">
+            {L.myMatchOddsNote}
+          </Txt>
+        </View>
+      ) : my.next && !my.next.match.forfeit ? (
+        <Txt v="xs" tone="muted" testID="league-odds-pending">
+          {L.myMatchOddsPending}
+        </Txt>
       ) : null}
     </Card>
   );
@@ -798,6 +830,23 @@ function Rounds({
                     {L.forfeitScore}
                   </Txt>
                 ) : null}
+                {m.odds && !m.played ? (
+                  <Txt
+                    v="xs"
+                    tone="muted"
+                    num
+                    testID={`league-match-odds-${m.id}`}
+                    accessibilityLabel={L.matchOddsAria({
+                      home: name(m.homeTeamId),
+                      away: name(m.awayTeamId),
+                      h: m.odds.home,
+                      d: m.odds.draw,
+                      a: m.odds.away,
+                    })}
+                  >
+                    {L.matchOdds({ h: m.odds.home, d: m.odds.draw, a: m.odds.away })}
+                  </Txt>
+                ) : null}
                 {derbies.has(m.id) ? (
                   <View testID={`league-derby-${m.id}`}>
                     <Pill tone="warn">{N.derbyTag}</Pill>
@@ -948,7 +997,10 @@ function Rounds({
   );
 }
 
-/** 고른 리그 하나: 순위표 + 라운드. 리그를 바꾸면 새로 부른다(메모 60초). */
+/**
+ * 고른 리그 하나: 순위표 + 라운드. 리그를 바꾸면 새로 부른다(메모 60초).
+ * T-11-913 리그 화면은 순위표를 맨 위에 둔다: part='table'(순위표만) · 'rest'(내 경기 · 라운드 · 기록).
+ */
 export function LeagueBoard({
   season,
   pick,
@@ -959,6 +1011,7 @@ export function LeagueBoard({
   setRound,
   onopen,
   onteam,
+  part = 'all',
 }: {
   season: number;
   pick: LeaguePick;
@@ -969,6 +1022,7 @@ export function LeagueBoard({
   setRound: (n: number) => void;
   onopen: (m: LeagueMatch, table: LeagueTableResponse) => void;
   onteam: (teamId: string) => void;
+  part?: 'table' | 'rest' | 'all';
 }) {
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [table, setTable] = useState<LeagueTableResponse | null>(null);
@@ -995,6 +1049,8 @@ export function LeagueBoard({
     ) : (
       <Skeleton height={320} />
     );
+  if (part === 'table')
+    return <Standings table={table} bottomTier={bottomTier} mineId={mineId} onteam={onteam} />;
   if (live)
     return (
       <FinalLive
@@ -1009,7 +1065,9 @@ export function LeagueBoard({
   return (
     <>
       <MyMatches table={table} mineId={mineId} onopen={(m) => onopen(m, table)} />
-      <Standings table={table} bottomTier={bottomTier} mineId={mineId} onteam={onteam} />
+      {part === 'all' ? (
+        <Standings table={table} bottomTier={bottomTier} mineId={mineId} onteam={onteam} />
+      ) : null}
       <Rounds
         table={table}
         round={round}

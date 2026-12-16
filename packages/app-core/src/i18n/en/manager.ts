@@ -94,6 +94,8 @@ export const manager: Translation<ManagerMsgs> = {
   historyRest: (p) => `Season ${p.n} · Off`,
   myManagers: 'My managers',
   noManagers: 'You have no finished manager careers yet.',
+  seasonLog: 'Season log',
+  seasonLogNone: 'This manager finished before season logs were saved, so there is none to show.',
   grade: (p) => `Grade ${p.grade}`,
   seasons: (p) => `${p.n} ${p.n === 1 ? 'season' : 'seasons'}`,
   specials: 'Specialties',
@@ -118,6 +120,18 @@ export const manager: Translation<ManagerMsgs> = {
   releaseOk: 'Sack',
   releaseDone: (p: { name: string }) => `You sacked ${p.name}.`,
   releaseFail: 'Could not sack the manager.',
+  // T-11-886 Change a finished manager's style (club funds).
+  styleChange: 'Change style',
+  styleTitle: (p: { name: string }) => `Change ${p.name}'s style`,
+  styleLead:
+    'Mastery, specialties and grade stay the same. Only the style used in the manager slot changes. The manager record keeps the original style.',
+  styleNow: (p: { style: string }) => `Current style: ${p.style}`,
+  stylePrice: (p: { amount: string; balance: string }) =>
+    `Price ${p.amount} · Club funds ${p.balance}`,
+  styleSeated: 'Take this manager out of the manager slot first to change the style.',
+  styleShort: 'Not enough club funds.',
+  styleOk: 'Change',
+  styleDone: (p: { name: string }) => `Changed ${p.name}'s style.`,
   lineAtk: 'Attack',
   lineMid: 'Midfield',
   lineDef: 'Defense',

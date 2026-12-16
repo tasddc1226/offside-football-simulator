@@ -40,6 +40,7 @@ import {
   usesRankLadder,
   shapeOf,
   LEGACY_NO_SALARY_BUDGET,
+  rookieLoanOf,
   type FormationId,
 } from '@offside/contracts/owner-team';
 import { teamSeasonAt } from '@offside/contracts/service-seasons';
@@ -68,6 +69,8 @@ import {
   friendlyTeamOf,
   listEligibleCareers,
   listMyTeams,
+  groupRankOf,
+  isRookieIn,
   listOpponentCandidates,
   listMatchesPage,
   listStatsMatches,
@@ -87,7 +90,7 @@ import {
 } from '../db/repos/ownerTeams.js';
 import { membersOf } from '../db/repos/memberships.js';
 import { supporterMap, supportersOf, tenuresOf } from '../db/repos/memberTenure.js';
-import { achievementRankOf } from '../db/repos/ownerAchievements.js';
+import { achievementRankOf, type AchievementRow } from '../db/repos/ownerAchievements.js';
 import { teamCoachOf } from '../db/repos/managers.js';
 import {
   activeBalanceQuery,
@@ -97,6 +100,7 @@ import {
   tourOpenFrom,
   guildOpenFrom,
   leagueFatigueFrom,
+  rankGroupsOpenFrom,
 } from '../db/repos/balance.js';
 import { leagueMatches, leagueState, ownerFunds, ownerTeams } from '../db/schema.js';
 import { claimMatchIncomeAd } from '../db/repos/matchIncome.js';
@@ -117,6 +121,7 @@ import {
   oddsPercent,
   rankedAtkK,
 } from '../team/sim.js';
+import { loanFill, rookieLoansOf } from '../team/rookieLoan.js';
 import { lineupsOf, matchViews } from '../team/match.js';
 import { teamStatsView } from '../team/stats.js';
 import {
@@ -147,6 +152,19 @@ const OPPONENTS_SHOWN = 5;
 /** T-11-262 업적 랭킹 인원 엣지 캐시 TTL(초). */
 const ACH_RANKED_TTL = 300;
 
+function ownerAchievementStanding(c: Context<AppEnv>, db: Db, row: AchievementRow) {
+  // A changed score or tie-break time must be reflected on the owner's next request.
+  const key = [row.season, row.profileId, row.score, row.reachedAt]
+    .map(String)
+    .map(encodeURIComponent)
+    .join('/');
+  return edgeCached(c, `/_private/achievement-standing/${key}`, 60, () =>
+    achievementRankOf(db, row, (load) =>
+      edgeCached(c, EDGE.achRanked(row.season), ACH_RANKED_TTL, load),
+    ),
+  );
+}
+
 const liveNotFound = () => notFoundError('진행 중인 경기를 찾지 못했어요.', 'TEAM_LIVE_NOT_FOUND');
 
 /** T-11-387 마감한 장면 경기의 뒷일: 두 팀 통계 캐시 · 두 구단주 점수. */
@@ -158,12 +176,13 @@ function afterLiveFinal(c: Context<AppEnv>, f: Finalized) {
 /** 떠난 장면 경기를 자동 선택으로 마감한다. */
 /** T-11-627 경기 전 예상(내 팀이 홈). 경기 한 판과 같은 명단 · 공격 계수 · 감독으로 계산한다. */
 async function opponentOdds(db: Db, season: number, mine: OwnerTeamRow, opp: OwnerTeamRow) {
-  const [[active], lineups] = await Promise.all([
-    activeBalanceQuery(db),
-    lineupsOf(db, season, mine, opp),
-  ]);
+  const [active] = await activeBalanceQuery(db);
+  const bal = resolveBalance(active ? balanceVersionOf(active).values : undefined);
+  // T-11-901 경기 한 판과 같은 임대 선수(꺼져 있으면 쿼리하지 않는다).
+  const loans = await rookieLoansOf(db, [mine.profileId, opp.profileId], bal, nowIso());
+  const lineups = await lineupsOf(db, season, mine, opp, { loan: loanFill(loans, mine, opp) });
   if (filledCount(lineups.home) === 0 || filledCount(lineups.away) === 0) return null;
-  const { rankAtkK } = resolveBalance(active ? balanceVersionOf(active).values : undefined);
+  const { rankAtkK } = bal;
   return oddsPercent(
     matchOdds(lineups.home, lineups.away, season, {
       atkK: rankedAtkK(season, rankAtkK),
@@ -260,6 +279,19 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
     }
     const coach = team ? await coachOf(db, team) : null;
     const fatigue = team && editableSeason ? await fatigueOf(db, team.id, balance) : null;
+    // T-11-864a 지금 시즌 팀의 구간 순위(밸런스 rankGroupsOpen, 이미 읽은 내 팀 목록으로 루키를 가린다). 랭킹 탭은 지금
+    // 시즌으로 열리므로 지난 시즌 팀에는 싣지 않는다.
+    const groupRank =
+      found && found.season === current && rankGroupsOpenFrom(balance)
+        ? await groupRankOf(db, found, isRookieIn(teams, found.season))
+        : null;
+    // T-11-901 새 구단주 임대 선수(이미 읽은 내 팀 목록의 가장 이른 생성 시각으로 센다, 추가 쿼리 없음).
+    const loanBal = resolveBalance(balance ? balanceVersionOf(balance).values : undefined);
+    const firstAt = teams.reduce<string | null>(
+      (min, t) => (min === null || t.createdAt < min ? t.createdAt : min),
+      null,
+    );
+    const rookieLoan = rookieLoanOf(firstAt, loanBal.rookieLoanDays, loanBal.rookieLoanOvr, now);
     return ok(
       c,
       OwnerTeamResponseSchema,
@@ -302,6 +334,8 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
         // 컵 성적은 최근 대회부터 온다 — 첫 우승이 가장 최근 우승.
         ownerTitle: me.title,
         ...(fatigue ? { fatigue } : {}),
+        ...(groupRank ? { groupRank } : {}),
+        ...(rookieLoan ? { rookieLoan } : {}),
       },
       200,
       NO_STORE,
@@ -586,11 +620,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
     const db = getDb(c);
     const { groups, row } = await refreshOwnerAchievements(db, me, season, now, false);
     // T-11-489 상위 비율 시즌은 등급이 순위로 정해져 순위를 함께 준다(랭킹 인원은 업적 화면과 같은 엣지 캐시).
-    const standing = achTierByRank(season)
-      ? await achievementRankOf(db, row, (load) =>
-          edgeCached(c, EDGE.achRanked(season), ACH_RANKED_TTL, load),
-        )
-      : {};
+    const standing = achTierByRank(season) ? await ownerAchievementStanding(c, db, row) : {};
     return ok(
       c,
       ClubAchievementNotificationsSchema,
@@ -617,10 +647,7 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
       now,
       false,
     );
-    // T-11-262 랭킹 인원은 모두에게 같다 — 시즌마다 5분 엣지 캐시(순위는 사람마다 달라 매번 센다).
-    const { rank, ranked } = await achievementRankOf(db, row, (load) =>
-      edgeCached(c, EDGE.achRanked(season), ACH_RANKED_TTL, load),
-    );
+    const { rank, ranked } = await ownerAchievementStanding(c, db, row);
     const lang = reqLang(c);
     return ok(
       c,

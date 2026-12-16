@@ -1,0 +1,24 @@
+{
+  "id": "settings-account-delete-confirmation",
+  "title": "계정 삭제 확인",
+  "items": [
+    "설정에서 로그아웃은 바로 선택할 수 있어요. 계정을 삭제하려면 계정 관리에서 ‘삭제’를 입력하고 확인해 주세요."
+  ],
+  "en": {
+    "title": "Account deletion confirmation",
+    "items": [
+      "Log out directly from Settings. To delete your account, open Manage account, type DELETE and confirm."
+    ]
+  },
+  "ja": {
+    "title": "アカウント削除の確認",
+    "items": [
+      "設定からログアウトできます。アカウントを削除するには、アカウント管理で「削除」と入力して確定してください。"
+    ]
+  },
+  "zh": {
+    "title": "刪除帳號前的確認",
+    "items": ["可以直接在設定中登出。若要刪除帳號，請開啟帳號管理，輸入「刪除」並確認。"]
+  },
+  "availability": "web-app"
+}

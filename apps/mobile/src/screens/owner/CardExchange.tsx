@@ -278,6 +278,7 @@ export function CardExchange({ onClose }: { onClose: () => void }) {
       step={confirm ? 'confirm' : (def?.id ?? (done ? 'done' : 'list'))}
       testID="card-exchange"
       onClose={onClose}
+      closeX={false}
     >
       <View style={{ gap: 12, paddingHorizontal: 16, paddingBottom: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

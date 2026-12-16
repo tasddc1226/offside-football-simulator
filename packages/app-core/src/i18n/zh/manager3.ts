@@ -169,6 +169,13 @@ export const manager3: Translation<Manager3Msgs> = {
   next: '下一步',
   toWinter: '前往冬季轉會窗',
   toReview: '賽季總結',
+  fastBtn: '快速進行',
+  fastLead: '以目前的指示繼續進行，直到出現故事、轉會窗或賽季總結。結果與手動進行相同。',
+  fastLocked: '快速進行是俱樂部會員福利。可在老闆畫面的「俱樂部會員」中加入。',
+  fastDone: (p) => `已進行 ${p.n} 個區段：${p.w} 勝 ${p.d} 和 ${p.l} 負。`,
+  fastStop_event: '出現需要選擇的故事，已暫停。',
+  fastStop_window: '冬季轉會窗開啟，已暫停。',
+  fastStop_review: '賽季結束，已在總結暫停。',
   // 球員故事（總教練生涯 3 新增）
   ev_playtime_t: '對出賽時間的不滿',
   ev_playtime_b: (p) => `${p.name}敲了敲總教練辦公室的門，問為什麼不用自己。`,

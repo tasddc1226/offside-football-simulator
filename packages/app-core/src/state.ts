@@ -20,6 +20,7 @@ import type { GameState, HofEntry, LegendSource } from '@offside/game/types';
 import type { CreateLook } from '@offside/game/look';
 import type { Candidate } from '@offside/game/candidates';
 import type { PhaseReport } from './sheets.js';
+import type { TeamRankGroup } from '@offside/contracts/owner-team';
 
 /** 기록실(하단 메뉴 'hof')의 탭. T-11-028 'ach' = 업적 랭킹. T-11-463 'best11' = 시즌 BEST 11. T-11-723 'daily' = 오늘의 랭킹. */
 export type HofTab = 'legends' | 'daily' | 'best11' | 'rn' | 'teams' | 'ach';
@@ -40,6 +41,8 @@ export type HofView = {
   dpos?: DetailPos | null;
   /** T-11-129 팀 랭킹 탭을 열 때의 정렬(홈 구단 가치 TOP 3의 전체 보기). 없으면 레이팅. */
   teamSort?: TeamRankSort;
+  /** T-11-864a 팀 랭킹 구간 · 루키 탭(홈 '구간 n위' 줄에서 열 때). 없으면 전체. */
+  teamGroup?: TeamRankGroup | undefined;
   /** T-11-150 team 팀의 구단주 프로필을 연다(팀 프로필 대신). */
   owner?: boolean;
   /** 팀 프로필을 열면 선발 그라운드까지 내려서 보여 준다(라운지 팀 공유). 한 번 쓰면 지운다. */
@@ -297,6 +300,8 @@ export interface AppState {
   honorsVisit: string | null;
   /** T-11-142 받은 친구 신청 수 — 하단 '구단주'·내 팀 '경기' 탭·'친구' 버튼의 점(friendPending). */
   friendReq: number;
+  /** T-11-944 길드 채팅 안 읽음 수 — 구단주 화면 길드 칸 · 길드 채팅 탭의 배지(friendPending과 같은 조회). */
+  guildChat: number;
 }
 
 /** 기기·브라우저 언어 태그(웹 navigator.languages, 앱은 Intl). 읽을 수 없으면 빈 목록. */
@@ -344,4 +349,5 @@ export const initialAppState = (): AppState => ({
   honorsSeason: null,
   honorsVisit: null,
   friendReq: 0,
+  guildChat: 0,
 });

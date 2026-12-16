@@ -48,7 +48,7 @@ test('/settings?google=linked: 토스트 표시 후 URL 정리', async ({ page }
 
   await page.locator('[data-act="settings"]').click();
   const account = page.locator('#account-slot');
-  await expect(account).toContainText('연동 해제');
+  await expect(account.getByRole('button', { name: '계정 관리' })).toBeVisible();
   await expect(account).toContainText('te***@gmail.com');
 });
 
@@ -130,6 +130,7 @@ test('T-11-431 구글 연동 해제는 확인 시트를 거치고, 실패하면 
   await page.goto('/');
   await page.locator('[data-act="settings"]').click();
   const account = page.locator('#account-slot');
+  await account.locator('[data-act="manage-account"]').click();
   await account.locator('[data-act="unlink"]').click();
   await expect(page.locator('#sheet')).toContainText('구글 연동을 해제할까요?');
   await expect(page.locator('#sheet')).toContainText('로그인하지 않은 상태가 돼요');

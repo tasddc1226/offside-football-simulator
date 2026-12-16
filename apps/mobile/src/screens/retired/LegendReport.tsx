@@ -27,6 +27,7 @@ import {
   careerClubs,
   nationalEvents,
   honoursRoll,
+  awardsRoll,
   type ChapterEvent,
   type HonourLine,
 } from '@offside/game/retirement-report';
@@ -149,7 +150,9 @@ export function LegendReport({
   const national = d ? nationalEvents(d) : [];
   const caps = d ? d.nat.caps : v.totals.caps;
   const honours = d ? honoursRoll(d.trophies) : [];
-  const awards = d ? honoursRoll(d.awards).slice(0, 8) : [];
+  // T-11-888 세계 개인상(발롱도르 등)은 횟수와 상관없이 먼저, 나머지는 많이 받은 순으로 8개까지.
+  const awardRoll = d ? awardsRoll(d.awards) : { list: [], more: 0 };
+  const awards = awardRoll.list;
   const span = d?.career.length ? `${d.career[0]!.year} — ${d.career.at(-1)!.year}` : null;
   const breakdown = d ? legendScoreBreakdown(d) : null;
   // T-10-100 은퇴 가치: 가장 비쌌던 세 시즌 몸값 평균에 레전드 점수만큼 웃돈.
@@ -664,6 +667,17 @@ export function LegendReport({
                 <>
                   <Kicker style={{ textAlign: 'center', marginTop: 26 }}>Individual Awards</Kicker>
                   <RollLines list={awards} from={honours.length} />
+                  {awardRoll.more ? (
+                    <FText
+                      testID="legend-awards-more"
+                      tone="muted"
+                      size={0.875}
+                      lh={1.35}
+                      style={{ textAlign: 'center', marginTop: 4 }}
+                    >
+                      {L.awardsMore({ n: awardRoll.more })}
+                    </FText>
+                  ) : null}
                 </>
               ) : null}
             </View>

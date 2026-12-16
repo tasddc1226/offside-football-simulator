@@ -55,6 +55,16 @@ export function measureShown(target: View | null, cb: (share: number) => void) {
     }),
   );
 }
+/** 화면 안의 한 칸이 스크롤 내용 안에서 시작하는 y를 잰다(T-11-878 보이는 줄만 그리는 목록). */
+export function measureContentTop(target: View | null, cb: (top: number) => void) {
+  const viewport = view?.getNativeScrollRef();
+  if (!target || !viewport) return;
+  target.measureLayout(
+    viewport,
+    (_x, top) => cb(top),
+    () => {},
+  );
+}
 /** 화면 안의 한 칸이 위쪽에 보이게 내린다(T-11-152 후보 화면 → 리롤권 상점). */
 export function scrollToView(target: View | null, animated = false) {
   const scroll = view;

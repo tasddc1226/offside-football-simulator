@@ -2,6 +2,7 @@
 import { useContext, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GAP } from '@offside/app-core/design-tokens';
 import { alpha } from '../theme/colors';
 import { useColors } from '../theme/useColors';
 import { Btn } from './Btn';
@@ -31,7 +32,7 @@ export function ActionBar({
               borderTopWidth: 1,
               borderTopColor: c.line,
               paddingTop: 10,
-              paddingHorizontal: 16,
+              paddingHorizontal: GAP.gutter,
               paddingBottom: 10 + (barBelow ? 0 : insets.bottom),
               gap: 8,
               flexDirection: row ? 'row' : 'column',

@@ -7,12 +7,17 @@ import { attendanceReminderText as attendanceKo } from '../i18n/ko/attendanceRem
 import { attendanceReminderText as attendanceEn } from '../i18n/en/attendanceReminder.js';
 import { attendanceReminderText as attendanceJa } from '../i18n/ja/attendanceReminder.js';
 import { attendanceReminderText as attendanceZh } from '../i18n/zh/attendanceReminder.js';
+import { dailyPushText as dailyKo } from '../i18n/ko/dailyPush.js';
+import { dailyPushText as dailyEn } from '../i18n/en/dailyPush.js';
+import { dailyPushText as dailyJa } from '../i18n/ja/dailyPush.js';
+import { dailyPushText as dailyZh } from '../i18n/zh/dailyPush.js';
 import { opsPushText as opsKo, type OpsPushKey } from '../i18n/ko/opsPush.js';
 import { opsPushText as opsEn } from '../i18n/en/opsPush.js';
 import { opsPushText as opsJa } from '../i18n/ja/opsPush.js';
 import { opsPushText as opsZh } from '../i18n/zh/opsPush.js';
 import { RETIRED_NUMBER_SCOUTS } from '@offside/contracts/cup';
 import { INVITE_REROLLS, INVITE_SCOUTS } from '@offside/contracts/owner-team';
+import { XMAS_INVITE_MULT } from '@offside/contracts/xmas';
 import { OLD_INVITEE, OLD_INVITER, PUSH_JA, PUSH_TAIL_JA } from '../i18n/ja/push.js';
 import { PUSH_TAIL_ZH, PUSH_ZH } from '../i18n/zh/push.js';
 import { cupText } from '../cupText.js';
@@ -32,6 +37,10 @@ const EN: Record<string, string> = {
     "Your guild cleared stage 2 of last week's mission. Claim it from Guild on your club screen.",
   [guildPushKo.weekBody[2]]:
     "Your guild cleared all 3 stages of last week's mission. Claim it from Guild on your club screen.",
+  // T-11-927 guild tidy (keys: i18n/ko/guildPush.ts).
+  [guildPushKo.tidyTitle]: 'Your guild spot was freed up',
+  [guildPushKo.tidyBody]:
+    "You were moved out of your guild after a long time away. There's no rejoin restriction, and if you return to the same guild within 30 days, your join date stays the same.",
   '오프사이드 공지': 'OFFSIDE notice',
   '오프사이드 릴리즈 노트': 'OFFSIDE release notes',
   '오프사이드 알림 테스트': 'OFFSIDE notification test',
@@ -56,6 +65,9 @@ const EN: Record<string, string> = {
   [`커리어를 끝까지 마쳐 선수 후보 리롤권 ${INVITE_REROLLS}장과 프리미엄 스카우트권 ${INVITE_SCOUTS}장을 받았어요.`]: `You finished a career and got ${INVITE_REROLLS} candidate rerolls and ${INVITE_SCOUTS} premium scout ticket.`, // i18n-ignore: 번역표 키
   '초대한 친구가 커리어를 마쳤어요': 'A friend you invited finished a career', // i18n-ignore: 번역표 키
   [`친구 초대 보상으로 선수 후보 리롤권 ${INVITE_REROLLS}장과 프리미엄 스카우트권 ${INVITE_SCOUTS}장을 받았어요.`]: `You got ${INVITE_REROLLS} candidate rerolls and ${INVITE_SCOUTS} premium scout ticket as an invite reward.`, // i18n-ignore: 번역표 키
+  // T-11-834 크리스마스 기간 2배 초대 보상.
+  [`커리어를 끝까지 마쳐 선수 후보 리롤권 ${INVITE_REROLLS * XMAS_INVITE_MULT}장과 프리미엄 스카우트권 ${INVITE_SCOUTS * XMAS_INVITE_MULT}장을 받았어요.`]: `You finished a career and got ${INVITE_REROLLS * XMAS_INVITE_MULT} candidate rerolls and ${INVITE_SCOUTS * XMAS_INVITE_MULT} premium scout tickets.`, // i18n-ignore: 번역표 키
+  [`친구 초대 보상으로 선수 후보 리롤권 ${INVITE_REROLLS * XMAS_INVITE_MULT}장과 프리미엄 스카우트권 ${INVITE_SCOUTS * XMAS_INVITE_MULT}장을 받았어요.`]: `You got ${INVITE_REROLLS * XMAS_INVITE_MULT} candidate rerolls and ${INVITE_SCOUTS * XMAS_INVITE_MULT} premium scout tickets as an invite reward.`, // i18n-ignore: 번역표 키
   // T-11-244 retired number reward (db/repos/itemShop.ts).
   '영구결번 보상을 받았어요': 'You got a retired number reward', // i18n-ignore: 번역표 키
   [`영구결번 보상으로 프리미엄 스카우트권 ${RETIRED_NUMBER_SCOUTS}장을 받았어요.`]: `Your retired number earned you ${RETIRED_NUMBER_SCOUTS} premium scout ticket.`, // i18n-ignore: 번역표 키
@@ -85,6 +97,14 @@ const TABLES: Record<
   zh: { exact: PUSH_ZH, tails: PUSH_TAIL_ZH, sep: '。' },
 };
 
+/** 오늘의 커리어 결과 본문(`{total}명 중 {rank}위였어요. …`)을 숫자 자리와 함께 맞춘다. */
+const DAILY_BODY = new RegExp(
+  `^${dailyKo.body
+    .replace(/[.*+?^$()|[\]\\]/g, '\\$&')
+    .replace('{total}', '([\\d,]+)')
+    .replace('{rank}', '([\\d,]+)')}$`,
+);
+
 /** T-11-588 푸시를 쓸 언어. career_activity.lang이 옮기는 언어가 아니면(기록이 없으면) 한국어. */
 export const pushLang = (lang: string | null | undefined): Lang =>
   (TRANSLATED_LOCALES as readonly string[]).includes(lang ?? '') ? (lang as Lang) : 'ko';
@@ -103,6 +123,11 @@ export function pushText(ko: string, lang: Lang): string {
   const attendance = { en: attendanceEn, ja: attendanceJa, zh: attendanceZh }[lang];
   if (ko === attendanceKo.title) return attendance.title;
   if (ko === attendanceKo.body) return attendance.body;
+  // T-11-865d 오늘의 커리어 아침 결과(숫자 자리는 되읽어 옮긴다).
+  const daily = { en: dailyEn, ja: dailyJa, zh: dailyZh }[lang];
+  if (ko === dailyKo.title) return daily.title;
+  const dm = DAILY_BODY.exec(ko);
+  if (dm) return daily.body.replace('{total}', dm[1]!).replace('{rank}', dm[2]!);
   // T-11-851 운영자가 한 번 보내는 푸시(i18n/ko/opsPush.ts).
   const ops = { en: opsEn, ja: opsJa, zh: opsZh }[lang];
   for (const key of Object.keys(opsKo) as OpsPushKey[]) {

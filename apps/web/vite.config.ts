@@ -52,6 +52,8 @@ export default defineConfig(({ mode }) => {
                 tags: ['$initial'],
                 includeDependenciesRecursively: false,
               },
+              // T-11-895e 결과 틀은 LoadState와 같은 청크에 둔다(따로 두면 지연 화면마다 첫 화면의 미리 받기 목록이 늘어난다).
+              { name: 'LoadState', test: /src\/ui\/(LoadState|ResultState)\.svelte/ },
             ],
           },
         },

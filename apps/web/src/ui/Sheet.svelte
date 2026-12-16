@@ -5,7 +5,7 @@
   // 이 컴포넌트는 #modal에 마운트되어(main.ts) 그 자리에 `.sheet#sheet`를 다시 그리고, 부모
   // #modal의 hidden 속성과 배경 클릭-닫기 동작을 이펙트로 관리한다(원본 ui.ts의
   // `$modal.addEventListener` 포트).
-  import { canDismissSheet } from '@offside/app-core/sheet-controller';
+  import { canTapOutsideSheet } from '@offside/app-core/sheet-controller';
   import { fly } from 'svelte/transition';
   import {
     dismissSheet,
@@ -38,9 +38,9 @@
     return lastView;
   });
 
-  // 이벤트·계약 확정은 유지하고, 저장된 이적시장 목록은 잠시 닫을 수 있다.
-  // 배경 클릭 닫기 조건(Sheet.svelte 원래 로직)과 동일한 기준을 스와이프-다운에도 그대로 쓴다.
-  const dismissible = $derived(canDismissSheet(sheetState, appState.G?.pending));
+  // T-11-895c 배경 누르기 · 끌어 내리기는 진행 중 결정이 없는 시트만 닫는다. 이벤트 · 이적 제안은 "잠시 닫기" · × · Esc로만
+  // 잠시 닫는다(실수로 닫히지 않게).
+  const dismissible = $derived(canTapOutsideSheet(sheetState, appState.G?.pending));
 
   $effect(() => {
     registerSheetEl(sheetEl);

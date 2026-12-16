@@ -7,6 +7,7 @@
   import { chooseTitle } from '@offside/app-core/playerActions';
   import TitleTag from './TitleTag.svelte';
   import { titleText as L } from '@offside/app-core/i18n/ko/title';
+  import ResultState from '../ResultState.svelte';
 
   const { s }: { s: GameState } = $props();
   const earned = $derived(
@@ -54,7 +55,7 @@
       {/each}
     </ul>
   {:else}
-    <p class="empty">{L.emptyEarned}</p>
+    <ResultState body={L.emptyEarned} compact />
   {/if}
   {#if locked.length}
     <details class="title-locked">

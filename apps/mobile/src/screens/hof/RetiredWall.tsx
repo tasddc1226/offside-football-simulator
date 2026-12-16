@@ -45,6 +45,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { ClubMark } from '../../ui/ClubBadge';
 import { Press } from '../../ui/Press';
 import { Txt } from '../../ui/Txt';
+import { WindowedRows } from '../../ui/WindowedRows';
 import { POS_GROUPS, FILTER_DETAILS_OF, type DetailPos } from '@offside/contracts/positions';
 import { kstMonthDayHour } from '@offside/app-core/boardText';
 import { RecordsSelect, RecordsChips, RECORDS_TOUCH } from './RecordsControls';
@@ -84,6 +85,8 @@ const SHIRT_W = 66;
 type TileOpts = {
   c: Colors;
   width: number;
+  /** 한 줄의 타일 수. */
+  cols: number;
   myIds: ReadonlySet<string>;
   filteredPos: boolean;
 };
@@ -127,7 +130,7 @@ const Tile = memo(function Tile({
   c,
   width,
   filteredPos,
-}: Omit<TileOpts, 'myIds'> & { it: Item; withClub: boolean; mine: boolean }) {
+}: Omit<TileOpts, 'myIds' | 'cols'> & { it: Item; withClub: boolean; mine: boolean }) {
   const gid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const col = rnColors(it.clubId) ?? RN_DEFAULT;
   const base = col.base;
@@ -213,15 +216,36 @@ const Tile = memo(function Tile({
   );
 });
 
-/** 웹 grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)) — 타일 폭은 벽에서 한 번 정한다. */
+/** 타일 한 줄의 어림 높이(재기 전에만 쓴다): 위아래 여백 18 + 액자 88 + 간격 + 글 세 줄. */
+const TILE_ROW_EST = 176;
+const TILE_ROW: ViewStyle = { flexDirection: 'row', gap: GAP };
+
+/**
+ * 웹 grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)) — 타일 폭은 벽에서 한 번 정한다.
+ * T-11-878 타일을 한 줄씩 묶어 화면에 보이는 줄만 그린다(구단 화면은 최대 99장, 최신순 전체는 끝없이 이어진다).
+ */
 function Tiles({ items, withClub, ...o }: TileOpts & { items: Item[]; withClub: boolean }) {
-  const { myIds, ...rest } = o;
+  const { myIds, cols, ...rest } = o;
+  const rows = useMemo(() => {
+    const out: Item[][] = [];
+    for (let i = 0; i < items.length; i += cols) out.push(items.slice(i, i + cols));
+    return out;
+  }, [items, cols]);
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingBottom: 10 }}>
-      {items.map((it) => (
-        <Tile key={it.seq} it={it} withClub={withClub} mine={myIds.has(it.careerId)} {...rest} />
-      ))}
-    </View>
+    <WindowedRows
+      rows={rows}
+      rowKey={(row) => row[0]!.seq}
+      gap={GAP}
+      estimate={TILE_ROW_EST}
+      sizeKey={`rn-tile-${withClub ? 'club' : rest.filteredPos ? 'bare' : 'pos'}`}
+      rowStyle={TILE_ROW}
+      style={{ paddingBottom: 10 }}
+      renderRow={(row) =>
+        row.map((it) => (
+          <Tile key={it.seq} it={it} withClub={withClub} mine={myIds.has(it.careerId)} {...rest} />
+        ))
+      }
+    />
   );
 }
 
@@ -235,7 +259,7 @@ function useTileOpts(c: Colors, filteredPos: boolean, myIds: ReadonlySet<string>
     ready: w > 0,
     onLayout: (e: { nativeEvent: { layout: { width: number } } }) =>
       setW(e.nativeEvent.layout.width),
-    opts: { c, width: tileW, myIds, filteredPos } satisfies TileOpts,
+    opts: { c, width: tileW, cols, myIds, filteredPos } satisfies TileOpts,
   };
 }
 
@@ -286,7 +310,7 @@ const SectionTitle = ({ children, right }: { children: string; right?: ReactNode
   </View>
 );
 
-/** T-11-121 명예의 벽 명판 — 월계관 안에 받을 뻔한 번호, 옆에 이름·구단·받은 날(웹 .rn-plaque). */
+/** T-11-121 명예의 벽 명판 — 월계관 안에 받을 뻔한 번호, 옆에 이름·구단·받은 날(웹 .rn-plaque). 화면에 보이는 줄만 그린다(T-11-878). */
 function Plaques({
   list,
   withClub,
@@ -299,12 +323,17 @@ function Plaques({
   const c = useColors();
   const { leaf, text } = useMedal('brass');
   return (
-    <View style={{ gap: GAP, paddingBottom: 10 }}>
-      {list.map((w) => {
+    <WindowedRows
+      rows={list}
+      rowKey={(w) => w.careerId}
+      gap={GAP}
+      estimate={60}
+      sizeKey={`rn-plaque-${withClub ? 'club' : 'bare'}`}
+      style={{ paddingBottom: 10 }}
+      renderRow={(w) => {
         const name = playerName(w.name, w.pos, w.number);
         return (
           <Press
-            key={w.careerId}
             scale={0.985}
             testID={`rn-wall-of-honor-${w.careerId}`}
             onPress={() => void openPublicLegendById(w.careerId)}
@@ -377,8 +406,8 @@ function Plaques({
             {myIds.has(w.careerId) ? <MinePill c={c} style={{ flexShrink: 0 }} /> : null}
           </Press>
         );
-      })}
-    </View>
+      }}
+    />
   );
 }
 

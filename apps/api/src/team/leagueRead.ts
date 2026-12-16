@@ -9,7 +9,10 @@ import { groupStandings } from './cupRules.js';
 
 export type LeagueEntryRow = typeof leagueEntries.$inferSelect;
 /** 목록용 경기 행. 득점 기록(detail_json)은 경기 상세에서만 따로 읽는다. */
-export type LeagueMatchRow = Omit<typeof leagueMatches.$inferSelect, 'detailJson'>;
+export type LeagueMatchRow = Omit<typeof leagueMatches.$inferSelect, 'detailJson' | 'oddsJson'> & {
+  /** T-11-965 경기 전 예상(목록 쿼리 MATCH_COLS에는 있고, 뉴스 등 다른 조회 행에는 없을 수 있다). */
+  oddsJson?: string | null;
+};
 export type LeagueStateRow = typeof leagueState.$inferSelect;
 export type LeagueTier = { tier: number; leagues: number; teams: number };
 

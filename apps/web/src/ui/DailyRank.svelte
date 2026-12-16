@@ -12,6 +12,7 @@
   import HofRow from './HofRow.svelte';
   import LoadState from './LoadState.svelte';
   import { openPublicLegend } from './openLegend.js';
+  import ResultState from './ResultState.svelte';
 
   let data = $state<DailyRankResponse | null>(null);
   let status = $state<'loading' | 'ready' | 'error'>('loading');
@@ -81,7 +82,7 @@
           {/each}
         </ol>
       {:else}
-        <p class="empty" data-daily-empty>{L.dailyEmpty}</p>
+        <ResultState body={L.dailyEmpty} compact data="daily-empty" />
       {/if}
       {#if data.yesterday}
         <div class="dr-yesterday" data-daily-yesterday>

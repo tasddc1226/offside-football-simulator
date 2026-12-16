@@ -210,7 +210,13 @@ export function SeasonPass({ onClose }: { onClose: () => void }) {
   const c = useColors();
 
   return (
-    <PopSheet label={L.title} step={pass ? 'pass' : 'load'} testID="season-pass" onClose={onClose}>
+    <PopSheet
+      label={L.title}
+      step={pass ? 'pass' : 'load'}
+      testID="season-pass"
+      onClose={onClose}
+      closeX={false}
+    >
       <View style={{ gap: 12, paddingHorizontal: 16, paddingBottom: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Txt v="h2" style={{ flex: 1 }}>

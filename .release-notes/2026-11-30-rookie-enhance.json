@@ -1,0 +1,31 @@
+{
+  "id": "t-11-864c-rookie-enhance",
+  "title": "새 구단주는 30일 동안 카드 강화 +1~+4가 반값이에요",
+  "items": [
+    "로그인한 구단주는 첫 팀을 만든 뒤 30일 동안 카드 강화 +1~+4 시도 비용을 절반만 내요. 확률과 강화 가치는 그대로예요.",
+    "강화 창에 할인한 비용과 남은 날이 나와요. 아이템을 주거나 유료 상품에 붙는 혜택은 아니에요."
+  ],
+  "en": {
+    "title": "New owners get half-price +1 to +4 enhancements for 30 days",
+    "items": [
+      "Signed-in owners pay half the cost for card enhance attempts from +1 to +4 for 30 days after making their first team. Odds and enhancement value stay the same.",
+      "The enhance window shows the discounted cost and the days left. It gives no items and is not tied to any paid product."
+    ]
+  },
+  "ja": {
+    "title": "新規オーナーは30日間、カード強化+1〜+4が半額",
+    "items": [
+      "ログインしたオーナーは、最初のチームを作ってから30日間、カード強化+1〜+4の挑戦費用が半額になります。確率と強化価値は変わりません。",
+      "強化画面に割引後の費用と残り日数が表示されます。アイテムの付与や有料商品の特典ではありません。"
+    ]
+  },
+  "zh": {
+    "title": "新老闆 30 天內卡片強化 +1~+4 半價",
+    "items": [
+      "已登入的老闆在建立第一支球隊後 30 天內，卡片強化 +1~+4 的嘗試費用減半。機率與強化價值不變。",
+      "強化視窗會顯示折扣後的費用與剩餘天數。不發放道具，也不與付費商品綁定。"
+    ]
+  },
+  "availability": "web-app",
+  "balance": true
+}

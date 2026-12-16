@@ -3,12 +3,13 @@
   // 못한 시도는 같은 멱등 키로 다시 보내 두 번 판정되지 않는다. 결과는 열린 카드(careerId)에만 돌려준다.
   import type { TeamPlayer } from '@offside/app-core/api/team';
   import { holdAchCheck } from '@offside/app-core/achDirty';
-  import { enhanceCard, enhanceCardAuto, fetchEnhanceState, fetchEnhanceStats, type EnhanceResponse, type EnhanceStatsResponse, type EnhanceStateResponse } from '@offside/app-core/api/cardEnhance';
-  import { ENHANCE_CHARGE_MS, enhanceAutoBudgets, enhanceAutoExpected, enhanceAutoFinal, enhanceAutoHoldMs, enhanceAutoSummary, enhanceStatsNow, enhanceAutoTickMs, enhanceAutoTargets, enhanceEffectText, enhanceErrorText, enhanceKeepKey, enhanceResultKind, enhanceResultText, enhanceTitleText, enhanceView, runEnhanceAuto, type EnhanceAutoRun } from '@offside/app-core/cardEnhance';
+  import { enhanceCard, enhanceCardAuto, fetchEnhanceMine, fetchEnhanceState, fetchEnhanceStats, type EnhanceResponse, type EnhanceStatsResponse, type EnhanceStateResponse } from '@offside/app-core/api/cardEnhance';
+  import { ENHANCE_CHARGE_MS, enhanceAutoBudgets, enhanceAutoExpected, enhanceAutoFinal, enhanceAutoHoldMs, enhanceAutoSummary, enhanceStatsNow, enhanceAutoTickMs, enhanceAutoTargets, enhanceEffectText, enhanceErrorText, enhanceKeepKey, enhanceMineView, enhanceResultKind, enhanceResultText, enhanceTitleText, enhanceTryMetrics, enhanceView, rankIncomeHint, rankIncomePlace, runEnhanceAuto, type EnhanceAutoRun, type EnhanceMineView } from '@offside/app-core/cardEnhance';
   import { fmtValue } from '@offside/app-core/format';
   import { fundsText } from '@offside/app-core/funds';
   import { cardEnhanceText as L } from '@offside/app-core/i18n/ko/cardEnhance';
   import { enhanceSfx } from '@offside/app-core/sfxKind';
+  import { trackEnhanceTry, trackOfferHint } from '../../analytics/index.js';
   import { buzz, dur } from '../motion.js';
   import { goFairness } from '../nav.js';
   import { playSfx } from '../sfx.js';
@@ -17,12 +18,16 @@
   import EnhanceFx from './EnhanceFx.svelte';
   import { untrack } from 'svelte';
 
-  let { player, name, onclose, onresult }: {
+  let { player, name, onclose, onresult, matchesLeft = 0, onrank }: {
     player: TeamPlayer;
     name: string;
     onclose: () => void;
     /** 성공 · 실패 모두 — 그 카드의 새 단계. */
     onresult: (careerId: string, r: EnhanceResponse) => void;
+    /** T-11-934 오늘 남은 랭크 경기 수(팀 화면이 이미 가진 값). */
+    matchesLeft?: number;
+    /** T-11-934 랭크 경기로 가기. 지금 랭크 경기를 걸 수 없는 화면(지난 시즌 등)이면 넘기지 않아 줄이 빠진다. */
+    onrank?: (() => void) | undefined;
   } = $props();
 
   // 열 때의 카드로 고정한다(창이 열린 동안 부모가 다른 카드를 골라도 이 창은 이 카드만 다룬다).
@@ -43,6 +48,19 @@
   const fx = $derived(result && animate ? enhanceResultKind(result) : null);
 
   const view = $derived(info ? enhanceView(info.card, info.rules, info.balance, listed) : null);
+
+  // T-11-934 랭크 경기 수입 한 줄. 자금이 모자라면 막힘 안내 바로 밑에, 아니면 자금 줄 밑에 둔다. 새 요청 없이 부팅 때 받은 밸런스로 그린다.
+  const rankHint = $derived(onrank ? rankIncomeHint(matchesLeft) : null);
+  const rankPlace = $derived(rankIncomePlace(view?.block ?? null));
+  $effect(() => {
+    if (rankHint && status === 'ready') trackOfferHint('view', rankPlace);
+  });
+  function goRank() {
+    if (busy || autoBusy || held) return;
+    trackOfferHint('click', rankPlace, 'go');
+    dialog.close();
+    onrank?.();
+  }
 
   // T-11-679 자동 강화 — 목표 단계 · 쓸 금액을 고르면 서버가 연달아 판정한다. 창을 닫으면 다음 묶음을 보내지 않는다.
   let target = $state(0);
@@ -70,6 +88,20 @@
     void fetchEnhanceStats().then((r) => { if (r.ok) statsData = r.data; });
   });
   const statsNow = $derived(statsData && view && view.next !== null ? enhanceStatsNow(statsData, view.rateBp) : null);
+  // T-11-938 내 강화 기록. 펼칠 때만 받는다(강화가 성공하면 메모가 비워져 다시 펼칠 때 새 숫자를 받는다).
+  let mine = $state<EnhanceMineView | 'empty' | 'error' | null>(null);
+  let mineOpen = $state(false);
+  const fetchMine = () =>
+    void fetchEnhanceMine().then((r) => (mine = r.ok ? (enhanceMineView(r.data) ?? 'empty') : 'error'));
+  function loadMine(e: Event) {
+    if (!(e.currentTarget as HTMLDetailsElement).open) return;
+    if (mine === 'error') mine = null;
+    fetchMine();
+  }
+  // 펼친 채 강화하면 끝난 뒤 새 숫자로 바꾼다(강화 성공이 메모를 비웠다).
+  const refreshMine = () => {
+    if (mineOpen) fetchMine();
+  };
   function openOdds() {
     dialog.close();
     goFairness();
@@ -112,6 +144,8 @@
     autoRun = null;
     autoTarget = targetNow;
     const from = info.card.level;
+    const rules = info.rules;
+    let before = info.card;
     const started = Date.now();
     rollFrom = from;
     shown = from;
@@ -127,6 +161,9 @@
       newKey: () => crypto.randomUUID(),
       cancelled: () => autoStopAsked,
       onChunk: (r, tries) => {
+        // T-11-939 게이지 실험 계측(게이지가 켜졌을 때만 보낸다).
+        for (const m of enhanceTryMetrics(rules, before, tries, 'auto')) trackEnhanceTry(m);
+        before = r.card;
         autoRun = { ...r };
         queueReplay(tries);
         if (info) info = { ...info, balance: r.balance, card: r.card };
@@ -150,6 +187,7 @@
       if (enhanceResultKind(final) !== 'keep') buzz();
       playSfx(enhanceSfx(enhanceResultKind(final)));
       onresult(careerId, { success: run.card.level > from, from, to: run.card.level, cost: run.spent, balance: run.balance, card: run.card, ...(run.titles.length ? { titles: run.titles } : {}) });
+      refreshMine();
     }
     if (run.stop === 'error') void load();
   }
@@ -194,6 +232,7 @@
       return;
     }
     requestKey = crypto.randomUUID();
+    if (info) for (const m of enhanceTryMetrics(info.rules, info.card, [r.data], 'one')) trackEnhanceTry(m);
     // 게이지가 다 찬 뒤 결과를 연다. 판정은 이미 끝났고 연출만 기다린다.
     const wait = dur(ENHANCE_CHARGE_MS) - (Date.now() - started);
     if (wait > 0) await new Promise((done) => setTimeout(done, wait));
@@ -203,8 +242,16 @@
     if (info) info = { ...info, balance: r.data.balance, card: r.data.card };
     result = r.data;
     onresult(careerId, r.data);
+    refreshMine();
   }
 </script>
+
+{#snippet rankLine()}
+  <div class="rank-income" data-enhance-rank={rankPlace}>
+    <p>{rankHint}</p>
+    {#if matchesLeft > 0}<button class="btn btn-sm" disabled={busy || autoBusy || held} onclick={goRank} data-act="enhance-rank">{L.rankIncomeGo} ›</button>{/if}
+  </div>
+{/snippet}
 
 <dialog bind:this={dialog} aria-labelledby="enhance-title" onclose={onclose} data-enhance-sheet>
   <div class="body" data-shake={fx}>
@@ -214,7 +261,7 @@
     {#key tick?.n}<span class="lv" data-tick={rolling ? tick?.kind : undefined} data-enhance-level>+{shown ?? info?.card.level ?? player.enhance ?? 0}</span>{/key}
     <span class="gauge" aria-hidden="true">{#if busy && animate}<i style:animation-duration="{ENHANCE_CHARGE_MS}ms"></i>{:else if rolling}<i class="roll" style:transform="scaleX({rollPct})"></i>{/if}</span>
     {#if rolling && trail.length}<span class="trail" aria-hidden="true" data-enhance-auto-trail>{#each trail as k, i (i)}<b data-k={k}></b>{/each}</span>{/if}
-    <p class="result" class:good={result?.success} class:bad={result && enhanceResultKind(result) === 'down'} role="status" data-enhance-result={result ? enhanceResultKind(result) : undefined}>{result ? enhanceResultText(result) : ''}</p>
+    <p class="result" class:good={result?.success} class:bad={result && enhanceResultKind(result) === 'down'} role="status" data-enhance-result={result ? enhanceResultKind(result) : undefined} data-enhance-sure={result?.sure ? '' : undefined}>{result ? `${result.sure ? `${L.fxSure} ` : ''}${enhanceResultText(result)}` : ''}</p>
   </div>
   {#if status === 'loading'}
     <Skeleton height={180} />
@@ -232,16 +279,28 @@
       <div><dt>{L.rate}</dt><dd data-enhance-rate>{view.next === null ? '-' : view.ratePct}</dd></div>
       <div><dt>{L.keep}</dt><dd data-enhance-keep>{view.next === null ? '-' : view.keepPct}</dd></div>
       <div><dt>{L.fail}</dt><dd data-enhance-down>{view.next === null ? '-' : view.downPct}</dd></div>
-      <div><dt>{L.cost}</dt><dd data-enhance-cost>{view.costText}</dd></div>
+      <div><dt>{L.cost}</dt><dd data-enhance-cost>{view.costText}{#if view.listCostText}<s class="list-cost" data-enhance-list-cost>{view.listCostText}</s>{/if}</dd></div>
       <div><dt>{L.fxLabel}</dt><dd data-enhance-fx>{view.fxText}</dd></div>
     </dl>
     {#if view.ovrText}<p class="ovr" data-enhance-ovr>{view.ovrText}</p>{/if}
+    <!-- T-11-939 강화 게이지(밸런스로 켰을 때만 서버가 rules.gauge · card.gauge를 준다). -->
+    {#if view.gauge}
+      <div class="pity" class:full={view.gauge.sure} data-enhance-gauge={view.gauge.value}>
+        <div class="pity-head"><b>{L.gaugeLabel}</b><span>{view.gauge.value} / {view.gauge.max}</span></div>
+        <div class="pity-bar" role="meter" aria-label={L.gaugeLabel} aria-valuemin={0} aria-valuemax={view.gauge.max} aria-valuenow={view.gauge.value}><i style:transform="scaleX({view.gauge.pct})"></i></div>
+        <p data-enhance-gauge-text>{view.gauge.text}</p>
+        <p class="muted fs-xs">{L.gaugeNote}</p>
+      </div>
+    {/if}
+    <!-- T-11-864c 새 구단주 강화 할인(서버가 기간 안인 로그인 구단주에게만 rules.rookie를 준다, 비용도 서버가 센다). -->
+    {#if view.rookieText}<p class="rookie fs-sm" data-enhance-rookie>{view.rookieText}</p>{/if}
     {#if view.tierText}<p class="muted fs-sm" data-enhance-tier>{view.tierText}</p>{/if}
     {#if view.failText}<p class="muted fs-sm" data-enhance-fail-note>{view.failText}</p>{/if}
     <p class="muted fs-xs actual">{#if statsNow}<span data-enhance-actual>{statsNow}</span> {/if}<button class="link-btn" onclick={openOdds} data-act="enhance-odds">{L.statsMore} ›</button></p>
     {#if result && enhanceTitleText(result.titles)}<p class="result good" role="status" data-enhance-title>{enhanceTitleText(result.titles)}</p>{/if}
     {#if error}<p class="note" role="alert" data-enhance-error>{error}</p>{/if}
     {#if view.block}<p class="note" data-enhance-block>{view.block}</p>{/if}
+    {#if rankHint && rankPlace === 'rank_short'}{@render rankLine()}{/if}
     <button class="btn btn-primary btn-block" disabled={busy || autoBusy || held || !view.body} onclick={go} data-act="enhance-go">{busy ? L.going : L.go}</button>
     {#if view.next !== null}
       <details class="auto" data-enhance-auto bind:open={autoOpen}>
@@ -271,9 +330,33 @@
         </div>
       </details>
     {/if}
+    <details class="auto" ontoggle={loadMine} bind:open={mineOpen} data-enhance-mine>
+      <summary>{L.mineTitle}</summary>
+      <div class="auto-body">
+        {#if mine === null}
+          <Skeleton height={96} />
+        {:else if mine === 'error'}
+          <p class="muted fs-sm">{L.statsFail}</p>
+        {:else if mine === 'empty'}
+          <p class="muted fs-sm" data-enhance-mine-empty>{L.mineEmpty}</p>
+        {:else}
+          <p class="auto-status" data-enhance-mine-summary>{mine.summary}</p>
+          <table class="mine">
+            <thead><tr><th>{L.mineStep}</th><th class="n">{L.mineTries}</th><th class="n">{L.mineSuccess}</th><th class="n">{L.mineExpected}</th></tr></thead>
+            <tbody>
+              {#each mine.lines as l (l.from)}
+                <tr data-enhance-mine-row={l.from}><td>{l.step}</td><td class="n">{l.tries}</td><td class="n">{l.success}</td><td class="n">{l.expected}</td></tr>
+              {/each}
+            </tbody>
+          </table>
+          <p class="muted fs-xs">{mine.spent}<br />{L.mineNote}{#if mine.since} {mine.since}{/if}</p>
+        {/if}
+      </div>
+    </details>
     <p class="muted fs-xs foot">
       {L.balance} {fundsText(info.balance)}
     </p>
+    {#if rankHint && rankPlace === 'rank_enhance'}{@render rankLine()}{/if}
   {/if}
   </div>
   {#if animate}<EnhanceFx charging={busy} {result} />{/if}
@@ -331,6 +414,9 @@
   .result.good{color:var(--good);}
   .result.bad{color:var(--bad);}
   .foot{margin-top:10px;line-height:1.6;}
+  .rank-income{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.5;}
+  .rank-income p{margin:0;flex:1 1 180px;}
+  .rank-income .btn{min-height:44px;}
   .auto{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;}
   .auto summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;}
   .auto-body{display:flex;flex-direction:column;gap:10px;padding-bottom:12px;}
@@ -339,4 +425,27 @@
   .auto-body p{margin:0;line-height:1.6;}
   .auto-status{font-weight:600;color:var(--ink);}
   .actual{margin:2px 0 8px;line-height:1.6;}
+  .mine{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
+  .mine th,.mine td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;}
+  .mine th{font-weight:600;color:var(--muted);font-size:12px;}
+  .mine .n{text-align:right;}
+  .list-cost {
+    display: block;
+    font-size: var(--fs-caption);
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .pity{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.5;}
+  .pity.full{border-color:#e0a91b;box-shadow:0 0 0 1px #e0a91b inset;}
+  .pity-head{display:flex;justify-content:space-between;gap:8px;}
+  .pity-head span{color:var(--muted);font-variant-numeric:tabular-nums;}
+  .pity-bar{height:8px;margin:6px 0;border-radius:4px;background:var(--line);overflow:hidden;}
+  .pity-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff8a00,#ffd35c);transform-origin:left;transition:transform 300ms ease-out;}
+  .pity p{margin:0;}
+  .pity.full p[data-enhance-gauge-text]{color:var(--accent-text);font-weight:700;}
+  .rookie {
+    margin: 8px 0 0;
+    color: var(--accent-text);
+    font-weight: 700;
+  }
 </style>

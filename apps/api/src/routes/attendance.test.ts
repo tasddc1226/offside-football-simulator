@@ -6,7 +6,16 @@ import {
   successEnvelope,
 } from '@offside/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ownerAttendance, ownerAttendanceDays } from '../db/schema.js';
+import {
+  balanceVersions,
+  careers,
+  ownerAttendance,
+  ownerAttendanceDays,
+  ownerTeams,
+  profiles,
+  teamMatches,
+} from '../db/schema.js';
+import { eq } from 'drizzle-orm';
 import { createTestD1, type TestD1 } from '../test/d1.js';
 import { callJson, deleteProfile, issueCookie, issueGoogleCookie } from '../test/http.js';
 
@@ -165,6 +174,90 @@ describe('T-11-360 출석 체크', () => {
     expect(next).not.toHaveProperty('adBonus');
     await call('POST', '/v1/attendance/check-in', { cookie: me.cookie, headers: key() });
     expect((await ad()).status).toBe(200);
+  });
+
+  it('T-11-864b 가입 3일 안이면 오늘 할 3가지 단계를 싣고, 3일이 지나거나 밸런스로 끄면 뺀다', async () => {
+    const me = await issueGoogleCookie(ctx);
+    const T0 = '2026-11-30T03:00:00.000Z';
+    await ctx.db.update(profiles).set({ createdAt: T0 }).where(eq(profiles.id, me.profileId));
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T03:00:00.000Z'));
+    const state = async () =>
+      StateRes.parse(await (await call('GET', '/v1/attendance', { cookie: me.cookie })).json())
+        .data;
+    expect((await state()).onboarding).toEqual({
+      until: '2026-12-03T03:00:00.000Z',
+      retire: false,
+      team: false,
+      ranked: false,
+    });
+    await ctx.db.insert(careers).values({
+      id: 'car-ob',
+      profileId: me.profileId,
+      pos: 'FW',
+      foot: '오른발',
+      type: 'poacher',
+      trait: 'late',
+      startYear: 2026,
+      status: 'retired',
+      appVersion: '1.0.0',
+      createdAt: T0,
+      updatedAt: T0,
+      retiredAt: T0,
+      retireAge: 34,
+      peak: 85,
+      apps: 300,
+      goals: 0,
+      assists: 0,
+      legendScore: 10,
+      lastClub: '서울',
+      serviceSeason: 1,
+      hidden: 0,
+    });
+    await ctx.db.insert(ownerTeams).values({
+      id: 'team-ob',
+      profileId: me.profileId,
+      season: 1,
+      name: 'ob',
+      formation: '4-3-3',
+      slotsJson: '[]',
+      filled: 11,
+      ovr: 80,
+      rating: 1000,
+      division: 7,
+      wins: 0,
+      createdAt: T0,
+      updatedAt: T0,
+    });
+    expect((await state()).onboarding).toMatchObject({ retire: true, team: true, ranked: false });
+    await ctx.db.insert(teamMatches).values({
+      id: 'mat-ob',
+      profileId: me.profileId,
+      homeTeamId: 'team-ob',
+      awayTeamId: 'team-ob',
+      homeGoals: 1,
+      awayGoals: 0,
+      detailJson: '{}',
+      createdAt: T0,
+    });
+    expect((await state()).onboarding).toMatchObject({ retire: true, team: true, ranked: true });
+
+    // 밸런스로 끄면 3일 안이어도 없다.
+    await ctx.db.insert(balanceVersions).values({
+      version: 99,
+      status: 'active',
+      valuesJson: JSON.stringify({ onboardingOpen: 0 }),
+      note: 'test',
+      createdBy: 'test',
+      createdAt: T0,
+      updatedAt: T0,
+    });
+    expect((await state()).onboarding).toBeUndefined();
+    await ctx.db.delete(balanceVersions);
+
+    // 3일이 지나면 없다.
+    vi.setSystemTime(new Date('2026-12-03T03:00:00.000Z'));
+    expect((await state()).onboarding).toBeUndefined();
   });
 
   it('계정을 지우면 출석 기록도 지운다', async () => {

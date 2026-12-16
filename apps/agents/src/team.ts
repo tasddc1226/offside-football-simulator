@@ -7,6 +7,7 @@ import { cardOf, kstClock, type CardSummary } from './card.ts';
 import { ROLES, type Env, type Role } from './env.ts';
 import { kstDay, ledger, type PendingApproval } from './ledger.ts';
 import { chatClient, threadLink } from './chat.ts';
+import { wakeIncident, type WatchDetail } from './orcaWake.ts';
 
 type Link = (channel: string, ts: string) => string;
 import { supportFollowup } from './supportCase.ts';
@@ -224,6 +225,7 @@ export async function watchStatus(env: Env, now = Date.now(), fetcher: typeof fe
         env,
         now,
         `서버 상태 주소(GET /v1/status)를 ${BAD_IN_A_ROW}번 이어 읽지 못했어요(${String(e).slice(0, 80)}).`,
+        '상태 주소 읽기 실패',
       );
     return 'fetch failed';
   }
@@ -248,12 +250,13 @@ export async function watchStatus(env: Env, now = Date.now(), fetcher: typeof fe
       env,
       now,
       `서버 상태 판정이 ${bad}칸(${bad * 5}분) 이어 '${lv}'이에요. 마지막 칸 ${kstClock(Date.parse(worst.at))} KST: 요청 ${worst.requests} · 평균 ${worst.avgMs}ms · 1초 넘음 ${worst.slow} · 5xx ${worst.errors}.`,
+      lv,
     );
   }
   return `ok bad=${bad}`;
 }
 
-async function openIncident(env: Env, now: number, text: string) {
+async function openIncident(env: Env, now: number, text: string, detail: WatchDetail) {
   if (!(await ledger(env).claimIncident(now))) return 'cooldown';
   await threadOf(env, 'ops', env.DESK_CHANNEL, 'incident').enqueue({
     eventId: `incident:watch:${now}`,
@@ -263,6 +266,12 @@ async function openIncident(env: Env, now: number, text: string) {
     threadTs: '',
     sourceTs: '',
     text,
+  });
+  // 조사 글은 몇 분 뒤에 올라온다. 먼저 알리고, 링크는 글이 올라올 채널로 둔다.
+  await wakeIncident(env, 'watch', {
+    id: `incident:watch:${now}`,
+    channel: env.DESK_CHANNEL,
+    detail,
   });
   return 'incident';
 }

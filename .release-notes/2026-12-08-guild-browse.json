@@ -1,0 +1,26 @@
+{
+  "id": "t-11-891-guild-browse",
+  "title": "길드원도 다른 길드 보기",
+  "items": [
+    "길드에 들어간 뒤에도 내 길드 정보 · 관리 탭의 '다른 길드 보기'로 길드 목록을 찾아보고 검색할 수 있어요. 한 사람은 한 길드에만 들 수 있어서 가입 · 신청 버튼은 보이지 않아요."
+  ],
+  "en": {
+    "title": "Guild members can browse other guilds",
+    "items": [
+      "After joining a guild, you can still browse and search the guild list from 'Browse other guilds' on your guild's Info or Manage tab. You can only be in one guild, so join and apply buttons are hidden."
+    ]
+  },
+  "ja": {
+    "title": "ギルドメンバーもほかのギルドを見られます",
+    "items": [
+      "ギルドに入ったあとも、自分のギルドの情報・管理タブにある「ほかのギルドを見る」からギルド一覧を探したり検索したりできます。入れるギルドは1つだけなので、参加・申請ボタンは表示されません。"
+    ]
+  },
+  "zh": {
+    "title": "公會成員也能查看其他公會",
+    "items": [
+      "加入公會後，也能從我的公會資訊 · 管理分頁的「查看其他公會」瀏覽並搜尋公會列表。每人只能加入一個公會，因此不會顯示加入 · 申請按鈕。"
+    ]
+  },
+  "availability": "web-app"
+}

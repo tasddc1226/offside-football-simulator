@@ -29,7 +29,7 @@
     gap: 4px;
     padding: 2px 10px 2px 4px;
     border-radius: var(--radius-pill);
-    font-size: var(--fs-caption, 12px);
+    font-size: var(--fs-caption);
     font-weight: 800;
     color: var(--ink);
     white-space: nowrap;
@@ -47,7 +47,6 @@
   }
   .title-badge :global(svg) {
     flex: none;
-    font-family: var(--font-display, inherit);
   }
   .title-badge.small {
     gap: 2px;

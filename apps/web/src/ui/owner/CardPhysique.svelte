@@ -66,7 +66,7 @@
     }
   }
 </script>
-<PopSheet label={L.physiqueTitle} {onclose}>
+<PopSheet label={L.physiqueTitle} {onclose} closeX={false}>
   <h2>{name} · {L.physiqueTitle}</h2>
   <p>{L.physiqueNote}</p>
   {#if card}

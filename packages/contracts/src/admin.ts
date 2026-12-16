@@ -351,7 +351,7 @@ export const AutomationHistoryCursorSchema = z
  * T-11-851 운영자가 날을 정해 한 번 보내는 푸시(POST /v1/admin/ops-push). key마다 받는 사람과 문구를 서버가 정한다.
  * dryRun이면 쌓지 않고 받을 사람 수만 센다. 한 번에 OPS_PUSH_CHUNK명까지 쌓으므로 remaining이 0이 될 때까지 다시 부른다.
  */
-export const OPS_PUSH_KEYS = ['league3Entry', 'league3Comeback'] as const;
+export const OPS_PUSH_KEYS = ['league3Entry', 'league3Comeback', 'guildOpen'] as const;
 export const OPS_PUSH_CHUNK = 300;
 export const OpsPushBodySchema = z.strictObject({
   key: z.enum(OPS_PUSH_KEYS),

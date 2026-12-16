@@ -1,13 +1,10 @@
+import type { ChatRoomKey, ChatSession, ChatRejectCode } from '@offside/app-core/api/chat';
 import {
   EMPTY_CHAT,
   currentChatRoom,
-  openChat,
   setChatRoom,
-  type ChatRoomKey,
-  type ChatSession,
   type ChatView,
-  type ChatRejectCode,
-} from '@offside/app-core/api/chat';
+} from '@offside/app-core/api/chatRoom';
 import { createChatUnread } from '@offside/app-core/chatUnread';
 
 export const chatState = $state<{ view: ChatView; unread: number; room: ChatRoomKey }>({
@@ -39,6 +36,38 @@ export function markChatRead() {
   chatState.unread = 0;
 }
 
+/**
+ * T-11-967 소켓 코드(api/chat.ts openChat)는 첫 화면 번들에 싣지 않고 처음 붙을 때 불러온다. 불러오는 동안은 소켓이 아직
+ * 열리지 않은 세션과 같다: send는 false, 나머지 호출은 불러온 뒤 그대로 넘기고, 그 전에 닫으면 열지 않는다.
+ */
+function openChatLazy(
+  onChange: (view: ChatView) => void,
+  onReject: (code: ChatRejectCode, restore: string | null) => void,
+  room: ChatRoomKey,
+): ChatSession {
+  let real: ChatSession | null = null;
+  let closed = false;
+  const queue: ((s: ChatSession) => void)[] = [];
+  const call = (fn: (s: ChatSession) => void) => (real ? fn(real) : void queue.push(fn));
+  void import('@offside/app-core/api/chat').then((m) => {
+    if (closed) return;
+    real = m.openChat(onChange, onReject, room);
+    for (const fn of queue.splice(0)) fn(real);
+  });
+  return {
+    send: (body, replyTo) => real?.send(body, replyTo) ?? false,
+    older: () => call((s) => s.older()),
+    block: (author) => call((s) => s.block(author)),
+    unblock: (author) => call((s) => s.unblock(author)),
+    drop: (id) => call((s) => s.drop(id)),
+    close() {
+      closed = true;
+      queue.length = 0;
+      real?.close();
+    },
+  };
+}
+
 export function chatSession() {
   if (!session) {
     // T-11-583 새로 붙을 때마다 방을 다시 고른다(화면 언어를 바꿨으면 그 언어 방).
@@ -46,7 +75,7 @@ export function chatSession() {
     if (room !== chatState.room) tracker = null;
     chatState.room = room;
   }
-  session ??= openChat(
+  session ??= openChatLazy(
     (view) => {
       chatState.view = view;
       if (view.status === 'open')

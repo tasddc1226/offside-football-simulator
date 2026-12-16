@@ -37,6 +37,7 @@ import { intlLocale } from '@offside/app-core/i18n/core';
 import { useSeasonNow } from '../../ui/useSeasonNow';
 import { useRefresh } from '../../ui/refresh';
 import { seasonOptions } from '../../ui/seasonOptions';
+import { ResultState } from '../../ui/ResultState';
 
 type Holder = NonNullable<ServerFirst['holder']>;
 
@@ -162,11 +163,13 @@ export default function Firsts() {
       </View>
     );
   };
-  const empty = (text: string) => (
-    <Txt tone="muted" style={{ fontSize: rem(FONT.body2), paddingVertical: 8 }}>
-      {text}
-    </Txt>
-  );
+  // T-11-895e 빈 칸 · 실패는 결과 틀 한 벌(ui/ResultState).
+  const empty = (text: string, error = false) =>
+    error ? (
+      <ResultState variant="error" title={text} compact />
+    ) : (
+      <ResultState body={text} compact />
+    );
 
   return (
     <Screen>
@@ -223,7 +226,7 @@ export default function Firsts() {
         />
 
         {failed ? (
-          empty(L.loadFailed)
+          empty(L.loadFailed, true)
         ) : !data ? (
           <Skeleton rows={5} />
         ) : tab === 'recent' ? (

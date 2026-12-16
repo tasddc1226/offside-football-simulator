@@ -7,6 +7,7 @@ usePreseason();
 const MY_TEAM = 'tem_00000000-0000-4000-8000-000000000001';
 const RIVAL = 'tem_00000000-0000-4000-8000-000000000002';
 const STRIKER = '00000000-0000-4000-8000-000000000011';
+const BENCH_GK = '00000000-0000-4000-8000-000000000012';
 const FORMATION_433 = ['GK', 'FB', 'CB', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST', 'W'];
 type Lines = { atk: number; mid: number; def: number; gk: number };
 
@@ -77,6 +78,18 @@ async function stub(
               publicName: '공개 골잡이',
               legendScore: 500,
               cardValue: 543_000,
+            },
+            // T-11-877a 대기 골키퍼: 수비벽이 밀릴 때 가리키는 골키퍼 자리(유스 선수)보다 나은 카드가 있어야 '바꾸기'가 뜬다.
+            {
+              careerId: BENCH_GK,
+              pos: 'GK',
+              dpos: null,
+              peak: 80,
+              roles: null,
+              attrs: null,
+              number: 1,
+              publicName: null,
+              legendScore: 300,
             },
           ],
           lastManager: null,
@@ -212,6 +225,8 @@ test('기대 득점이 밀린 3연패에는 가장 밀린 줄을 알리고, 그 
   await openOpponents(page);
   const hint = page.locator('[data-streak-hint]');
   await playOne(page);
+  // T-11-877a 연패 안내가 없는 경기는 리포트 쪽에 버튼이 뜬다(더 나은 대기 골키퍼가 있다).
+  await expect(page.locator('[data-act="team-report-fix"]')).toContainText(' 바꾸기');
   await again(page);
   await playOne(page);
   await again(page);

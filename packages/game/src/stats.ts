@@ -2,7 +2,7 @@
 import { ATTR_KEYS, PHASES, type AttrKey } from './data.js';
 import { ovr, spreadAttr } from './attributes.js';
 import { clamp, gauss, rnd } from './rng.js';
-import type { GameState } from './types.js';
+import type { GameState, LogEntry } from './types.js';
 import { labelOf } from './player.js';
 import { BAL } from './balance.js';
 import { gStatsText as L } from './i18n/ko/gStats.js';
@@ -53,12 +53,14 @@ export function potAchText(ach: number): string {
 }
 /** 숨은 잠재력(bloom)은 BAL.bloomAge까지 해마다 N(0, BAL.bloomDrift)로 흔들리고, 21세 · 24세 재평가가 그 일부
  * (BAL.rescoutShare1 · 2)를 스카우트 평가로 옮긴다. T-11-544 깎일 때는 BAL.rescoutDownScale만큼만, 한 번에
- * BAL.rescoutDropCap까지만 깎고 덜 깎은 몫은 없던 일로 한다(숨은 잠재력에 남기지 않는다). */
-export function bloomTick(s: GameState): string | null {
+ * BAL.rescoutDropCap까지만 깎고 덜 깎은 몫은 없던 일로 한다(숨은 잠재력에 남기지 않는다).
+ * T-11-935 마지막(24세) 재평가를 했으면 true — 시즌 결산이 등급 없이 '재평가가 끝났다'는 안내만 보인다. 로그 줄에는
+ * 언어와 상관없는 tag를 달아 화면이 숨기거나(21세) 안내로 바꿔(24세) 그린다. 원본 문장은 등급째 남긴다. */
+export function bloomTick(s: GameState): boolean {
   if (s.bloom == null) s.bloom = 0;
   if (s.age <= BAL.bloomAge) s.bloom = Math.round((s.bloom + gauss() * BAL.bloomDrift) * 10) / 10;
   const n = s.flags.rescout ?? 0;
-  if (!(n === 0 && s.age >= 21) && !(n === 1 && s.age >= 24)) return null;
+  if (!(n === 0 && s.age >= 21) && !(n === 1 && s.age >= 24)) return false;
   // 화면과 같은 흐린 평가(potLabel)로 알린다 — 한 점 등급을 로그로 흘리지 않는다(T-10-073).
   const before = potLabel(s);
   s.flags.rescout = n + 1;
@@ -67,10 +69,24 @@ export function bloomTick(s: GameState): string | null {
   s.pot += k;
   s.bloom = Math.round((s.bloom - raw) * 10) / 10;
   const after = potLabel(s);
-  if (after === before) return null;
+  const end = n === POT_FOG.length - 2;
+  if (after === before) {
+    // 24세는 평가가 그대로여도 재평가가 끝났다는 안내 줄을 남긴다.
+    if (end) logTagged(s, L.rescoutEnd, '', 'rescoutEnd');
+    return end;
+  }
   const note = k > 0 ? L.rescoutLate : k < 0 ? L.rescoutEarly : L.rescoutNarrow;
-  log(s, L.rescoutLog({ before, after, note }), k > 0 ? 'good' : k < 0 ? 'bad' : '');
-  return L.rescoutNote({ before, after });
+  logTagged(
+    s,
+    L.rescoutLog({ before, after, note }),
+    k > 0 ? 'good' : k < 0 ? 'bad' : '',
+    end ? 'rescoutEnd' : 'rescout',
+  );
+  return end;
+}
+function logTagged(s: GameState, text: string, kind: string, tag: NonNullable<LogEntry['tag']>) {
+  log(s, text, kind);
+  s.log[0]!.tag = tag;
 }
 // ───────── 상태 변경 헬퍼 ─────────
 export let JITTER: boolean | 'safe' = false;

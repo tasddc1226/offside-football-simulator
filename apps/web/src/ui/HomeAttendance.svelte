@@ -89,7 +89,7 @@
 {/if}
 
 {#if card && open}
-  <PopSheet label={L.title} onclose={() => (open = false)}>
+  <PopSheet label={L.title} onclose={() => (open = false)} closeAct="attendance-close">
     <div class="home-att" data-attendance-sheet={card.kind} data-checked={att?.checkedIn ? '1' : '0'}>
       <div class="ha-head">
         <div class="ha-title">
@@ -146,7 +146,6 @@
         <button class="btn btn-accent btn-block" onclick={checkIn} disabled={busy} data-act="attendance-check-in">{busy ? L.busy : L.btn}</button>
       {/if}
       {#if att}<p class="muted fs-xs ha-grace">{L.grace}</p>{/if}
-      <button class="btn btn-block" data-act="attendance-close" onclick={() => (open = false)}>{L.close}</button>
     </div>
   </PopSheet>
 {/if}

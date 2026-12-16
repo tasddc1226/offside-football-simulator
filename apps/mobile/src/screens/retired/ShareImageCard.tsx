@@ -50,12 +50,18 @@ export function ShareImageCard({ v }: { v: LegendView }) {
   const [card, setCard] = useState<ShareCardData | null>(null);
   const cardRef = useRef<View>(null);
   const laidOut = useRef<(() => void) | null>(null);
+  /** 결번 액자 그림이 올라왔다는 신호(T-11-878: 액자가 그림이 되어 레이아웃보다 늦게 뜰 수 있다). */
+  const framed = useRef<(() => void) | null>(null);
 
   async function make() {
     if (busy) return;
     setBusy(true);
     try {
-      const ready = new Promise<void>((r) => (laidOut.current = r));
+      const ready = Promise.all([
+        new Promise<void>((r) => (laidOut.current = r)),
+        // 결번 유니폼이 있는 카드는 액자 그림까지 기다린다(없으면 액자가 빠진 채 찍힌다).
+        data.jersey ? new Promise<void>((r) => (framed.current = r)) : null,
+      ]);
       setCard(data);
       await Promise.race([ready, new Promise<void>((r) => setTimeout(r, 3000))]);
       // 레이아웃이 끝난 뒤 두 프레임 더 — 글꼴·엠블럼이 그려질 때까지.
@@ -72,6 +78,7 @@ export function ShareImageCard({ v }: { v: LegendView }) {
       toast(L.imageFailed);
     } finally {
       laidOut.current = null;
+      framed.current = null;
       setCard(null);
       setBusy(false);
     }
@@ -189,7 +196,7 @@ export function ShareImageCard({ v }: { v: LegendView }) {
                 transform: [{ scale: 0.5 }],
               }}
             >
-              <ShareCardView c={card} />
+              <ShareCardView c={card} onFrameReady={() => framed.current?.()} />
             </View>
           </View>
         </View>

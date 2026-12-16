@@ -711,6 +711,15 @@ export const MyCareersResponseSchema = z.strictObject({
 });
 export type MyCareersResponse = z.infer<typeof MyCareersResponseSchema>;
 
+/** T-11-889 `GET /v1/careers/mine?active=1`. 이 프로필의 진행 중 커리어 중 가장 최근에 시즌을 올린 하나(최근
+ * `MY_ACTIVE_CAREER_DAYS`일 안). 로그인 직후 기기에 세이브가 없을 때 '진행은 기기에 저장돼요' 안내를 띄울지 판정하는
+ * 데만 쓴다. 이름 · 세이브는 서버에 없다. 옛 클라이언트의 엄격한 응답 스키마를 건드리지 않게 쿼리로만 고른다. */
+export const MY_ACTIVE_CAREER_DAYS = 14;
+export const MyActiveCareerResponseSchema = z.strictObject({
+  active: z.strictObject({ careerId: z.uuid(), updatedAt: z.string() }).nullable(),
+});
+export type MyActiveCareerResponse = z.infer<typeof MyActiveCareerResponseSchema>;
+
 export const HofListQuerySchema = z.coerce.number().int().min(1).max(100).default(50);
 /** `GET /v1/hof?sort=` 명예의 전당 순위 유형. score(레전드 점수) 말고는 그 기록이 0인 선수는 빠진다.
  * ga = 공격포인트(골 + 도움), value = 은퇴 가치(T-10-100). */

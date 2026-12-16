@@ -1,0 +1,30 @@
+{
+  "id": "t-11-864a-rank-groups",
+  "title": "팀 랭킹을 OVR 구간 · 루키로 나눠 볼 수 있어요",
+  "items": [
+    "기록실 팀 랭킹 RP순에 OVR 구간(90 미만 · 90~94 · 95~99 · 100+)과 이번 시즌 루키 탭이 생겼어요. 루키는 이번 시즌에 처음 팀을 만든 구단주예요.",
+    "홈과 팀 화면에서 내 팀의 구간 순위를 보고, 누르면 그 탭 랭킹으로 가요. 구간 순위에 따로 붙는 보상은 없어요."
+  ],
+  "en": {
+    "title": "Team ranking by OVR band and rookies",
+    "items": [
+      "The Team ranking (RP) in Records now has OVR band tabs (under 90, 90–94, 95–99, 100+) and a Rookies tab for owners who made their first team this season.",
+      "Home and the team screen show your team's band rank. Tap it to open that tab. Band ranks have no extra rewards."
+    ]
+  },
+  "ja": {
+    "title": "チームランキングをOVR帯・ルーキー別に見られます",
+    "items": [
+      "記録室のチームランキング（RP順）に、OVR帯（90未満・90〜94・95〜99・100+）と今シーズンのルーキーのタブができました。ルーキーは今シーズン初めてチームを作ったオーナーです。",
+      "ホームとチーム画面でマイチームの帯の順位が見られ、押すとそのタブのランキングに移ります。帯の順位に別の報酬はありません。"
+    ]
+  },
+  "zh": {
+    "title": "球隊排行榜可依 OVR 區間與新秀查看",
+    "items": [
+      "紀錄室球隊排行榜（RP 排序）新增 OVR 區間（未滿 90・90~94・95~99・100+）與本賽季新秀分頁。新秀是本賽季第一次建立球隊的球隊老闆。",
+      "在首頁與球隊畫面可查看我的球隊區間排名，點擊即前往該分頁排行榜。區間排名沒有額外獎勵。"
+    ]
+  },
+  "availability": "web-app"
+}

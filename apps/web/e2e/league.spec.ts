@@ -352,6 +352,20 @@ test('T-11-418b 배치 뒤: 내 배치 · 순위표 · 라운드 경기 · 경�
   );
   const board = page.locator('[data-league-table="1-1"]');
   await expect(board.locator('tbody tr')).toHaveCount(8);
+  // T-11-913 순위표가 리그 화면 맨 위(참가 카드 · 내 경기보다 앞)에 온다.
+  const order = await page.evaluate(() => {
+    const at = (sel: string) => document.querySelector(sel);
+    const before = (a: Element | null, b: Element | null) =>
+      !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const table = at('[data-league-table]');
+    return {
+      hero: before(table, at('[data-league-hero]')),
+      my: before(table, at('[data-league-my]')),
+      rounds: before(table, at('[data-league-rounds]')),
+    };
+  });
+  expect(order).toEqual({ hero: true, my: true, rounds: true });
+  await expect(page.locator('[data-league-table]')).toHaveCount(1);
   await expect(board.locator('tr.down')).toHaveCount(2);
   await expect(board).toContainText('기권 1/3');
   // T-11-430 내 줄에는 기권이 없어도 기권 0/3을 보인다.
@@ -405,6 +419,100 @@ test('T-11-418b 배치 뒤: 내 배치 · 순위표 · 라운드 경기 · 경�
   await expect(page.locator('[data-act="league-detail-back"]')).toBeVisible();
   await page.locator('[data-act="league-detail-back"]').click();
   expect(hits['/v1/leagues/2/matches/lgm_3_2']).toBe(1);
+});
+
+test('T-11-965 명단이 잠긴 다음 경기와 라운드 목록에 예상 승 · 무 · 패를 보인다', async ({
+  page,
+}) => {
+  // 4라운드 킥오프(04:00Z) 30분 전: 잠긴 경기에는 서버가 채운 경기 전 확률이 온다.
+  await page.clock.setFixedTime(new Date('2026-11-08T03:30:00.000Z'));
+  const ids = Array.from({ length: 8 }, (_, i) => `tem_${i + 1}`);
+  const odds = { home: 52, draw: 24, away: 24, xgHome: 1.6, xgAway: 1.1 };
+  const table = {
+    season: 2,
+    tier: 1,
+    league: 1,
+    teams: ids.map((id, i) => ({
+      teamId: id,
+      name: `리그팀${i + 1}`,
+      owner: `감독${i + 1}`,
+      logo: null,
+      ovr: 90 - i,
+    })),
+    standings: ids.map((id, i) => ({
+      teamId: id,
+      p: 3,
+      w: 1,
+      d: 1,
+      l: 1,
+      gf: 3,
+      ga: 3,
+      pts: 4,
+      rank: i + 1,
+      forfeits: 0,
+    })),
+    matches: Array.from({ length: 14 }, (_, r) =>
+      Array.from({ length: 4 }, (_, s) => ({
+        id: `lgm_${r + 1}_${s}`,
+        round: r + 1,
+        homeTeamId: ids[s]!,
+        awayTeamId: ids[7 - s]!,
+        at: `2026-11-${String(5 + r).padStart(2, '0')}T04:00:00.000Z`,
+        played: r < 3,
+        homeGoals: r < 3 ? 1 : null,
+        awayGoals: r < 3 ? 1 : null,
+        forfeit: false,
+        // 잠긴 4라운드만 확률이 있고, 5라운드부터는 아직 없다.
+        odds: r === 3 ? (s === 1 ? null : odds) : null,
+      })),
+    ).flat(),
+  };
+  await page.route(`${API}/**`, (r) => {
+    const path = new URL(r.request().url()).pathname;
+    if (path === '/v1/profile')
+      return r.fulfill(
+        ok({
+          id: 'u1',
+          linked: { google: true },
+          recoveryCodeIssuedAt: null,
+          createdAt: '2026-01-01T00:00:00.000Z',
+        }),
+      );
+    if (path === '/v1/leagues/current')
+      return r.fulfill(
+        ok({
+          league,
+          phase: 'running',
+          entries: 8,
+          tiers: [{ tier: 1, leagues: 1, teams: 8 }],
+          playedRounds: 3,
+        }),
+      );
+    if (path === '/v1/leagues/current/me')
+      return r.fulfill(
+        ok({
+          entry: { createdAt: '2026-11-01T03:00:00.000Z' },
+          canEnter: false,
+          team: { teamId: 'tem_6', filled: 9, ovr: 85 },
+          placement: { status: 'placed', tier: 1, league: 1, teamId: 'tem_6', rank: 6 },
+        }),
+      );
+    if (path === '/v1/leagues/2/tables/1/1') return r.fulfill(ok(table));
+    return r.fulfill({ status: 503, body: '' });
+  });
+  await page.goto('/');
+  await page.locator('[data-league-banner]').click();
+  // 내 팀(tem_6)은 원정이라 내 쪽에서 본 승 · 무 · 패로 뒤집어 보인다.
+  const mine = page.locator('[data-league-odds]');
+  await expect(mine).toContainText('승 24%');
+  await expect(mine).toContainText('패 52%');
+  await expect(mine).toContainText('잠긴 두 팀 명단으로');
+  await expect(page.locator('[data-league-round]')).toHaveAttribute('data-league-round', '4');
+  // 라운드 목록: 확률이 있는 경기 3개만 줄에 보인다.
+  await expect(page.locator('[data-league-match-odds]')).toHaveCount(3);
+  await expect(page.locator('[data-league-match="lgm_4_2"] [data-league-match-odds]')).toHaveText(
+    '52% · 무 24% · 24%',
+  );
 });
 
 test('T-11-418d 끝난 리그: 확정 배지 · 리그 기록 · 마지막 라운드 동시 중계', async ({ page }) => {

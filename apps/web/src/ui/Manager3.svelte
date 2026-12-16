@@ -1,5 +1,6 @@
 <script lang="ts">
   // T-11-648 감독 커리어 3(감독 키우기) 진행 화면. 커리어는 기기에서 돌고(세이브 ft_mgr3_save), 끝나면 감독 카드로 확정한다.
+  import PopSheet from './PopSheet.svelte';
   import type { ManagerCareer } from '@offside/contracts';
   import type { ManagerStyle } from '@offside/contracts/manager-rules';
   import { tn } from '@offside/game/i18n/names';
@@ -22,6 +23,8 @@
     continueBlock,
     continueReview,
     expectedRank,
+    canFastForward,
+    fastForward,
     listPlayer,
     managerResult3,
     playBlock,
@@ -53,6 +56,7 @@
     M3_SQUAD_SORTS,
     blockRounds,
     eventView,
+    fastSummary,
     playerLine,
     retireInfo,
     roleName,
@@ -69,6 +73,8 @@
   import { playSfx } from './sfx.js';
   import { managerAvatarSpec } from '@offside/game/avatar';
   import PixelAvatar from './PixelAvatar.svelte';
+  import { clubMemberNow } from '@offside/app-core/account';
+  import { accountCache } from './account-state.svelte.js';
 
   let { career, name, onchange }: { career: ManagerCareer; name: string; onchange: () => void } = $props();
 
@@ -85,6 +91,7 @@
 
   /** 엔진 함수로 상태를 바꾸고 저장한다. 엔진이 제자리에서 바꾸므로 사본에 적용해 화면이 다시 그려지게 한다. */
   function act<R>(fn: (s: M3State) => R): R {
+    note = null;
     const next = structuredClone(st);
     const out = fn(next);
     saveManager3State(next);
@@ -135,6 +142,15 @@
   function play() {
     note = null;
     act(playBlock);
+    buzz(20);
+  }
+  // T-11-885 빠른 진행(클럽 멤버십 혜택): 정할 자리(이야기 · 이적시장 · 결산)까지 같은 엔진 함수로 이어서 치른다.
+  const member = $derived(clubMemberNow(accountCache.value));
+  const canFast = $derived(canFastForward(st));
+  function fast() {
+    if (!member) return;
+    const r = act(fastForward);
+    note = fastSummary(r) || null;
     buzz(20);
   }
 
@@ -266,7 +282,7 @@
           </span>
           <span class="m3-btns">
             <button class="btn btn-sm" onclick={() => act((s) => listPlayer(s, p.id, p.listed === null ? playerValue(p) : null))}>{p.listed === null ? T.list : T.unlist}</button>
-            <button class="btn btn-sm mg-danger" onclick={() => act((s) => releasePlayer(s, p.id))}>{T.release}</button>
+            <button class="btn btn-sm btn-danger" onclick={() => act((s) => releasePlayer(s, p.id))}>{T.release}</button>
           </span>
         </div>
       {/each}
@@ -343,11 +359,16 @@
       </ol>
     </details>
     <button class="btn btn-primary" data-act="m3-play" onclick={play}>{T.playBlock}</button>
+    <div class="m3-fast" data-manager3-fast>
+      <button class="btn" data-act="m3-fast" disabled={!member} onclick={fast}>{T.fastBtn}</button>
+      <small class="muted">{member ? T.fastLead : T.fastLocked}</small>
+    </div>
   </section>
 {:else if st.phase === 'blockResult' && st.lastReport}
   {@const rep = st.lastReport}
   <section class="card mg-col" data-manager3-result={rep.block}>
     <h2>{T.resultHeading({ n: rep.block + 1 })}</h2>
+    {#if note}<p class="fs-sm" role="status" data-manager3-note>{note}</p>{/if}
     <p class="fs-sm">{T.rankMove({ from: rep.rankBefore, to: rep.rankAfter })} · {T.moraleAvg({ n: rep.morale })}</p>
     <ul class="m3-list">
       {#each rep.matches as m, i (i)}
@@ -375,6 +396,12 @@
       <button class="btn btn-primary" data-act="m3-next" onclick={() => act(continueBlock)}
         >{st.block >= M3_BLOCKS ? T.toReview : st.block === 3 ? T.toWinter : T.next}</button
       >
+      {#if canFast && st.block < M3_BLOCKS && st.block !== 3}
+      <div class="m3-fast" data-manager3-fast>
+        <button class="btn" data-act="m3-fast" disabled={!member} onclick={fast}>{T.fastBtn}</button>
+        <small class="muted">{member ? T.fastLead : T.fastLocked}</small>
+      </div>
+      {/if}
     {/if}
   </section>
 {:else if st.phase === 'review' && st.review}
@@ -382,6 +409,7 @@
   {@const h = rv.record}
   <section class="card mg-col" data-manager3-review>
     <h2>{T.reviewHeading({ n: h.n })}</h2>
+    {#if note}<p class="fs-sm" role="status" data-manager3-note>{note}</p>{/if}
     <p>{T.reviewRank({ club: tn(h.club ?? ''), rank: h.rank, teams: h.teams })}</p>
     <p class="muted fs-sm">{T.reviewRecord({ w: h.w, d: h.d, l: h.l, gf: h.gf, ga: h.ga })}</p>
     <div class="mg-chips">
@@ -477,8 +505,8 @@
 {/if}
 
 {#if confirmRetire}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (confirmRetire = false)}></button>
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={T.retire} data-manager3-retire>
+  <PopSheet label={T.retire} onclose={() => (confirmRetire = false)}>
+  <div class="mg-sheet" data-manager3-retire>
     <h2>{T.retire}</h2>
     <p>{T.retireConfirm}</p>
     <div class="mg-actions">
@@ -486,18 +514,20 @@
       <button class="btn btn-primary" data-act="m3-retire-confirm" onclick={() => ((confirmRetire = false), act(retire))}>{T.retire}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 {#if confirmAbandon}
-  <button class="mg-scrim" aria-label={M.cancel} onclick={() => (confirmAbandon = false)}></button>
-  <div class="mg-sheet" role="dialog" aria-modal="true" aria-label={M.abandon} data-manager-abandon>
+  <PopSheet label={M.abandon} onclose={() => (confirmAbandon = false)}>
+  <div class="mg-sheet" data-manager-abandon>
     <h2>{M.abandon}</h2>
     <p>{M.abandonConfirm}</p>
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
     <div class="mg-actions">
       <button class="btn" onclick={() => (confirmAbandon = false)}>{M.cancel}</button>
-      <button class="btn mg-danger" data-act="m3-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{M.abandonOk}</button>
+      <button class="btn btn-danger" data-act="m3-abandon-confirm" disabled={busy} onclick={() => void abandon()}>{M.abandonOk}</button>
     </div>
   </div>
+  </PopSheet>
 {/if}
 
 <style>
@@ -525,7 +555,8 @@
     gap: 0.5rem;
     flex-wrap: wrap;
   }
-  .m3-level {
+  .m3-level,
+  .m3-fast {
     display: grid;
     gap: 0.25rem;
   }
@@ -540,17 +571,17 @@
     font-weight: 700;
   }
   .m3-list .win {
-    color: var(--good, inherit);
+    color: var(--good);
   }
   .m3-list .loss {
-    color: var(--bad, inherit);
+    color: var(--bad);
   }
   .m3-event {
     display: grid;
     gap: 0.5rem;
     padding: 0.75rem;
     border-radius: 12px;
-    background: var(--surface-2, rgba(127, 127, 127, 0.08));
+    background: var(--surface-2);
   }
   .m3-attrs {
     display: grid;
@@ -565,12 +596,12 @@
   .m3-bar {
     height: 6px;
     border-radius: 3px;
-    background: var(--line, rgba(127, 127, 127, 0.2));
+    background: var(--line);
     overflow: hidden;
   }
   .m3-bar i {
     display: block;
     height: 100%;
-    background: var(--accent, currentColor);
+    background: var(--accent);
   }
 </style>

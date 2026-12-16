@@ -440,6 +440,17 @@ const DEFAULT_KIT: KitSpec = {
 
 const cache = new Map<string, readonly PixelPath[]>();
 
+/** 같은 그림인지 가리는 키와 유니폼. 구단 이름이 바뀌면 기본 유니폼 색(엠블럼)도 바뀔 수 있어 이름까지 키에 넣는다. */
+function frameOf(clubId: string | null | undefined, number: number) {
+  const n = Math.max(0, Math.min(99, Math.trunc(number)));
+  const club = clubId ? clubById(clubId) : null;
+  return {
+    key: `${club?.id ?? ''}|${club?.name ?? ''}|${n}`,
+    kit: club ? kitOf(club, 'home') : DEFAULT_KIT,
+    n,
+  };
+}
+
 /**
  * 결번 액자 그림(색마다 path 하나, 구단 홈 유니폼). 모르는 구단이면 기본 색. 같은 구단·번호는 한 번만 만든다
  * (결번 벽 한 화면 분량을 넘으면 비운다). 등번호는 0~99.
@@ -448,14 +459,27 @@ export function rnFramePaths(
   clubId: string | null | undefined,
   number: number,
 ): readonly PixelPath[] {
-  const n = Math.max(0, Math.min(99, Math.trunc(number)));
-  const club = clubId ? clubById(clubId) : null;
-  // 구단 이름이 바뀌면 기본 유니폼 색(엠블럼)도 바뀔 수 있어 이름까지 키에 넣는다.
-  const id = `${club?.id ?? ''}|${club?.name ?? ''}|${n}`;
-  const hit = cache.get(id);
+  const { key, kit, n } = frameOf(clubId, number);
+  const hit = cache.get(key);
   if (hit) return hit;
   if (cache.size >= 256) cache.clear();
-  const paths = pixelPaths(frameGrid(club ? kitOf(club, 'home') : DEFAULT_KIT, n));
-  cache.set(id, paths);
+  const paths = pixelPaths(frameGrid(kit, n));
+  cache.set(key, paths);
   return paths;
+}
+
+/** 결번 액자 그림을 가리는 키(같은 키면 같은 그림). 격자를 만들지 않고 캐시를 찾을 때 쓴다. */
+export const rnFrameKey = (clubId: string | null | undefined, number: number): string =>
+  frameOf(clubId, number).key;
+
+/**
+ * 결번 액자의 도트 격자(RN_FRAME_H줄 × RN_FRAME_W칸, 빈 칸 null). 앱은 path 대신 이 격자를 그림 한 장으로
+ * 굽는다(T-11-878: path 수만 개가 안드로이드 Java 힙을 채웠다). 캐시는 쓰는 쪽이 둔다.
+ */
+export function rnFrameGrid(
+  clubId: string | null | undefined,
+  number: number,
+): readonly (readonly (string | null)[])[] {
+  const { kit, n } = frameOf(clubId, number);
+  return frameGrid(kit, n);
 }

@@ -9,6 +9,7 @@ import { enabled, type Env } from './env.ts';
 import { ledger, type WorkOrder } from './ledger.ts';
 import { higher, isRisk, RISK_LABEL, riskOf } from './risk.ts';
 import { chatClient, threadLink } from './chat.ts';
+import { wakeApproval } from './orcaWake.ts';
 import { threadReply } from './reply.ts';
 import { threadOf, type Task } from './thread.ts';
 
@@ -148,6 +149,7 @@ export async function openSupportCases(env: Env, eventId: string, channel: strin
         label: `작업 시작 ${o.title}`.slice(0, 120),
         at: Date.now(),
       });
+    if (posted.ts) await wakeApproval(env, 'start', 'plan', posted.ts);
     await card.open({ ...base, status: '승인 대기' });
     await card.patch({ note: '시작 카드 승인 대기' });
     opened++;

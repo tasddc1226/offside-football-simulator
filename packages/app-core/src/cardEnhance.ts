@@ -3,11 +3,12 @@
 import {
   ENHANCE_MAX,
   enhanceCost,
-  enhanceDownBp,
   enhanceOvr,
-  enhanceRateBp,
   enhanceTierRules,
   enhanceExpectedCost,
+  enhanceGaugeClamp,
+  enhanceGaugeLeft,
+  enhanceOddsBp,
   enhanceValue,
   type EnhanceAutoStop,
   type EnhanceCardState,
@@ -17,10 +18,15 @@ import type {
   EnhanceAutoBody,
   EnhanceAutoResponse,
   EnhanceBody,
+  EnhanceMineResponse,
   EnhanceStatsResponse,
 } from '@offside/contracts';
 import type { ApiResult } from './api/client.js';
+import { rankMatchIncome } from '@offside/contracts/owner-team';
+import { latestBalance } from '@offside/game/balance';
+import { kstParts } from './boardText.js';
 import { fmtValue } from './format.js';
+import type { EnhanceTryMetric } from './enhanceMetrics.js';
 import { titleLabel } from './ownerTitle.js';
 import { cardEnhanceText as L } from './i18n/ko/cardEnhance.js';
 
@@ -54,10 +60,18 @@ export type EnhanceView = {
   failText: string | null;
   cost: number | null;
   costText: string;
+  /** T-11-864c 새 구단주 할인이 이번 시도에 붙으면 정가 문구(그 밖에는 null). */
+  listCostText: string | null;
+  /** T-11-864c 새 구단주 할인 기간이면 할인 · 남은 날 안내(그 밖에는 null). */
+  rookieText: string | null;
   /** 강화 OVR 지금 → 성공하면. */
   ovrText: string | null;
   /** 성공하면 입는 효과 이름 안내(+10이면 지금 효과). */
   fxText: string;
+  /**
+   * T-11-939 강화 게이지(밸런스로 켰을 때만, 그 밖에는 null). pct는 0~1 채움, sure는 다음 시도 확정 성공, text는 게이지 아래 한 줄.
+   */
+  gauge: { value: number; max: number; pct: number; sure: boolean; text: string } | null;
   /** 시도를 막는 이유(없으면 null). */
   block: string | null;
   /** 서버에 보낼 본 값(시도할 수 있을 때만). */
@@ -69,12 +83,16 @@ export function enhanceView(
   rules: EnhanceRules,
   balance: number,
   listed = false,
+  now = Date.now(),
 ): EnhanceView {
   const { level, fails, tier } = card;
   const odds = enhanceTierRules(rules, tier);
   const cost = enhanceCost(level, rules);
-  const rateBp = enhanceRateBp(level, odds);
-  const downBp = enhanceDownBp(level, odds);
+  const listCost = enhanceCost(level, { costScale: rules.costScale });
+  const rookieLeft = rules.rookie ? Date.parse(rules.rookie.until) - now : 0;
+  // T-11-939 게이지가 가득 찬 카드는 이번 시도가 확정 성공(100% · 0%). 게이지가 꺼졌으면 표의 확률 그대로다.
+  const gaugeNow = rules.gauge ? enhanceGaugeClamp(card.gauge ?? 0, rules.gauge) : 0;
+  const { rateBp, downBp, sure } = enhanceOddsBp(level, gaugeNow, odds);
   const next = level < ENHANCE_MAX ? level + 1 : null;
   const block =
     next === null
@@ -94,15 +112,85 @@ export function enhanceView(
     keepPct: `${(10_000 - rateBp - downBp) / 100}%`,
     downPct: `${downBp / 100}%`,
     tierText: next === null || tier === 'normal' ? null : tier === 'top' ? L.tierTop : L.tierHigh,
-    failText: next === null ? null : downBp > 0 ? L.failNote({ lv: level - 1 }) : L.failSafe,
+    failText:
+      next === null || sure ? null : downBp > 0 ? L.failNote({ lv: level - 1 }) : L.failSafe,
     cost,
     costText: cost === null ? '-' : fmtValue(cost),
+    listCostText:
+      cost !== null && listCost !== null && listCost > cost
+        ? L.rookieList({ cost: fmtValue(listCost) })
+        : null,
+    rookieText:
+      rules.rookie && rookieLeft > 0
+        ? L.rookie({
+            off: Math.round((1 - rules.rookie.scale) * 100),
+            days: Math.max(1, Math.ceil(rookieLeft / 86_400_000)),
+          })
+        : null,
     ovrText: next === null ? null : L.ovr({ now: enhanceOvr(level), next: enhanceOvr(next) }),
     fxText: enhanceFxName(next ?? level),
+    gauge: next === null ? null : enhanceGaugeView(level, gaugeNow, sure, rules),
     block,
-    body: block === null && cost !== null ? { level, fails, cost, rateBp, downBp } : null,
+    body:
+      block === null && cost !== null
+        ? { level, fails, cost, rateBp, downBp, ...(rules.gauge ? { gauge: gaugeNow } : {}) }
+        : null,
   };
 }
+
+/** T-11-939 강화 창 게이지 한 칸(꺼져 있으면 null). */
+function enhanceGaugeView(level: number, value: number, sure: boolean, rules: EnhanceRules) {
+  const g = rules.gauge;
+  if (!g) return null;
+  const left = enhanceGaugeLeft(value, rules) ?? 0;
+  const text = sure
+    ? L.gaugeSure
+    : level < g.from
+      ? L.gaugeFrom({ lv: g.from })
+      : L.gaugeLeft({ n: left });
+  return { value, max: g.max, pct: Math.min(1, value / g.max), sure, text };
+}
+
+/**
+ * T-11-939 GA4 강화 시도 계측 값. 게이지가 꺼졌으면 빈 배열(아무것도 보내지 않는다). start는 시도 전 카드, tries는 응답의 시도들
+ * (강화 한 번이면 한 칸). 시도마다의 게이지는 서버와 같은 규칙으로 차례로 센다.
+ */
+export function enhanceTryMetrics(
+  rules: EnhanceRules,
+  start: EnhanceCardState,
+  tries: readonly { success: boolean; from: number; to: number; sure?: boolean | undefined }[],
+  mode: EnhanceTryMetric['mode'],
+): EnhanceTryMetric[] {
+  const g = rules.gauge;
+  if (!g) return [];
+  let gauge = enhanceGaugeClamp(start.gauge ?? 0, g);
+  return tries.map((t) => {
+    const before = gauge;
+    gauge = t.success ? 0 : t.from >= g.from ? enhanceGaugeClamp(gauge + g.step, g) : gauge;
+    return { level: t.from, gauge: before, max: g.max, success: t.success, sure: !!t.sure, mode };
+  });
+}
+
+/**
+ * T-11-934 강화 창 · 자금 부족 안내의 랭크 경기 수입 한 줄. 금액은 서버 최신 밸런스(rankMatchIncome · rankWinIncome, 부팅 때 받는다)에서
+ * 읽고, 오늘 남은 경기 수를 알면 뒤에 붙인다. 중계권료가 꺼져 있으면 null(줄을 뺀다).
+ */
+export function rankIncomeHint(
+  left: number | null | undefined,
+  values: { rankMatchIncome: number; rankWinIncome: number } = latestBalance().values,
+): string | null {
+  const match = rankMatchIncome(false, values);
+  if (match <= 0) return null;
+  const head = L.rankIncome({
+    match: fmtValue(match),
+    win: fmtValue(rankMatchIncome(true, values)),
+  });
+  return left && left > 0 ? `${head} ${L.rankIncomeLeft({ n: left })}` : head;
+}
+
+/** T-11-934 랭크 경기 수입 줄 자리: 자금이 모자라 막혔으면 막힘 안내 밑(rank_short), 아니면 자금 줄 밑(rank_enhance). 계측 place와 같다. */
+export const rankIncomePlace = (block: string | null): 'rank_short' | 'rank_enhance' =>
+  block === L.short ? 'rank_short' : 'rank_enhance';
 
 /** 강화 충전 연출 시간. 응답이 먼저 와도 이만큼은 채운 뒤 결과를 보여 준다(동작 줄이기면 건너뛴다). */
 export const ENHANCE_CHARGE_MS = 900;
@@ -294,6 +382,8 @@ export async function runEnhanceAuto(o: {
       fails: run.card.fails,
       target: o.target,
       budget: o.budget - run.spent,
+      // T-11-939 게이지가 켜졌을 때만 서버가 card.gauge를 싣는다(그때만 본 값으로 보낸다).
+      ...(run.card.gauge !== undefined ? { gauge: run.card.gauge } : {}),
     };
     const key = o.newKey();
     let r = await o.send(body, key);
@@ -398,4 +488,48 @@ export function enhanceStatsNow(data: EnhanceStatsResponse, rateBp: number | nul
   if (!r) return null;
   const l = statsLine(r);
   return L.statsNow({ shown: l.shown, actual: l.actual, tries: l.tries });
+}
+
+/** T-11-938 '내 강화 기록' 표 한 줄(시도 전 단계 → 다음 단계). */
+export type EnhanceMineLine = {
+  from: number;
+  step: string;
+  tries: string;
+  success: string;
+  expected: string;
+};
+export type EnhanceMineView = {
+  summary: string;
+  spent: string;
+  since: string | null;
+  lines: EnhanceMineLine[];
+};
+
+const count = (n: number) => n.toLocaleString('en-US');
+/** 만분율 합 → 기대 성공 수. 표는 소수 한 자리, 요약은 정수. */
+const expectedOf = (bp: number, digits: number) =>
+  (bp / 10_000).toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+
+/** T-11-938 서버가 센 내 강화 기록을 요약 한 줄 · 단계별 표로. 시도가 없으면 null(빈 상태). */
+export function enhanceMineView(data: EnhanceMineResponse): EnhanceMineView | null {
+  if (!data.tries) return null;
+  return {
+    summary: L.mineSummary({
+      n: count(data.tries),
+      m: count(data.success),
+      k: expectedOf(data.expectedBp, 0),
+    }),
+    spent: L.mineSpent({ value: fmtValue(data.spent) }),
+    since: data.since ? L.mineSince({ day: kstParts(data.since).day }) : null,
+    lines: data.steps.map((s) => ({
+      from: s.from,
+      step: `+${s.from} → +${s.from + 1}`,
+      tries: count(s.tries),
+      success: count(s.success),
+      expected: expectedOf(s.expectedBp, 1),
+    })),
+  };
 }

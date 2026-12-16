@@ -101,9 +101,6 @@ export function CompIconSheet({ ko, onClose }: { ko: string; onClose: () => void
             {T.reset}
           </Btn>
         ) : null}
-        <Btn block onPress={onClose}>
-          {T.close}
-        </Btn>
         <Txt v="xs" tone="muted">
           {T.where}
         </Txt>

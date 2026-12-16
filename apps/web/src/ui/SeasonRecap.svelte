@@ -377,8 +377,8 @@
   /* T-11-372 시즌 특별 카드 묶음. */
   .specials-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 8px; }
   .specials-grid li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .specials-grid li.mine { outline: 2px solid var(--accent, #2fb3a3); outline-offset: 3px; border-radius: 6px; }
-  .specials-mine { font-size: 0.7rem; font-weight: 700; color: var(--accent, #2fb3a3); }
+  .specials-grid li.mine { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  .specials-mine { font-size: 0.7rem; font-weight: 700; color: var(--accent); }
   .specials-mine-count { margin: 6px 0 0; font-weight: 700; }
   .embedded {display:flex;flex-direction:column;gap:14px;}
   .embedded :global(*) {animation:none !important;}

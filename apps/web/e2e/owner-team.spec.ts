@@ -400,7 +400,8 @@ test('팀을 만들고(자동 배치) 다른 구단주와 경기한다', async (
     '오늘 9경기 남았어요',
   );
   await expectNoA11yViolations(page);
-  await expect(report.locator('[data-act="team-report-fix"]')).toContainText(' 바꾸기');
+  // T-11-877a 밀린 줄의 자리에 넣을 더 나은 대기 카드가 없으면(가진 선수가 모두 선발) '바꾸기' 버튼을 내지 않는다.
+  await expect(report.locator('[data-act="team-report-fix"]')).toHaveCount(0);
   await result.locator('[data-act="team-replay"]').click();
   await expect(live.locator('[data-live-line="kickoff"]')).toContainText('킥오프');
   await live.locator('[data-act="live-skip"]').click();
@@ -1200,6 +1201,10 @@ test('시즌별 팀 — 지난 시즌 팀은 보기만 하고, 라이브 랭킹�
 test('업적 달성 알림 — 쓰기 뒤 홈에서 승급 시트, 업적 보기로 NEW를 보고 점이 사라진다', async ({
   page,
 }) => {
+  // T-11-900 새 사용자 안내 3일 동안은 업적 달성을 시트 대신 토스트로 알린다. 이 테스트는 시트 길을 보므로 옛 기기로 둔다.
+  await page.addInitScript(() =>
+    localStorage.setItem('ft_onboard', JSON.stringify({ v: 1, seen: 'old' })),
+  );
   await stubOwner(page, true);
   await page.route(ownerTeamUrl, (route) =>
     route.fulfill(ownerTeam({ season: 1, current: 1, seasons: SEASONS })),
@@ -1278,6 +1283,10 @@ test('업적 달성 알림 — 쓰기 뒤 홈에서 승급 시트, 업적 보기
 test('시트를 닫는 동안 늦게 온 본문 청크가 비워진 시트를 읽지 않는다', async ({ page }) => {
   // T-11-447 닫기는 open · view를 함께 비우고 시트는 220ms 동안 내려가며 사라진다. 그 사이 도착한 지연 청크
   // (업적 · 경기 평점 · 비행)가 빈 view를 읽다 오류를 냈다(운영 클라이언트 오류 'reading from/rated/done').
+  // T-11-900 새 사용자 안내 3일 동안은 업적 달성을 시트 대신 토스트로 알린다. 이 테스트는 시트 길을 보므로 옛 기기로 둔다.
+  await page.addInitScript(() =>
+    localStorage.setItem('ft_onboard', JSON.stringify({ v: 1, seen: 'old' })),
+  );
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await stubOwner(page, true);
@@ -2391,7 +2400,16 @@ test('T-11-375 · T-11-510 시즌 2 디비전 — 머리 카드 · 승격 띠 ·
     gets++;
     // 두 번째 GET은 받은 경기로 프로 II에서 세미프로 I로 내려간 뒤(다음 접속).
     const team = gets >= 2 ? { ...mine, rating: 1360, division: 2 } : mine;
-    return route.fulfill(ownerTeam({ season: 2, current: 2, seasons, team }));
+    // T-11-864a 팀 머리의 구간 순위 줄.
+    return route.fulfill(
+      ownerTeam({
+        season: 2,
+        current: 2,
+        seasons,
+        team,
+        groupRank: { group: 'ovr0', rank: 128, rookie: 9 },
+      }),
+    );
   });
   await page.route(`${API}/v1/owner-team/opponents`, (route) =>
     route.fulfill(
@@ -2528,9 +2546,16 @@ test('T-11-375 · T-11-510 시즌 2 디비전 — 머리 카드 · 승격 띠 ·
   await expect(card.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '95');
   // 이 기기에서 처음 보는 시즌이라 알림은 없다.
   await expect(page.locator('[data-team-division-notice]')).toHaveCount(0);
+  await expect(page.locator('[data-team-group-rank="ovr0"]')).toContainText(
+    'OVR 90 미만 구간 128위 · 루키 9위',
+  );
   await expectNoA11yViolations(page);
-  if (process.env.SHOT_DIR)
+  if (process.env.SHOT_DIR) {
     await card.screenshot({ path: `${process.env.SHOT_DIR}/web-team-division.png` });
+    await page
+      .locator('.tm-head')
+      .screenshot({ path: `${process.env.SHOT_DIR}/web-team-group-rank.png` });
+  }
 
   await page.locator('[data-team-tab="opponents"]').click();
   await page.locator('[data-act="team-find-match"]').click();

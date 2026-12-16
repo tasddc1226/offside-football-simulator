@@ -106,7 +106,9 @@ test('오른 선수가 없는 날은 빈 상태를 보인다', async ({ page }) 
   await page.locator('[data-act="hof"]').click();
   await page.locator('[data-hof-tab="daily"]').click();
   const card = page.locator('[data-daily-rank]');
-  await expect(card.locator('[data-daily-empty]')).toHaveText('오늘은 아직 오른 선수가 없어요.');
+  await expect(card.locator('[data-result-state="daily-empty"]')).toHaveText(
+    '오늘은 아직 오른 선수가 없어요.',
+  );
   await expect(card.locator('[data-daily-count]')).toHaveText('오늘 0명');
   await expect(card.locator('[data-daily-yesterday]')).toHaveCount(0);
 });
@@ -131,7 +133,7 @@ test('순위를 매기기 전 날짜에는 언제부터 시작하는지 알린�
     '11월 14일 0시(한국 시각)부터 은퇴한 선수로 순위를 매겨요.',
   );
   await expect(card.locator('[data-daily-count]')).toHaveCount(0);
-  await expect(card.locator('[data-daily-empty]')).toHaveCount(0);
+  await expect(card.locator('[data-result-state="daily-empty"]')).toHaveCount(0);
 });
 
 test('불러오지 못하면 다시 시도할 수 있다', async ({ page }) => {

@@ -27,6 +27,8 @@ export interface LogEntry {
   t: string;
   text: string;
   kind: string;
+  /** T-11-935 화면이 언어와 상관없이 알아보는 줄 종류. 'rescout' 21세 재평가(숨김), 'rescoutEnd' 24세 재평가(등급 없이 안내만). */
+  tag?: 'rescout' | 'rescoutEnd';
 }
 
 /** T-11-261 대륙 대회 녹아웃에서 내 팀이 만난(만날) 상대 한 승부. stage는 저장값 한국어('16강'), opp는 구단 id. */
@@ -270,6 +272,8 @@ export interface Flags {
   agent?: boolean;
   coachOffer?: boolean;
   natCall?: boolean;
+  /** T-11-918 첫 시즌 국적 바꾸기를 썼다(커리어당 한 번). 옛 세이브엔 없다. */
+  nationEdited?: boolean;
   rivalName?: string;
   lastEvent?: string;
   evSeen?: Record<string, { t: number; n: number }>;
@@ -414,6 +418,9 @@ export interface GameState {
    * (bal · cs를 그대로), 화면이 부르는 라이벌 이름 · 결정적 장면 난수를 커리어 ID 대신 그날 시드로 정한다. 일반 커리어엔 없다.
    */
   daily?: { day: string; seed: number };
+  /** Only new careers in the internal high-school winger playtest enroll. */
+  wingerGroup?: 'trial' | 'control';
+  wingerPath?: import('./winger-path.js').WingerPath;
   /** T-11-191 선수 자금으로 산 꾸미기(없으면 커리어 ID로 정한 기본 모습). 옛 세이브엔 없다. */
   look?: LookState;
   v: typeof SAVE_VERSION;

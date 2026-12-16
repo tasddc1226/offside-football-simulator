@@ -567,3 +567,32 @@ describe('T-11-792 login, season team and tutorial funnel', () => {
     expect(h.events.filter((e) => e.name === 'tutorial_step')).toHaveLength(1);
   });
 });
+describe('purchase (T-11-966)', () => {
+  const params = {
+    transaction_id: 'GPA.1',
+    value: 2200,
+    currency: 'KRW' as const,
+    store: 'google' as const,
+    items: [{ item_id: 'com.offsidelab.app.boost_10', price: 2200, quantity: 1 }],
+  };
+  it('sends the GA4 purchase event only with analytics consent', async () => {
+    const h = setup({ initial: 'denied' });
+    await h.a.settled();
+    h.a.purchase(params);
+    await h.a.settled();
+    expect(h.events).toEqual([]);
+    h.a.setConsent('granted');
+    await h.a.settled();
+    h.a.purchase(params);
+    await h.a.settled();
+    const e = h.events.find((x) => x.name === 'purchase');
+    expect(e?.params).toMatchObject({ ...params, app_version: '1.0.0' });
+  });
+  it('drops a queued purchase when alive turns false', async () => {
+    const h = setup({ initial: 'granted' });
+    await h.a.settled();
+    h.a.purchase(params, () => false);
+    await h.a.settled();
+    expect(h.events.some((x) => x.name === 'purchase')).toBe(false);
+  });
+});

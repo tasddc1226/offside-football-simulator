@@ -3,7 +3,9 @@
   import { createTeamMatches } from './teamMatches.svelte.js';
   import { projectTeamDraft } from '@offside/app-core/teamDraftView';
   import LoginButtons from '../LoginButtons.svelte';
+  import ResultState from '../ResultState.svelte';
   import { trackFunnel } from '../../analytics/index.js';
+  import { teamDoneContext } from '@offside/app-core/funnelEvents';
   import { takeTeamSeason } from '@offside/app-core/teamOwner';
   import { seasonLabel } from '@offside/app-core/seasonName';
   import { needsOwnerLogin } from '@offside/app-core/market';
@@ -58,11 +60,11 @@
   import { cupPresetOf, loadPreset, presetOf, presetSummary, withSeasonCupPreset, type TeamPreset } from '@offside/app-core/teamPresets';
   import { friendsUi } from '../friendInvite.svelte.js';
   import { shellText as S } from '@offside/app-core/i18n/ko/shell';
-  import { fixSlot, slotName } from '@offside/app-core/matchReport';
+  import { fixSlot, hasBetterBench, slotName } from '@offside/app-core/matchReport';
   import type { ReportLine } from '@offside/contracts/owner-team';
   import { cupText as CT } from '@offside/app-core/i18n/ko/cup';
   import { cardSeasonBadge } from '@offside/app-core/format';
-  import { assignSlot, autoFillSlots, firstTeamDefaults, firstTeamNote, keeperEmpty, matchHintOf, seasonCupSlots, teamEditableIn } from '@offside/app-core/teamOwner';
+  import { assignSlot, autoFillSlots, firstTeamDefaults, firstTeamNote, keeperEmpty, matchHintOf, activeLoanOvr, rookieLoanLine, seasonCupSlots, teamEditableIn } from '@offside/app-core/teamOwner';
   import { accountCache } from '../account-state.svelte.js';
   import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
   import { managerText as MG } from '@offside/app-core/i18n/ko/manager';
@@ -97,8 +99,12 @@
   let current = $state<number | null>(null);
   /** T-11-552 끝나지 않은 컵에 참가 중인 지난 시즌(그 시즌 팀은 컵 명단으로 고친다). */
   let cupSeason = $state<number | null>(null);
+  /** T-11-864a 보고 있는 시즌 팀의 구간 순위(팀 응답에 실려 온다). */
+  let groupRank = $state<OwnerTeamResponse['groupRank']>(undefined);
   let seasons = $state<OwnerTeamResponse['seasons']>([]);
   let lastManager = $state<string | null>(null);
+  // T-11-864b 지난 시즌 팀 이름(null = 팀을 만든 적 없음). 첫 팀 저장 계측(first_team)에만 쓴다.
+  let lastTeamName: string | null | undefined;
   // T-11-113 개막 뒤에도 프리시즌 팀은 친선전용으로 고칠 수 있다.
   const editable = $derived(teamEditableIn(season, current, cupSeason));
   const seasonName = $derived(((o) => (o ? seasonLabel(o.id, o.name) : ''))(seasons.find((o) => o.id === season)));
@@ -144,6 +150,10 @@
   const localNames = localCareerNames();
   const byId = $derived(new Map(players.map((p) => [p.careerId, p])));
   let fatigue = $state<OwnerTeamResponse['fatigue'] | null>(null);
+  // T-11-901 새 구단주 임대 선수(서버가 기간 안일 때만 보낸다).
+  let rookieLoan = $state<OwnerTeamResponse['rookieLoan'] | null>(null);
+  const loanOvr = $derived(activeLoanOvr(rookieLoan));
+  const rookieLoanText = $derived(rookieLoanLine(rookieLoan, team?.slots.filter((x) => x.careerId).length ?? 0));
   const nameOf = (p: TeamPlayer) => marketName(p, localNames);
   const eventName = (id: string | null, fallback: string) => (id && localNames.get(id)) || fallback;
   // T-11-266 익명으로 은퇴한 내 선수 중 이 기기가 이름을 아는 카드(이적시장에 팔린 선수 포함) — 한꺼번에 이름을 공개할 수 있다.
@@ -195,6 +205,8 @@
   const cells = $derived(
     slots.map((id, i) => {
       const p = id ? byId.get(id) : undefined;
+      // T-11-901 임대 기간이면 빈 자리는 임대 선수(그 실력)로 그린다.
+      if (!p && loanOvr !== null) return { rating: loanOvr, name: L.loanName, youth: true, player: p };
       return { rating: ratings[i] ?? YOUTH_OVR, name: p ? nameOf(p) : YOUTH_NAME, youth: !p, player: p };
     }),
   );
@@ -304,15 +316,18 @@
     ({ season, current, seasons, lastManager, players, matchesLeft } = r.data);
     matchesNextAt = r.data.matchesNextAt ?? null;
     cupSeason = r.data.cupSeason ?? null;
+    groupRank = r.data.groupRank;
     perDay = r.data.matchesPerDay;
     enhanceOpen = !!r.data.enhanceOpen;
     fatigue = r.data.fatigue ?? null;
+    rookieLoan = r.data.rookieLoan ?? null;
     needLogin = false;
     // T-11-792 이번 시즌 팀이 아직 없는 구단주가 팀 화면을 받았다(탭마다 한 번, 시즌이 바뀌면 기존 구단주도 다시 잡힌다).
     if (!r.data.team && season === current) trackFunnel({ kind: 'team_view', players: players.length });
     applyTeam(r.data.team);
     divisionNotice =
       editable && team && season === current ? (takeDivisionChange(season, team.division)?.text ?? null) : null;
+    lastTeamName = r.data.lastTeamName;
     const account = accountCache.value;
     // T-11-842 이번 시즌 팀이 없으면 가진 선수로 선발을 채우고 팀 · 감독 이름을 미리 넣어 둔다(저장 전까지 초안).
     autoDefaults = null;
@@ -416,7 +431,14 @@
     }
     if (sequence !== loadSequence) { if (key) writeTeamDraft(key, null); return false; }
     const created = !team;
-    if (creating) trackFunnel({ kind: 'team_done', starters: submitted.slots.filter((x) => x !== null).length });
+    if (creating) {
+      const acc = accountCache.value;
+      trackFunnel({
+        kind: 'team_done',
+        starters: submitted.slots.filter((x) => x !== null).length,
+        ...teamDoneContext(lastTeamName, acc && acc !== 'error' ? acc.createdAt : null),
+      });
+    }
     const unchanged = JSON.stringify(submitted) === JSON.stringify(draftValue());
     if (!unchanged) {
       team = r.data.team;
@@ -479,7 +501,8 @@
   function reportFix(line: ReportLine): { pos: string; go: () => void } | null {
     if (!editable || season !== current) return null;
     const i = fixSlot(slotCodes, ratings, line, YOUTH_OVR);
-    if (i === null) return null;
+    // T-11-877a 그 자리에 더 나은 대기 카드가 없으면 버튼 없이 리포트만 보인다.
+    if (i === null || !hasBetterBench(slotCodes[i]!, ratings[i] ?? null, slots, players, YOUTH_OVR)) return null;
     return { pos: slotName(slotCodes[i]!), go: () => ((focusSlot = i), switchView('team')) };
   }
   /** 탭을 바꾸면 맨 위에서 시작하고, 보고 있는 탭을 다시 누르면 맨 위로 부드럽게 올린다(게임 화면 탭과 같다). */
@@ -507,8 +530,9 @@
       <section class="card stack" style="gap:10px">
         <div class="eyebrow">My team</div>
         <h1>{L.myTeam}</h1>
-        <p class="muted">{L.loginOnly}</p>
-        <LoginButtons back={null} place="team" />
+        <ResultState variant="loginGate" body={L.loginOnly} compact>
+          {#snippet action()}<LoginButtons back={null} place="team" />{/snippet}
+        </ResultState>
       </section>
     {:else if view === 'achievements'}
       <TeamAchievements ach={records.state.ach} status={records.state.achStatus} newIds={records.state.achNewIds} bind:cat={records.state.achCat} load={(s) => void records.loadAchievements(s)} onrank={openAchRanking} />
@@ -541,6 +565,7 @@
         onseason={pickSeason}
         {divisionNotice}
         {cupSeason}
+        {groupRank}
       />
       {#if retireSyncing && editable}
         <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap" data-retire-syncing>
@@ -614,7 +639,7 @@
       {/if}
       {#if enhancing}
         {#await import('./EnhanceSheet.svelte') then { default: EnhanceSheet }}
-          <EnhanceSheet player={enhancing} name={nameOf(enhancing)} onclose={() => (enhancing = null)} onresult={(id, r) => (players = players.map((x) => (x.careerId === id ? { ...x, enhance: r.card.level || undefined } : x)))} />
+          <EnhanceSheet player={enhancing} name={nameOf(enhancing)} matchesLeft={matchesLeft} onrank={!matchHint ? () => { friendsUi.mode = 'ranked'; switchView('opponents'); } : undefined} onclose={() => (enhancing = null)} onresult={(id, r) => (players = players.map((x) => (x.careerId === id ? { ...x, enhance: r.card.level || undefined } : x)))} />
         {/await}
       {/if}
       <TeamPresets bind:open={presetsOpen} {presets} hasTeam={!!team} locked={!!cupBand?.locked && !cupPreset} cupLocked={!!cupBand?.locked} cup={season > 0} league={leagueSummary} seasonOnly={!!cupRule?.cup.cup.seasonCardsOnly} cupPast={cupPreset ? cupDraft.past : 0} onseason={() => void makeSeasonCup()} draft={presetDraft} persist={persistPresets} onload={applyPreset} />
@@ -623,6 +648,7 @@
         <button class="hof-sort" aria-pressed={friendsUi.mode === 'ranked'} data-match-mode="ranked" onclick={() => { if (friendsUi.mode === 'ranked') return; friendsUi.mode = 'ranked'; if (!matchHint && !ladder && matches.state.oppStatus !== 'ready') void matches.loadOpponents(); }}>{L.modeRanked}</button>
         <button class="hof-sort" aria-pressed={friendsUi.mode === 'friends'} data-match-mode="friends" onclick={() => (friendsUi.mode = 'friends')}>{L.modeFriends}{#if appState.friendReq}<span class="btn-dot" data-friend-dot><span class="sr-only">{S.friendReq({ n: appState.friendReq })}</span></span>{/if}</button>
       </div>
+      {#if rookieLoanText && team}<p class="muted fs-sm" data-rookie-loan>{rookieLoanText}</p>{/if}
       {#if friendsUi.mode === 'friends'}
         <TeamFriends season={current ?? season} onplayed={(m, left) => matches.openFriendly(m, left, true)} onopen={(m, left) => matches.openFriendly(m, left, false)} onpreseason={() => pickSeason(0)} />
       {:else}

@@ -520,6 +520,7 @@ export async function putRetirement(
             publicName: sql<string | null>`null`.as('public_name'),
             enhance: sql<number>`0`.as('enhance'),
             enhanceFails: sql<number>`0`.as('enhance_fails'),
+            enhanceGauge: sql<number>`0`.as('enhance_gauge'),
             createdAt: sql<string>`${now}`.as('created_at'),
             updatedAt: sql<string>`${now}`.as('updated_at'),
           })
@@ -928,6 +929,28 @@ export async function listOwnHof(
     .orderBy(desc(careers.legendScore), careers.retiredAt)
     .limit(limit);
   return rows.map(toPublicEntry);
+}
+
+/** T-11-889 since 이후에 시즌을 올린 진행 중 커리어 중 가장 최근 하나. careers_owner_title_updated_idx
+ * (profile_id, status, updated_at)를 거꾸로 한 줄만 읽는다. */
+export async function latestOwnActive(
+  db: Db,
+  profileId: string,
+  since: string,
+): Promise<{ careerId: string; updatedAt: string } | null> {
+  const [row] = await db
+    .select({ careerId: careers.id, updatedAt: careers.updatedAt })
+    .from(careers)
+    .where(
+      and(
+        eq(careers.profileId, profileId),
+        eq(careers.status, 'active'),
+        gte(careers.updatedAt, since),
+      ),
+    )
+    .orderBy(desc(careers.updatedAt))
+    .limit(1);
+  return row ?? null;
 }
 
 /** Same visibility/order/cap as listOwnHof, without player display fields or JSON decoding. */

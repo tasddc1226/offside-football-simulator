@@ -40,6 +40,7 @@ import { TeamLogo } from '../../../components/TeamLogo';
 import { useSeasonNow } from '../../../ui/useSeasonNow';
 import { useRefresh } from '../../../ui/refresh';
 import { seasonOptions } from '../../../ui/seasonOptions';
+import { ResultState } from '../../../ui/ResultState';
 
 export default function AchievementRanking() {
   const c = useColors();
@@ -117,11 +118,13 @@ export default function AchievementRanking() {
     scrollTo(0);
   }
 
-  const empty = (text: string) => (
-    <Txt tone="muted" style={{ fontSize: rem(FONT.body2), paddingVertical: 8 }}>
-      {text}
-    </Txt>
-  );
+  // T-11-895e 빈 칸 · 실패는 결과 틀 한 벌(ui/ResultState).
+  const empty = (text: string, error = false) =>
+    error ? (
+      <ResultState variant="error" title={text} compact />
+    ) : (
+      <ResultState body={text} compact />
+    );
   return (
     <Card gap={0} style={{ paddingHorizontal: 12, paddingVertical: 16 }}>
       <View
@@ -150,7 +153,7 @@ export default function AchievementRanking() {
         </View>
       ) : null}
       {failed ? (
-        empty(L.rankFail)
+        empty(L.rankFail, true)
       ) : loading || !data ? (
         <Skeleton rows={6} />
       ) : data.items.length ? (

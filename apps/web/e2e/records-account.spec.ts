@@ -55,20 +55,31 @@ test('D2 계정 삭제는 확인 시트를 거치고, 실패하면 실패를, �
 
   await openSettings(page);
   const account = page.locator('#account-slot');
-  await account.locator('[data-act="delete-account"]').click();
-  await expect(page.locator('#sheet')).toContainText('되돌릴 수 없어요');
-  await page.locator('#sheet [data-sheet="1"]').click();
+  const openDelete = account.locator('[data-act="delete-account"]');
+  const submit = account.getByRole('button', { name: '계정 영구 삭제', exact: true });
+  await expect(openDelete).toHaveCount(0);
+  await account.locator('[data-act="manage-account"]').click();
+  await openDelete.click();
+  await expect(account).toContainText('되돌릴 수 없어요');
+  const input = account.getByRole('textbox');
+  await input.fill('로그아웃');
+  await expect(submit).toBeDisabled();
+  await input.fill('삭제');
+  await account.getByRole('button', { name: '취소' }).click();
   expect(calls).toBe(0);
 
-  await account.locator('[data-act="delete-account"]').click();
-  await page.locator('#sheet [data-sheet="0"]').click();
+  await openDelete.click();
+  await expect(input).toHaveValue('');
+  await input.fill('삭제');
+  await submit.click();
   await expect(page.locator('#toast')).toContainText('계정을 삭제하지 못했어요');
   await expect(account).toContainText('te***@gmail.com');
   await expect(account).not.toContainText('연결할 수 없어요');
 
   failNext = false;
-  await account.locator('[data-act="delete-account"]').click();
-  await page.locator('#sheet [data-sheet="0"]').click();
+  await openDelete.click();
+  await input.fill('삭제');
+  await submit.click();
   await expect(page.locator('#toast')).toContainText('계정을 삭제했어요');
   await expect(account).toContainText('로그인하지 않았어요');
 });

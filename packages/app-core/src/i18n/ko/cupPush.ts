@@ -1,7 +1,7 @@
 import { ns } from '../core';
 export const cupPush = ns('cupPush', {
   title: '컵 종료 알림',
-  policy: '컵당 계정별 한 번 · 참가자 안내 우선 · 최근 7·30·90일',
+  policy: '컵당 계정별 한 번 · 참가자 안내 우선 · 최근 7·30·60일',
   empty: '이 기간에 생성된 컵 종료 알림이 없어요. 컵이 끝나면 표시돼요.',
   help: '알림 생성일 기준이에요. 대상 계정에는 앱 푸시 미등록도 포함해요. 전달 확인은 APNs·FCM 접수이며, 화면 표시나 열람을 뜻하지 않아요.',
   dedupeHelp:

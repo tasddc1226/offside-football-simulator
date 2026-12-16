@@ -1,7 +1,17 @@
-import { DEFAULT_ENHANCE_RULES, enhanceExpectedCost } from '@offside/contracts/card-enhance';
+import {
+  DEFAULT_ENHANCE_RULES,
+  ENHANCE_COSTS,
+  enhanceCost,
+  enhanceExpectedCost,
+  enhanceValue,
+  rookieEnhanceOf,
+} from '@offside/contracts/card-enhance';
+import { fmtValue } from './format.js';
 import type { EnhanceAutoBody, EnhanceAutoResponse } from '@offside/contracts';
 import { describe, expect, it } from 'vitest';
 import {
+  rankIncomeHint,
+  rankIncomePlace,
   enhanceAutoBudgets,
   enhanceAutoExpected,
   enhanceAutoSummary,
@@ -11,6 +21,7 @@ import {
   enhanceAutoHoldMs,
   enhanceStatsNow,
   enhanceStatsView,
+  enhanceMineView,
   enhanceFxMs,
   enhanceParticles,
   enhanceResultKind,
@@ -24,7 +35,9 @@ import {
   runEnhanceAuto,
   enhanceAutoFinal,
   enhanceAutoTickMs,
+  enhanceTryMetrics,
 } from './cardEnhance.js';
+import { createEnhanceTry, enhanceTryParams } from './enhanceMetrics.js';
 import { cardEnhanceText as L } from './i18n/ko/cardEnhance.js';
 
 describe('카드 강화 창 (T-11-373)', () => {
@@ -328,5 +341,180 @@ describe('T-11-758 강화 실제 결과 표', () => {
     expect(now).toContain('7,322');
     expect(enhanceStatsNow(data, 9000)).toBeNull();
     expect(enhanceStatsNow(data, null)).toBeNull();
+  });
+});
+
+describe('T-11-864c 새 구단주 강화 할인 표시', () => {
+  const card = { level: 0, fails: 0, tier: 'normal' as const };
+  const base = { open: true, costScale: 1, rateScale: 1 };
+  const now = Date.parse('2026-12-01T00:00:00.000Z');
+  const rookie = { ...base, rookie: { until: '2026-12-24T12:00:00.000Z', scale: 0.5 } };
+
+  it('기간 안이면 +1~+4는 할인 비용 · 정가 · 남은 날을 보이고, 본 값은 할인 비용이다', () => {
+    const v = enhanceView(card, rookie, 1_000_000, false, now);
+    expect(v.cost).toBe(ENHANCE_COSTS[0] / 2);
+    expect(v.body?.cost).toBe(ENHANCE_COSTS[0] / 2);
+    expect(v.listCostText).toBe(L.rookieList({ cost: fmtValue(ENHANCE_COSTS[0]) }));
+    expect(v.rookieText).toBe(L.rookie({ off: 50, days: 24 }));
+    // +5 시도부터는 정가(정가 줄 없음), 안내 줄은 기간 동안 남는다.
+    const at4 = enhanceView({ ...card, level: 4 }, rookie, 10_000_000, false, now);
+    expect(at4).toMatchObject({ cost: ENHANCE_COSTS[4], listCostText: null });
+    expect(at4.rookieText).not.toBeNull();
+  });
+
+  it('할인이 없으면(일반 구단주) 비용 · 문구가 전과 같고, 강화 가치는 기본 표다', () => {
+    const v = enhanceView(card, base, 1_000_000, false, now);
+    expect(v).toMatchObject({ cost: ENHANCE_COSTS[0], listCostText: null, rookieText: null });
+    expect([0, 1, 2, 3, 4].map((l) => enhanceCost(l, base))).toEqual(ENHANCE_COSTS.slice(0, 5));
+    expect(enhanceCost(3, rookie)).toBe(ENHANCE_COSTS[3] / 2);
+    expect(enhanceCost(4, rookie)).toBe(ENHANCE_COSTS[4]);
+    expect(enhanceValue(4)).toBe(Math.round(enhanceExpectedCost(4).cost / 2 / 100) * 100);
+    expect(enhanceExpectedCost(4, rookie).cost).toBeCloseTo(enhanceExpectedCost(4, base).cost / 2);
+  });
+
+  it('rookieEnhanceOf: 첫 팀 · 날수 · 배율로 기간을 정한다', () => {
+    const at = '2026-12-01T00:00:00.000Z';
+    expect(rookieEnhanceOf('2026-11-15T00:00:00.000Z', 30, 0.5, at)).toEqual({
+      until: '2026-12-15T00:00:00.000Z',
+      scale: 0.5,
+    });
+    expect(rookieEnhanceOf('2026-11-01T00:00:00.000Z', 30, 0.5, at)).toBeUndefined();
+    expect(rookieEnhanceOf(null, 30, 0.5, at)).toBeUndefined();
+    expect(rookieEnhanceOf('2026-11-15T00:00:00.000Z', 0, 0.5, at)).toBeUndefined();
+    expect(rookieEnhanceOf('2026-11-15T00:00:00.000Z', 30, 1, at)).toBeUndefined();
+  });
+});
+
+describe('T-11-939 강화 게이지 화면 · 계측', () => {
+  const open = { ...DEFAULT_ENHANCE_RULES, open: true };
+  const on = { ...open, gauge: { from: 5, step: 1, max: 8 } };
+  const card5 = { level: 5, fails: 0, tier: 'normal' as const };
+
+  it('꺼져 있으면 게이지 칸이 없고 보낼 본 값도 게이지 이전과 같다', () => {
+    const v = enhanceView({ ...card5, gauge: 3 }, open, 1e9);
+    expect(v.gauge).toBeNull();
+    expect(v.body).toEqual({
+      level: 5,
+      fails: 0,
+      cost: ENHANCE_COSTS[5],
+      rateBp: 2500,
+      downBp: 2000,
+    });
+    expect(enhanceTryMetrics(open, card5, [{ success: false, from: 5, to: 5 }], 'one')).toEqual([]);
+  });
+
+  it('켜면 남은 실패 수 · 확정 성공 · 시작 단계 안내를 보이고, 본 게이지를 함께 보낸다', () => {
+    const v = enhanceView({ ...card5, gauge: 5 }, on, 1e9);
+    expect(v.gauge).toMatchObject({ value: 5, max: 8, sure: false, text: L.gaugeLeft({ n: 3 }) });
+    expect(v.body).toMatchObject({ gauge: 5, rateBp: 2500 });
+    const full = enhanceView({ ...card5, gauge: 8 }, on, 1e9);
+    expect(full.gauge).toMatchObject({ sure: true, pct: 1, text: L.gaugeSure });
+    expect(full.ratePct).toBe('100%');
+    expect(full.downPct).toBe('0%');
+    expect(full.failText).toBeNull();
+    expect(full.body).toMatchObject({ rateBp: 10_000, downBp: 0, gauge: 8 });
+    const low = enhanceView({ level: 3, fails: 0, tier: 'normal', gauge: 0 }, on, 1e9);
+    expect(low.gauge?.text).toBe(L.gaugeFrom({ lv: 5 }));
+  });
+
+  it('계측 값은 서버와 같은 규칙으로 시도마다 게이지를 센다', () => {
+    const tries = [
+      { success: false, from: 5, to: 5 },
+      { success: false, from: 5, to: 4 },
+      { success: false, from: 4, to: 4 },
+      { success: true, from: 4, to: 5, sure: true },
+    ];
+    expect(
+      enhanceTryMetrics(on, { ...card5, gauge: 6 }, tries, 'auto').map((m) => [m.gauge, m.sure]),
+    ).toEqual([
+      [6, false],
+      [7, false],
+      [8, false],
+      [8, true],
+    ]);
+    const sent: [string, Record<string, string>][] = [];
+    const track = createEnhanceTry({ allowed: () => true, send: (n, p) => sent.push([n, p]) });
+    track({ level: 7, gauge: 8, max: 8, success: true, sure: true, mode: 'one' });
+    expect(sent).toEqual([
+      [
+        'enhance_try',
+        { level: '7', gauge: '8', gauge_max: '8', success: '1', sure: '1', mode: 'one' },
+      ],
+    ]);
+    expect(
+      enhanceTryParams({ level: 12, gauge: 0, max: 8, success: false, sure: false, mode: 'one' }),
+    ).toBeNull();
+    createEnhanceTry({ allowed: () => false, send: (n, p) => sent.push([n, p]) })({
+      level: 5,
+      gauge: 0,
+      max: 8,
+      success: false,
+      sure: false,
+      mode: 'one',
+    });
+    expect(sent).toHaveLength(1);
+  });
+});
+
+describe('T-11-938 내 강화 기록', () => {
+  const data = {
+    tries: 1234,
+    success: 517,
+    expectedBp: 5_126_500,
+    spent: 1_250_000,
+    since: '2026-11-06T00:00:00.000Z',
+    steps: [
+      { from: 0, tries: 1000, success: 905, expectedBp: 9_000_000 },
+      { from: 8, tries: 3, success: 0, expectedBp: 3000 },
+    ],
+  };
+  it('요약 한 줄에 시도 · 성공 · 표시 확률대로면 몇 번인지 넣고, 단계별 표를 만든다', () => {
+    const v = enhanceMineView(data)!;
+    expect(v.summary).toBe(L.mineSummary({ n: '1,234', m: '517', k: '513' }));
+    expect(v.summary).toContain('1,234');
+    expect(v.lines).toEqual([
+      { from: 0, step: '+0 → +1', tries: '1,000', success: '905', expected: '900.0' },
+      { from: 8, step: '+8 → +9', tries: '3', success: '0', expected: '0.3' },
+    ]);
+    expect(v.spent).toContain(fmtValue(1_250_000));
+    expect(v.since).toBe(L.mineSince({ day: '26.11.06' }));
+  });
+  it('시도가 없으면 빈 상태(null)다', () => {
+    expect(
+      enhanceMineView({
+        ...data,
+        tries: 0,
+        success: 0,
+        expectedBp: 0,
+        spent: 0,
+        since: null,
+        steps: [],
+      }),
+    ).toBeNull();
+  });
+});
+
+describe('T-11-934 강화 창 랭크 경기 수입 줄', () => {
+  const v = { rankMatchIncome: 60000, rankWinIncome: 40000 };
+  it('밸런스 금액과 오늘 남은 경기 수를 쓴다', () => {
+    expect(rankIncomeHint(3, v)).toBe(
+      `${L.rankIncome({ match: fmtValue(60000), win: fmtValue(100000) })} ${L.rankIncomeLeft({ n: 3 })}`,
+    );
+  });
+  it('남은 경기가 없으면 금액만', () => {
+    expect(rankIncomeHint(0, v)).toBe(
+      L.rankIncome({ match: fmtValue(60000), win: fmtValue(100000) }),
+    );
+  });
+  it('중계권료가 꺼져 있으면 줄을 뺀다', () => {
+    expect(rankIncomeHint(5, { rankMatchIncome: 0, rankWinIncome: 40000 })).toBeNull();
+  });
+  it('자금이 모자라 막혔을 때만 막힘 안내 밑에 둔다', () => {
+    expect(rankIncomePlace(L.short)).toBe('rank_short');
+    expect(rankIncomePlace(null)).toBe('rank_enhance');
+    expect(rankIncomePlace(L.listed)).toBe('rank_enhance');
+  });
+  it('기본값은 부팅 때 받은 최신 밸런스', () => {
+    expect(rankIncomeHint(0)).toContain(fmtValue(30000));
   });
 });

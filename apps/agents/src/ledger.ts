@@ -84,6 +84,31 @@ const PENDING_KEEP_MS = 3 * 24 * 3600_000;
 const INCIDENT_COOLDOWN_MS = 6 * 3600_000;
 const WAITS_MAX = 200;
 
+/** T-11-875 외부 알림(orcaWake.ts) 기록. 같은 id는 한 번만, 한 시간에 전체 · 사건 수 상한. */
+export type WakeKind = 'approval' | 'incident';
+export type WakeEntry = { id: string; kind: WakeKind; at: number };
+export const WAKE_HOUR_MAX = 20;
+export const WAKE_INCIDENT_HOUR_MAX = 3;
+const WAKE_KEEP = 300;
+
+/** 보낼지 정하고, 보낸다면 기록을 더한 목록을 돌려준다. 상한에 걸린 건은 기록하지 않는다. */
+export function claimWake(
+  log: WakeEntry[],
+  id: string,
+  kind: WakeKind,
+  now: number,
+): { verdict: 'send' | 'dup' | 'capped'; log: WakeEntry[] } {
+  if (log.some((e) => e.id === id)) return { verdict: 'dup', log };
+  const recent = log.filter((e) => now - e.at < 3600_000);
+  if (
+    recent.length >= WAKE_HOUR_MAX ||
+    (kind === 'incident' &&
+      recent.filter((e) => e.kind === 'incident').length >= WAKE_INCIDENT_HOUR_MAX)
+  )
+    return { verdict: 'capped', log };
+  return { verdict: 'send', log: [...log, { id, kind, at: now }].slice(-WAKE_KEEP) };
+}
+
 /** T-11-332 스레드를 넘어 기억할 것: 닫힌 작업 카드의 결론, 운영자가 정한 결정. */
 export type Memory = {
   at: number;
@@ -333,6 +358,16 @@ export class AgentLedger extends DurableObject<Env> {
     if (at && now - at < INCIDENT_COOLDOWN_MS) return false;
     await this.ctx.storage.put('incident:at', now);
     return true;
+  }
+  /** T-11-875 외부 알림을 보내도 되는지(같은 id 한 번 · 시간당 상한). 보내도 되면 기록하고 'send'. */
+  async claimWake(
+    id: string,
+    kind: WakeKind,
+    now = Date.now(),
+  ): Promise<'send' | 'dup' | 'capped'> {
+    const r = claimWake((await this.ctx.storage.get<WakeEntry[]>('wake')) ?? [], id, kind, now);
+    if (r.verdict === 'send') await this.ctx.storage.put('wake', r.log);
+    return r.verdict;
   }
   async remember(m: Memory): Promise<void> {
     const text = m.text.replace(/\s+/g, ' ').trim().slice(0, MEMORY_TEXT_MAX);

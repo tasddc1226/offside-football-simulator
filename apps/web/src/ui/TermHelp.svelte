@@ -27,17 +27,14 @@
     open = true;
   }}>?</button>
 {#if open}
-  <PopSheet label={L.sheetLabel} onclose={() => (open = false)}>
+  <PopSheet label={L.sheetLabel} onclose={() => (open = false)} closeAct="term-close">
     <dl class="term-list" data-term-sheet={of}>
       {#each terms as t (t.id)}
         <dt>{t.term}</dt>
         <dd>{t.desc}</dd>
       {/each}
     </dl>
-    <div class="stack" style="gap:8px">
-      {#if more}<button class="btn btn-block" data-act="glossary-all" onclick={all}>{L.more}</button>{/if}
-      <button class="btn btn-block btn-tonal" data-act="term-close" onclick={() => (open = false)}>{L.close}</button>
-    </div>
+    {#if more}<button class="btn btn-block" data-act="glossary-all" onclick={all}>{L.more}</button>{/if}
   </PopSheet>
 {/if}
 

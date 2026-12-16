@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GAP } from '@offside/app-core/design-tokens';
 import { useColors } from '../theme/useColors';
 import { dropScrollBack, noteContentH, noteScrollY, noteViewH, revealFocusedInput } from './scroll';
 import { BarBelow, noteBarScroll, showBar, useBarFollow, useBarInset } from './navBar';
@@ -62,7 +63,7 @@ export function Screen({
   const pull = useRefreshControl(!fixed && !refreshControl);
   const pad = {
     paddingTop: insets.top,
-    paddingHorizontal: 16,
+    paddingHorizontal: GAP.gutter,
     paddingBottom:
       24 +
       (footer || barBelow ? 0 : insets.bottom) +

@@ -46,9 +46,26 @@ export const enhanceOpenFrom = (row: Row | undefined) =>
 export const tourOpenFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).tourOpen >= 1;
 
+/** T-11-864a 팀 랭킹 구간 · 루키 탭과 구간 순위를 보이는가(밸런스 rankGroupsOpen). */
+export const rankGroupsOpenFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).rankGroupsOpen >= 1;
+/** T-11-864b 가입 3일 안 홈 단계 카드를 보이는가(밸런스 onboardingOpen). */
+export const onboardingOpenFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).onboardingOpen >= 1;
 /** T-11-860 길드를 받는가(밸런스 guildOpen). */
 export const guildOpenFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).guildOpen >= 1;
+/** T-11-927 오래 접속하지 않은 길드원 자리 정리를 받는가(밸런스 guildTidyOpen). */
+export const guildTidyFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).guildTidyOpen >= 1;
+/** T-11-928 길드 레벨 정산 · 레벨 표시(밸런스 guildLevel). */
+export const guildLevelFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).guildLevel >= 1;
+/** T-11-928 주간 길드 순위 공개(밸런스 guildRank, guildLevel이 꺼져 있으면 닫힌다). */
+export const guildRankFrom = (row: Row | undefined) => {
+  const v = resolveBalance(row && toVersion(row).values);
+  return v.guildLevel >= 1 && v.guildRank >= 1;
+};
 /** T-11-860i 길드 오픈 첫 주 예외(밸런스 guildLaunchWeek · guildLaunchJoinBy, 없으면 null). */
 export const guildLaunchFrom = (row: Row | undefined) =>
   guildLaunchRule(resolveBalance(row && toVersion(row).values));
@@ -246,9 +263,12 @@ export async function leagueHomeAdvOf(db: Db): Promise<number> {
   return (await leagueMatchBalanceOf(db)).homeAdv;
 }
 
-/** T-11-571 리그 경기가 읽는 밸런스(홈 이점 · 체력)를 한 번에. */
+/**
+ * T-11-571 리그 경기가 읽는 밸런스(홈 이점 · 체력)를 한 번에. T-11-965 atkK(leagueAtkK)는 배치(drawLeague)만 읽어
+ * league_state.atk_k에 고정한다 — 경기는 그 값을 쓴다.
+ */
 export async function leagueMatchBalanceOf(db: Db) {
   const [row] = await activeBalanceQuery(db);
   const b = resolveBalance(row && toVersion(row).values);
-  return { homeAdv: b.leagueHomeAdv, fatigue: b.leagueFatigue };
+  return { homeAdv: b.leagueHomeAdv, fatigue: b.leagueFatigue, atkK: b.leagueAtkK };
 }

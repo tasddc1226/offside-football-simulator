@@ -61,7 +61,6 @@
   .cup-trophy :global(svg) {
     position: relative;
     z-index: 2;
-    font-family: var(--font-display, inherit);
     filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--t-base) 35%, transparent));
   }
   /* 컵만: 잔이 가운데로 내려오니 광택 자리도 따라 내린다. */

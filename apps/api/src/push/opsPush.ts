@@ -17,7 +17,8 @@ const ago = (days: number) => `strftime('%Y-%m-%dT%H:%M:%fZ', ?1, '-${days} days
 
 type Campaign = {
   kind: 'team' | 'return';
-  topic: 'league' | 'comeback';
+  /** null이면 종류(kind) 설정만 본다. */
+  topic: 'league' | 'comeback' | null;
   /** 이 날 수 안에 갱신된 앱 기기가 있는 사람 중에서 고른다(기기 표에서 출발해 전체 프로필을 훑지 않는다). */
   days: number;
   /** 받을 사람(p = profiles). ?1 = 지금, ?2 = 오늘 00:00 KST. */
@@ -28,6 +29,8 @@ type Campaign = {
   endOfDay?: true;
   /** 리텐션 비교군(RETENTION_HOLDOUT_UNTIL 전까지)을 뺀다. */
   holdout?: true;
+  /** 알림을 누르면 열 화면(기본 홈). */
+  screen?: 'home' | 'owner';
 };
 
 /** 방문(기기 등록 갱신 · 커리어 활동 중 늦은 쪽, retention.ts와 같다). */
@@ -59,6 +62,22 @@ const CAMPAIGNS: Record<OpsPushKey, Campaign> = {
       AND ${prefAllowsProfile('return', 'comeback', 'p.id')}`,
     ttl: DAY,
     holdout: true,
+  },
+  // 12-08 길드 오픈(T-11-890): 아직 어느 길드에도 안 든 로그인 구단주(탈퇴 뒤 24시간 쿨다운인 사람은 뺀다). 새 기능 안내라 독려(return)가
+  // 아니고 길드 주간 미션 알림처럼 kind team · 내 구단 화면(길드 입구)으로 연다. 알림 설정은 공지(notice)를 따른다 — 게시판 공지와 같은
+  // 성격의 운영 안내이고, 알림 행에는 주제를 적지 않으니 보낼 때 팀 알림 설정도 함께 본다(personal.ts가 공지 · 길드 가입을 다시 본다).
+  guildOpen: {
+    kind: 'team',
+    topic: null,
+    days: 14,
+    audience: `(p.google_sub IS NOT NULL OR p.apple_sub IS NOT NULL)
+      AND NOT EXISTS (SELECT 1 FROM guild_members g WHERE g.profile_id = p.id)
+      AND NOT EXISTS (SELECT 1 FROM guild_bans b WHERE b.profile_id = p.id AND b.guild_id = '*' AND b.until > ?1)
+      AND COALESCE((SELECT tp.notice FROM push_preferences tp WHERE tp.profile_id = p.id), 1) = 1
+      AND ${prefAllowsProfile('team', null, 'p.id')}`,
+    ttl: 15 * HOUR,
+    endOfDay: true,
+    screen: 'owner',
   },
 };
 
@@ -96,7 +115,7 @@ export async function runOpsPush(
   const sendBy = iso(Math.min(Date.parse(expires), Date.parse(`${kstDate}T20:00:00+09:00`)));
   // 오늘 보낼 수 있는 시간이 지났으면 쌓지 않는다(쌓으면 source_key가 남아 다음 날 다시 불러도 안 나간다).
   if (Date.parse(sendBy) <= time) return { key, dryRun, created: 0, remaining: await count() };
-  const target = '{"type":"screen","screen":"home"}';
+  const target = JSON.stringify({ type: 'screen', screen: c.screen ?? 'home' });
   const results = await env.DB.batch([
     env.DB.prepare(
       `INSERT OR IGNORE INTO notifications (id, profile_id, source_key, kind, topic, title, body, target_json, created_at, expires_at)

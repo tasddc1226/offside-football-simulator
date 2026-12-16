@@ -9,6 +9,10 @@ export const opsPushText = {
     title: '제3기 오프사이드 리그가 시작됐어요',
     body: '12월 19일에 늦은 참가 배치가 한 번 있어요. 홈의 리그 칸에서 일정을 볼 수 있어요.',
   },
+  guildOpen: {
+    title: '길드가 열렸어요',
+    body: '내 구단에서 길드를 찾거나 만들어 보세요. 12월 10일 04:00까지 들어가면 첫 주 기록에 들어가요.',
+  },
 } as const;
 export type OpsPushKey = keyof typeof opsPushText;
 export type OpsPushMsgs = Record<OpsPushKey, { title: string; body: string }>;

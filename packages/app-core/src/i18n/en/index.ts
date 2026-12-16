@@ -79,6 +79,7 @@ import { legend } from './legend';
 import { legendRn } from './legendRn';
 import { legendStyle } from './legendStyle';
 import { legendToast } from './legendToast';
+import { lostSave } from './lostSave';
 import { manager } from './manager';
 import { manager3 } from './manager3';
 import { market } from './market';
@@ -86,6 +87,7 @@ import { marketChart } from './marketChart';
 import { marketValueChart } from './marketValueChart';
 import { matchReport } from './matchReport';
 import { membership } from './membership';
+import { onboarding } from './onboarding';
 import { owner } from './owner';
 import { ownerConflict } from './ownerConflict';
 import { ownerPlayers } from './ownerPlayers';
@@ -97,6 +99,7 @@ import { publicLegends } from './publicLegends';
 import { push } from './push';
 import { ratingReport } from './ratingReport';
 import { rename } from './rename';
+import { resultState } from './resultState';
 import { retention } from './retention';
 import { retireExp } from './retireExp';
 import { retired } from './retired';
@@ -132,6 +135,7 @@ import { teamHome } from './teamHome';
 import { teamLive } from './teamLive';
 import { teamMatch } from './teamMatch';
 import { teamMoments } from './teamMoments';
+import { teamRankGroup } from './teamRankGroup';
 import { teamSynergy } from './teamSynergy';
 import { title } from './title';
 import { titleTag } from './titleTag';
@@ -140,6 +144,8 @@ import { translate } from './translate';
 import { tutorial } from './tutorial';
 import { voice } from './voice';
 import { webPay } from './webPay';
+import { wingerPath } from './wingerPath';
+import { xmas } from './xmas';
 
 export const en = {
   ...gameEngine,
@@ -221,6 +227,7 @@ export const en = {
   legendRn,
   legendStyle,
   legendToast,
+  lostSave,
   manager,
   manager3,
   market,
@@ -228,6 +235,7 @@ export const en = {
   marketValueChart,
   matchReport,
   membership,
+  onboarding,
   owner,
   ownerConflict,
   ownerPlayers,
@@ -239,6 +247,7 @@ export const en = {
   push,
   ratingReport,
   rename,
+  resultState,
   retention,
   retireExp,
   retired,
@@ -274,6 +283,7 @@ export const en = {
   teamLive,
   teamMatch,
   teamMoments,
+  teamRankGroup,
   teamSynergy,
   title,
   titleTag,
@@ -282,4 +292,6 @@ export const en = {
   tutorial,
   voice,
   webPay,
+  wingerPath,
+  xmas,
 };

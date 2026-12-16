@@ -40,7 +40,7 @@
           <b>{r.owner}</b>
           {#if r.line}<span class="muted fs-sm">{r.line}</span>{/if}
         </span>
-        <span class="num score">{r.score}{#if r.held}<small class="muted"> {L.held}</small>{/if}</span>
+        <span class="num score">{r.score}{#if r.held}<small class="muted">&nbsp;{L.held}</small>{/if}</span>
       </li>
     {/each}
   </ol>

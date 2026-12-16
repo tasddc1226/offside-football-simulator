@@ -9,6 +9,9 @@ import { ATTR_KEYS, attrLabels, posLabel, TRAITS, typeName } from '@offside/game
 import { gradeOf } from '@offside/game/stats';
 import { dailyChallengeText as L } from './i18n/ko/dailyChallenge.js';
 import { nationName } from './market.js';
+import type { ShareCardData } from './shareCard.js';
+
+import { dailyDateLabel } from './dailyClock.js';
 
 export {
   dailyBand,
@@ -93,5 +96,49 @@ export function dailyMeView(
     rankNote: me.status === 'rejected' ? L.rejected : p ? (final ? null : L.rankNote) : L.notRanked,
     mark: old.mark ? L.mark({ n: old.mark }) : null,
     streak: streak.current > 0 ? L.streak({ n: streak.current, best: streak.best }) : null,
+  };
+}
+
+/**
+ * T-11-865d 오늘의 커리어 공유 이미지(은퇴 카드와 같은 1080×1350 도안). 이미지에 웹 주소를 싣지 않고(noUrl), 거친 구단 ·
+ * 우승 · 성향은 그날 스포일러가 되지 않게 뺀다. 날짜 · 포지션 · 레전드 점수 · 순위(있으면) · 핵심 기록 3개.
+ */
+export function dailyShareCard(
+  c: DailyChallenge,
+  r: { score: number; summary: DailySummary },
+  me: DailyMeResponse | null,
+): ShareCardData {
+  const p = dailyPlayerView(c);
+  const m = dailyMeView(me);
+  const pills: ShareCardData['pills'] = [];
+  if (m.mark) pills.push({ text: m.mark, gold: true });
+  if (m.rank) pills.push({ text: m.rank, gold: !m.mark });
+  if (m.streak) pills.push({ text: m.streak });
+  if (!pills.length) pills.push({ text: L.cardRetire({ age: r.summary.retireAge }), gold: true });
+  return {
+    kicker: L.eyebrow({ date: dailyDateLabel(c.day) }),
+    name: L.title,
+    flag: null,
+    sub: [p.pos, p.type].filter(Boolean).join(' · '),
+    score: r.score,
+    pills,
+    stats: [
+      { value: num(r.summary.peak), label: L.peak },
+      { value: num(r.summary.goals), label: L.goals },
+      { value: num(r.summary.trophies), label: L.trophies },
+    ],
+    clubs: [],
+    style: null,
+    // 거친 구단 대신 통산 기록 줄로 아래 칸을 채운다(구단 · 우승은 그날 스포일러라 싣지 않는다).
+    honours: [
+      { count: L.age({ n: r.summary.retireAge }), name: L.retireAge },
+      { count: num(r.summary.seasons), name: L.seasons },
+      { count: num(r.summary.apps), name: L.apps },
+      { count: num(r.summary.assists), name: L.assists },
+    ],
+    honoursHead: 'CAREER',
+    scoreText: num(r.score),
+    jersey: null,
+    noUrl: true,
   };
 }

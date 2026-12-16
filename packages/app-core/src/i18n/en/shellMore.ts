@@ -20,6 +20,9 @@ export const shellMore: Translation<ShellMoreMsgs> = {
   keepLoginTitle: 'Sign in to keep your records',
   keepLoginBody:
     'Sign in to see your retirement records on other devices. You can create share links without signing in.',
+  keepLoginTeamTitle: 'Log in to build a team',
+  keepLoginTeamBody:
+    'Log in to build your team with retired players and play ranked matches. Your retirement records also show on other devices.',
   keepLoginGoogle: 'Sign in with Google',
   storeUnavailable: "The store can't be opened on this device.",
 };

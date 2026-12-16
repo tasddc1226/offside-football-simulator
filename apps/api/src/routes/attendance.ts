@@ -13,7 +13,9 @@ import { getDb, type AppEnv } from '../env.js';
 import { idempotency } from '../middleware/idempotency.js';
 import { requireProfile } from '../middleware/requireProfile.js';
 import { requireOwner } from '../middleware/requireOwner.js';
+import { onboardingOf } from '../team/onboarding.js';
 import { conflictError, NO_STORE, nowIso, ok } from './shared.js';
+import { homeTeamGroup } from '../team/homeTeamGroup.js';
 
 // T-11-360 출석 체크 1단계. 로그인한 구단주만(아니면 403 GOOGLE_LOGIN_REQUIRED) 하루(KST) 한 번 출석한다. 조회는 PK 한 번이고
 // 홈을 열 때 구단주 표시가 있는 기기만 부른다. 출석은 재시도가 두 번 받지 않게 멱등 키를 쓴다(요약 줄 비교가 최종 방어선).
@@ -22,11 +24,25 @@ export function registerAttendanceRoutes(app: Hono<AppEnv>) {
     const me = await requireOwner(c);
     const db = getDb(c);
     const now = nowIso();
-    const [attendance, member] = await Promise.all([
+    const [attendance, member, teamGroup, onboarding] = await Promise.all([
       attendanceOf(db, me.id, now),
       isMember(db, me.id, now),
+      // 홈 장식이라 실패해도 출석 조회는 그대로 답한다.
+      homeTeamGroup(c, db, me.id, now).catch(() => null),
+      onboardingOf(db, me, now),
     ]);
-    return ok(c, AttendanceSchema, { ...attendance, member }, 200, NO_STORE);
+    return ok(
+      c,
+      AttendanceSchema,
+      {
+        ...attendance,
+        member,
+        ...(teamGroup ? { teamGroup } : {}),
+        ...(onboarding ? { onboarding } : {}),
+      },
+      200,
+      NO_STORE,
+    );
   });
 
   app.post('/v1/attendance/check-in', requireProfile, idempotency, async (c) => {

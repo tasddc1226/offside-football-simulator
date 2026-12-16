@@ -9,6 +9,7 @@ import { DEPLOY_ACTIONS, deployInteraction, postDeployCard } from './deploy.ts';
 import { above, RISK_LABEL, riskOf } from './risk.ts';
 import { reviewPr } from './review.ts';
 import { chatClient, threadLink } from './chat.ts';
+import { wakeApproval } from './orcaWake.ts';
 import { threadReply } from './reply.ts';
 import { supportFollowup } from './supportCase.ts';
 import type { Task } from './thread.ts';
@@ -369,6 +370,7 @@ export async function devCi(env: Env, c: DevCi, gh: () => Promise<Gh> = () => ap
       label: `머지 PR #${job.pr} ${job.title}`.slice(0, 120),
       at: Date.now(),
     });
+  if (card.ts) await wakeApproval(env, 'merge', 'dev', card.ts, `PR #${job.pr}`);
   await cardOf(env, job.channel, job.threadTs)
     .patch({ status: '승인 대기' })
     .catch(() => undefined);

@@ -186,6 +186,7 @@ export function HomeAttendance({ auto = false }: { auto?: boolean }) {
           label={L.title}
           testID={`attendance-sheet-${card.kind}`}
           onClose={() => setOpen(false)}
+          closeTestID="attendance-close"
         >
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ gap: 2 }}>
@@ -379,9 +380,6 @@ export function HomeAttendance({ auto = false }: { auto?: boolean }) {
               {L.grace}
             </Txt>
           ) : null}
-          <Btn block testID="attendance-close" onPress={() => setOpen(false)}>
-            {L.close}
-          </Btn>
         </PopSheet>
       ) : null}
     </>

@@ -11,6 +11,7 @@ import {
   leagueProgress,
   leagueTable,
   type LeagueEntryRow,
+  type LeagueMatchRow,
   type LeagueStateRow,
 } from './leagueRead.js';
 import { CUP_LOCK_MIN } from '@offside/contracts/cup';
@@ -35,7 +36,7 @@ import {
 } from '@offside/contracts/league';
 
 import { leagueTitleIdOf, TITLE_STAGES } from '@offside/contracts/owner-title';
-import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { cupKo } from '../cupText.js';
 import type { Db } from '../db/client.js';
 import { newId } from '../db/ids.js';
@@ -55,7 +56,7 @@ import {
 } from '../db/repos/ownerTeams.js';
 import { FATIGUE_LOOKBACK, startStreaks, withFatigue, type PlayedLeagueMatch } from './fatigue.js';
 import { lineupsOf, matchDetailOf } from './match.js';
-import { filledCount, simulateMatch } from './sim.js';
+import { filledCount, matchOdds, oddsPercent, SIM, simulateMatch } from './sim.js';
 
 // T-11-418b 오프사이드 리그 진행(5분 cron). 컵(team/cup.ts)처럼 한 번에 한 단계만 하고 끝낸다 — 실패하면 다음 cron이
 // 같은 단계를 다시 한다. 배치: league_state 기본키가 두 번 배치하지 않게 막는다. 경기: played_at IS NULL. 알림:
@@ -332,6 +333,7 @@ export async function drawLeague(db: Db, league: LeagueDef, now: string) {
     )
     .where(and(eq(leagueEntries.season, league.season), eq(leagueEntries.status, 'active')));
   const seed = crypto.randomUUID();
+  const { atkK } = await leagueMatchBalanceOf(db);
   const lot = rngFrom(`${seed}:order`);
   const prev = await previousResults(db, league.season);
   const byOvr = rows
@@ -408,9 +410,10 @@ export async function drawLeague(db: Db, league: LeagueDef, now: string) {
   const stmts: D1PreparedStatement[] = [
     d1
       .prepare(
-        `INSERT INTO league_state (season, seed, tiers_json, drawn_at, done_at) VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO league_state (season, seed, tiers_json, drawn_at, done_at, atk_k) VALUES (?, ?, ?, ?, ?, ?)`,
       )
-      .bind(league.season, seed, JSON.stringify(pyramid.tiers), now, null),
+      // T-11-965 이 시즌 경기의 공격 계수를 지금 밸런스로 고정한다(바꾼 값은 다음 리그 시즌부터).
+      .bind(league.season, seed, JSON.stringify(pyramid.tiers), now, null, atkK),
   ];
   for (const part of chunks(updates))
     stmts.push(
@@ -616,32 +619,28 @@ export async function lateDrawLeague(
  * 시각이 된 경기를 치른다(라운드 · 부 · 리그 순). 홈 이점이 있다(중립 경기 아님). 팀이 없거나(지워짐 · 다른 시즌) 선발이
  * 비었거나 기권 처리된 쪽은 0:3 기권패이고, 기권이 LEAGUE_FORFEIT_LIMIT번 쌓이면 남은 경기는 모두 기권패로 친다.
  */
-export async function playLeagueMatches(
+/** T-11-965 그 리그 시즌의 공격 계수 — 배치 때 고정한 값(이 열 전에 배치한 시즌은 0.3). */
+export const leagueAtkOf = (state: Pick<LeagueStateRow, 'atkK'> | undefined) =>
+  state?.atkK ?? SIM.atkK;
+
+/** T-11-965 경기 전 예상을 채울 경기 수(cron 한 번). 경기마다 명단 쿼리 2번이라 경기 예산(40)보다 작게 둔다. */
+export const LEAGUE_ODDS_PER_TICK = 32;
+/** 예상을 낼 수 없는 경기(한 팀이 나오지 못함)에 적어 두는 값 — 같은 경기를 다시 고르지 않게. 화면에는 예상이 없다. */
+const NO_ODDS = '{}';
+
+type DueLeagueMatch = Pick<LeagueMatchRow, 'id' | 'round' | 'homeTeamId' | 'awayTeamId'>;
+
+/**
+ * T-11-965 리그 경기 몇 판의 공통 준비: 두 팀 · 신청 · 홈 이점 · 체력과 체력을 셀 앞 라운드 기록. 경기(playLeagueMatches)와
+ * 경기 전 예상(fillLeagueOdds)이 같이 써서 예상과 결과가 같은 명단 · 같은 기대 득점에서 나온다.
+ */
+async function leagueMatchContext(
   db: Db,
   league: LeagueDef,
   entries: readonly LeagueEntryRow[],
-  now: string,
-  budget = LEAGUE_MATCHES_PER_TICK,
+  due: readonly DueLeagueMatch[],
+  atkK: number,
 ) {
-  const d1 = db.$client;
-  const due = await db
-    .select(MATCH_COLS)
-    .from(leagueMatches)
-    .where(
-      and(
-        eq(leagueMatches.season, league.season),
-        isNull(leagueMatches.playedAt),
-        lte(leagueMatches.at, now),
-      ),
-    )
-    .orderBy(
-      asc(leagueMatches.round),
-      asc(leagueMatches.tier),
-      asc(leagueMatches.leagueNo),
-      asc(leagueMatches.slot),
-    )
-    .limit(budget);
-  if (!due.length) return 0;
   const ids = [...new Set(due.flatMap((m) => [m.homeTeamId, m.awayTeamId]))];
   const teams = new Map(
     (
@@ -657,7 +656,7 @@ export async function playLeagueMatches(
   // T-11-571 리그 체력: 켜져 있으면 이번에 치를 라운드 앞 몇 라운드의 경기 기록을 한 번에 읽는다(팀 id 목록 없이 —
   // 바인딩 한도). 이번 cron에서 치른 경기도 뒤에 더해 따라잡기 때 이어서 센다.
   const played: PlayedLeagueMatch[] = [];
-  if (fatigue > 0) {
+  if (fatigue > 0 && due.length) {
     const first = Math.min(...due.map((m) => m.round));
     const last = Math.max(...due.map((m) => m.round));
     played.push(
@@ -679,47 +678,114 @@ export async function playLeagueMatches(
         )),
     );
   }
+  return { teams, byTeam, homeAdv, fatigue, played, atkK };
+}
+type LeagueMatchContext = Awaited<ReturnType<typeof leagueMatchContext>>;
+
+/**
+ * T-11-965 경기 한 판의 두 팀 선발(체력 반영)과 경기 설정. 한 팀이라도 나오지 못하면 setup이 null이다(기권). forfeits는 이번
+ * cron에서 늘어난 기권 수(따라잡기 때 같은 팀이 여러 경기를 치른다).
+ */
+async function leagueMatchSides(
+  db: Db,
+  league: LeagueDef,
+  ctx: LeagueMatchContext,
+  m: DueLeagueMatch,
+  forfeits?: ReadonlyMap<string, number>,
+) {
+  const side = (id: string) => {
+    const e = ctx.byTeam.get(id);
+    return fieldedTeam(league, e, ctx.teams.get(id), forfeits?.get(id) ?? e?.forfeits);
+  };
+  const homeTeam = side(m.homeTeamId);
+  const awayTeam = side(m.awayTeamId);
+  // 자격은 경기 때 실제 선발로 다시 본다(저장해 둔 filled는 카드가 팔려도 바로 줄지 않는다). 팔린 자리는 유스가 채운다.
+  const both =
+    homeTeam && awayTeam ? await lineupsOf(db, leagueTeamSeason(league), homeTeam, awayTeam) : null;
+  const alone = async (t: OwnerTeamRow | undefined) =>
+    t && !both ? (await lineupsOf(db, leagueTeamSeason(league), t, t)).home : null;
+  const homeLineup = both?.home ?? (await alone(homeTeam));
+  const awayLineup = both?.away ?? (await alone(awayTeam));
+  const ready = (l: typeof homeLineup) => !!l && filledCount(l) >= league.minFilled;
+  const home = ready(homeLineup) ? homeTeam : undefined;
+  const away = ready(awayLineup) ? awayTeam : undefined;
+  if (!home || !away || !both) return { home, away, setup: null };
+  const tired = {
+    ...both,
+    home: withFatigue(both.home, startStreaks(ctx.played, home.id, m.round), ctx.fatigue),
+    away: withFatigue(both.away, startStreaks(ctx.played, away.id, m.round), ctx.fatigue),
+  };
+  const opts = { neutral: false, coaches: tired.coaches, homeAdv: ctx.homeAdv, atkK: ctx.atkK };
+  return { home, away, setup: { tired, opts } };
+}
+
+/** T-11-965 경기 전 예상 저장값(컵과 같은 모양) — 경기 한 판과 같은 선발 · 설정으로 계산한다. */
+function leagueOddsJson(
+  league: LeagueDef,
+  setup: NonNullable<Awaited<ReturnType<typeof leagueMatchSides>>['setup']>,
+) {
+  const o = matchOdds(setup.tired.home, setup.tired.away, leagueTeamSeason(league), setup.opts);
+  const { win: h, draw: d, loss: a } = oddsPercent(o);
+  const round1 = (x: number) => Math.round(x * 10) / 10;
+  return JSON.stringify({ h, d, a, xh: round1(o.homeXg), xa: round1(o.awayXg) });
+}
+
+export async function playLeagueMatches(
+  db: Db,
+  league: LeagueDef,
+  entries: readonly LeagueEntryRow[],
+  now: string,
+  budget = LEAGUE_MATCHES_PER_TICK,
+  /** T-11-965 그 리그 시즌의 공격 계수(leagueAtkOf). */
+  atkK: number = SIM.atkK,
+) {
+  const d1 = db.$client;
+  const due = await db
+    .select(MATCH_COLS)
+    .from(leagueMatches)
+    .where(
+      and(
+        eq(leagueMatches.season, league.season),
+        isNull(leagueMatches.playedAt),
+        lte(leagueMatches.at, now),
+      ),
+    )
+    .orderBy(
+      asc(leagueMatches.round),
+      asc(leagueMatches.tier),
+      asc(leagueMatches.leagueNo),
+      asc(leagueMatches.slot),
+    )
+    .limit(budget);
+  if (!due.length) return 0;
+  const ctx = await leagueMatchContext(db, league, entries, due, atkK);
+  const byTeam = ctx.byTeam;
   // 이번 cron에서 늘어난 기권(같은 팀이 한 번에 여러 경기를 치르는 따라잡기 때).
   const forfeits = new Map<string, number>();
   const stmts: D1PreparedStatement[] = [];
   for (const m of due) {
-    const side = (id: string) => {
-      const e = byTeam.get(id);
-      return fieldedTeam(league, e, teams.get(id), forfeits.get(id) ?? e?.forfeits);
-    };
-    const homeTeam = side(m.homeTeamId);
-    const awayTeam = side(m.awayTeamId);
-    // 자격은 경기 때 실제 선발로 다시 본다(저장해 둔 filled는 카드가 팔려도 바로 줄지 않는다). 팔린 자리는 유스가 채운다.
-    const both =
-      homeTeam && awayTeam
-        ? await lineupsOf(db, leagueTeamSeason(league), homeTeam, awayTeam)
-        : null;
-    const alone = async (t: OwnerTeamRow | undefined) =>
-      t && !both ? (await lineupsOf(db, leagueTeamSeason(league), t, t)).home : null;
-    const homeLineup = both?.home ?? (await alone(homeTeam));
-    const awayLineup = both?.away ?? (await alone(awayTeam));
-    const ready = (l: typeof homeLineup) => !!l && filledCount(l) >= league.minFilled;
-    const home = ready(homeLineup) ? homeTeam : undefined;
-    const away = ready(awayLineup) ? awayTeam : undefined;
+    const { home, away, setup } = await leagueMatchSides(db, league, ctx, m, forfeits);
     let hg = 0;
     let ag = 0;
     let forfeit = 0;
     let detail: string | null = null;
-    if (home && away && both) {
-      const tired = {
-        ...both,
-        home: withFatigue(both.home, startStreaks(played, home.id, m.round), fatigue),
-        away: withFatigue(both.away, startStreaks(played, away.id, m.round), fatigue),
-      };
-      const result = simulateMatch(m.id, tired.home, tired.away, leagueTeamSeason(league), {
-        neutral: false,
-        coaches: tired.coaches,
-        homeAdv,
-      });
+    let odds: string | null = null;
+    if (home && away && setup) {
+      const result = simulateMatch(
+        m.id,
+        setup.tired.home,
+        setup.tired.away,
+        leagueTeamSeason(league),
+        setup.opts,
+      );
       hg = result.homeGoals;
       ag = result.awayGoals;
       // T-11-571 선발을 남겨 다음 라운드 체력을 센다.
-      detail = JSON.stringify(matchDetailOf(home, away, tired, result, undefined, { xi: true }));
+      detail = JSON.stringify(
+        matchDetailOf(home, away, setup.tired, result, undefined, { xi: true }),
+      );
+      // T-11-965 잠금 뒤 예상을 못 채운 경기는 지금 같은 설정으로 채운다(이미 있으면 그대로 둔다).
+      if (!m.oddsJson || m.oddsJson === NO_ODDS) odds = leagueOddsJson(league, setup);
     } else {
       forfeit = (home ? 0 : 1) | (away ? 0 : 2);
       if (forfeit === 1) ag = LEAGUE_FORFEIT_GOALS;
@@ -728,13 +794,14 @@ export async function playLeagueMatches(
     stmts.push(
       d1
         .prepare(
-          `UPDATE league_matches SET played_at = ?, home_goals = ?, away_goals = ?, forfeit = ?, detail_json = ?
+          `UPDATE league_matches SET played_at = ?, home_goals = ?, away_goals = ?, forfeit = ?, detail_json = ?,
+             odds_json = COALESCE(?, odds_json)
            WHERE id = ? AND played_at IS NULL`,
         )
-        .bind(now, hg, ag, forfeit, detail, m.id),
+        .bind(now, hg, ag, forfeit, detail, odds, m.id),
     );
-    if (fatigue > 0)
-      played.push({
+    if (ctx.fatigue > 0)
+      ctx.played.push({
         round: m.round,
         homeTeamId: m.homeTeamId,
         awayTeamId: m.awayTeamId,
@@ -772,6 +839,58 @@ export async function playLeagueMatches(
   }
   await d1.batch(stmts);
   return due.length;
+}
+
+/**
+ * T-11-965 경기 전 예상: 명단이 잠긴(경기 1시간 전부터) 안 치른 경기의 승 · 무 · 패를 경기 한 판과 같은 준비(leagueMatchSides)로
+ * 계산해 odds_json에 한 번 적는다. 잠긴 뒤에는 두 팀 명단 · 감독이 바뀌지 않으므로(competitionLineup.ts) 모두에게 같은 값을
+ * 보이고, 결과도 같은 기대 득점에서 나온다. 한 팀이 나오지 못하는 경기는 NO_ODDS를 적어 다시 고르지 않는다. 경기 시각이 된
+ * 경기는 playLeagueMatches가 같이 채운다. 쓴 경기 수를 돌려준다.
+ */
+export async function fillLeagueOdds(
+  db: Db,
+  league: LeagueDef,
+  entries: readonly LeagueEntryRow[],
+  now: string,
+  atkK: number = SIM.atkK,
+  budget = LEAGUE_ODDS_PER_TICK,
+) {
+  const lockedBy = new Date(Date.parse(now) + CUP_LOCK_MIN * 60_000).toISOString();
+  const due = await db
+    .select({
+      id: leagueMatches.id,
+      round: leagueMatches.round,
+      homeTeamId: leagueMatches.homeTeamId,
+      awayTeamId: leagueMatches.awayTeamId,
+    })
+    .from(leagueMatches)
+    .where(
+      and(
+        eq(leagueMatches.season, league.season),
+        gt(leagueMatches.at, now),
+        lte(leagueMatches.at, lockedBy),
+        isNull(leagueMatches.playedAt),
+        isNull(leagueMatches.oddsJson),
+      ),
+    )
+    .orderBy(asc(leagueMatches.at), asc(leagueMatches.id))
+    .limit(budget);
+  if (!due.length) return 0;
+  const ctx = await leagueMatchContext(db, league, entries, due, atkK);
+  const d1 = db.$client;
+  const stmts: D1PreparedStatement[] = [];
+  for (const m of due) {
+    const { setup } = await leagueMatchSides(db, league, ctx, m);
+    stmts.push(
+      d1
+        .prepare(
+          'UPDATE league_matches SET odds_json = ? WHERE id = ? AND played_at IS NULL AND odds_json IS NULL',
+        )
+        .bind(setup ? leagueOddsJson(league, setup) : NO_ODDS, m.id),
+    );
+  }
+  await d1.batch(stmts);
+  return stmts.length;
 }
 
 /**
@@ -931,7 +1050,8 @@ export async function runLeague(db: Db, now: string, given?: LeagueDef) {
     if (n) return { season: league.season, step: 'late', n };
   }
   const entries = await leagueEntriesOf(db, league.season);
-  const n = await playLeagueMatches(db, league, entries, now);
+  const atkK = leagueAtkOf(state);
+  const n = await playLeagueMatches(db, league, entries, now, LEAGUE_MATCHES_PER_TICK, atkK);
   if (n) return { season: league.season, step: 'play', n };
   const reminded = await remindLineups(db, league, entries, now);
   if (reminded) return { season: league.season, step: 'lineup', n: reminded };
@@ -962,6 +1082,9 @@ export async function runLeague(db: Db, now: string, given?: LeagueDef) {
   }
   const sent = await notifyLeague(db, league, state, entries, played, now, last);
   if (sent) return { season: league.season, step: 'notify', n: sent, played };
+  // T-11-965 잠긴 경기의 경기 전 예상(결과 알림 뒤 — 못 채운 경기는 경기 때 같이 채운다).
+  const odds = await fillLeagueOdds(db, league, entries, now, atkK);
+  if (odds) return { season: league.season, step: 'odds', n: odds };
   if ((last > 0 && played === last) || !tiersOf(state).length) {
     await markDone(db, league.season, now);
     return { season: league.season, step: 'done' };

@@ -4,7 +4,12 @@ import { createRng, getActiveRng, setActiveRng } from '@offside/game/rng';
 import { loadSave } from '@offside/game/save';
 import type { GameState } from '@offside/game/types';
 import { createGameActions, type GameHost } from './game-actions.js';
-import { canDismissSheet, createSheetController, initialSheetState } from './sheet-controller.js';
+import {
+  canDismissSheet,
+  canTapOutsideSheet,
+  createSheetController,
+  initialSheetState,
+} from './sheet-controller.js';
 import { initialAppState } from './state.js';
 
 function harness(saved?: GameState) {
@@ -69,6 +74,9 @@ describe('웹·앱 공용 조기 연장 진행', () => {
     const h = harness();
     h.actions.nextPending();
     expect(canDismissSheet(h.sheet.state, h.s.pending)).toBe(true);
+    // 진행 중 이적 제안은 배경 누르기 · 끌어 내리기로는 닫히지 않는다(T-11-895c).
+    expect(canTapOutsideSheet(h.sheet.state, h.s.pending)).toBe(false);
+    expect(canTapOutsideSheet(h.sheet.state, undefined)).toBe(true);
     const saved = JSON.stringify(h.s);
     const rng = getActiveRng().getState();
     const offers = h.s.pending?.type === 'market' ? h.s.pending.m : null;
@@ -102,6 +110,7 @@ describe('웹·앱 공용 조기 연장 진행', () => {
     const saved = JSON.stringify(h.s);
     const rng = getActiveRng().getState();
     expect(canDismissSheet(h.sheet.state, h.s.pending)).toBe(true);
+    expect(canTapOutsideSheet(h.sheet.state, h.s.pending)).toBe(false);
     expect(h.sheet.state.buttons).toHaveLength(1);
     h.sheet.state.buttons[0]!.fn();
     expect(h.sheet.state.open).toBe(false);

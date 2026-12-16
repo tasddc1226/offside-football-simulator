@@ -69,7 +69,7 @@
   .boost-fx {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: var(--z-fx);
     display: grid;
     place-items: center;
     padding: 16px;

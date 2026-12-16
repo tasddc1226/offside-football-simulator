@@ -47,6 +47,18 @@ export function positionGuide(pos: Pos) {
     focus: join(focusOfType(pos, t.id)),
     // T-11-844 세부 포지션 전용 유형(공격수 윙어)은 그 자리로 만들 때의 조합을 보여 준다.
     combos: pairs.filter((f) => typeForFocus(pos, f, t.only?.[0]) === t.id).map(join),
+    // T-11-873 위 조합 가운데 세부 포지션 전용 유형으로 바뀌는 것(스피드스터 조합을 LW · RW로 고르면 윙어). 문의로 확인한 혼동이다.
+    exceptions: t.only
+      ? []
+      : TYPES[pos].flatMap((u) => {
+          if (!u.only) return [];
+          const combos = pairs.filter(
+            (f) => typeForFocus(pos, f) === t.id && typeForFocus(pos, f, u.only?.[0]) === u.id,
+          );
+          return combos.length
+            ? [{ id: u.id, type: u.name, slots: u.only.join('·'), combos: combos.map(join) }]
+            : [];
+        }),
     // T-11-542 트리오(스리백)처럼 한 유형이 두 조건에 들면 시너지 하나로 묶고 자리를 합친다.
     synergies: DUOS.flatMap((d) => {
       const needs = d.needs.filter((n) => n.types.includes(t.id));

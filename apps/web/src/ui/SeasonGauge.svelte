@@ -48,7 +48,7 @@
 {/if}
 
 {#if open}
-  <PopSheet label={T.infoTitle} onclose={() => (open = false)}>
+  <PopSheet label={T.infoTitle} onclose={() => (open = false)} closeAct="season-gauge-info-close">
     <div class="sg-info-sheet" data-season-gauge-sheet>
       <div>
         <small class="eyebrow">Season progress</small>
@@ -60,7 +60,6 @@
           <p>{part.body}</p>
         </section>
       {/each}
-      <button class="btn btn-block" data-act="season-gauge-info-close" onclick={() => (open = false)}>{T.infoClose}</button>
     </div>
   </PopSheet>
 {/if}

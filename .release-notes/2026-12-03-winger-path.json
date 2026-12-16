@@ -1,0 +1,27 @@
+{
+  "id": "t-11-880-winger-path",
+  "title": "고3 윙어의 평가전",
+  "items": [
+    "새로 시작한 고3 윙어 커리어 일부에서 플레이 방향과 동료 기회를 골라 평가전에 나갈 수 있어요. 평가전에서 해본 플레이는 다음 프리시즌 훈련으로 이어져요."
+  ],
+  "en": {
+    "title": "A trial match for school wingers",
+    "items": [
+      "Some new winger careers can choose a playing focus and an opportunity before their school trial. The play you make opens training choices next preseason."
+    ]
+  },
+  "ja": {
+    "title": "高校ウイングの評価試合",
+    "items": [
+      "新しく始めた高校ウイングの一部のキャリアで、プレーの方針と機会を選んで評価試合に臨めます。試合で選んだプレーが翌季の練習につながります。"
+    ]
+  },
+  "zh": {
+    "title": "高中邊鋒測試賽",
+    "items": [
+      "部分新建立的高中邊鋒生涯可以選擇踢法與機會，參加測試賽。場上的選擇會帶來下季季前的訓練選項。"
+    ]
+  },
+  "availability": "web-app",
+  "balance": true
+}

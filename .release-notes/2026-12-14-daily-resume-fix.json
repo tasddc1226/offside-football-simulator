@@ -1,0 +1,30 @@
+{
+  "id": "t-11-940-daily-resume-fix",
+  "title": "오늘의 커리어 판정 장면 멈춤 고침",
+  "items": [
+    "오늘의 커리어에서 페널티킥 같은 판정 장면을 크게 빗나가거나 시간이 지나면 화면이 멈추던 문제를 고쳤어요. 이제 실패로 판정하고 다음으로 넘어가요.",
+    "나갔다 들어와 이어 할 때 일부 기록을 읽지 못해도 판을 버리지 않고 읽을 수 있는 데까지 이어 해요."
+  ],
+  "en": {
+    "title": "Fixed a freeze in Today's Career",
+    "items": [
+      "In Today's Career, missing a penalty-style moment by a lot or running out of time used to freeze the screen. It now counts as a miss and moves on.",
+      "When you come back to continue, a run is no longer thrown away if part of its record can't be read. It continues from the last point that can."
+    ]
+  },
+  "ja": {
+    "title": "今日のキャリアの判定場面が止まる問題を修正",
+    "items": [
+      "今日のキャリアで、PKなどの判定場面を大きく外したり時間切れになったりすると画面が止まる問題を直しました。失敗として判定し、次に進みます。",
+      "いったん離れて続きから遊ぶとき、記録の一部が読めなくてもプレイを捨てず、読めるところまでで続けます。"
+    ]
+  },
+  "zh": {
+    "title": "修正今日生涯判定畫面卡住",
+    "items": [
+      "在今日生涯中，PK 等判定畫面若大幅偏離或超時，畫面會卡住。現在會判定為失敗並繼續進行。",
+      "離開後回來繼續時，即使部分紀錄無法讀取，也不會放棄這一局，而是從能讀到的地方繼續。"
+    ]
+  },
+  "availability": "web-app"
+}

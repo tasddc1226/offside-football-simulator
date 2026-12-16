@@ -86,7 +86,14 @@ function T({
   );
 }
 
-export function ShareCardView({ c }: { c: ShareCardData }) {
+/** onFrameReady: 결번 액자 그림이 화면에 올라오면 부른다(액자는 그림이라 늦게 뜰 수 있다 — 찍기 전에 기다린다). */
+export function ShareCardView({
+  c,
+  onFrameReady,
+}: {
+  c: ShareCardData;
+  onFrameReady?: () => void;
+}) {
   const sy = statsTop(c);
   const row = clubRowLayout(c.clubs.length);
   const rowX = MID - (row.slot * c.clubs.length) / 2;
@@ -143,14 +150,19 @@ export function ShareCardView({ c }: { c: ShareCardData }) {
 
       {/* 레전드 점수(영구결번이면 왼쪽으로 비키고 오른쪽에 결번 유니폼) */}
       <T y={500} size={210} color={C.gold} display={700} x={scoreX - CARD_W / 2}>
-        {String(c.score)}
+        {c.scoreText ?? String(c.score)}
       </T>
       <T y={546} size={30} color={C.muted} display={600} gap={8} x={scoreX - CARD_W / 2}>
         LEGEND SCORE
       </T>
       {c.jersey ? (
         <View style={{ position: 'absolute', left: MID + 215 - 99, top: 300 }}>
-          <RnFrame clubId={c.jersey.clubId} number={c.jersey.number} width={198} />
+          <RnFrame
+            clubId={c.jersey.clubId}
+            number={c.jersey.number}
+            width={198}
+            onReady={onFrameReady}
+          />
         </View>
       ) : null}
 
@@ -273,7 +285,7 @@ export function ShareCardView({ c }: { c: ShareCardData }) {
       {c.honours.length ? (
         <>
           <T y={lowY} size={28} color={C.gold} display={600} gap={6}>
-            HONOURS
+            {c.honoursHead ?? 'HONOURS'}
           </T>
           {honourRows.map(({ y: ry, h }) => (
             <View key={h.name}>
@@ -352,11 +364,18 @@ export function ShareCardView({ c }: { c: ShareCardData }) {
             {tagline()}
           </Text>
         </View>
-        <Text
-          style={fitLine({ fontFamily: DISPLAY[600], fontSize: 36, lineHeight: 36, color: C.gold })}
-        >
-          offside-lab.com
-        </Text>
+        {c.noUrl ? null : (
+          <Text
+            style={fitLine({
+              fontFamily: DISPLAY[600],
+              fontSize: 36,
+              lineHeight: 36,
+              color: C.gold,
+            })}
+          >
+            offside-lab.com
+          </Text>
+        )}
       </View>
     </View>
   );

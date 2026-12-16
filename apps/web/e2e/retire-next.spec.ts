@@ -21,7 +21,8 @@ async function stub(page: Page, o: { share?: number; profile?: string }) {
         json({
           data: {
             version: 11,
-            values: { nextRunExpShare: o.share },
+            // T-11-898 팀 다리 카드는 retire-team-bridge.spec이 따로 본다.
+            values: { nextRunExpShare: o.share, retireTeamBridge: 0 },
             activatedAt: '2026-11-30T00:00:00.000Z',
           },
         }),

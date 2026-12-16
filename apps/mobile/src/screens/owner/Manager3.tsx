@@ -31,6 +31,8 @@ import {
   continueBlock,
   continueReview,
   expectedRank,
+  canFastForward,
+  fastForward,
   listPlayer,
   managerResult3,
   playBlock,
@@ -64,6 +66,7 @@ import {
   M3_SQUAD_SORTS,
   blockRounds,
   eventView,
+  fastSummary,
   playerLine,
   retireInfo,
   roleName,
@@ -76,6 +79,8 @@ import { fmtValue } from '@offside/app-core/format';
 import { manager3Text as T } from '@offside/app-core/i18n/ko/manager3';
 import { managerText as M } from '@offside/app-core/i18n/ko/manager';
 import { buzz } from '../../game/host';
+import { useSnapshot } from 'valtio';
+import { adFree } from '../../platform/adFree';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
 import { Btn, Card, Press, Txt } from '../../ui';
@@ -244,6 +249,7 @@ export function Manager3({
 
   /** 엔진 함수로 상태를 바꾸고 저장한다. 엔진이 제자리에서 바꾸므로 사본에 적용해 새 상태로 넣는다. */
   function act<R>(fn: (s: M3State) => R): R {
+    setNote(null);
     const next = JSON.parse(JSON.stringify(st)) as M3State;
     const out = fn(next);
     saveManager3State(next);
@@ -300,6 +306,25 @@ export function Manager3({
     act(playBlock);
     buzz();
   }
+  // T-11-885 빠른 진행(클럽 멤버십 혜택): 정할 자리(이야기 · 이적시장 · 결산)까지 같은 엔진 함수로 이어서 치른다.
+  const member = useSnapshot(adFree).member;
+  const canFast = canFastForward(st);
+  function fast() {
+    if (!member) return;
+    const r = act(fastForward);
+    setNote(fastSummary(r) || null);
+    buzz();
+  }
+  const fastRow = (
+    <View style={{ gap: 4 }} testID="manager3-fast">
+      <Btn testID="m3-fast" disabled={!member} onPress={fast}>
+        {T.fastBtn}
+      </Btn>
+      <Txt tone="muted" style={tiny}>
+        {member ? T.fastLead : T.fastLocked}
+      </Txt>
+    </View>
+  );
   async function finish() {
     const res = managerResult3(st);
     if (!res) return;
@@ -639,6 +664,7 @@ export function Manager3({
         <Btn kind="primary" testID="m3-play" onPress={play}>
           {T.playBlock}
         </Btn>
+        {fastRow}
       </Card>
     );
   } else if (st.phase === 'blockResult' && st.lastReport) {
@@ -646,6 +672,7 @@ export function Manager3({
     body = (
       <Card gap={10} testID={`manager3-result-${rep.block}`}>
         <Txt v="h2">{T.resultHeading({ n: rep.block + 1 })}</Txt>
+        {noteLine}
         <Txt style={small}>
           {`${T.rankMove({ from: rep.rankBefore, to: rep.rankAfter })} · ${T.moraleAvg({ n: rep.morale })}`}
         </Txt>
@@ -702,6 +729,7 @@ export function Manager3({
             {st.block >= M3_BLOCKS ? T.toReview : st.block === 3 ? T.toWinter : T.next}
           </Btn>
         ) : null}
+        {canFast && st.block < M3_BLOCKS && st.block !== 3 ? fastRow : null}
       </Card>
     );
   } else if (st.phase === 'review' && st.review) {
@@ -719,6 +747,7 @@ export function Manager3({
     body = (
       <Card gap={10} testID="manager3-review">
         <Txt v="h2">{T.reviewHeading({ n: h.n })}</Txt>
+        {noteLine}
         <Txt>{T.reviewRank({ club: tn(h.club ?? ''), rank: h.rank, teams: h.teams })}</Txt>
         <Txt tone="muted" style={small}>
           {T.reviewRecord({ w: h.w, d: h.d, l: h.l, gf: h.gf, ga: h.ga })}

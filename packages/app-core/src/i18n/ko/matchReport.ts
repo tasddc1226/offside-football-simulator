@@ -27,8 +27,7 @@ const ko = {
   oddsLine: (p: { win: number; draw: number; loss: number }) =>
     `경기 전 예상 승 ${p.win}% · 무 ${p.draw}% · 패 ${p.loss}%`,
   rareWin: (p: { p: number }) => `이길 확률이 ${p.p}%였던 경기를 잡았어요.`,
-  rareLoss: (p: { p: number; n: number }) =>
-    `질 확률이 ${p.p}%였던 경기예요. 이런 결과는 ${p.n}경기에 1번쯤 나와요.`,
+  rareLoss: '예상은 앞섰어요. 이런 날도 있어요.',
   fix: (p: { pos: string }) => `${p.pos} 바꾸기`,
   fixAria: (p: { pos: string }) => `${p.pos} 자리에 넣을 선수 고르기`,
   // T-11-722 랭크 연패 안내

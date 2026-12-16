@@ -66,7 +66,7 @@
   }
 </script>
 
-<PopSheet label={VT.title} step={done ? 'done' : ''} {onclose}>
+<PopSheet label={VT.title} step={done ? 'done' : ''} {onclose} closeX={false}>
   <div class="voice-sheet" data-voice-sheet={done ? 'done' : 'form'}>
     {#if done}
       <!-- PopSheet가 단계가 바뀌면 초점을 닫기 버튼으로 옮겨 새 live region을 읽지 않을 수 있어, 닫기 버튼의 설명으로도 건다. -->

@@ -25,6 +25,7 @@
   import { firstsText as L } from '@offside/app-core/i18n/ko/firsts';
   import { tn } from '@offside/game/i18n/names';
   import { intlLocale } from '@offside/contracts/i18n';
+  import ResultState from '../ResultState.svelte';
 
   let data = $state<FirstsResponse | null>(null);
   let failed = $state(false);
@@ -90,7 +91,7 @@
     </div>
 
     {#if failed}
-      <p class="empty">{L.loadFailed}</p>
+      <ResultState variant="error" title={L.loadFailed} compact />
     {:else if !data}
       <Skeleton rows={5} />
     {:else if tab === 'recent'}
@@ -118,7 +119,7 @@
           {/each}
         </ul>
       {:else}
-        <p class="empty">{L.empty}</p>
+        <ResultState body={L.empty} compact />
       {/each}
     {:else if tab === 'records'}
       <ul class="first-list">

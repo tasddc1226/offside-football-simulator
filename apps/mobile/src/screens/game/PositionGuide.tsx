@@ -74,6 +74,11 @@ export function PositionGuide({ pos, initialOpen = false }: { pos: Pos; initialO
                   {`${L.combosLabel} · ${e.combos.join(', ')}`}
                 </Txt>
               ) : null}
+              {e.exceptions.map((x) => (
+                <Txt key={x.id} v="sm" testID={`type-exception-${e.id}`}>
+                  {`${L.exceptionLabel(x)} · ${x.combos.join(', ')}`}
+                </Txt>
+              ))}
               {e.synergies.length ? (
                 <Txt v="sm" testID={`type-synergies-${e.id}`}>
                   {`${L.synergyLabel} · ${e.synergies.map((s) => L.synergyItem(s)).join(', ')}`}

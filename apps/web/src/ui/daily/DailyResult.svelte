@@ -10,6 +10,7 @@
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import Topbar from '../Topbar.svelte';
   import Skeleton from '../Skeleton.svelte';
+  import DailyShare from './DailyShare.svelte';
   import { goHome } from '../nav.js';
   import { openDailyBoard } from './dailyNav.js';
 
@@ -84,6 +85,7 @@
       <p class="muted fs-sm">{L.late}</p>
     {/if}
     {#if day && me}<button class="btn btn-block" data-act="daily-board" onclick={openDailyBoard}>{L.boardOpen}</button>{/if}
+    {#if saved?.result}<DailyShare challenge={saved.challenge} result={saved.result} {me} />{/if}
     <p class="muted fs-sm">{L.tomorrow}</p>
     <button class="btn btn-accent btn-block" data-act="daily-back-career" onclick={goHome}>{L.back}</button>
   </section>
