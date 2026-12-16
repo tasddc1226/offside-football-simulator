@@ -34,7 +34,7 @@
         <section class="panel">
           <h2>1초 이상 걸린 API</h2>
           <p class="note">매일 수집한 상위 20개 경로의 기록을 합산해요. 전체 요청 대비 비율은 아래에서 확인하세요.</p>
-          {#each slow as row}
+          {#each slow as row (row.dim)}
             <div style="overflow-wrap:anywhere;padding:6px 0">/{row.dim.replaceAll('.', '/')} · <b>{fmt(row.value)}건</b></div>
           {/each}
         </section>

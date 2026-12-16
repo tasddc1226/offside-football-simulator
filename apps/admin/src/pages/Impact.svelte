@@ -16,7 +16,7 @@
 </script>
 {#snippet table(rows:Line[])}
  <table><thead><tr><th>지표</th><th>이전</th><th>이후</th><th>차이</th></tr></thead>
- <tbody>{#each rows as row}
+ <tbody>{#each rows as row (row.label)}
  {@const diff=row.after===null||row.before===null?null:row.after-row.before}
  <tr><th scope="row">{row.label}</th><td>{fmt(row.before,row.unit)}</td><td><strong>{fmt(row.after,row.unit)}</strong></td><td>{diff!==null&&diff>0?'+':''}{fmt(diff,row.unit==='%'?'%p':row.unit)}</td></tr>
  {/each}</tbody></table>
@@ -27,7 +27,7 @@
  <div class="pick">
  <select aria-label="운영 릴리스" value={at} onchange={e=>{at=Number(e.currentTarget.value);custom=kst(at)}}>
  {#if !versions.some(x=>x.at===at)}<option value={at}>직접 지정</option>{/if}
- {#each versions as x}<option value={x.at}>{x.version} · {kst(x.at).slice(5).replace('T',' ')}</option>{/each}
+ {#each versions as x (x.version)}<option value={x.at}>{x.version} · {kst(x.at).slice(5).replace('T',' ')}</option>{/each}
  </select>
  <input type="datetime-local" aria-label="기준 시각" bind:value={custom} min={kst(now-26*86400000)} max={kst(now)}/>
  <button disabled={!(inputAt<=Date.now()&&inputAt>=Date.now()-26*86400000)} onclick={()=>at=inputAt}>적용</button>
@@ -51,7 +51,7 @@
  <section class="panel"><h2>게임 내 반응</h2>
  {@render table([compare(r.windows,'feedback','의견 보내기'),compare(r.windows,'comments','게시판·구단 댓글')])}
  <p class="note">게임 내 의견 · 첫 일치 키워드 기준</p>
- {#each r.topics as x}<span class="tag">{topic[x.topic]} {x.n}</span>{:else}접수된 의견이 없어요.{/each}
+ {#each r.topics as x (x.topic)}<span class="tag">{topic[x.topic]} {x.n}</span>{:else}접수된 의견이 없어요.{/each}
  </section></div>
  {:else}<p>첫 5분 집계가 끝난 뒤 새로고침하세요.</p>{/if}
  {/snippet}
