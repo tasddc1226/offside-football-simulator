@@ -53,6 +53,7 @@ import DailyResult from '../screens/daily/DailyResult';
 import { leaveDailyOnScreen } from '../game/daily';
 import { ReviewNudge } from '../components/ReviewNudge';
 import { AnalyticsAsk } from '../components/AnalyticsAsk';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const SCREENS: Record<Screen, ComponentType> = {
   home: Home,
@@ -101,6 +102,7 @@ const checkAch = () => {
 export default function App() {
   const snap = useSnapshot(appState);
   const c = useColors();
+  const insets = useSafeAreaInsets();
   useEffect(() => trackPage(snap.screen), [snap.screen]);
   // 상태가 바뀔 때마다(묶어서) 기록 단위가 바뀌었는지 본다 — 같으면 track()이 아무것도 안 한다.
   useEffect(() => subscribe(appState, () => navStack.track()), []);
@@ -136,25 +138,29 @@ export default function App() {
   const main = hasMainNav(snap.screen);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <BarBelow.Provider value={main}>
-        {/* 게시판은 게시판을 바꿀 때 새로 그린다(웹 {#key appState.board}). 새로고침 범위도 화면마다 새로 연다. */}
-        <EdgeSwipeBack>
-          <RefreshRoot key={snap.screen === 'board' ? `board:${snap.board}` : snap.screen}>
-            <Current />
-          </RefreshRoot>
-        </EdgeSwipeBack>
-      </BarBelow.Provider>
-      {main ? <MainNav /> : null}
-      <UpdateBanner />
-      <NewsBanner />
-      <RetiredNumberAlert />
-      <ReviewNudge />
-      <AnalyticsAsk />
+      {/* T-11-962 iPhone Duo 바깥 화면 · 안쪽 가로는 오른쪽 위 상태 표시 자리를 오른쪽 inset으로 준다. 일반 아이폰(세로 고정)은 좌우 0이라 그대로다.
+          시트(Modal)와 첫 커리어 안내(창 좌표)는 이 틀 밖에 둔다. */}
+      <View style={{ flex: 1, marginLeft: insets.left, marginRight: insets.right }}>
+        <BarBelow.Provider value={main}>
+          {/* 게시판은 게시판을 바꿀 때 새로 그린다(웹 {#key appState.board}). 새로고침 범위도 화면마다 새로 연다. */}
+          <EdgeSwipeBack>
+            <RefreshRoot key={snap.screen === 'board' ? `board:${snap.board}` : snap.screen}>
+              <Current />
+            </RefreshRoot>
+          </EdgeSwipeBack>
+        </BarBelow.Provider>
+        {main ? <MainNav /> : null}
+        <UpdateBanner />
+        <NewsBanner />
+        <RetiredNumberAlert />
+        <ReviewNudge />
+        <AnalyticsAsk />
+        {/* 아래 탭 막대(메인·게임)가 있으면 그 위로 띄운다(웹 body:has(nav.tabs) .toast). */}
+        <Toast lift={main || snap.screen === 'game' ? TABBAR_H : 0} />
+      </View>
       <Sheet />
       {/* T-11-473 첫 커리어 따라가기 안내(시트가 열려 있으면 시트 안의 덮개가 대신한다). */}
       <Coachmark layer="root" />
-      {/* 아래 탭 막대(메인·게임)가 있으면 그 위로 띄운다(웹 body:has(nav.tabs) .toast). */}
-      <Toast lift={main || snap.screen === 'game' ? TABBAR_H : 0} />
     </View>
   );
 }

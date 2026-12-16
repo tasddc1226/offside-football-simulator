@@ -21,6 +21,7 @@ import { analyticsAskPending } from '../../components/AnalyticsAsk';
 import { prefs } from '../../store';
 import { useColors } from '../../theme/useColors';
 import { Press, Txt } from '../../ui';
+import { useSideInsets } from '../../ui/sideInsets';
 
 const WAIT_MS = 1200;
 
@@ -77,6 +78,7 @@ function Body({
   close: (action: 'close' | 'hide_today') => void;
 }) {
   const c = useColors();
+  const side = useSideInsets();
   const insets = useSafeAreaInsets();
   const { motionOK } = useSnapshot(prefs);
   return (
@@ -87,7 +89,7 @@ function Body({
       statusBarTranslucent
       onRequestClose={() => close('close')}
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+      <View style={[{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }, side]}>
         <Pressable
           accessibilityLabel={L.close}
           onPress={() => close('close')}

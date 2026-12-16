@@ -22,6 +22,7 @@ import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
 import { Press, Txt } from '../../ui';
 import { tn } from '@offside/game/i18n/names';
+import { useSideInsets } from '../../ui/sideInsets';
 
 export function NationPicker({
   value,
@@ -33,6 +34,7 @@ export function NationPicker({
   testID?: string;
 }) {
   const c = useColors();
+  const side = useSideInsets();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -99,7 +101,7 @@ export function NationPicker({
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}
+          style={[{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }, side]}
         >
           {/* 바깥을 누르면 닫는다 */}
           <Press

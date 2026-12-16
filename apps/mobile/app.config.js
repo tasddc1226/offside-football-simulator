@@ -34,7 +34,8 @@ module.exports = ({ config }) => {
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
         },
-        ios: { useFrameworks: 'dynamic' },
+        // T-11-962 iOS 27 SDK (Xcode 27 image) builds launch only with the UIKit scene life cycle; removes the iPhone Duo inner-display letterbox (1.1.12+).
+        ios: { useFrameworks: 'dynamic', enableSceneSupport: true },
       },
     ],
   ];
