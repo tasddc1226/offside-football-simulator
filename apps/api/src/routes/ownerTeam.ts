@@ -488,14 +488,16 @@ export function registerOwnerTeamRoutes(app: Hono<AppEnv>): void {
     }
     // T-11-627 자동 매칭이 고른 한 팀의 경기 전 예상. 매칭 찾기를 눌렀을 때만 오는 요청이라 명단을 이때만 읽는다.
     const matched = ladder ? candidates[0] : undefined;
-    const odds = matched ? await opponentOdds(db, season, mine, matched) : null;
     const shown = candidates.slice(0, OPPONENTS_SHOWN);
-    // T-11-818 상대 구단주의 서포터 뱃지 단계(보이는 팀만, PK 한 번).
-    const supporters = await supportersOf(
-      db,
-      shown.map((t) => t.profileId),
-      nowIso(),
-    );
+    // The badge lookup needs only the selected profiles, not the balance, loans or lineups.
+    const [odds, supporters] = await Promise.all([
+      matched ? opponentOdds(db, season, mine, matched) : null,
+      supportersOf(
+        db,
+        shown.map((t) => t.profileId),
+        nowIso(),
+      ),
+    ]);
     const items: TeamOpponent[] = shown
       .sort((a, b) => b.rating - a.rating || b.ovr - a.ovr)
       .map((team) => ({
