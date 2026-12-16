@@ -1,0 +1,24 @@
+{
+  "id": "t-11-968-career-back-button",
+  "title": "선수 커리어 화면에 이전으로 버튼",
+  "items": [
+    "선수 커리어 화면 왼쪽 아래에 이전으로 버튼이 생겼어요. 누르면 보던 목록의 같은 자리로 돌아가요."
+  ],
+  "en": {
+    "title": "Back button on player careers",
+    "items": [
+      "Player career pages now have a Back button at the bottom left. It returns you to the same spot in the list you were viewing."
+    ]
+  },
+  "ja": {
+    "title": "選手キャリア画面に「戻る」ボタン",
+    "items": [
+      "選手キャリア画面の左下に「戻る」ボタンを追加しました。押すと、見ていたリストの同じ位置に戻ります。"
+    ]
+  },
+  "zh": {
+    "title": "球員生涯畫面新增返回按鈕",
+    "items": ["球員生涯畫面左下角新增了返回按鈕。點一下就會回到剛才瀏覽的列表位置。"]
+  },
+  "availability": "web-app"
+}
