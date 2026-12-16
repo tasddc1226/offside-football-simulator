@@ -43,6 +43,10 @@ vi.mock('../game/host', () => ({ toast: f.toast }));
 vi.mock('./adFree', () => ({ adFree: { owned: false } }));
 vi.mock('./iapItems', () => ({ iapItems: { items: null } }));
 vi.mock('./session', () => ({ onSessionChanged: (fn) => (f.handlers.session = fn) }));
+// T-11-966 GA4 purchase 연결은 purchaseEvent.test.mjs가 본다.
+vi.mock('./purchaseEvent', () => ({
+  purchaseEvent: { begin() {}, end() {}, take: () => null, confirmed() {}, reset() {} },
+}));
 vi.mock('./setup', () => ({
   kv: {
     getString: (k) => f.kv.get(k),

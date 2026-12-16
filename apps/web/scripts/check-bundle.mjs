@@ -89,6 +89,15 @@ if (totalGzipBytes > LIMIT_BYTES) {
   console.error(`첫 화면 JS gzip 합이 ${LIMIT_BYTES / 1024}KB 예산을 초과했다.`);
   process.exit(1);
 }
+// T-11-967 PR CI(check-bundle-prod)는 가짜 공개 설정으로 빌드해 운영 빌드보다 조금(0.02KB) 작게 잰다. 예산에 바짝 붙은 PR이
+// 통과하고 운영 배포 검사에서 멈추지 않게, 그 검사는 이만큼 여유를 남기라고 요구한다(예산 숫자는 그대로).
+const marginBytes = Math.round(Number(process.env.BUNDLE_MARGIN_KB ?? 0) * 1024);
+if (marginBytes > 0 && totalGzipBytes > LIMIT_BYTES - marginBytes) {
+  console.error(
+    `첫 화면 JS gzip 합이 예산까지 ${(marginBytes / 1024).toFixed(2)}KB 여유를 남기지 않았다(운영 빌드는 조금 더 크다).`,
+  );
+  process.exit(1);
+}
 
 // T-11-102 화면 문구 네임스페이스(app-core i18n/ko/*.ts)는 파일째 청크에 실린다. 첫 화면 모듈이 큰 화면 네임스페이스의
 // 키 몇 개만 써도 그 화면 문구 전체가 첫 화면에 실리므로, 첫 화면에 실리는 네임스페이스를 아래로 고정한다

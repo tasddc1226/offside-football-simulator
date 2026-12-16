@@ -23,6 +23,7 @@ import {
 } from '@offside/contracts/membership';
 import { pickAndroidOffer, pickIosIntro, type MemberIntro } from '@offside/app-core/memberOffer';
 import { claimMembershipIap } from '@offside/app-core/api/membership';
+import type { PurchaseTicket } from '@offside/app-core/purchaseEvent';
 import { iapText as IL } from '@offside/app-core/i18n/ko/iap';
 import { membershipText as L } from '@offside/app-core/i18n/ko/membership';
 import { toast } from '../game/host';
@@ -30,6 +31,7 @@ import { adFree } from './adFree';
 import { onSessionChanged } from './session';
 import { kv } from './setup';
 import { accountCache } from '../store';
+import { purchaseEvent } from './purchaseEvent';
 import { connectStore, onStoreError, onStorePurchase, STORE_SUPPORTED } from './store';
 
 const STORE = Platform.OS === 'ios' ? 'apple' : 'google';
@@ -85,7 +87,7 @@ export function followAccount(value: (typeof accountCache)['value']) {
 }
 subscribe(accountCache, () => followAccount(accountCache.value));
 
-async function claim(p: Purchase, quiet: boolean) {
+async function claim(p: Purchase, quiet: boolean, sale: PurchaseTicket | null = null) {
   if (!p.purchaseToken) return false;
   const r = await claimMembershipIap({ store: STORE, token: p.purchaseToken });
   if (!r.ok) {
@@ -93,6 +95,7 @@ async function claim(p: Purchase, quiet: boolean) {
     return false;
   }
   membership.state = r.data;
+  purchaseEvent.confirmed(sale);
   freshAt = Date.now();
   remember(r.data.until);
   await finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
@@ -108,13 +111,14 @@ onStorePurchase((p) => {
     return;
   }
   if (p.purchaseState === 'purchased')
-    void claim(p, false).then((ok) => {
+    void claim(p, false, mine ? purchaseEvent.take(p) : null).then((ok) => {
       if (ok && mine) toast(L.joined);
     });
 });
 onStoreError((e) => {
   if (!membership.busy) return;
   membership.busy = false;
+  purchaseEvent.end();
   if (e.code !== ErrorCode.UserCancelled) toast(IL.payFail);
 });
 
@@ -177,8 +181,11 @@ export async function joinMembership() {
   if (!STORE_SUPPORTED || membership.busy || !account) return;
   if (Platform.OS === 'android' && !offerToken) return toast(IL.storeFail);
   membership.busy = true;
+  // 화면에 첫 달 할인을 보였으면 그 요금제로 결제한다(pickAndroidOffer · pickIosIntro).
+  purchaseEvent.begin(MEMBERSHIP_PRODUCT_ID, membership.intro ? 'intro' : undefined);
   if (!(await connectStore())) {
     membership.busy = false;
+    purchaseEvent.end();
     return toast(IL.storeFail);
   }
   await requestPurchase({
@@ -193,6 +200,7 @@ export async function joinMembership() {
     type: 'subs',
   }).catch(() => {
     membership.busy = false;
+    purchaseEvent.end();
     toast(IL.payStartFail);
   });
 }
