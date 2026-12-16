@@ -165,6 +165,22 @@ async function draw(plan: AvatarImagePlan): Promise<HTMLCanvasElement> {
     const s = plan.crest.size * PX;
     ctx.drawImage(crest, plan.crest.x * PX, plan.crest.y * PX, s, s);
   }
+  if (plan.rim) {
+    // 밝은 테두리: 그림 실루엣을 한 색으로 칠해 둘레로 조금씩 옮겨 그린 뒤 그림을 다시 얹는다(필터를 쓰지 않는다).
+    const shape = canvasOf(out.width, out.height);
+    const sc = shape.getContext('2d')!;
+    sc.drawImage(out, 0, 0);
+    sc.globalCompositeOperation = 'source-in';
+    sc.fillStyle = plan.rim.color;
+    sc.fillRect(0, 0, shape.width, shape.height);
+    ctx.globalCompositeOperation = 'destination-over';
+    const r = plan.rim.width * PX;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      ctx.drawImage(shape, Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
   // PNG로 줄이지 않는다(인코딩이 합성보다 수십 배 느리다). 보여 줄 캔버스가 이 캔버스를 그대로 옮겨 그린다.
   return out;
 }

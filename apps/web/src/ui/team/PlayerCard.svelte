@@ -39,6 +39,7 @@
   import { showsPosOvr } from '@offside/app-core/cardEnhance';
   import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
   import { cardFrameVars } from './cardFrameSources';
+  import { cardNameUnits, cardRim } from '@offside/app-core/cardPortrait';
 
   let { player, name, rating, role, nation, season, compact = false, mini = false, youth = false, deploymentRating, ratingLabel = L.peakOvr, shine = false }:
     { player?: TeamPlayer | undefined; name: string; rating: number; role: DetailPos; nation?: string | null | undefined; season?: number | undefined; compact?: boolean; mini?: boolean; youth?: boolean; deploymentRating?: number | undefined; ratingLabel?: string;
@@ -69,11 +70,12 @@
   let viewportWidth = $state(0);
   let nameWidth = $state(0);
   let inView = $state(false);
-  const nameOverflow = $derived(Math.max(0, nameWidth - viewportWidth));
+  // T-11-870 작은 카드의 이름은 흐르지 않는다(앞글자가 늘 보이게). 길면 글자를 조금 줄이고, 그래도 길면 끝을 줄임표로 자른다.
+  const nameOverflow = $derived(compact ? 0 : Math.max(0, nameWidth - viewportWidth));
   const nameDuration = $derived(Math.max(8, nameOverflow / 12 + 4));
   onMount(() => {
-    // 간소화 카드(mini)는 이름 띠가 없다.
-    if (!nameViewport) return;
+    // 간소화 카드(mini)는 이름 띠가 없고, 작은 카드의 이름은 움직이지 않는다.
+    if (!nameViewport || compact) return;
     const observer = new IntersectionObserver(([entry]) => (inView = !!entry?.isIntersecting));
     observer.observe(nameViewport);
     return () => observer.disconnect();
@@ -91,7 +93,7 @@
     {#snippet nationFlag(c: { code: string; ko: string })}<span class="card-nation" role="img" aria-label={L.nationAria({ name: tn(c.ko) })} title={tn(c.ko)}>{flagOf(c.code)}</span>{/snippet}
     {#snippet lockBadge()}<span class="card-lock" data-card-locked role="img" aria-label={L.lockedAria} title={L.lockedAria}><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg></span>{/snippet}
     {#if compact}
-      <!-- T-11-868 작은 카드는 국기 · 등번호 · 자물쇠 · 강화 단계를 오른쪽 위 한 줄에 모은다(그림 · 글자와 겹치지 않게). -->
+      <!-- T-11-868 작은 카드는 국기 · 등번호 · 자물쇠 · 강화 단계를 한 줄에 모은다(그림 · 글자와 겹치지 않게). 넓은 카드는 오른쪽 위, 좁은 카드는 왼쪽 줄. -->
       {#if country || (portrait && player?.number != null) || (player?.locked && !youth) || fx}<span class="card-tags">
         {#if country}{@render nationFlag(country)}{/if}
         {#if portrait && player?.number != null}<span class="portrait-number">{player.number}</span>{/if}
@@ -107,7 +109,7 @@
     <div class="card-art" class:has-portrait={!!portrait} aria-hidden="true">
       {#if portrait}
         <!-- T-11-868 작은 카드(48px 이하)는 머리 · 어깨만 크게 자른다. -->
-        <PixelAvatar spec={portrait} portrait={compact ? 'bust' : true} />
+        <PixelAvatar spec={portrait} portrait={compact ? 'bust' : true} rim={cardRim(tier)} />
         {#if player?.number != null && !compact}<span class="portrait-number">{player.number}</span>{/if}
       {:else}
       <svg viewBox="0 0 100 96"><path d="M30 10 15 17 3 38 20 48 26 36 24 90 76 90 74 36 80 48 97 38 85 17 70 10 62 5Q50 16 38 5Z" /><path class="shirt-trim" d="M38 5Q50 25 62 5M25 73H75M34 12V87M66 12V87" /></svg>
@@ -115,7 +117,7 @@
       {/if}
     </div>
     {#if !mini}<strong class="card-name" class:scrolling={nameOverflow > 1} class:in-view={inView} title={name}
-      bind:this={nameViewport} bind:clientWidth={viewportWidth} style:--name-offset="-{nameOverflow}px" style:--name-duration="{nameDuration}s">
+      bind:this={nameViewport} bind:clientWidth={viewportWidth} style:--name-units={cardNameUnits(name)} style:--name-offset="-{nameOverflow}px" style:--name-duration="{nameDuration}s">
       <span class="name-track" bind:offsetWidth={nameWidth}>{name}</span>
     </strong>{/if}
     {#if style}<span class="card-type" data-card-type={player?.type}>{style}</span>{/if}
@@ -236,7 +238,8 @@
   .card-special-foot + .card-foot {margin-top:4px;}
   .card-deployment {display:flex;flex-direction:column;align-items:center;font-size:8px;line-height:10px;}
   .card-deployment b {font-family:var(--display);font-size:12px;line-height:13px;}
-  .card-art { position:relative; height:72px; margin-left:26px; }
+  /* 강화 효과(.card-fx, z-index 1) 위에 둔다. 효과 색이 얼굴 · 이름을 덮으면 어두운 피부가 배경에 묻힌다. */
+  .card-art { position:relative; z-index:1; height:72px; margin-left:26px; }
   .card-art svg { width:100%; height:100%; fill:var(--card-dark); stroke:var(--card-ink); stroke-opacity:.4; stroke-width:1.4; }
   .card-art .shirt-trim { fill:none; stroke:var(--card-light); stroke-width:2; stroke-opacity:.65; }
   .shirt-number { position:absolute; inset:25% 0 0; display:flex; align-items:center; justify-content:center; font-family:var(--display); font-size:1.8rem; font-weight:700; }
@@ -244,7 +247,7 @@
   .card-art.has-portrait :global(.avatar) { width:auto; max-width:100%; height:100%; }
   .portrait-number { position:absolute; right:0; bottom:0; min-width:16px; padding:1px 3px; border-radius:3px; color:var(--card-light); background:var(--card-ink); font:700 10px/1.1 var(--display); text-align:center; }
   .compact .portrait-number { position:static; min-width:0; padding:1px 2px 0; font-size:8px; line-height:10px; }
-  .card-name { display:block; margin-top:4px; text-align:center; font-size:var(--fs-body2); white-space:nowrap; overflow:hidden; line-height:1.6; }
+  .card-name { position:relative; z-index:1; display:block; margin-top:4px; text-align:center; font-size:var(--fs-body2); white-space:nowrap; overflow:hidden; line-height:1.6; }
   .name-track {display:inline-block;width:max-content;vertical-align:top;}
   .card-name.scrolling {text-align:left;}
   .card-name.scrolling .name-track {animation:card-name-scroll var(--name-duration) linear infinite;}
@@ -283,13 +286,13 @@
   .compact .card-nation { position:static; width:auto; font-size:11px; line-height:var(--tags-h); }
   .compact .card-art { height:var(--art-h); margin:calc(var(--tags-top) + var(--tags-h) + 1px - var(--pad-t)) 0 0 var(--rail); }
   .compact .shirt-number { font-size:var(--fs-title3); }
-  .compact .card-name { font-size:11px; margin-top:2px; }
+  .compact .card-name { --name-fs:11px; height:calc(var(--name-fs) * 1.6); margin:2px 2px 0; font-size:clamp(8px,calc((var(--W) - 13px) / var(--name-units)),var(--name-fs)); line-height:calc(var(--name-fs) * 1.6); text-overflow:ellipsis; }
+  .compact .name-track { display:inline; }
   /* 그림은 비율을 지킨 채 칸(왼쪽 줄 오른쪽 · 위 줄 아래)에 맞춘다. 늘려 찌그러뜨리지 않는다. */
   .compact .card-art.has-portrait :global(.avatar) { width:auto; height:auto; min-width:0; max-width:100%; max-height:100%; }
-  /* 카드가 좁으면 위 줄에 다 들어가지 않아 덜 중요한 배지부터 뺀다: 80px 미만은 자물쇠 · 강화 단계, 60px 미만은 등번호도. */
+  /* 카드가 좁으면 다 들어가지 않아 덜 중요한 배지부터 뺀다: 80px 미만은 자물쇠 · 강화 단계, 60px 미만은 등번호도. */
   @container (max-width:79px) { .card-tags .card-lock, .card-tags .card-enhance { display:none; } }
   @container (max-width:59px) { .card-tags .portrait-number { display:none; } }
-  @container (max-width:63px) { .card-tags .card-nation { font-size:10px; } }
   .compact.deployed { --art-h:36px; }
   @media(max-width:440px) {
     .compact { --pad-t:8px; --tags-top:11px; --tags-h:11px; --rail:23px; --art-h:32px; }
@@ -301,6 +304,22 @@
     .compact .card-rating > b { font-size:var(--fs-title2); }
     .compact .card-nation { font-size:10px; }
     .compact .shirt-number { font-size:var(--fs-body); }
+  }
+  /* T-11-870 좁은 카드(80px 미만)는 국기 줄을 왼쪽 줄의 자리 글자 아래로 내리고, 비운 위 줄까지 그림이 쓴다(얼굴이 약 1.6배).
+     자리 OVR이 있으면 국기를 그 오른쪽에 붙이고 등번호는 뺀다. 이름 자리는 그대로다. */
+  @container (max-width:79px) {
+    .compact { --rail:23px; --art-top:10px; }
+    .compact .card-rating { top:11px; left:5px; }
+    .compact .card-season { top:2px; }
+    .compact .card-rating > b { font-size:var(--fs-title2); line-height:17px; }
+    .compact .card-rating > span { margin-top:0; font-size:10px; }
+    .compact .card-dep { font-size:10px; }
+    .compact .card-tags { top:38px; left:5px; right:auto; height:10px; gap:1px; }
+    .compact.deployed .card-tags { left:15px; }
+    .compact.deployed .portrait-number { display:none; }
+    .compact .card-nation { font-size:8px; line-height:10px; }
+    .compact .portrait-number { padding:0 1px; font-size:8px; line-height:9px; }
+    .compact .card-art { height:calc(var(--tags-top) + var(--tags-h) + 1px + var(--art-h) - var(--art-top)); margin:calc(var(--art-top) - var(--pad-t)) 0 0 var(--rail); }
   }
   /* 이적시장 목록용 — 이름은 줄 옆에 따로 나오므로 카드에서 뺀다(compact와 같이 쓴다). 높이는 이름 줄만큼 줄인다. */
   .mini .card-face {height:84px;}
