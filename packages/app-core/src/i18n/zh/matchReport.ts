@@ -13,7 +13,7 @@ export const matchReport: Translation<MatchReportMsgs> = {
   lineAria: (p) => `${p.line}：${p.mine} 對 ${p.opp}`,
   wallNote: '防線為後衛 70% 加上門將 30% 的數值。',
   dLuckWin: '預期進球落後，但還是拿下了結果。',
-  dLuckLoss: '預期進球領先，但進球沒有跟上。',
+  dLuckLoss: (p) => `預期進球較高，實際進了${p.mine}球、丟了${p.opp}球。`,
   dEven: '三條線都旗鼓相當，勝負取決於當天的走勢。',
   dAtkUp: (p) => `攻擊比對手防線高出${p.n}，創造了許多機會。`,
   dAtkDown: (p) => `攻擊比對手防線低了${p.n}，機會不多。`,

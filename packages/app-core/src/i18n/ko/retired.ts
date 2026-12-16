@@ -2,6 +2,12 @@
 import { ns } from '../core';
 
 const ko = {
+  youthRole: (p: { slot: string }) => `내 팀의 ${p.slot} 자리에 유스 선수가 뛰고 있어요.`,
+  lineup: '내 팀 선발 확인',
+  goalBeat: (p: { pos: string; label: string; best: number; target: number }) =>
+    `이 기기 기록 · ${p.pos} ${p.label} ${p.best} → 다음 목표 ${p.target}`,
+  goalFirst: (p: { pos: string; label: string }) =>
+    `다음 도전 · ${p.pos}로 ${p.label} 첫 기록 남기기`,
   newCareer: '새 커리어 킥오프 →',
   myClub: '내 구단 만들기',
   seeHof: '명예의 전당 보기',

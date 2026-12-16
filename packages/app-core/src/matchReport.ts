@@ -63,7 +63,7 @@ export function teamMatchReport(m: TeamMatch): TeamMatchReport | null {
     ga = opp.goals;
   let diagnosis: string;
   if (gf > ga && me.xg + LUCK_XG_GAP < opp.xg) diagnosis = L.dLuckWin;
-  else if (gf < ga && me.xg > opp.xg + LUCK_XG_GAP) diagnosis = L.dLuckLoss;
+  else if (gf < ga && me.xg > opp.xg + LUCK_XG_GAP) diagnosis = L.dLuckLoss({ mine: gf, opp: ga });
   else {
     const l = decisiveLine(edges);
     const e = edges[l];

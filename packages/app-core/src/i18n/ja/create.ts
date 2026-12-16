@@ -61,6 +61,7 @@ export const create: Translation<CreateMsgs> = {
   name: '名前',
   randomName: '名前をランダムに変える',
   number: '背番号',
+  academy: (p) => `${p.nation}のユースで磨いた能力を選ぶと、主力の2項目が変わります。`,
   nation: '国籍',
   nationForeign: (p) =>
     `韓国の高校にサッカー留学した選手として始まります。${p.nation}代表に選ばれ、大陸カップは${p.cup}です。兵役はありません。`,

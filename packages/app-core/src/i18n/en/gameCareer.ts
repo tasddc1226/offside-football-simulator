@@ -58,6 +58,9 @@ export const gameCareer: Translation<GameCareerMsgs> = {
   goalsNote:
     'Appearances, goals and assists count completed seasons only. National team caps and trophies also go on your career.',
   goalLine: (p) => `${p.have} / ${p.target} · ${p.remaining} to go`,
+  focusProgress: (p) => `Chosen attributes · ${p.changes}`,
+  personalGoal: (p) => `${p.pos} · ${p.label} · Personal target`,
+  oldClub: (p) => `Your previous spell here covered ${p.apps} appearances in ${p.seasons} seasons.`,
   clubApps: (p) => `${p.target} appearances for ${p.club}`,
   colSeason: 'Season',
   colClub: 'Club',

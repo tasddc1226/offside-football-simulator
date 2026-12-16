@@ -291,7 +291,7 @@ export function createNativeAnalytics(io: IO) {
       });
     },
     /** T-11-731 보상형 광고 깔때기(REWARD_PLACES). view는 실행마다 곳별로 한 번만 보낸다. failed는 까닭(T-11-811)을 같이 보낸다. */
-    rewarded(action: RewardAction, place: RewardPlace, reason?: RewardFailReason) {
+    rewarded(action: RewardAction, place: RewardPlace, reason?: RewardFailReason, openMs?: number) {
       if (!REWARD_PLACES.includes(place)) return;
       if (action === 'view') {
         if (!allowed() || rewardSeen.has(place)) return;
@@ -301,6 +301,22 @@ export function createNativeAnalytics(io: IO) {
       const params: Params = { place };
       if (action === 'failed' && reason && REWARD_FAIL_REASONS.includes(reason))
         params.reason = reason;
+      // Elapsed SDK open-to-close time, not video playback time. No timestamp or ad ID.
+      if (
+        (action === 'earned' || action === 'closed') &&
+        openMs !== undefined &&
+        Number.isFinite(openMs) &&
+        openMs >= 0
+      ) {
+        params.open_bucket =
+          openMs < 30000
+            ? 'lt30'
+            : openMs < 60000
+              ? '30_59'
+              : openMs < 120000
+                ? '60_119'
+                : '120plus';
+      }
       send('reward_ad_' + action, params);
     },
     /** T-11-779 상품 안내 보임 · 누름 · 닫음(offerHint, 웹 trackOfferHint와 같은 이벤트). view는 실행마다 곳별로 한 번만 보낸다. */

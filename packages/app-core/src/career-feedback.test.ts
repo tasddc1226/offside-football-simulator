@@ -198,3 +198,22 @@ describe('밸런스·저장·RNG 보존', () => {
     expect(getActiveRng().getState()).toEqual(rng);
   });
 });
+
+it('tracks the same personal goal until the record is exceeded', () => {
+  const s = fresh();
+  const history = [{ pos: 'FW', goals: 17 }] as import('@offside/game/types').HofEntry[];
+  expect(careerGoals(s, history)[0]).toMatchObject({ key: 'device-record', target: 18, have: 0 });
+  s.career.push({ goals: 18, apps: 24, clubId: offer.clubId } as GameState['career'][number]);
+  expect(careerGoals(s, history).some((r) => r.key === 'device-record')).toBe(false);
+  expect(offerFeedback(s, offer)).toContain('24');
+  expect(offerFeedback(s, { ...offer, clubId: 'different' })).not.toContain('24경기');
+});
+
+it('keeps both selected attributes visible when other growth leads the summary', () => {
+  const s = fresh();
+  s.focus = ['sho', 'pac'];
+  spreadAttr(s, 'pas', 0.8);
+  expect(coachFeedback(s).notes.join(' ')).toContain('슈팅 0.0');
+  delete s.focus;
+  expect(coachFeedback(s).notes.join(' ')).not.toContain('슈팅 0.0');
+});

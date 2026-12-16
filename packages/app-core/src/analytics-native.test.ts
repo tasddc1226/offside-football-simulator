@@ -272,6 +272,18 @@ describe('push opt-in analytics', () => {
 });
 
 describe('T-11-811 rewarded failure reason', () => {
+  it('buckets only completed SDK intervals without sending durations', async () => {
+    const h = setup({ initial: 'granted' });
+    await h.a.settled();
+    for (const ms of [29999, 30000, 60000, 120000, -1, NaN])
+      h.a.rewarded('closed', 'boost', undefined, ms);
+    h.a.rewarded('press', 'boost', undefined, 60000);
+    await h.a.settled();
+    expect(
+      h.events.filter((e) => e.name.startsWith('reward_ad_')).map((e) => e.params.open_bucket),
+    ).toEqual(['lt30', '30_59', '60_119', '120plus', undefined, undefined, undefined]);
+    expect(JSON.stringify(h.events)).not.toContain('29999');
+  });
   it('adds an allowlisted reason only to failed events', async () => {
     const h = setup({ initial: 'granted' });
     await h.a.settled();

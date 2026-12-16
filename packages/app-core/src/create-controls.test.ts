@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DPOS } from '@offside/game/data';
 import type { AppState } from './state.js';
-import { pickCreateDetail, setCreatePosition, toggleCreateFocus } from './create-controls.js';
+import {
+  academyPaths,
+  isAcademyPath,
+  pickCreateDetail,
+  setCreatePosition,
+  toggleCreateFocus,
+} from './create-controls.js';
 import { scoutItemsView } from './scoutItemsView.js';
 
 const draft = (): Pick<AppState['C'], 'pos' | 'dpos' | 'focus'> => ({
@@ -57,4 +63,14 @@ describe('creation input and scout item policy', () => {
     expect(result).toEqual({ owner: true, rerolls: 2, scouts: 3, mileage: 8, pity });
     expect(result.pity).toBe(pity);
   });
+});
+
+it('has two distinct complete youth focus pairs per position and matches either order', () => {
+  for (const [a, b] of Object.values(academyPaths)) {
+    expect(new Set(a).size).toBe(2);
+    expect(new Set(b).size).toBe(2);
+    expect(isAcademyPath([...a].reverse(), a)).toBe(true);
+    expect(isAcademyPath(a, b)).toBe(false);
+    expect(isAcademyPath([], b)).toBe(false);
+  }
 });

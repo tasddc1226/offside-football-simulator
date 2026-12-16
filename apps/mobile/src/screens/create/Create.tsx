@@ -2,6 +2,8 @@ import { useCandidateReveal } from './useCandidateReveal';
 import { SmoothHeight, ToolGroup, FlipIn, FlyIn } from './CreateParts';
 import { useScoutItems } from './useScoutItems';
 import {
+  academyPaths,
+  isAcademyPath,
   pickCreateDetail,
   setCreatePosition,
   toggleCreateFocus,
@@ -28,6 +30,8 @@ import type { AttrKey, DetailPos, Pos } from '@offside/game/data';
 import { baseline, candidatePotentialGrades } from '@offside/game/candidates';
 // T-11-196 프리미엄 후보 식을 등록한다(첫 화면 번들에서 떼어 둠).
 import '@offside/game/premiumScout';
+import { draftGoal } from '@offside/app-core/careerGoal';
+import { loadHOF } from '@offside/game/hof-store';
 import { CONFEDS, flagOf } from '@offside/contracts/nations';
 import { BODY_DEFAULT, bmiOf, bodyError } from '@offside/contracts/body';
 import { isKorean, nationOf } from '@offside/game/nation';
@@ -154,6 +158,8 @@ function confirmPick() {
 export default function Create() {
   const s = useSnapshot(appState, { sync: true });
   const C = s.C;
+  const [history] = useState(loadHOF);
+  const goal = draftGoal(history, s.G?.cid);
   // T-11-654 지금 만들면 어느 시즌 선수인지 — 기록실 · 시즌 업적으로 이어진다(휴식기면 없음).
   const [seasonNote] = useState(() => seasonStartNote(new Date().toISOString()));
   const owned = adsOff(useSnapshot(adFree));
@@ -525,7 +531,7 @@ export default function Create() {
                   : posLabel({ pos: C.pos, dpos })}
               </Txt>
               <Txt
-                numberOfLines={1}
+                numberOfLines={2}
                 style={{ fontSize: rem(FONT.caption), color: alpha(onPitch, 0.75) }}
               >
                 {trait ? `${trait.icon} ${trait.name}` : ''}
@@ -582,6 +588,21 @@ export default function Create() {
                       </View>
                     </Field>
                   </CoachTarget>
+                  {goal ? (
+                    goal.pos === C.pos ? (
+                      <Txt v="sm" testID="goal-current">
+                        {goal.text}
+                      </Txt>
+                    ) : (
+                      <Btn
+                        block
+                        testID="goal-position"
+                        onPress={() => setPos(goal.pos, detailOpen)}
+                      >
+                        {goal.text}
+                      </Btn>
+                    )
+                  ) : null}
                   {detailOpen && DETAILS_OF[C.pos].length > 1 ? (
                     <Field label={L.detailPosition}>
                       <Seg>
@@ -819,6 +840,27 @@ export default function Create() {
                       } ${L.nationSame}`}
                     </Txt>
                   </Field>
+                  {foreign ? (
+                    <Field label={L.academy({ nation: tn(nation.ko) })}>
+                      <Seg>
+                        {academyPaths[C.pos].map((path) => (
+                          <SegCell key={path[0]} cols={2}>
+                            <Opt
+                              testID={`academy-${path[0]}`}
+                              selected={isAcademyPath(C.focus, path)}
+                              onPress={() => (appState.C.focus = [...path])}
+                              style={{ flex: 1 }}
+                            >
+                              <Txt bold>{L.archetype({ pos: C.pos, k: path[0] })}</Txt>
+                              <Txt v="sm">
+                                {labels[path[0]]} · {labels[path[1]]}
+                              </Txt>
+                            </Opt>
+                          </SegCell>
+                        ))}
+                      </Seg>
+                    </Field>
+                  ) : null}
                   <Btn testID="step-extra" onPress={() => goStep('extra')}>
                     {`${L.moreCustomize} →`}
                   </Btn>

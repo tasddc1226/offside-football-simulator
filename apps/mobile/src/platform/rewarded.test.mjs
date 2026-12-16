@@ -98,7 +98,7 @@ describe('candidate report rewarded placement', () => {
       expect(f.countReward).toHaveBeenCalledExactlyOnceWith('candidates', false);
       expect(f.funnel.mock.calls).toEqual([
         ['press', 'candidates'],
-        ['earned', 'candidates'],
+        ['earned', 'candidates', undefined, expect.any(Number)],
       ]);
       expect(f.listeners.size).toBe(0);
     },
@@ -128,7 +128,7 @@ describe('candidate report rewarded placement', () => {
     expect(f.countReward).toHaveBeenCalledExactlyOnceWith('boost', false);
     expect(f.funnel.mock.calls).toEqual([
       ['press', 'boost'],
-      ['earned', 'boost'],
+      ['earned', 'boost', undefined, 0],
     ]);
     vi.useRealTimers();
   });
@@ -164,7 +164,7 @@ describe('candidate report rewarded placement', () => {
     expect(await result).toBe('skipped');
     expect(grant).not.toHaveBeenCalled();
     expect(f.countReward).not.toHaveBeenCalled();
-    expect(f.funnel).toHaveBeenLastCalledWith('closed', 'candidates');
+    expect(f.funnel).toHaveBeenLastCalledWith('closed', 'candidates', undefined, 0);
   });
   it.each(['closed', 'error'])('reports unavailable on %s before the ad opens', async (event) => {
     const { grant, result } = await begin();
@@ -390,4 +390,61 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
     expect(await fail()).toBe('unavailable');
     expect(await fail()).toBe('paused');
   });
+});
+
+it('ignores repeated load notifications and prevents overlapping requests', async () => {
+  const { result, grant } = await begin();
+  const { claimReward } = await import('./rewarded');
+  const second = vi.fn();
+  expect(await claimReward('boost', second, 'skipped')).toBe('unavailable');
+  f.listeners.get('loaded')();
+  f.listeners.get('loaded')();
+  expect(show).toHaveBeenCalledOnce();
+  f.listeners.get('opened')();
+  f.listeners.get('earned')();
+  f.listeners.get('closed')();
+  expect(await result).toBe('');
+  expect(grant).toHaveBeenCalledOnce();
+  expect(second).not.toHaveBeenCalled();
+});
+it('falls back to a direct request if the preloader rejects', async () => {
+  f.poolCreate.mockResolvedValue({ poll: vi.fn().mockRejectedValue(new Error('pool failed')) });
+  const { result } = await begin();
+  expect(f.create).toHaveBeenCalledOnce();
+  f.listeners.get('error')({ reason: 'network' });
+  expect(await result).toBe('unavailable');
+});
+
+it('unlocks after a missing open callback and ignores delayed load signals', async () => {
+  vi.useFakeTimers();
+  try {
+    const { claimReward } = await import('./rewarded');
+    const result = claimReward('boost', vi.fn(), 'skipped');
+    await vi.advanceTimersByTimeAsync(0);
+    const loaded = f.listeners.get('loaded');
+    loaded();
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(await result).toBe('unavailable');
+    loaded();
+    expect(show).toHaveBeenCalledOnce();
+    expect(f.listeners.size).toBe(0);
+    f.owned = true;
+    expect(await claimReward('boost', vi.fn(), 'skipped')).toBe('');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('cleans up if loading fails synchronously', async () => {
+  const make = f.create.getMockImplementation();
+  f.create.mockImplementationOnce(() => ({
+    ...make(),
+    load() {
+      throw new Error('load failed');
+    },
+  }));
+  const { result, grant } = await begin();
+  expect(await result).toBe('unavailable');
+  expect(f.listeners.size).toBe(0);
+  expect(grant).not.toHaveBeenCalled();
 });

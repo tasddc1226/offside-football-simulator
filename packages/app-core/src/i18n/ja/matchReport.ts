@@ -13,7 +13,7 @@ export const matchReport: Translation<MatchReportMsgs> = {
   lineAria: (p) => `${p.line}: ${p.mine} 対 ${p.opp}`,
   wallNote: '守備壁は守備70%にGK30%を足した値です。',
   dLuckWin: '期待得点では押されましたが、結果をつかみました。',
-  dLuckLoss: '期待得点では上回りましたが、ゴールがついてきませんでした。',
+  dLuckLoss: (p) => `期待得点では上回りましたが、実際は${p.mine}得点、${p.opp}失点でした。`,
   dEven: '3つのラインはどれも互角でした。結果はその日の流れで決まりました。',
   dAtkUp: (p) => `攻撃が相手の守備壁を${p.n}上回り、チャンスを多く作りました。`,
   dAtkDown: (p) => `攻撃が相手の守備壁に${p.n}及ばず、チャンスが少なくなりました。`,

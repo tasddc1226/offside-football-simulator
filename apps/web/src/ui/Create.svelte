@@ -5,7 +5,7 @@
 
 <script lang="ts">
   import { createScoutItems } from './createScoutItems.svelte.js';
-  import { pickCreateDetail, setCreatePosition, toggleCreateFocus } from '@offside/app-core/create-controls';
+  import { academyPaths, isAcademyPath, pickCreateDetail, setCreatePosition, toggleCreateFocus } from '@offside/app-core/create-controls';
   import { createCandidateReveal } from './createCandidateReveal.svelte.js';
   import PositionGuide from './PositionGuide.svelte';
   import ItemsHint from './ItemsHint.svelte';
@@ -27,6 +27,8 @@
   // T-11-196 프리미엄 후보 식을 등록한다(첫 화면 번들에서 떼어 둠).
   import '@offside/game/premiumScout';
   import { appState, detailOpenNow, draftBody, draftDpos, randomName } from './state.svelte.js';
+  import { draftGoal } from '@offside/app-core/careerGoal';
+  import { loadHOF } from '@offside/game/hof-store';
   import { CONFEDS, flagOf } from '@offside/contracts/nations';
   import { BODY_LIMITS, BODY_DEFAULT, bmiOf, bodyError } from '@offside/contracts/body';
   import { isKorean, nationOf } from '@offside/game/nation';
@@ -61,6 +63,8 @@
   import { revealText as R } from '@offside/app-core/i18n/ko/reveal';
 
   const C = appState.C;
+  const history = loadHOF();
+  const goal = draftGoal(history, appState.G?.cid);
   // T-11-654 지금 만들면 어느 시즌 선수인지 — 기록실 · 시즌 업적으로 이어진다(휴식기면 없음).
   const seasonNote = seasonStartNote(new Date().toISOString());
   const posKeys = Object.keys(POS) as Pos[];
@@ -307,6 +311,13 @@
             {/each}
           </div>
         </div>
+        {#if goal}
+          {#if goal.pos === C.pos}
+            <p class="fs-sm" data-goal-current>{goal.text}</p>
+          {:else}
+            <button class="btn btn-block" data-goal-position={goal.pos} onclick={() => setPos(goal.pos)}>{goal.text}</button>
+          {/if}
+        {/if}
         {#if detailOpen && DETAILS_OF[C.pos].length > 1}
           <div class="field">
             <span class="lbl">{L.detailPosition}</span>
@@ -392,6 +403,19 @@
             {foreign ? L.nationForeign({ nation: tn(nation.ko), cup: tn(CONFEDS[nation.conf].cup) }) : L.nationHome} {L.nationSame}
           </p>
         </div>
+        {#if foreign}
+          <div class="field" data-academy>
+            <p class="fs-sm">{L.academy({ nation: tn(nation.ko) })}</p>
+            <div class="seg two">
+              {#each academyPaths[C.pos] as path (path[0])}
+                <button class="opt" aria-pressed={isAcademyPath(C.focus, path)} onclick={() => (C.focus = [...path])}>
+                  <b>{L.archetype({ pos: C.pos, k: path[0] })}</b>
+                  <small>{labels[path[0]]} · {labels[path[1]]}</small>
+                </button>
+              {/each}
+            </div>
+          </div>
+        {/if}
         <button class="btn" data-step-go="extra" onclick={() => goStep('extra')}>{L.moreCustomize} →</button>
       {:else}
         <p class="muted fs-sm cw-note">{L.extraNote}</p>

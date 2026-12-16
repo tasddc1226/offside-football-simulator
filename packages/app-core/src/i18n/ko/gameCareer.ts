@@ -67,6 +67,10 @@ const ko = {
   goalsNote: '출전·골·도움은 마친 시즌 기준이에요. 대표팀 출전과 우승도 커리어에 남아요.',
   goalLine: (p: { have: number; target: number; remaining: number }) =>
     `${p.have} / ${p.target} · 남은 ${p.remaining}`,
+  focusProgress: (p: { changes: string }) => `선택한 주력 변화 · ${p.changes}`,
+  personalGoal: (p: { pos: string; label: string }) => `${p.pos} ${p.label} · 내 기록 도전`,
+  oldClub: (p: { seasons: number; apps: number }) =>
+    `이 팀에서 ${p.seasons}시즌 동안 ${p.apps}경기에 나왔어요.`,
   clubApps: (p: { club: string; target: number }) => `${p.club}에서 ${p.target}경기 출전`,
   // 시즌별 기록 표
   colSeason: '시즌',

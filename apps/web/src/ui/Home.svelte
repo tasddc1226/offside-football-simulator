@@ -71,7 +71,13 @@
       <div class="chalk"></div>
       <div class="eyebrow">Kick-off · 0′</div>
       <h1>{L.kickoffLine1}<br />{L.kickoffLine2}<br />{L.kickoffLine3}</h1>
-      <p>{L.kickoffSub}</p>
+      {#await import('./homeGoal.js')}
+        <p>{L.kickoffSub}</p>
+      {:then mod}
+        <p>{mod.homeGoal()?.text ?? L.kickoffSub}</p>
+      {:catch}
+        <p>{L.kickoffSub}</p>
+      {/await}
       <button class="btn btn-accent btn-block" data-act="new" data-coach="new" onclick={goNew} onpointerenter={warmGame} onfocus={warmGame}>{L.kickoffBtn}</button>
     </section>
   {/if}

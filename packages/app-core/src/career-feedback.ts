@@ -6,6 +6,8 @@ import { balanceFactor } from '@offside/game/training';
 import { nextMilestones, type NextMilestone } from '@offside/game/records';
 import type { GameState, MarketOption, MarketResult } from '@offside/game/types';
 import { tn } from '@offside/game/i18n/names';
+import { positionRecord } from './careerGoal.js';
+import type { HofEntry } from '@offside/game/types';
 import { gameCareerText as L } from './i18n/ko/gameCareer';
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)}`;
@@ -44,6 +46,23 @@ export function coachFeedback(s: GameState): { summary: string; notes: string[] 
       notes: [L.coachServing],
     };
   const notes: string[] = [];
+  // Keep the two selected strengths visible even when other attributes grew faster.
+  const focus = s.focus?.filter(
+    (k) => ATTR_KEYS.includes(k) && Number.isFinite(s.seasonStart?.[k]),
+  );
+  if (
+    changed.length &&
+    focus?.length === 2 &&
+    focus.some((k) => !changed.slice(0, 2).some((c) => c.k === k))
+  ) {
+    const changes = focus
+      .map((k) => {
+        const delta = Math.round((s.attrs[k] - s.seasonStart[k]) * 10) / 10;
+        return labelOf(s, k) + ' ' + signed(delta);
+      })
+      .join(' · ');
+    notes.push(L.focusProgress({ changes }));
+  }
   if (s.injury > 0) notes.push(L.coachInjured({ n: s.injury }));
   else if (s.cond < COND_LOW_INJURY) notes.push(L.coachLowCond);
   if (s.morale < 60) notes.push(L.coachLowMorale);
@@ -72,13 +91,31 @@ export function marketFeedback(s: GameState, m: MarketResult): string | undefine
 }
 export function offerFeedback(s: GameState, o: MarketOption): string | undefined {
   if (o.kind !== 'offer') return undefined;
-  return L.offerAssess({ ovr: ovr(s), str: o.str, role: tn(o.role ?? '') });
+  const assessment = L.offerAssess({ ovr: ovr(s), str: o.str, role: tn(o.role ?? '') });
+  if (!o.clubId) return assessment;
+  const previous = s.career.filter((r) => !r.mil && r.clubId === o.clubId);
+  if (!previous.length || o.clubId === s.club.id) return assessment;
+  const apps = previous.reduce((n, r) => n + r.apps, 0);
+  return [assessment, L.oldClub({ seasons: previous.length, apps })].join(' ');
 }
 
 /** 기존 목표 전부 + 현재 구단의 출전 기록. 보상·칭호·저장 필드는 추가하지 않는다. */
-export function careerGoals(s: GameState): NextMilestone[] {
+export function careerGoals(s: GameState, history: readonly HofEntry[] = []): NextMilestone[] {
   if (s.retired) return [];
   const goals = nextMilestones(s, 6);
+  if (history.length) {
+    const { key, label, best } = positionRecord(history, s.pos);
+    const current = key === 'caps' ? s.nat.caps : s.career.reduce((total, r) => total + r[key], 0);
+    const target = best + 1;
+    if (current < target && !goals.some((row) => row.key === key && row.target === target))
+      goals.unshift({
+        key: 'device-record',
+        label: L.personalGoal({ pos: s.pos, label }),
+        have: current,
+        target,
+        remaining: target - current,
+      });
+  }
   const have = s.career
     .filter((r) => !r.mil && (r.clubId ? r.clubId === s.club.id : r.club === s.club.name))
     .reduce((n, r) => n + r.apps, 0);
