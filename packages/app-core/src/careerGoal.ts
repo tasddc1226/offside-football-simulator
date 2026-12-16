@@ -9,8 +9,11 @@ type RecordLine = Pick<HofEntry, 'pos' | 'goals' | 'assists' | 'apps' | 'caps'>;
 const positions = Object.keys(metrics) as Pos[];
 
 // Prefer the retired player's role if the club still relies on a youth player there.
-export function youthRole(slots: readonly Pick<TeamSlot, 'slot' | 'careerId'>[], pos: Pos) {
-  const youth = slots.filter((slot) => slot.careerId === null);
+type SlotRecord = Pick<TeamSlot, 'slot' | 'careerId'>;
+export function youthRole(slots: readonly (SlotRecord | null)[], pos: Pos) {
+  const youth = slots.filter(
+    (slot): slot is SlotRecord => slot?.careerId === null && Object.hasOwn(DETAIL_GROUP, slot.slot),
+  );
   return (youth.find((s) => DETAIL_GROUP[s.slot] === pos) ?? youth[0])?.slot;
 }
 

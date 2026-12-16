@@ -24,3 +24,8 @@ it('checks real youth slots and never replaces a signed player', () => {
   ).toBe('ST');
   expect(youthRole([{ slot: 'ST', careerId: 'signed' }], 'FW')).toBeUndefined();
 });
+
+it('ignores null placeholders while the team is not yet populated', () => {
+  expect(youthRole(Array(11).fill(null), 'FW')).toBeUndefined();
+  expect(youthRole([null, { slot: 'GK', careerId: null }], 'FW')).toBe('GK');
+});
