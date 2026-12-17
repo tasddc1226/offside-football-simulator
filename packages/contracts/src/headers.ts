@@ -15,7 +15,7 @@ export const CORS_ALLOWED_HEADERS = [
 ] as const;
 
 /** Access-Control-Expose-Headers. 클라이언트가 응답에서 읽어야 하는 커스텀 헤더. */
-export const CORS_EXPOSED_HEADERS = [REQUEST_ID_HEADER] as const;
+export const CORS_EXPOSED_HEADERS = [REQUEST_ID_HEADER, 'Retry-After'] as const;
 
 /** 07 "공통 규칙": 요청 본문 상한 1MB. */
 export const REQUEST_BODY_MAX_BYTES = 1_048_576;

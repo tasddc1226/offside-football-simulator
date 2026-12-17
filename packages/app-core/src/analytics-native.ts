@@ -1,3 +1,4 @@
+import { observeGoals, forgetGoals } from './goalRetention.js';
 /** Native consent boundary. No action replay, retries or game-save writes. */
 import {
   emptyLedger,
@@ -139,6 +140,7 @@ export function createNativeAnalytics(io: IO) {
   function pageView() {
     if (!allowed() || screen === 'admin' || lastPage === screen) return;
     lastPage = screen;
+    observeGoals(send);
     send('screen_view', { screen_name: PAGES[screen] ?? 'other', screen_class: 'OFFSIDE' });
   }
   function syncConsent() {
@@ -218,6 +220,7 @@ export function createNativeAnalytics(io: IO) {
       ready = false;
       lastPage = '';
       consent = value;
+      if (value !== 'granted') forgetGoals();
       try {
         io.writeConsent(value);
       } catch {
@@ -318,6 +321,9 @@ export function createNativeAnalytics(io: IO) {
                 ? '60_119'
                 : '120plus';
       }
+      // Fixed names allow GA4 eventCount reporting without custom dimensions.
+      if (params.reason) send('reward_reason_' + params.reason);
+      if (params.open_bucket) send('reward_open_' + params.open_bucket);
       send('reward_ad_' + action, params);
     },
     /** T-11-779 상품 안내 보임 · 누름 · 닫음(offerHint, 웹 trackOfferHint와 같은 이벤트). view는 실행마다 곳별로 한 번만 보낸다. */
@@ -364,6 +370,10 @@ export function createNativeAnalytics(io: IO) {
         if (x.once) {
           if (!allowed() || funnelSeen.has(x.once)) return;
           funnelSeen.add(x.once);
+        }
+        if (x.name.startsWith('impact_goal_enroll_')) {
+          if (allowed() && screen !== 'admin') observeGoals(send, x.name);
+          return;
         }
         send(x.name, x.params);
       } catch {

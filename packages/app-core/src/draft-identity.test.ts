@@ -110,6 +110,24 @@ describe('선수 만들기 이름·등번호 이어 쓰기', () => {
     expect(loadKey(DRAFT_IDENTITY_KEY)).toEqual({ name: state.G!.name, number: state.G!.number });
   });
 
+  it('다음 선수 난수 생성이 실패해도 은퇴를 마친다', () => {
+    const { state, host, actions } = harness();
+    actions.startCareer('테스트선수', 7);
+    state.G!.age = 30;
+    const rng = createRng(7);
+    vi.spyOn(rng, 'next').mockImplementation(() => {
+      throw new TypeError('undefined is not a function');
+    });
+    vi.mocked(host.analytics!.retire).mockImplementationOnce(() => setActiveRng(rng));
+    try {
+      actions.doRetire();
+      expect(state.G!.retired).toBe(true);
+      expect(state.C.number).toBe(10);
+      expect(state.C.name).toBeTruthy();
+    } finally {
+      setActiveRng(createRng(9));
+    }
+  });
   it('은퇴하면 저장값을 지우고 다음 선수 만들기는 무작위 값으로 시작한다', () => {
     const { state, actions } = harness();
     actions.startCareer('테스트선수', 7);

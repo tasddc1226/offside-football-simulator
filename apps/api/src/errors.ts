@@ -7,6 +7,7 @@ import {
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { AppEnv } from './env.js';
+import { logErrorText } from './logError.js';
 import { localizeMessage } from './errorText.js';
 import { reqLang, type Lang } from './lang.js';
 
@@ -95,6 +96,8 @@ export function toErrorEnvelope(
 
 export function errorHandler(err: Error, c: Context<AppEnv>): Response {
   const { status, body } = toErrorEnvelope(err, c.get('requestId'), reqLang(c));
+  if (status === 503 && /D1 DB is overloaded/i.test(logErrorText(err)))
+    c.header('Retry-After', '15');
   return c.json(body, status as ContentfulStatusCode);
 }
 

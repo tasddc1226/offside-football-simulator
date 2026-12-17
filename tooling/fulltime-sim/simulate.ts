@@ -162,6 +162,16 @@ interface Row {
 }
 
 function run(N: number, policy: 'random' | 'smart'): { rows: Row[]; agg: Agg } {
+  const audit =
+    process.env.FAIRNESS === '1'
+      ? {
+          severe: 0,
+          mismatches: 0,
+          bands: Object.fromEntries(
+            [60, 70, 80].map((p) => [p, { n: 0, ok: 0, expected: 0, variance: 0 }]),
+          ),
+        }
+      : null;
   const smart = policy === 'smart';
   const A = newAgg();
   const rows: Row[] = [];
@@ -216,6 +226,7 @@ function run(N: number, policy: 'random' | 'smart'): { rows: Row[]; agg: Agg } {
             if (condBeforeMatches < 40) (A.condLow as number)++;
             if (b.injured) {
               injuries++;
+              if (audit) audit.severe += b.hl.filter((h) => h.includes('심각한 부상')).length;
               (A.injBlocks as number)++;
             }
           }
@@ -223,6 +234,16 @@ function run(N: number, policy: 'random' | 'smart'): { rows: Row[]; agg: Agg } {
             const E = eventById(e)!;
             const idx = pickChoice(s, E);
             const r = resolveChoice(s, e, idx, mgRoll(E, idx));
+            if (audit && E.choices[idx]?.fail && !E.choices[idx]?.mg) {
+              if (r.ok !== r.roll < r.p) audit.mismatches++;
+              const band = audit.bands[Math.round(100 * r.p)];
+              if (band) {
+                band.n++;
+                band.ok += Number(r.ok);
+                band.expected += r.p;
+                band.variance += r.p * (1 - r.p);
+              }
+            }
             events++;
             if (r.ok) evOk++;
             if (seen[e]) (A.repeats as number)++;
@@ -410,6 +431,7 @@ function run(N: number, policy: 'random' | 'smart'): { rows: Row[]; agg: Agg } {
       retireReason,
     });
   }
+  if (audit) console.log(JSON.stringify(audit));
   return { rows, agg: A };
 
   // ── 정책 (analysis/simulate.js 의 pickTraining / value / pickChoice / pickOption / anyJob / realJob 그대로 이식) ──

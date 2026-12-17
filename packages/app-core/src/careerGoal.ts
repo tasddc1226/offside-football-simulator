@@ -28,7 +28,7 @@ export function careerGoal(history: readonly RecordLine[], current?: RecordLine)
   const { key, label, best } = positionRecord(records, pos);
   const target = best + 1;
   const text = best ? L.goalBeat({ pos, label, best, target }) : L.goalFirst({ pos, label });
-  return { pos, key, target, text };
+  return { pos, key, target, text, pickLabel: L.goalPick(pos), activeLabel: L.goalActive };
 }
 
 export function positionRecord(records: readonly RecordLine[], pos: Pos) {
@@ -55,7 +55,7 @@ export function draftGoal(history: readonly HofEntry[], cid?: string) {
 }
 
 // Session only. Do not persist a second copy of a save or send the career ID.
-type Goal = NonNullable<ReturnType<typeof draftGoal>>;
+type Goal = Omit<NonNullable<ReturnType<typeof draftGoal>>, 'pickLabel' | 'activeLabel'>;
 let pending: { cid: string; goal: Goal } | undefined;
 export function rememberGoal(cid: string | undefined, goal: Goal | null) {
   pending = cid && goal ? { cid, goal } : undefined;

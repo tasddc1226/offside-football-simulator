@@ -1,3 +1,4 @@
+import { observeGoals, forgetGoals } from '@offside/app-core/goalRetention';
 import { recordAcquisition, setAcquisitionConsent, acquisitionEnabled } from './acquisition.js';
 import {
   createPlayerMetrics,
@@ -172,6 +173,7 @@ function send(event: string, params: Params = {}): unknown {
 function pageView() {
   if (!allowed() || !loaded || screen === 'admin' || lastPage === screen) return;
   lastPage = screen;
+  observeGoals(send);
   tag('set', pageParams()); // Also sanitize automatic engagement/session events.
   send('page_view');
 }
@@ -280,6 +282,7 @@ export function setConsent(value: 'granted' | 'denied') {
   if (!enabled()) return;
   const previous = consent;
   consent = value;
+  if (value !== 'granted') forgetGoals();
   try {
     localStorage.setItem(CONSENT_KEY, value);
   } catch {
@@ -463,6 +466,7 @@ export const trackFunnel = (e: FunnelEvent) => {
     const x = funnelParams(e);
     if (!x || (x.once && funnelSeen.has(x.once))) return;
     if (x.once) funnelSeen.add(x.once);
+    if (x.name.startsWith('impact_goal_enroll_')) return observeGoals(send, x.name);
     send(x.name, x.params);
   } catch {
     /* optional */

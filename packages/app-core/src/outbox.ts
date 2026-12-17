@@ -192,6 +192,13 @@ async function sendItem(item: OutboxItem): Promise<SendResult> {
     if (rejection?.code === 'CAREER_OWNER_MISMATCH') return 'conflict';
     // 4xx(검증 실패·409 소유권 충돌 포함)는 재시도해도 같은 결과이므로 버린다. 429(업로드 한도)는 시간이 지나면 풀리므로 큐에 남긴다.
     // T-11-182 한도는 한 시간 창이라 짧은 간격으로 다시 보내 봐야 또 막힌다 — 다음 재시도를 가장 긴 간격으로 미룬다.
+    if (res.status === 503) {
+      const seconds = Number(res.headers?.get('Retry-After'));
+      if (Number.isFinite(seconds) && seconds > 0) {
+        overloadedUntil = Date.now() + Math.min(seconds, 300) * 1000;
+        return 'abort';
+      }
+    }
     if (res.status === 429) retryStep = RETRY_MS.length - 1;
     if (res.status >= 500 || res.status === 429) return 'retry';
     // 세션 만료: 다음 flush에서 프로필을 다시 확인하고 재시도한다(버리지 않는다).
@@ -220,7 +227,12 @@ let again = false;
  * T-11-301 회차가 STALE_RUN_MS보다 오래 돌고 있으면 매달린 것으로 보고 새 회차를 연다 — 요청마다 시간 상한이
  * 있어도 런타임이 abort를 무시하면 영원히 끝나지 않을 수 있고, 그 약속에 묶이면 앱을 완전히 다시 켤 때까지
  * 시즌·은퇴 기록이 하나도 안 올라갔다. 옛 회차가 나중에 끝나도 새 회차의 상태를 건드리지 않는다. */
+let overloadedUntil = 0;
 export function flushOutbox(): Promise<void> {
+  if (Date.now() < overloadedUntil) {
+    scheduleRetry();
+    return Promise.resolve();
+  }
   if (running && Date.now() - runningSince < STALE_RUN_MS) {
     again = true;
     return running;
@@ -233,7 +245,7 @@ export function flushOutbox(): Promise<void> {
       do {
         again = false;
         await flushOnce(syncedSeasons);
-      } while (again && runId === id);
+      } while (again && runId === id && Date.now() >= overloadedUntil);
     } finally {
       if (runId === id) running = null;
     }
@@ -266,7 +278,7 @@ function scheduleRetry(): void {
   }
   if (retryTimer) return;
   const base = RETRY_MS[Math.min(retryStep++, RETRY_MS.length - 1)]!;
-  const ms = Math.round(base * (1 + Math.random() * 0.2));
+  const ms = Math.round(Math.max(base, overloadedUntil - Date.now()) * (1 + Math.random() * 0.2));
   retryTimer = setTimeout(() => {
     retryTimer = null;
     void flushOutbox();

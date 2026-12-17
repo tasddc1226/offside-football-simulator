@@ -256,6 +256,30 @@ export async function easBatches(
 }
 
 const actions = [
+  'daily_tile_view',
+  'daily_tile_press',
+  'daily_intro_view',
+  'daily_start',
+  'daily_resume',
+  'daily_finish',
+  'reward_reason_no_fill',
+  'reward_reason_network',
+  'reward_reason_timeout',
+  'reward_reason_show',
+  'reward_reason_consent',
+  'reward_reason_no_unit',
+  'reward_reason_paused',
+  'reward_reason_other',
+  'reward_open_lt30',
+  'reward_open_30_59',
+  'reward_open_60_119',
+  'reward_open_120plus',
+  'impact_goal_enroll_pick',
+  'impact_goal_enroll_skip',
+  'impact_goal_d1_pick',
+  'impact_goal_d1_skip',
+  'impact_goal_d7_pick',
+  'impact_goal_d7_skip',
   'impact_goal_offer',
   'impact_goal_pick',
   'impact_goal_view',
@@ -301,7 +325,7 @@ export async function ga4ImpactRows(env: Env, day: string, fetcher: Fetch = fetc
     data.rows.map((x) => [x.dimensionValues[0]?.value, Number(x.metricValues[0]?.value)]),
   );
   return actions.map((key) => ({
-    metric: key.startsWith('reward_') ? 'impact_' + key : key,
+    metric: key.startsWith('impact_') ? key : 'impact_' + key,
     dim: 'all',
     value: counts.get(key) ?? 0,
   }));

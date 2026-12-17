@@ -135,15 +135,23 @@ const impactActions = [
   'goal_view',
   'goal_met',
   'goal_checked',
+  'goal_enroll_pick',
+  'goal_enroll_skip',
 ] as const;
 export type ImpactAction = (typeof impactActions)[number];
 export function impactOnce(send: (e: FunnelEvent) => void) {
   const seen = new Set<ImpactAction>();
-  return (action: ImpactAction) => {
+  const record = (action: ImpactAction) => {
     if (seen.has(action)) return;
     seen.add(action);
     send({ kind: 'impact', action });
   };
+  return Object.assign(record, {
+    started(matches: boolean) {
+      if (seen.has('goal_offer'))
+        record(matches && seen.has('goal_pick') ? 'goal_enroll_pick' : 'goal_enroll_skip');
+    },
+  });
 }
 export type FunnelEvent =
   | { kind: 'impact'; action: ImpactAction }
