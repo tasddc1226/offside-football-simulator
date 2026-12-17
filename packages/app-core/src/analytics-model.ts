@@ -32,6 +32,9 @@ export const PAGES: Record<string, string> = {
   dex: 'dex',
   firsts: 'firsts',
   chat: 'chat',
+  // T-11-970 오늘의 커리어 소개 · 결과.
+  daily: 'daily',
+  dailyResult: 'daily_result',
 };
 export { campaignQuery } from '@offside/contracts/acquisition';
 export function safeReferrer(raw: string): string {

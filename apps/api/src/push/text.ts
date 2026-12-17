@@ -126,6 +126,9 @@ export function pushText(ko: string, lang: Lang): string {
   // T-11-865d 오늘의 커리어 아침 결과(숫자 자리는 되읽어 옮긴다).
   const daily = { en: dailyEn, ja: dailyJa, zh: dailyZh }[lang];
   if (ko === dailyKo.title) return daily.title;
+  // T-11-970 오늘의 커리어 이어 하기.
+  if (ko === dailyKo.resumeTitle) return daily.resumeTitle;
+  if (ko === dailyKo.resumeBody) return daily.resumeBody;
   const dm = DAILY_BODY.exec(ko);
   if (dm) return daily.body.replace('{total}', dm[1]!).replace('{rank}', dm[2]!);
   // T-11-851 운영자가 한 번 보내는 푸시(i18n/ko/opsPush.ts).

@@ -1,5 +1,6 @@
 import type { DailyMeResponse } from '@offside/contracts';
 import { describe, expect, it } from 'vitest';
+import { dailyMetaText, dailyTileText } from './dailyClock.js';
 import { dailyBoardView, dailyMeView } from './dailyView.js';
 
 const me = (o: Partial<DailyMeResponse>): DailyMeResponse => ({
@@ -92,5 +93,35 @@ describe('오늘의 커리어 결과 · 순위표 화면 모델 (T-11-865c)', ()
       },
       { rank: 2, owner: '가나', score: '900', held: false, line: null },
     ]);
+  });
+});
+
+describe('홈 칸 문구 (T-11-970)', () => {
+  const today = (o = {}) => ({
+    day: '2026-12-01',
+    open: true,
+    endsAt: '2026-12-01T15:00:00.000Z',
+    challenge: {
+      day: '2026-12-01',
+      seed: 20261201,
+      rev: 1,
+      bal: { v: 0, values: {} },
+      cs: { v: 0, values: {} },
+    },
+    players: 30,
+    lastTop: 5100,
+    ...o,
+  });
+  it('포지션 · 어제 1위 점수 · 참여 인원을 잇고, 적은 인원과 모르는 점수는 뺀다', () => {
+    const full = dailyTileText(today());
+    expect(full).toMatch(/^오늘 선수 .+ · 어제 1위 5,100점 · 30명 참여$/);
+    expect(dailyTileText(today({ players: 29 }))).not.toContain('참여');
+    expect(dailyTileText(today({ players: 29, lastTop: null }))).not.toMatch(/어제|·/);
+    // 옛 서버 응답에는 lastTop이 없다.
+    expect(dailyTileText(today({ players: 0, lastTop: undefined }))).not.toContain('어제');
+    expect(dailyTileText(today({ challenge: null }))).not.toContain('어제');
+    const now = Date.parse('2026-12-01T12:00:00.000Z');
+    expect(dailyMetaText(today({ players: 3 }), now)).not.toContain('참여');
+    expect(dailyMetaText(today(), now)).toContain('30명 참여');
   });
 });

@@ -8,6 +8,8 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   hm: (p) => `${p.h}小時${p.m}分`,
   m: (p) => `${p.m}分`,
   players: (p) => `${p.n}人參加`,
+  tilePlayer: (p) => `今日球員 ${p.pos}`,
+  tileTop: (p) => `昨日第 1 名 ${p.score} 分`,
   pot: (p) => `潛力 ${p.grade}`,
   rule1: '所有人都用同一位球員、同一個種子進行。',
   rule2: '正式挑戰一天一次。',

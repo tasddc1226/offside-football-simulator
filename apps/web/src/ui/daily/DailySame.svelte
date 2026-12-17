@@ -5,7 +5,7 @@
   import { dailyShift } from '@offside/contracts/daily-challenge';
   import { fetchDailyBoard } from '@offside/app-core/api/daily';
   import { dailyStateFor } from '@offside/app-core/dailyStore';
-  import { dailyBoardView, dailyDateLabel, dailyLeftText, type DailyBoardRowView } from '@offside/app-core/dailyClock';
+  import { dailyBoardView, dailyDateLabel, dailyMetaText, type DailyBoardRowView } from '@offside/app-core/dailyClock';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import LoadState from '../LoadState.svelte';
   import { go } from '../nav.js';
@@ -50,7 +50,7 @@
   <div>
     <div class="eyebrow">{L.eyebrow({ date: dailyDateLabel(today.day) })}</div>
     <h2 class="ds-title">{L.title}</h2>
-    {#if today.challenge}<p class="muted fs-sm num ds-meta">{L.left({ t: dailyLeftText(today.endsAt) })} · {L.players({ n: today.players.toLocaleString() })}</p>{/if}
+    {#if today.challenge}<p class="muted fs-sm num ds-meta">{dailyMetaText(today)}</p>{/if}
   </div>
   {#if today.challenge}
     <button class="btn btn-accent btn-block" data-act="daily-open" onclick={() => go(local === 'done' ? 'dailyResult' : 'daily')}>{cta}</button>

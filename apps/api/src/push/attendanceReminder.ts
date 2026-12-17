@@ -1,12 +1,14 @@
 import type { Bindings } from '../env.js';
 import { kstDay } from '@offside/contracts/kst';
 import { attendanceReminderText as text } from '../i18n/ko/attendanceReminder.js';
+import { dailyResumeEnabled, resumeWaiting } from './dailyResume.js';
 import { prefAllowsProfile } from './prefs.js';
 
 // T-11-378 출석 독려 푸시. 오늘(KST) 아직 출석하지 않은 로그인한 구단주에게 저녁(19시대) 한 번 앱 푸시를 보낸다. 앱 기기 등록이
 // 최근 14일 안에 갱신된(앱을 쓰는) 사람만, 마지막 출석 뒤 독려를 3번 받고도 오지 않았으면 다음 출석 전까지 멈춘다. 알림 원본은
 // 하루 · 사람마다 하나(source_key)라 19시대 5분 틱마다 다시 돌아도 한 번만 쌓인다. 보낼 때(personal.ts) 그 사이 출석했으면 보내지 않는다.
 // T-11-501 독려 알림을 껐거나, 같은 날 다른 독려(리텐션 푸시 등 kind 'return')를 이미 쌓았으면 건너뛴다(독려는 하루 하나). 오늘의 커리어 아침 결과(daily-result)는 결과 알림이라 세지 않는다(T-11-865d).
+// T-11-970 오늘의 커리어를 하다 만 사람은 20시대 '이어 하기' 푸시를 받으므로 여기서는 건너뛴다(독려는 하루 하나).
 
 const DAY = 86400_000;
 /** 마지막 출석 뒤 이만큼 보내고도 오지 않으면 멈춘다. */
@@ -33,6 +35,8 @@ export async function queueAttendanceReminders(env: Bindings, time = Date.now())
   const today = kstDay(now);
   const prefix = `attendance-reminder:${today}:`;
   const active = iso(time - 14 * DAY);
+  const dayStart = iso(Date.parse(`${today}T00:00:00+09:00`));
+  const resume = dailyResumeEnabled(env);
   const results = await env.DB.batch([
     env.DB.prepare(
       `INSERT OR IGNORE INTO notifications (id, profile_id, source_key, kind, topic, title, body, target_json, created_at, expires_at)
@@ -50,6 +54,7 @@ export async function queueAttendanceReminders(env: Bindings, time = Date.now())
           AND n.source_key NOT LIKE 'daily-result:%')
         AND (SELECT COUNT(*) FROM notifications n WHERE n.profile_id = p.id
           AND n.source_key LIKE 'attendance-reminder:%' AND n.created_at > COALESCE(o.updated_at, '')) < ?
+        ${resume ? `AND NOT ${resumeWaiting('p.id')}` : ''}
       LIMIT ${LIMIT}`,
     ).bind(
       prefix,
@@ -61,8 +66,9 @@ export async function queueAttendanceReminders(env: Bindings, time = Date.now())
       now,
       today,
       prefix,
-      iso(Date.parse(`${today}T00:00:00+09:00`)),
+      dayStart,
       ATTENDANCE_REMINDER_MAX,
+      ...(resume ? [today, dayStart] : []),
     ),
     // 사람마다 가장 최근 앱 기기 하나로만 보낸다(같은 사람이 여러 기기에서 같은 독려를 받지 않게). 21시(KST)가 지나면 보내지 않는다.
     env.DB.prepare(

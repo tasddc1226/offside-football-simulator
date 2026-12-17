@@ -26,7 +26,7 @@ import { dailySpecFor } from '@offside/game/daily-player';
 import { ENGINE_REV } from '@offside/game/engine-rev';
 import { LAST_PHASE } from '@offside/game/data';
 import type { GameState, HofEntry, Pending } from '@offside/game/types';
-import { finishDailyRun, startDailyRun } from './api/daily.js';
+import { finishDailyRun, sendDailyProgress, startDailyRun } from './api/daily.js';
 import { dailyChallengeText as L } from './i18n/ko/dailyChallenge.js';
 import { randomName, randomNumber, savedDraftIdentity } from './state.js';
 import type { ApiError } from './api/client.js';
@@ -80,11 +80,22 @@ function open(run: DailyRun, saved: DailySaved, restore: () => void): void {
     save(s) {
       run.s = s;
       saved.j = run.j;
+      noteSeason(saved, s);
       return persist(saved);
     },
     retired: noteDailyRetired,
     leave: leaveDaily,
   });
+}
+
+/** T-11-970 시즌을 끝냈으면 서버에 한 번 알린다. 기다리지 않고, 실패해도 게임에 닿지 않는다. 은퇴한 판은 결과 업로드가 대신한다. */
+function noteSeason(saved: DailySaved, s: GameState): void {
+  const season = s.career.length;
+  if (s.retired || season <= (saved.seasons ?? 0)) return;
+  saved.seasons = season;
+  void sendDailyProgress(saved.challenge.day, { runId: saved.runId, season, age: s.age }).catch(
+    () => {},
+  );
 }
 
 /** 판에서 나온다: 입력 감시를 풀고 전역 세계를 되돌린다. 화면은 이어서 일반 커리어를 다시 불러온다. */
@@ -244,7 +255,8 @@ export async function uploadDailyResult(): Promise<DailyUpload> {
 }
 
 export type DailyOpen =
-  | { ok: true; s: GameState }
+  /** fresh: 새로 시작했다(false면 이어 하기). */
+  | { ok: true; s: GameState; fresh: boolean }
   /** result: 오늘 판을 이미 끝냈다(결과 화면으로). */
   | { ok: false; result: true }
   | { ok: false; result?: false; text: string };
@@ -258,7 +270,7 @@ export async function openDailyRun(t: DailyTodayResponse): Promise<DailyOpen> {
   if (local === 'done') return { ok: false, result: true };
   if (local === 'playing') {
     const r = resumeOf(t.day);
-    if ('s' in r) return { ok: true, s: r.s };
+    if ('s' in r) return { ok: true, s: r.s, fresh: false };
     return { ok: false, text: r.why === 'rev' ? L.update : L.resumeFailed };
   }
   if (!t.open) return { ok: false, text: L.closed };
@@ -281,5 +293,5 @@ export async function openDailyRun(t: DailyTodayResponse): Promise<DailyOpen> {
   if (!r.data.fresh) return { ok: false, text: L.otherDevice };
   if (!dailyRevOk(r.data.rev)) return { ok: false, text: L.update };
   const who = savedDraftIdentity() ?? { name: randomName(), number: randomNumber() };
-  return { ok: true, s: enterDaily(r.data, who) };
+  return { ok: true, s: enterDaily(r.data, who), fresh: true };
 }

@@ -232,6 +232,11 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'started_at',
     'finished_at',
     'verified_at',
+    'channel',
+    'last_season',
+    'last_age',
+    'progress_at',
+    'verify_note',
   ],
   daily_streaks: ['profile_id', 'current', 'best', 'last_day'],
   tour_progress: [

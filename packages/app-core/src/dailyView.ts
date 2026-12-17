@@ -18,6 +18,7 @@ export {
   dailyBoardView,
   dailyDateLabel,
   dailyLeftText,
+  dailyMetaText,
   type DailyBoardRowView,
 } from './dailyClock.js';
 

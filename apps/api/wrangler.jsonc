@@ -246,6 +246,8 @@
         "APPLE_WEB_CLIENT_ID": "com.offsidelab.web",
         // T-11-865d 오늘의 커리어 아침 순위 푸시
         "DAILY_PUSH_ENABLED": "1",
+        // T-11-970 오늘의 커리어 저녁(20시대) '이어 하기' 푸시
+        "DAILY_RESUME_PUSH_ENABLED": "1",
       },
     },
   },

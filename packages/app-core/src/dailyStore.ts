@@ -19,6 +19,8 @@ export interface DailySaved {
   result?: { score: number; summary: DailySummary } | undefined;
   /** 결과를 올린 뒤 서버가 돌려준 내 결과(임시 순위). */
   me?: DailyMeResponse | undefined;
+  /** T-11-970 서버에 알린 끝낸 시즌 수. */
+  seasons?: number | undefined;
   /** 입력 밖에서 게임 난수를 쓴 횟수(0이 아니면 서버 재현이 어긋날 수 있다 — 버그 신호). */
   stray?: number | undefined;
 }
@@ -43,4 +45,28 @@ export function pruneDaily(now = new Date().toISOString()): void {
   const pendingUpload = saved.status === 'done' && !saved.me;
   if (pendingUpload && dailyAcceptsFinish(saved.challenge.day, now)) return;
   saveKey(DAILY_SAVE_KEY, null);
+}
+
+/**
+ * T-11-970 홈 칸을 눌렀을 때 갈 곳: 진행 중이면 바로 판(play), 끝냈으면 결과, 그 밖은 소개. 칸이 들고 있는 날짜가 지났으면 소개가 새 날짜를
+ * 다시 받는다.
+ */
+export function dailyTapTarget(
+  day: string,
+  now = new Date().toISOString(),
+): 'play' | 'dailyResult' | 'daily' {
+  if (day !== dailyDayOf(now)) return 'daily';
+  const st = dailyStateFor(day);
+  return st === 'playing' ? 'play' : st === 'done' ? 'dailyResult' : 'daily';
+}
+
+// 홈 칸에서 바로 이어 하지 못했을 때 소개 화면에 보여 줄 안내(한 번만 읽힌다).
+let note: string | null = null;
+export const setDailyNote = (text: string): void => {
+  note = text;
+};
+export function takeDailyNote(): string | null {
+  const text = note;
+  note = null;
+  return text;
 }

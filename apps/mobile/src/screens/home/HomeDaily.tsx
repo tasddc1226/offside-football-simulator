@@ -1,27 +1,49 @@
 // T-11-865 홈 '오늘의 커리어' 칸(웹 daily/HomeDaily.svelte). 열려 있을 때만 보인다(밸런스 dailyOpen). 홈을 열 때 today를 부른다(1분 메모 · 엣지 캐시).
-// 그날 선수는 소개 화면에서 보인다(홈 칸은 선수를 만드는 엔진을 불러오지 않는다).
-import { useEffect, useState } from 'react';
+// T-11-970 히어로 바로 아래에 두고, 누르면 순위표를 거치지 않고 소개(진행 중이면 그 판, 끝냈으면 결과)로 간다. 포지션은 시드에서
+// 가볍게 뽑는다(daily-pos) — 홈 칸은 선수를 만드는 엔진을 부르지 않는다.
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { DailyTodayResponse } from '@offside/contracts';
 import { fetchDailyToday } from '@offside/app-core/api/daily';
 import { dailyStateFor, pruneDaily } from '@offside/app-core/dailyStore';
-import { dailyLeftText } from '@offside/app-core/dailyClock';
+import { dailyLeftText, dailyTileText } from '@offside/app-core/dailyClock';
 import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
-import { openDailyBoard } from '../../game/daily';
+import { trackFunnel } from '../../analytics';
+import { openDailyTile } from '../../game/daily';
+import { rem } from '../../theme/type';
 import { Card, Pill, Press, Txt } from '../../ui';
 
+const TILE_REM = 5;
+
 export function HomeDaily() {
-  const [t, setT] = useState<DailyTodayResponse | null>(null);
+  // undefined = 아직 모름(자리를 비워 둔다 — 히어로 바로 아래라 늦게 들어오면 아래 전체가 밀린다).
+  const [t, setT] = useState<DailyTodayResponse | null | undefined>(undefined);
+  const busy = useRef(false);
   useEffect(() => {
     // 지난날 판(받는 시간이 지난 것)은 홈을 열 때 지운다.
     pruneDaily();
     void fetchDailyToday().then((r) => setT(r.ok ? r.data : null));
   }, []);
+  const local = t ? dailyStateFor(t.day) : 'none';
+  const shown = !!t?.open;
+  useEffect(() => {
+    if (shown) trackFunnel({ kind: 'daily', action: 'tile_view', state: local });
+  }, [shown, local]);
+  if (t === undefined) return <Card style={{ minHeight: rem(TILE_REM) }}>{null}</Card>;
   if (!t?.open) return null;
-  const local = dailyStateFor(t.day);
+  async function press(today: DailyTodayResponse) {
+    if (busy.current) return;
+    busy.current = true;
+    trackFunnel({ kind: 'daily', action: 'tile_press', state: local });
+    try {
+      await openDailyTile(today);
+    } finally {
+      busy.current = false;
+    }
+  }
   return (
-    <Press testID="home-daily" accessibilityRole="button" onPress={openDailyBoard}>
-      <Card>
+    <Press testID="home-daily" accessibilityRole="button" onPress={() => void press(t)}>
+      <Card style={{ minHeight: rem(TILE_REM), justifyContent: 'center' }}>
         <View
           style={{
             flexDirection: 'row',
@@ -38,8 +60,8 @@ export function HomeDaily() {
             {L.left({ t: dailyLeftText(t.endsAt) })}
           </Txt>
         </View>
-        <Txt v="sm" tone="muted">
-          {t.challenge ? L.players({ n: t.players.toLocaleString() }) : L.preparing}
+        <Txt v="sm" tone="muted" testID="home-daily-line">
+          {dailyTileText(t)}
         </Txt>
       </Card>
     </Press>

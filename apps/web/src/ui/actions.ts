@@ -43,4 +43,5 @@ export const {
   uploadRetirement,
   analytics,
   trackPage,
+  dailyFinished: () => trackFunnel({ kind: 'daily', action: 'finish' }),
 });

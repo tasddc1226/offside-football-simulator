@@ -123,6 +123,7 @@ export const {
   uploadRetirement,
   analytics,
   trackPage,
+  dailyFinished: () => trackFunnel({ kind: 'daily', action: 'finish' }),
   retired: () => void showRetireAd(),
   sfx: playSfx,
   // T-11-720 시즌 결산 보너스 보상형 광고(광고 제거 · 멤버십은 광고 없이 바로).

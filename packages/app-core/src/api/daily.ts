@@ -4,6 +4,7 @@ import type {
   DailyBoardResponse,
   DailyFinishRequest,
   DailyMeResponse,
+  DailyProgressRequest,
   DailyStartResponse,
   DailyTodayResponse,
 } from '@offside/contracts';
@@ -34,6 +35,11 @@ export function startDailyRun(day: string, rev: number): Promise<ApiResult<Daily
       body: JSON.stringify({ rev }),
     }),
   );
+}
+
+/** T-11-970 끝낸 시즌 알리기(못 끝낸 판이 멈춘 곳 · 저녁 '이어 하기' 푸시). 실패해도 다시 보내지 않는다 — 다음 시즌이 덮는다. */
+export function sendDailyProgress(day: string, body: DailyProgressRequest): Promise<unknown> {
+  return apiFetch(`/v1/daily/${day}/progress`, { method: 'POST', body: JSON.stringify(body) });
 }
 
 /** 은퇴한 판의 결과 올리기(재시도해도 처음 받은 결과를 돌려준다). */
