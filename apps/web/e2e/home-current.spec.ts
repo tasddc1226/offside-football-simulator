@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { API, ok, startCareer } from './helpers.js';
+import { API, closeDaily, ok, startCareer } from './helpers.js';
 
 // T-10-016 진행 중인 커리어가 있으면 홈 첫 카드가 '이번 커리어는 ○○ 입니다'로 바뀌고 이어하기가 맨 앞에 온다.
 test('홈: 진행 중인 커리어가 있으면 첫 카드에서 바로 이어 한다', async ({ page }) => {
@@ -91,6 +91,7 @@ async function giftStub(
 }
 
 test('홈 선물: 히어로 바로 아래에서 한 번 받으면 사라지고 다시 묻지 않는다', async ({ page }) => {
+  await closeDaily(page);
   const calls = await giftStub(page, '1', 'ok');
   await page.goto('/');
   const card = page.locator('[data-home-gift]');
