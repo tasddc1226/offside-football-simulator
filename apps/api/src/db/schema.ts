@@ -2865,6 +2865,14 @@ export const dailyRuns = sqliteTable(
     startedAt: text('started_at').notNull(),
     finishedAt: text('finished_at'),
     verifiedAt: text('verified_at'),
+    // T-11-970 시작한 곳(세션 channel: app · web). 저널은 기기에만 있어 앱에서 시작한 판만 '이어 하기' 푸시를 보낸다.
+    channel: text('channel'),
+    // T-11-970 마지막으로 끝낸 시즌 수 · 그때 나이 · 받은 시각. 못 끝낸 판이 멈춘 곳(비어 있으면 첫 시즌 도중).
+    lastSeason: integer('last_season'),
+    lastAge: integer('last_age'),
+    progressAt: text('progress_at'),
+    // T-11-970 확정 때 verified가 아니게 된 까닭(daily/final.ts). 읽기 실패로 다시 시도하는 동안에도 남는다.
+    verifyNote: text('verify_note'),
   },
   (t) => [
     primaryKey({ columns: [t.day, t.profileId] }),

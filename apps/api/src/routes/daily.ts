@@ -2,6 +2,8 @@ import {
   DailyDaySchema,
   DailyFinishRequestSchema,
   DailyMeResponseSchema,
+  DailyProgressRequestSchema,
+  DailyProgressResponseSchema,
   DailyStartRequestSchema,
   DailyStartResponseSchema,
   DailyTodayResponseSchema,
@@ -29,16 +31,19 @@ import {
   ensureChallenge,
   finishRun,
   getChallenge,
-  keepJournalInD1,
   getRun,
   meView,
+  moveJournalToR2,
+  noteProgress,
   startRun,
+  topScore,
 } from '../db/repos/daily.js';
 import { getProfile, hasAccount } from '../db/repos/profiles.js';
 import { edgeCached } from '../edgeCache.js';
 import { EDGE } from '../edgeKeys.js';
 import { getDb, type AppEnv } from '../env.js';
 import { parseWithAppError } from '../errors.js';
+import { logErrorText } from '../logError.js';
 import { dailyText as en } from '../i18n/en/daily.js';
 import { dailyText as ja } from '../i18n/ja/daily.js';
 import { dailyText as ko } from '../i18n/ko/daily.js';
@@ -64,6 +69,10 @@ const PREPARING_TTL = 30;
 const BOARD_TTL = 60;
 const BOARD_FINAL_TTL = 3600;
 
+/** T-11-970 어제 1위가 확정되기 전 새벽에는 짧게 담아 확정된 점수가 곧 보이게 한다. */
+const TOP_PENDING_TTL = 300;
+const TOP_PENDING_MS = 7 * 3600_000;
+
 const dailyOpen = (values: Parameters<typeof resolveBalance>[0] | undefined) =>
   resolveBalance(values).dailyOpen >= 1;
 
@@ -75,17 +84,34 @@ export function registerDailyRoutes(app: Hono<AppEnv>) {
     const endsAt = dailyEndsAt(day);
     // 다음 0시를 넘겨 담지 않는다.
     const left = Math.max(1, Math.floor((Date.parse(endsAt) - Date.now()) / 1000));
+    // 어제가 아직 확정되지 않았을 수 있는 시간(0시~7시)이고 1위 점수가 비었으면 짧게 담는다.
+    const early = Date.parse(endsAt) - Date.now() > 86400_000 - TOP_PENDING_MS;
     const data = await edgeCached<DailyTodayResponse>(
       c,
       EDGE.dailyToday(day),
-      (d) => Math.min(d.challenge ? TODAY_TTL : d.open ? PREPARING_TTL : CLOSED_TTL, left),
+      (d) =>
+        Math.min(
+          !d.open
+            ? CLOSED_TTL
+            : !d.challenge
+              ? PREPARING_TTL
+              : early && d.lastTop == null
+                ? TOP_PENDING_TTL
+                : TODAY_TTL,
+          left,
+        ),
       async () => {
         const balance = await getActiveBalance(db);
         if (!dailyOpen(balance?.values))
-          return { day, open: false, endsAt, challenge: null, players: 0 };
+          return { day, open: false, endsAt, challenge: null, players: 0, lastTop: null };
         // 공개 조회는 쓰지 않는다. 그날 챌린지는 5분 cron(0시 첫 실행)이나 start가 만든다 — 그 전엔 '준비 중'(challenge null).
-        const [row, players] = await Promise.all([getChallenge(db, day), countPlayers(db, day)]);
-        return { day, open: true, endsAt, challenge: row ? challengeView(row) : null, players };
+        const [row, players, top] = await Promise.all([
+          getChallenge(db, day),
+          countPlayers(db, day),
+          topScore(db, dailyShift(day, -1)),
+        ]);
+        const challenge = row ? challengeView(row) : null;
+        return { day, open: true, endsAt, challenge, players, lastTop: top.score };
       },
     );
     return ok(c, DailyTodayResponseSchema, data, 200, 'public, max-age=60');
@@ -99,7 +125,7 @@ export function registerDailyRoutes(app: Hono<AppEnv>) {
     if (day !== dailyDayOf(now)) throw conflictError(T(c).day, 'DAILY_DAY');
     const balance = await getActiveBalance(db);
     if (!dailyOpen(balance?.values)) throw notFoundError(T(c).closed, 'DAILY_CLOSED');
-    const profileId = getSessionOrThrow(c).profileId;
+    const { profileId, channel } = getSessionOrThrow(c);
     const [challenge, existing] = await Promise.all([
       ensureChallenge(db, c.env.DB, day, now),
       getRun(db, day, profileId),
@@ -118,6 +144,7 @@ export function registerDailyRoutes(app: Hono<AppEnv>) {
         body.rev,
         !!profile && hasAccount(profile) && !profile.deletedAt,
         now,
+        channel,
       );
     }
     return ok(
@@ -134,6 +161,16 @@ export function registerDailyRoutes(app: Hono<AppEnv>) {
       200,
       NO_STORE,
     );
+  });
+
+  // T-11-970 시즌을 끝낼 때마다 한 번(판당 많아야 30번쯤). 세션 확인 + PK 한 줄 쓰기뿐이고, 맞지 않으면 조용히 넘긴다.
+  app.post('/v1/daily/:day/progress', requireProfile, async (c) => {
+    const now = nowIso();
+    const day = parseWithAppError(DailyDaySchema, c.req.param('day'));
+    const body = readBody(c, DailyProgressRequestSchema);
+    if (dailyAcceptsFinish(day, now))
+      await noteProgress(getDb(c), day, getSessionOrThrow(c).profileId, body, now);
+    return ok(c, DailyProgressResponseSchema, { ok: true }, 200, NO_STORE);
   });
 
   app.post('/v1/daily/:day/finish', requireProfile, async (c) => {
@@ -159,18 +196,27 @@ export function registerDailyRoutes(app: Hono<AppEnv>) {
       )
         throw conflictError(T(c).journal, 'DAILY_JOURNAL');
       const profile = await getProfile(db, profileId);
-      const key = journalKeyFor(c.env, day, run.runId);
-      // 줄을 먼저 바꾸고(조건부 · 한 번만), 이긴 요청만 R2에 쓴다 — 경합한 재시도가 저널을 덮지 않게.
+      // T-11-970 저널을 결과와 같은 쓰기로 D1에 먼저 남기고, R2에 쓴 것을 확인한 뒤 옮긴다. 그 사이 요청이 끊겨도 저널이
+      // 사라지지 않는다(전에는 R2 쓰기 전에 끊기면 재시도가 저널을 다시 쓰지 않아 확정 때 거절됐다). 이긴 요청만 옮긴다.
       const won = await finishRun(db, run, {
         score: body.score,
         summary: body.summary,
-        journalKey: key,
-        journalJson: key ? null : json,
+        journalJson: json,
         // 시작한 뒤 로그인했으면 순위에 넣는다.
         linked: !!profile && hasAccount(profile) && !profile.deletedAt,
         now,
       });
-      if (won && key && !(await putJournal(c.env, key, json))) await keepJournalInD1(db, run, json);
+      const key = journalKeyFor(c.env, day, run.runId);
+      if (won && key && (await putJournal(c.env, key, json)))
+        await moveJournalToR2(db, run, key).catch((e: unknown) =>
+          console.error(
+            JSON.stringify({
+              level: 'error',
+              job: 'daily-journal-move',
+              error: logErrorText(e, 300),
+            }),
+          ),
+        );
     }
     const after = await getRun(db, day, profileId);
     return ok(

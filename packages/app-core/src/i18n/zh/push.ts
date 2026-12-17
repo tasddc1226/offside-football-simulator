@@ -62,7 +62,7 @@ export const push: Translation<PushMsgs> = {
   topReward: '獎勵 · 禮物',
   topRewardBody: '邀請獎勵、BEST 11 獎勵、營運團隊送出的禮物',
   topAttendance: '簽到提醒',
-  topAttendanceBody: '今天還沒簽到時',
+  topAttendanceBody: '今天還沒簽到或今日生涯未完成時',
   topComeback: '回歸消息',
   topComebackBody: '離開期間發生的事與第一週的下一步',
   grpGame: '比賽 · 盃賽',

@@ -45,6 +45,8 @@ type Row = {
   lang: string | null;
   /** T-11-501 리텐션 원장(retention_pushes)의 캠페인. 옛 커리어 독려는 null(retention_stage만 있다). */
   retention_campaign: string | null;
+  /** T-11-970 오늘의 커리어 '이어 하기' 푸시인가(앱이 연 것을 따로 센다). */
+  daily_resume: number;
   body: string;
   kind: string;
   target_json: string;
@@ -104,9 +106,15 @@ async function reserveBudget(db: D1Database, rows: Row[], now: number) {
 
 /** T-11-145 컵 알림만 조용한 시간 앞부분에도 보낸다. */
 const CUP_PUSH_UNTIL_HOUR = 22;
-const afterHoursOnly = (cup: boolean) => ` AND EXISTS
+/** T-11-970 오늘의 커리어 '이어 하기'는 20시대에 쌓아 그 시간에만 보낸다(21시부터는 보내지 않는다). */
+const IS_DAILY_RESUME = "source_key LIKE 'daily-resume:%'";
+const DAILY_RESUME_HOUR = 20;
+/** '이어 하기' 대신 20시대에 쌓은 출석 독려. 19시대에 쌓아 남은 것은 지금처럼 보내지 않는다. */
+const lateAttendance = (now: number) =>
+  `(source_key LIKE 'attendance-reminder:%' AND created_at >= '${iso(Date.parse(`${kstDay(iso(now))}T20:00:00+09:00`))}')`;
+const afterHoursOnly = (hour: number, now: number) => ` AND EXISTS
   (SELECT 1 FROM notifications WHERE id = push_deliveries.notification_id
-    AND ((${IS_COMMUNITY})${cup ? ` OR ${IS_CUP}` : ''}))`;
+    AND ((${IS_COMMUNITY})${hour >= 20 && hour < CUP_PUSH_UNTIL_HOUR ? ` OR ${IS_CUP}` : ''}${hour === DAILY_RESUME_HOUR ? ` OR ${IS_DAILY_RESUME} OR ${lateAttendance(now)}` : ''}))`;
 
 async function claim(
   env: Bindings,
@@ -145,6 +153,7 @@ async function claim(
         (SELECT stage FROM retention_pushes WHERE notification_id=n.id)) AS retention_stage,
       (SELECT campaign FROM retention_pushes WHERE notification_id=n.id) AS retention_campaign,
       (SELECT lang FROM career_activity WHERE profile_id=q.profile_id) AS lang,
+      n.source_key LIKE 'daily-resume:%' AS daily_resume,
     CASE WHEN d.token = q.token AND d.session_id = q.session_id AND d.profile_id = q.profile_id
       AND d.updated_at >= ? AND s.channel = 'app' AND s.profile_id = q.profile_id
       AND s.revoked_at IS NULL AND s.expires_at > ? AND p.deleted_at IS NULL AND p.id IS NOT NULL
@@ -170,6 +179,9 @@ async function claim(
           WHERE o.profile_id=q.profile_id AND o.last_day = substr(n.source_key, 21, 10))
         WHEN n.source_key LIKE 'gift-reminder:%' THEN 0
         WHEN n.source_key LIKE 'daily-result:%' THEN 1
+        WHEN n.source_key LIKE 'daily-resume:%' THEN EXISTS (SELECT 1 FROM daily_runs r
+          WHERE r.day = substr(n.source_key, 14, 10) AND r.profile_id = q.profile_id AND r.status = 'started'
+            AND COALESCE(r.progress_at, r.started_at) <= n.created_at)
         WHEN n.source_key LIKE 'ops:%' THEN NOT EXISTS (SELECT 1 FROM push_devices active
             WHERE active.profile_id=q.profile_id AND active.updated_at > n.created_at)
           AND NOT EXISTS (SELECT 1 FROM career_activity a WHERE a.profile_id=q.profile_id AND a.last_active_at > n.created_at)
@@ -235,7 +247,9 @@ async function send(
             ? { campaign: `retention_${r.retention_campaign}`, reminderStage: r.retention_stage }
             : r.retention_stage
               ? { campaign: 'career_reminder', reminderStage: r.retention_stage }
-              : {}),
+              : r.daily_resume
+                ? { campaign: 'daily_resume', reminderStage: 1 }
+                : {}),
           target: targetOf(r.target_json),
         },
       })),
@@ -387,8 +401,8 @@ export async function runPersonalPush(
   for (const checking of communitySourceKey === undefined ? [true, false, false, false] : [false]) {
     // 운영 알림은 야간에도 보낸다. 일반 알림은 09~20시, 컵 결과는 22시까지다.
     // 영수증 조회는 시간 제한 없이 유지하고, 수동 본인 테스트는 별도의 요청 경로를 쓴다.
-    const cupOnly = hour >= 20 && hour < CUP_PUSH_UNTIL_HOUR;
-    let only = scope || (!checking && (hour < 9 || hour >= 20) ? afterHoursOnly(cupOnly) : '');
+    // T-11-970 오늘의 커리어 '이어 하기'와 그 대신 쌓은 출석 독려는 20시대에 보낸다.
+    let only = scope || (!checking && (hour < 9 || hour >= 20) ? afterHoursOnly(hour, now) : '');
     if (!checking && cupResult !== undefined && (hour < 9 || hour >= CUP_PUSH_UNTIL_HOUR)) continue;
     if (!checking && (hour < 11 || hour >= 19))
       only += ` AND NOT EXISTS

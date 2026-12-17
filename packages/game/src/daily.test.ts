@@ -7,6 +7,7 @@ import { applyClubNames } from './clubs.js';
 import { CLUBS } from './data.js';
 import { CLUB_STRENGTH } from './club-strength-data.js';
 import { dailyPlayerOf, dailySpecFor } from './daily-player.js';
+import { dailyPosOf } from './daily-pos.js';
 import { eventById } from './events-data.js';
 import {
   armDailyFence,
@@ -274,5 +275,16 @@ describe('저널 밖 난수', () => {
     delete s.flags.rivalName;
     expect(rivalName(s)).toBe(name);
     expect(getActiveRng().getState().seed).toBe(before);
+  });
+});
+
+describe('홈 칸이 쓰는 오늘 선수 포지션 (T-11-970)', () => {
+  it('선수 전체를 만들지 않고 뽑은 포지션이 그날 선수와 같다', () => {
+    for (let i = 0; i < 400; i++) {
+      const day = new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10);
+      const seed = (i * 2654435761) >>> 0;
+      const p = dailyPlayerOf(day, seed);
+      expect(dailyPosOf(day, seed)).toEqual({ pos: p.pos, dpos: p.dpos });
+    }
   });
 });

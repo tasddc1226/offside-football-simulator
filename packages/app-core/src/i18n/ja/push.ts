@@ -65,7 +65,7 @@ export const push: Translation<PushMsgs> = {
   topReward: '報酬 · プレゼント',
   topRewardBody: '招待報酬、BEST 11報酬、運営からのプレゼント',
   topAttendance: '出席のお知らせ',
-  topAttendanceBody: '今日の出席がまだのとき',
+  topAttendanceBody: '今日の出席や今日のキャリアが残っているとき',
   topComeback: '復帰のお知らせ',
   topComebackBody: '休んでいる間の出来事と最初の1週間の次のステップ',
   grpGame: '試合 · 大会',

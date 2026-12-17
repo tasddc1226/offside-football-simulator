@@ -9,7 +9,7 @@ import { dailyStateFor } from '@offside/app-core/dailyStore';
 import {
   dailyBoardView,
   dailyDateLabel,
-  dailyLeftText,
+  dailyMetaText,
   type DailyBoardRowView,
 } from '@offside/app-core/dailyClock';
 import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
@@ -90,7 +90,7 @@ export default function DailySame({ today }: { today: DailyTodayResponse }) {
           </Txt>
           {today.challenge ? (
             <Txt v="sm" tone="muted" num>
-              {`${L.left({ t: dailyLeftText(today.endsAt) })} · ${L.players({ n: today.players.toLocaleString() })}`}
+              {dailyMetaText(today)}
             </Txt>
           ) : null}
         </View>

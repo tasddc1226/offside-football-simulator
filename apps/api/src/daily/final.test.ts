@@ -162,6 +162,15 @@ describe('오늘의 커리어 순위표 · 0시 확정 (T-11-865c)', () => {
       [good.profileId]: 'verified',
       [cheat.profileId]: 'rejected',
     });
+    // T-11-970 거절한 까닭을 남긴다(맞은 판은 비워 둔다).
+    const note = (id: string) => rows.find((r) => r.profileId === id)!.verifyNote;
+    expect(note(cheat.profileId)).toBe(`mismatch: score ${rec.score + 1000}!=${rec.score}`);
+    expect(note(good.profileId)).toBeNull();
+    // 다음 날 홈 칸의 어제 1위 점수는 확정된 점수다.
+    const next = (await (await call('GET', '/v1/daily/today')).json()) as {
+      data: { day: string; lastTop: number | null };
+    };
+    expect(next.data).toMatchObject({ day: '2026-12-02', lastTop: rec.score });
     const b = (await board()).body!;
     expect(b).toMatchObject({ final: true, total: 1 });
     expect(b.rows).toHaveLength(1);
@@ -187,7 +196,7 @@ describe('오늘의 커리어 순위표 · 0시 확정 (T-11-865c)', () => {
     expect(await runDailyFinal(ctx.env, Date.parse(AFTER) + 600_000)).toBeNull();
   });
 
-  it('그날 엔진 판이 바뀐 판은 재현하지 않고 unverifiable(순위는 남는다), 저널이 없으면 거절', async () => {
+  it('그날 엔진 판이 바뀐 판은 재현하지 않고 unverifiable(순위는 남는다), 저널이 사라졌으면 거절하지 않고 unverifiable', async () => {
     const old = await issueGoogleCookie(ctx);
     const lost = await issueGoogleCookie(ctx);
     const rec = await record(3);
@@ -202,10 +211,18 @@ describe('오늘의 커리어 순위표 · 0시 확정 (T-11-865c)', () => {
       .set({ journalJson: null, journalKey: null })
       .where(eq(dailyRuns.runId, lostRun));
     const out = await finalizeDay(ctx.env, createDb(ctx.env.DB), DAY, AFTER);
-    expect(out).toMatchObject({ verified: 0, rejected: 1, unverifiable: 1, replays: 1 });
+    expect(out).toMatchObject({ verified: 0, rejected: 0, unverifiable: 2, replays: 1 });
     vi.setSystemTime(new Date(AFTER));
     const b = (await board()).body!;
-    expect(b.rows.map((r) => [r.score, r.status])).toEqual([[700, 'unverifiable']]);
+    expect(b.rows.map((r) => [r.score, r.status])).toEqual([
+      [700, 'unverifiable'],
+      [600, 'unverifiable'],
+    ]);
+    const notes = Object.fromEntries(
+      (await ctx.db.select().from(dailyRuns)).map((r) => [r.runId, r.verifyNote]),
+    );
+    expect(notes[oldRun]).toBe(`rev ${ENGINE_REV - 1} != ${ENGINE_REV}`);
+    expect(notes[lostRun]).toBe('journal missing');
   });
 
   it('연속 참여는 전날까지 이어졌으면 +1, 하루를 건너뛰면 1부터, 최고 기록은 남는다', async () => {
@@ -253,5 +270,169 @@ describe('오늘의 커리어 순위표 · 0시 확정 (T-11-865c)', () => {
     expect(await runDailyFinal(ctx.env, later)).toMatchObject({ day: DAY, verified: 1 });
     // 12-02는 챌린지가 없어 건너뛴다.
     expect(await runDailyFinal(ctx.env, later + 300_000)).toBeNull();
+  });
+
+  /** BACKUP(R2)을 흉내 낸다. fail이 참이면 읽기가 던진다. */
+  function fakeR2() {
+    const files = new Map<string, string>();
+    const r2 = { files, fail: false, failPut: false, gets: 0 };
+    ctx.env.BACKUP = {
+      put: async (k: string, v: string) => {
+        if (r2.failPut) throw new Error('put down');
+        files.set(k, v);
+      },
+      get: async (k: string) => {
+        r2.gets++;
+        if (r2.fail) throw new Error('r2 down');
+        const v = files.get(k);
+        return v === undefined ? null : { text: async () => v };
+      },
+      list: async () => ({ objects: [], truncated: false }),
+      delete: async () => {},
+    } as unknown as NonNullable<typeof ctx.env.BACKUP>;
+    return r2;
+  }
+
+  it('저널은 R2에 쓴 뒤에만 D1에서 비우고, R2 쓰기가 실패하면 D1에 남아 그대로 확정된다 (T-11-970)', async () => {
+    const r2 = fakeR2();
+    const a = await issueGoogleCookie(ctx);
+    const b = await issueGoogleCookie(ctx);
+    const rec = await record(17);
+    const inR2 = await submit(a.cookie, rec);
+    r2.failPut = true;
+    const inD1 = await submit(b.cookie, rec);
+    const rows = await ctx.db.select().from(dailyRuns);
+    const row = (id: string) => rows.find((r) => r.runId === id)!;
+    expect(row(inR2).journalJson).toBeNull();
+    expect(r2.files.has(row(inR2).journalKey!)).toBe(true);
+    expect(row(inD1).journalKey).toBeNull();
+    expect(row(inD1).journalJson).toContain('"ops"');
+    vi.setSystemTime(new Date(AFTER));
+    expect(await runDailyFinal(ctx.env, Date.parse(AFTER))).toMatchObject({
+      verified: 2,
+      rejected: 0,
+      retry: 0,
+    });
+  });
+
+  it('저널을 읽지 못하면 거절하지 않고 그날 확정을 미뤘다가, 다음 실행에서 남은 판만 다시 본다 (T-11-970)', async () => {
+    const r2 = fakeR2();
+    const a = await issueGoogleCookie(ctx);
+    const b = await issueGoogleCookie(ctx);
+    const rec = await record(19);
+    const broken = await submit(a.cookie, rec);
+    r2.failPut = true;
+    await submit(b.cookie, rec);
+    r2.fail = true;
+    const at = Date.parse(AFTER);
+    vi.setSystemTime(new Date(at));
+    expect(await runDailyFinal(ctx.env, at)).toMatchObject({ verified: 1, rejected: 0, retry: 1 });
+    expect(r2.gets).toBe(3);
+    const row = async () =>
+      (await ctx.db.select().from(dailyRuns).where(eq(dailyRuns.runId, broken)))[0]!;
+    expect(await row()).toMatchObject({ status: 'finished', verifiedAt: null });
+    expect((await row()).verifyNote).toContain('r2 down');
+    // 아직 확정 전이라 연속 참여도 쌓지 않는다.
+    expect((await board()).body!.final).toBe(false);
+    expect(await ctx.db.select().from(dailyStreaks)).toEqual([]);
+    r2.fail = false;
+    expect(await runDailyFinal(ctx.env, at + 300_000)).toMatchObject({
+      verified: 1,
+      retry: 0,
+      replays: 1,
+    });
+    expect(await row()).toMatchObject({ status: 'verified', verifyNote: null });
+    expect(await ctx.db.select().from(dailyStreaks)).toHaveLength(2);
+    expect(await runDailyFinal(ctx.env, at + 600_000)).toBeNull();
+  });
+
+  it('읽은 뒤의 예외는 다시 해도 같으므로 미루지 않고 바로 확인 보류로 확정한다 (T-11-970)', async () => {
+    const rec = await record(25);
+    const runs = [];
+    for (let i = 0; i < 3; i++)
+      runs.push(await submit((await issueGoogleCookie(ctx)).cookie, rec, rec.score + 10 - i));
+    const [summary, journal, shape] = runs as [string, string, string];
+    const set = (runId: string, v: Partial<typeof dailyRuns.$inferInsert>) =>
+      ctx.db.update(dailyRuns).set(v).where(eq(dailyRuns.runId, runId));
+    await set(summary, { summaryJson: '{broken', score: rec.score });
+    await set(journal, { journalJson: '{"ops":[' });
+    await set(shape, { journalJson: 'null' });
+    vi.setSystemTime(new Date(AFTER));
+    expect(await runDailyFinal(ctx.env, Date.parse(AFTER))).toMatchObject({
+      verified: 0,
+      rejected: 0,
+      unverifiable: 3,
+      retry: 0,
+      replays: 3,
+    });
+    const rows = await ctx.db.select().from(dailyRuns);
+    expect(rows.map((r) => r.status)).toEqual(Array(3).fill('unverifiable'));
+    for (const r of rows) expect(r.verifyNote).toMatch(/^error: /);
+    // 그날은 바로 확정되고(순위는 남는다) 다음 5분에 다시 돌리지 않는다.
+    expect((await board()).body!).toMatchObject({ final: true, total: 3 });
+    expect(await runDailyFinal(ctx.env, Date.parse(AFTER) + 300_000)).toBeNull();
+  });
+
+  it('R2가 내려가면 한 판만 기다려 보고 나머지는 바로 미루되, 시한이 지난 실행은 판마다 한 번씩 읽는다 (T-11-970)', async () => {
+    const r2 = fakeR2();
+    const rec = await record(27);
+    for (let i = 0; i < 3; i++) await submit((await issueGoogleCookie(ctx)).cookie, rec);
+    r2.failPut = true;
+    // D1에 남은 저널은 R2와 상관없이 확인한다.
+    await submit((await issueGoogleCookie(ctx)).cookie, rec);
+    r2.fail = true;
+    vi.setSystemTime(new Date(AFTER));
+    expect(await runDailyFinal(ctx.env, Date.parse(AFTER))).toMatchObject({
+      verified: 1,
+      retry: 3,
+      replays: 2,
+    });
+    expect(r2.gets).toBe(3);
+    r2.gets = 0;
+    const late = Date.parse('2026-12-01T21:00:00.000Z');
+    vi.setSystemTime(new Date(late));
+    expect(await runDailyFinal(ctx.env, late)).toMatchObject({ unverifiable: 3, retry: 0 });
+    expect(r2.gets).toBe(5);
+  });
+
+  it('그날이 끝나고 6시간이 지나도 읽지 못하면 확인 보류로 두고 확정한다 (T-11-970)', async () => {
+    const r2 = fakeR2();
+    const a = await issueGoogleCookie(ctx);
+    await submit(a.cookie, await record(21));
+    r2.fail = true;
+    const late = Date.parse('2026-12-01T21:00:00.000Z');
+    vi.setSystemTime(new Date(late));
+    expect(await runDailyFinal(ctx.env, late)).toMatchObject({
+      rejected: 0,
+      unverifiable: 1,
+      retry: 0,
+    });
+    expect((await board()).body!).toMatchObject({ final: true, total: 1 });
+  });
+
+  it('다시 돌릴 수 없는 저널은 멈춘 자리와 까닭을 남기고 거절한다 (T-11-970)', async () => {
+    const a = await issueGoogleCookie(ctx);
+    const rec = await record(23);
+    const ops = [...rec.journal.ops.slice(0, 2), { t: 'ev', id: 'nope', c: 0 }];
+    await submit(a.cookie, { ...rec, journal: { ...rec.journal, ops } as DailyJournal });
+    await finalizeDay(ctx.env, createDb(ctx.env.DB), DAY, AFTER);
+    const [r] = await ctx.db.select().from(dailyRuns);
+    expect(r!.status).toBe('rejected');
+    expect(r!.verifyNote).toMatch(/^replay@\d+: /);
+  });
+
+  it('여러 판을 이어서 다시 돌려도 앞 판이 뒤 판 결과를 바꾸지 않는다 (T-11-970)', async () => {
+    const recs = [];
+    for (const policy of [31, 32, 33, 34, 35, 36]) {
+      const p = await issueGoogleCookie(ctx);
+      const rec = await record(policy);
+      await submit(p.cookie, rec);
+      recs.push(rec);
+    }
+    expect(new Set(recs.map((r) => r.score)).size).toBeGreaterThan(1);
+    expect(await finalizeDay(ctx.env, createDb(ctx.env.DB), DAY, AFTER)).toMatchObject({
+      verified: recs.length,
+      rejected: 0,
+    });
   });
 });

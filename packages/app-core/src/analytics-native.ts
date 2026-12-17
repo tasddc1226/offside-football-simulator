@@ -23,6 +23,7 @@ const PUSH_CAMPAIGNS = new Map<unknown, readonly number[]>([
   ['career_reminder', [1, 2, 3]],
   ['retention_lapsed', [3, 7, 14, 30]], // 쉰 날 수(T-11-501)
   ['retention_onboarding', [1, 2, 3, 4, 5]], // 다음 할 일 순서
+  ['daily_resume', [1]], // 오늘의 커리어 저녁 이어 하기(T-11-970)
 ]);
 
 /**

@@ -64,7 +64,7 @@ const ko = {
   topReward: '보상 · 선물',
   topRewardBody: '초대 보상, BEST 11 보상, 운영팀이 보낸 선물',
   topAttendance: '출석 알림',
-  topAttendanceBody: '오늘 출석을 아직 안 했을 때',
+  topAttendanceBody: '오늘 출석이나 오늘의 커리어가 남았을 때',
   topComeback: '돌아오기 소식',
   topComebackBody: '쉬는 동안 생긴 일과 첫 주 다음 할 일',
   grpGame: '경기 · 대회',

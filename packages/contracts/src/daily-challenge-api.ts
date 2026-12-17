@@ -29,6 +29,8 @@ export const DailyTodayResponseSchema = z.strictObject({
   challenge: DailyChallengeSchema.nullable(),
   /** 시작한 사람 수(캐시 때문에 근사). */
   players: z.number().int().min(0),
+  /** T-11-970 어제 확정 1위 점수. 확정 전 · 참여자 없음이면 null, 옛 응답에는 없다. */
+  lastTop: z.number().int().min(0).nullable().optional(),
 });
 export type DailyTodayResponse = z.infer<typeof DailyTodayResponseSchema>;
 
@@ -50,6 +52,18 @@ export const DailyStartResponseSchema = z.strictObject({
   challenge: DailyChallengeSchema,
 });
 export type DailyStartResponse = z.infer<typeof DailyStartResponseSchema>;
+
+/**
+ * T-11-970 POST /v1/daily/:day/progress — 시즌을 끝낼 때마다 한 번. 못 끝낸 판이 어디서 멈췄는지와 저녁 '이어 하기' 푸시에만 쓴다
+ * (결과 · 순위와 무관). season은 끝낸 시즌 수, age는 그때 나이.
+ */
+export const DailyProgressRequestSchema = z.strictObject({
+  runId: z.string().max(64),
+  season: z.number().int().min(1).max(60),
+  age: z.number().int().min(14).max(60),
+});
+export type DailyProgressRequest = z.infer<typeof DailyProgressRequestSchema>;
+export const DailyProgressResponseSchema = z.strictObject({ ok: z.literal(true) });
 
 /** 결과 요약(작게). 순위표 · '간 길' 집계에 쓴다. */
 export const DailySummarySchema = z.strictObject({

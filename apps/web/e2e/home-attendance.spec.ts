@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { API, ok } from './helpers.js';
+import { API, closeDaily, ok } from './helpers.js';
 
 // T-11-360 홈 출석 체크: 홈에는 한 줄 입구만 두고, 출석 창은 하루 한 번 저절로 뜬다. 구단주는 매일 그날 칸의 보상을 받고,
 // 로그인하지 않은 기기는 같은 도장판과 로그인 버튼을 본다(처음 온 방문자에게는 저절로 띄우지 않는다).
@@ -154,6 +154,7 @@ test('출석 체크: 플레이해 본 비로그인 기기는 한 번 확인한 �
 
 // T-11-435 오늘 출석 전인 구단주는 출석 입구가 히어로 바로 아래로 올라오고, 출석한 뒤 다시 열면 원래 자리로 내려간다.
 test('출석 체크: 받을 출석이 있으면 히어로 바로 아래, 출석하면 원래 자리', async ({ page }) => {
+  await closeDaily(page);
   const calls = await stubOwner(page);
   // 원래 자리는 시즌 게이지 아래다. 게이지를 그려 두어야 자리가 바뀐 것이 보인다.
   await page.route(`${API}/v1/season/gauge`, (r) =>

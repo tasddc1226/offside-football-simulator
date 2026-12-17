@@ -27,6 +27,10 @@
  *   구단주(실행마다 한 번, group a · b, exp_id). guild_promo_click · guild_promo_dismiss: A군 카드 누름 · 닫음.
  * - T-11-950 guild_welcome_view · guild_welcome_click · guild_welcome_dismiss: 새 구단주 신규 환영 길드 추천 카드 노출(홈에
  *   카드가 뜰 때마다) · 누름 · 닫음(밸런스 guildWelcome). guild 행동 목록에 둔다.
+ * - T-11-970 오늘의 커리어: daily_tile_view(홈 칸이 보임, 실행마다 한 번. 웹은 절반 넘게
+ *   화면에 들어왔을 때, 앱은 칸이 그려질 때) · daily_tile_press(칸을 누름) · daily_intro_view(소개 화면,
+ *   실행마다 한 번) · daily_start(도전권을 새로 받아 시작) · daily_resume(이어 하기) · daily_finish(은퇴까지 끝냄). 칸 이벤트의
+ *   daily_state는 그때 이 기기의 오늘 판 상태(none · playing · done)다.
  */
 import { TEAM_RANK_GROUPS, type TeamRankGroup } from '@offside/contracts/owner-team';
 import { COACH_STEPS, type CoachId } from './tutorial.js';
@@ -167,8 +171,16 @@ export type FunnelEvent =
   | { kind: 'tutorial'; action: 'step' | 'skip' | 'done'; step: CoachId }
   | { kind: 'rank_group'; group: TeamRankGroup; from: 'tab' | 'home' | 'team' }
   | { kind: 'guild'; action: GuildAction }
+  | { kind: 'daily'; action: 'tile_view' | 'tile_press'; state: DailyTileState }
+  | { kind: 'daily'; action: DailyAction }
   | { kind: 'guild_exposure'; group: 'a' | 'b' }
   | { kind: 'guild_promo'; action: 'click' | 'dismiss' };
+
+/** T-11-970 오늘의 커리어 홈 칸이 보일 때 이 기기의 오늘 판 상태와, 칸 밖 단계. */
+const DAILY_TILE_STATES = ['none', 'playing', 'done'] as const;
+export type DailyTileState = (typeof DAILY_TILE_STATES)[number];
+const DAILY_ACTIONS = ['intro_view', 'start', 'resume', 'finish'] as const;
+export type DailyAction = (typeof DAILY_ACTIONS)[number];
 
 /** T-11-860f 길드 추천 카드 실험 이름(guildPromo.ts가 다시 내보낸다). 첫 화면 번들에 배정 코드가 실리지 않게 여기 둔다. */
 export const GUILD_PROMO_ID = 'guild_promo_v1';
@@ -331,6 +343,21 @@ export function funnelParams(
         name: 'guild_' + e.action,
         params: {},
         ...(e.action === 'view' ? { once: 'guild:view' } : {}),
+      };
+    case 'daily':
+      if (e.action === 'tile_view' || e.action === 'tile_press')
+        return DAILY_TILE_STATES.includes(e.state)
+          ? {
+              name: 'daily_' + e.action,
+              params: { daily_state: e.state },
+              ...(e.action === 'tile_view' ? { once: 'daily:tile' } : {}),
+            }
+          : null;
+      if (!DAILY_ACTIONS.includes(e.action)) return null;
+      return {
+        name: 'daily_' + e.action,
+        params: {},
+        ...(e.action === 'intro_view' ? { once: 'daily:intro' } : {}),
       };
     case 'guild_exposure':
       if (e.group !== 'a' && e.group !== 'b') return null;

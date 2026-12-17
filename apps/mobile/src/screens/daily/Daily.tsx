@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { DailyTodayResponse } from '@offside/contracts';
 import { fetchDailyToday } from '@offside/app-core/api/daily';
-import { dailyStateFor } from '@offside/app-core/dailyStore';
-import { dailyDateLabel, dailyLeftText, dailyPlayerView } from '@offside/app-core/dailyView';
+import { dailyStateFor, takeDailyNote } from '@offside/app-core/dailyStore';
+import { dailyDateLabel, dailyMetaText, dailyPlayerView } from '@offside/app-core/dailyView';
 import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
 import { LoadState, type LoadStatus } from '../../components/LoadState';
+import { trackFunnel } from '../../analytics';
 import { openDailyBoard, playDaily } from '../../game/daily';
 import { goHome } from '../../game/nav';
 import { appState } from '../../store';
@@ -19,7 +20,7 @@ export default function Daily() {
   const [t, setT] = useState<DailyTodayResponse | null>(null);
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(takeDailyNote);
   async function load() {
     setStatus('loading');
     const r = await fetchDailyToday();
@@ -28,7 +29,10 @@ export default function Daily() {
       setStatus('ready');
     } else setStatus('error');
   }
-  useEffect(() => void load(), []);
+  useEffect(() => {
+    trackFunnel({ kind: 'daily', action: 'intro_view' });
+    void load();
+  }, []);
 
   const local = t ? dailyStateFor(t.day) : 'none';
   const player = t?.challenge ? dailyPlayerView(t.challenge) : null;
@@ -62,7 +66,7 @@ export default function Daily() {
               ) : (
                 <>
                   <Txt v="sm" tone="muted" num>
-                    {`${L.left({ t: dailyLeftText(t.endsAt) })} · ${L.players({ n: t.players.toLocaleString() })}`}
+                    {dailyMetaText(t)}
                   </Txt>
                   <View
                     testID="daily-player"

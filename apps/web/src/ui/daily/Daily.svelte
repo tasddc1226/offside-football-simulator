@@ -3,12 +3,13 @@
   // 진행 중인 일반 커리어는 덮지 않는다(데일리 판은 따로 저장). 화면을 열 때 today를 한 번 부른다(1분 메모 · 엣지 캐시).
   import type { DailyTodayResponse } from '@offside/contracts';
   import { fetchDailyToday } from '@offside/app-core/api/daily';
-  import { dailyStateFor } from '@offside/app-core/dailyStore';
-  import { dailyDateLabel, dailyLeftText, dailyPlayerView } from '@offside/app-core/dailyView';
+  import { dailyStateFor, takeDailyNote } from '@offside/app-core/dailyStore';
+  import { dailyDateLabel, dailyMetaText, dailyPlayerView } from '@offside/app-core/dailyView';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import Topbar from '../Topbar.svelte';
   import BackBar from '../BackBar.svelte';
   import LoadState from '../LoadState.svelte';
+  import { trackFunnel } from '../../analytics/index.js';
   import { goHome } from '../nav.js';
   import { appState } from '../state.svelte.js';
   import { openDailyBoard, playDaily } from './dailyNav.js';
@@ -16,7 +17,7 @@
   let t = $state<DailyTodayResponse | null>(null);
   let status = $state<'loading' | 'ready' | 'error'>('loading');
   let busy = $state(false);
-  let note = $state<string | null>(null);
+  let note = $state<string | null>(takeDailyNote());
   async function load() {
     status = 'loading';
     const r = await fetchDailyToday();
@@ -26,6 +27,7 @@
     } else status = 'error';
   }
   $effect(() => void load());
+  trackFunnel({ kind: 'daily', action: 'intro_view' });
 
   const local = $derived(t ? dailyStateFor(t.day) : 'none');
   const player = $derived(t?.challenge ? dailyPlayerView(t.challenge) : null);
@@ -54,7 +56,7 @@
         {:else if !player}
           <p class="muted">{L.preparing}</p>
         {:else}
-          <p class="muted fs-sm num">{L.left({ t: dailyLeftText(t.endsAt) })} · {L.players({ n: t.players.toLocaleString() })}</p>
+          <p class="muted fs-sm num">{dailyMetaText(t)}</p>
           <div class="daily-player" data-daily-player>
             <b>{player.pos}{player.type ? ` · ${player.type}` : ''}</b>
             <span class="muted fs-sm">{player.nation}{player.trait ? ` · ${player.trait}` : ''} · {player.pot}</span>

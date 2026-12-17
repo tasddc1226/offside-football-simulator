@@ -1,6 +1,7 @@
 /**
- * T-11-865 데일리 판 입력 저널(판당 수 KB)은 D1이 아니라 R2(BACKUP 버킷)에 둔다. R2가 없는 곳(staging · 로컬 테스트)이나 쓰기에
- * 실패하면 daily_runs.journal_json에 둔다(careerSnapshots와 같은 방식). 0시 확정 단계가 상위 판만 읽어 재현한다.
+ * T-11-865 데일리 판 입력 저널(판당 수 KB)은 D1이 아니라 R2(BACKUP 버킷)에 둔다. 결과를 받을 때 daily_runs.journal_json에 먼저
+ * 남기고 R2에 쓴 뒤 옮긴다(T-11-970). R2가 없는 곳(staging · 로컬 테스트)이나 쓰기에 실패하면 D1에 그대로 둔다. 0시 확정 단계가
+ * 상위 판만 읽어 재현한다.
  */
 import type { Bindings } from '../env.js';
 import { logErrorText } from '../logError.js';
@@ -14,7 +15,7 @@ export const journalKeyOf = (environment: string, day: string, runId: string) =>
 export const journalKeyFor = (env: JournalEnv, day: string, runId: string) =>
   env.BACKUP ? journalKeyOf(env.ENVIRONMENT, day, runId) : null;
 
-/** R2에 쓴다. 실패하면 false(호출한 쪽이 D1에 옮겨 둔다). */
+/** R2에 쓴다. 실패하면 false(D1에 남긴 사본을 그대로 쓴다). */
 export async function putJournal(env: JournalEnv, key: string, json: string): Promise<boolean> {
   try {
     await env.BACKUP!.put(key, json, { httpMetadata: { contentType: 'application/json' } });

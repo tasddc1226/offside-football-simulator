@@ -8,6 +8,9 @@ const ko = {
   hm: (p: { h: number; m: number }) => `${p.h}시간 ${p.m}분`,
   m: (p: { m: number }) => `${p.m}분`,
   players: (p: { n: string }) => `${p.n}명 참여`,
+  // T-11-970 홈 칸 둘째 줄.
+  tilePlayer: (p: { pos: string }) => `오늘 선수 ${p.pos}`,
+  tileTop: (p: { score: string }) => `어제 1위 ${p.score}점`,
   pot: (p: { grade: string }) => `잠재력 ${p.grade}`,
   rule1: '모두 같은 선수 · 같은 시드로 뛰어요.',
   rule2: '공식 도전은 하루 한 번이에요.',

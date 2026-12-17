@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { API, ok, startCareer } from './helpers.js';
+import { API, closeDaily, ok, startCareer } from './helpers.js';
 
 // T-11-864b 가입 3일 안 홈 '오늘 할 3가지' 카드. 구단주는 출석 조회(onboarding)에 실려 와 새 요청이 없고, 비로그인 기기는 서버를
 // 부르지 않고 기기에서 처음 본 때부터 3일이다. 닫으면 다시 보이지 않는다.
@@ -122,6 +122,7 @@ test('구단주가 3단계를 다 했으면 다 했다는 줄만, 3일이 지났
 test('비로그인 진행 중 커리어: 첫 은퇴까지 진행 막대와 이어 하기, 카드는 히어로 바로 아래 맨 앞', async ({
   page,
 }) => {
+  await closeDaily(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.locator('[data-home-onboard]')).toHaveAttribute('data-next', 'retire');

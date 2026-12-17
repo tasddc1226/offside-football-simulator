@@ -8,6 +8,8 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   hm: (p) => `${p.h}h ${p.m}m`,
   m: (p) => `${p.m}m`,
   players: (p) => `${p.n} playing`,
+  tilePlayer: (p) => `Today: ${p.pos}`,
+  tileTop: (p) => `Yesterday's best ${p.score}`,
   pot: (p) => `Potential ${p.grade}`,
   rule1: 'Everyone plays the same player with the same seed.',
   rule2: 'You get one official run a day.',

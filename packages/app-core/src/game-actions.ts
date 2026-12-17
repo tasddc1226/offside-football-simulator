@@ -132,6 +132,8 @@ export interface GameHost {
     retire(s: GameState): void;
   };
   trackPage(screen: Screen): void;
+  /** T-11-970 오늘의 커리어 판을 은퇴까지 끝냈다(계측). */
+  dailyFinished?(): void;
   /** T-11-455 은퇴 화면으로 넘어간 직후(앱은 여기서 전면광고를 띄운다). */
   retired?(): void;
   /**
@@ -1000,6 +1002,7 @@ export function createGameActions(host: GameHost) {
     dailyRetired(step.entry);
     appState.screen = 'dailyResult';
     host.trackPage('dailyResult');
+    host.dailyFinished?.();
     host.scrollTop(false);
   }
 

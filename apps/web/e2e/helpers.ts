@@ -122,3 +122,18 @@ export function storedBig(page: Page, key: 'ft_clubs' | 'ft_comp_icons'): Promis
     key,
   );
 }
+
+/** T-11-970 오늘의 커리어를 닫아 둔다. 히어로 바로 아래 칸이 없는 상태에서 그 아래 블록 순서를 볼 때 쓴다. */
+export const closeDaily = (page: Page): Promise<unknown> =>
+  page.route(`${API}/v1/daily/today**`, (r) =>
+    r.fulfill(
+      ok({
+        day: new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10),
+        open: false,
+        endsAt: new Date(Date.now() + 3600_000).toISOString(),
+        challenge: null,
+        players: 0,
+        lastTop: null,
+      }),
+    ),
+  );

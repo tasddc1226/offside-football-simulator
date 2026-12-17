@@ -33,6 +33,15 @@ export const challengeView = (row: ChallengeRow): DailyChallenge => {
   return { day: row.day, seed: row.seed, rev: row.engineRev, bal: spec.bal, cs: spec.cs };
 };
 
+/** 요약 JSON. 깨졌으면 null(확인 보류로 남은 판 하나가 순위표 전체를 막지 않게). */
+function summaryOf(json: string | null): DailySummary | null {
+  try {
+    return json ? (JSON.parse(json) as DailySummary) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getChallenge(db: Db, day: string): Promise<ChallengeRow | undefined> {
   const [row] = await db.select().from(dailyChallenges).where(eq(dailyChallenges.day, day));
   return row;
@@ -87,6 +96,7 @@ export async function startRun(
   rev: number,
   linked: boolean,
   now: string,
+  channel: string,
 ): Promise<DailyRunRow> {
   await db
     .insert(dailyRuns)
@@ -98,9 +108,45 @@ export async function startRun(
       rev,
       linked: linked ? 1 : 0,
       startedAt: now,
+      channel,
     })
     .onConflictDoNothing();
   return (await getRun(db, day, profileId))!;
+}
+
+/** T-11-970 끝낸 시즌을 남긴다. 시작 상태인 내 도전권이고 전보다 나아갔을 때만 바뀐다(읽기 없이 PK 한 줄). */
+export async function noteProgress(
+  db: Db,
+  day: string,
+  profileId: string,
+  p: { runId: string; season: number; age: number },
+  now: string,
+): Promise<void> {
+  await db
+    .update(dailyRuns)
+    .set({ lastSeason: p.season, lastAge: p.age, progressAt: now })
+    .where(
+      and(
+        eq(dailyRuns.day, day),
+        eq(dailyRuns.profileId, profileId),
+        eq(dailyRuns.runId, p.runId),
+        eq(dailyRuns.status, 'started'),
+        sql`coalesce(${dailyRuns.lastSeason}, 0) < ${p.season}`,
+      ),
+    );
+}
+
+/** T-11-970 그날 확정 1위 점수(순위표와 같은 조건). 확정 전이면 final: false. */
+export async function topScore(
+  db: Db,
+  day: string,
+): Promise<{ final: boolean; score: number | null }> {
+  if (!(await isFinal(db, day))) return { final: false, score: null };
+  const [row] = await db
+    .select({ top: sql<number | null>`max(${dailyRuns.score})` })
+    .from(dailyRuns)
+    .where(ranked(day));
+  return { final: true, score: row?.top ?? null };
 }
 
 /** 결과를 받는다. 시작 상태이고 도전권이 같을 때만 바뀐다(재시도 · 경합은 바뀐 줄 0개). */
@@ -110,8 +156,7 @@ export async function finishRun(
   r: {
     score: number;
     summary: DailySummary;
-    journalKey: string | null;
-    journalJson: string | null;
+    journalJson: string;
     linked: boolean;
     now: string;
   },
@@ -122,7 +167,7 @@ export async function finishRun(
       status: 'finished',
       score: r.score,
       summaryJson: JSON.stringify(r.summary),
-      journalKey: r.journalKey,
+      journalKey: null,
       journalJson: r.journalJson,
       linked: r.linked ? 1 : 0,
       finishedAt: r.now,
@@ -138,15 +183,15 @@ export async function finishRun(
   return (res.meta.changes ?? 0) > 0;
 }
 
-/** R2 쓰기가 실패했을 때 저널을 D1에 옮겨 둔다. */
-export async function keepJournalInD1(
+/** R2에 쓴 것을 확인한 뒤 저널 자리를 R2로 옮기고 D1 사본을 비운다. */
+export async function moveJournalToR2(
   db: Db,
   run: Pick<DailyRunRow, 'day' | 'profileId' | 'runId'>,
-  json: string,
+  key: string,
 ): Promise<void> {
   await db
     .update(dailyRuns)
-    .set({ journalKey: null, journalJson: json })
+    .set({ journalKey: key, journalJson: null })
     .where(
       and(
         eq(dailyRuns.day, run.day),
@@ -271,7 +316,7 @@ export async function boardView(db: Db, day: string, now: string): Promise<Daily
       owner: r.nickname,
       score: r.score,
       status: r.status as DailyStatus,
-      summary: over && r.summary ? (JSON.parse(r.summary) as DailySummary) : null,
+      summary: over ? summaryOf(r.summary) : null,
     })),
   };
 }

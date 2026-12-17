@@ -214,6 +214,27 @@ test('라이브 응답이 늦어도 첫 화면이 밀리지 않는다', async ({
     await new Promise((res) => setTimeout(res, 800));
     await r.fulfill(ok(live));
   });
+  // T-11-970 히어로 바로 아래 '오늘의 커리어' 칸도 운영처럼 열어 두고 늦게 준다(뼈대와 칸 높이가 같아야 한다).
+  await page.route(`${API}/v1/daily/today**`, async (r) => {
+    await new Promise((res) => setTimeout(res, 800));
+    const day = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+    await r.fulfill(
+      ok({
+        day,
+        open: true,
+        endsAt: new Date(Date.parse(`${day}T00:00:00+09:00`) + 86400_000).toISOString(),
+        challenge: {
+          day,
+          seed: 20261201,
+          rev: 1,
+          bal: { v: 0, values: {} },
+          cs: { v: 0, values: {} },
+        },
+        players: 12,
+        lastTop: 5100,
+      }),
+    );
+  });
   await page.addInitScript(() => {
     (window as unknown as { __cls: number }).__cls = 0;
     new PerformanceObserver((list) => {
@@ -227,6 +248,7 @@ test('라이브 응답이 늦어도 첫 화면이 밀리지 않는다', async ({
   });
   await page.goto('/');
   await expect(page.locator('[data-home-live] [data-live-stat="playing"]')).toContainText('3');
+  await expect(page.locator('[data-act="home-daily"]')).toBeVisible();
   await page.waitForTimeout(300);
   // 카드가 끼어들던 때는 모바일에서 0.23+였다. 웹폰트 교체로 히어로 줄 수가 바뀌던 몫은 제목 줄 고정·문단 폭 em(T-11-050)으로
   // 없앴다(CI 리눅스엔 한글 폰트가 없어 교체 전 글꼴 폭이 크게 다르다). 남는 값은 글꼴 메트릭 차이와 라이브 자리표시 칸 수 변화다.

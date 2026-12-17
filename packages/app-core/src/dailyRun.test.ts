@@ -24,10 +24,15 @@ import { createGameActions, type GameHost } from './game-actions.js';
 import { createSheetController, initialSheetState } from './sheet-controller.js';
 import { initialAppState } from './state.js';
 import './keyMoments.js';
-import { startDailyRun } from './api/daily.js';
+import { dailyTapTarget } from './dailyStore.js';
+import { sendDailyProgress, startDailyRun } from './api/daily.js';
 import { dailyChallengeText as DL } from './i18n/ko/dailyChallenge.js';
 
-vi.mock('./api/daily.js', () => ({ startDailyRun: vi.fn(), finishDailyRun: vi.fn() }));
+vi.mock('./api/daily.js', () => ({
+  startDailyRun: vi.fn(),
+  finishDailyRun: vi.fn(),
+  sendDailyProgress: vi.fn(async () => ({ ok: true, data: { ok: true } })),
+}));
 
 const mem = new Map<string, string>();
 setStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) });
@@ -145,6 +150,7 @@ describe('오늘의 커리어 판 (T-11-865b)', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-01T03:00:00.000Z'));
     mem.clear();
+    vi.mocked(sendDailyProgress).mockClear();
   });
   afterEach(() => {
     leaveDaily();
@@ -179,6 +185,11 @@ describe('오늘의 커리어 판 (T-11-865b)', () => {
     expect(resumed!.after).toBe(resumed!.before);
     expect(retired).not.toBeNull();
     const saved = loadDaily()!;
+    // T-11-970 끝낸 시즌마다 한 번씩만 알리고(다시 열어도 반복하지 않는다), 은퇴한 뒤에는 알리지 않는다.
+    const sent = vi.mocked(sendDailyProgress).mock.calls.map(([day, b]) => [day, b.season]);
+    expect(sent.length).toBeGreaterThan(2);
+    expect(sent).toEqual(sent.map((_, i) => [DAY, i + 1]));
+    expect(sent.length).toBeLessThanOrEqual(state.G!.career.length);
     const live = dailyCanonical(state.G!, getActiveRng().getState().seed);
     leaveDaily();
     const rep = replayDaily(dailySpecOf(saved.challenge, saved.rev), saved.j);
@@ -204,17 +215,23 @@ describe('오늘의 커리어 판 (T-11-865b)', () => {
     enterDaily(start(), { name: 'A', number: 1 });
     leaveDaily();
     expect(dailyStateFor(DAY)).toBe('playing');
+    // T-11-970 홈 칸: 진행 중이면 바로 판, 끝냈으면 결과, 날이 바뀌었거나 판이 없으면 소개.
+    const noon = '2026-12-01T03:00:00.000Z';
+    expect(dailyTapTarget(DAY, noon)).toBe('play');
+    expect(dailyTapTarget(DAY, '2026-12-01T15:00:00.000Z')).toBe('daily');
     expect(resumeDaily('2026-12-02')).toBeNull();
     const saved = loadDaily()!;
     mem.set(DAILY_SAVE_KEY, JSON.stringify({ ...saved, rev: ENGINE_REV + 1 }));
     expect(resumeDaily(DAY)).toBeNull();
     mem.set(DAILY_SAVE_KEY, JSON.stringify({ ...saved, status: 'done' }));
     expect(resumeDaily(DAY)).toBeNull();
+    expect(dailyTapTarget(DAY, noon)).toBe('dailyResult');
     pruneDaily('2026-12-01T15:10:00.000Z');
     // 끝냈지만 결과를 못 올린 판은 받는 시간(다음 날 0시 + 30분) 동안 남긴다.
     expect(loadDaily()).not.toBeNull();
     pruneDaily('2026-12-01T16:00:00.000Z');
     expect(loadDaily()).toBeNull();
+    expect(dailyTapTarget(DAY, noon)).toBe('daily');
   });
 
   it('데일리 판 세이브는 ft_daily에만 쓴다', () => {

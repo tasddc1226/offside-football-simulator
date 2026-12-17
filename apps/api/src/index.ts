@@ -27,6 +27,7 @@ import { queueReengagement } from './push/reengagement.js';
 import { consumeCareerReminders, queueCareerReminders } from './push/careerReminder.js';
 import { queueAttendanceReminders } from './push/attendanceReminder.js';
 import { queueDailyResultPush } from './push/dailyResult.js';
+import { queueDailyResume } from './push/dailyResume.js';
 import { consumeCupResults, publishCupResults } from './push/cupResult.js';
 import { consumeCommunityPush } from './push/communityQueue.js';
 import { runCup } from './team/cup.js';
@@ -153,6 +154,9 @@ export default {
       // T-11-865d 오늘의 커리어 아침 결과(8시대, 기본 꺼짐). 출석 독려보다 먼저 쌓이면 그날 출석 독려는 쉰다(하루 독려 하나).
       await queueDailyResultPush(env, controller.scheduledTime).catch(logged('daily-result-push'));
       mark('queueDailyResultPush');
+      // T-11-970 오늘의 커리어를 하다 만 사람에게 20시대 한 번 '이어 하기'.
+      await queueDailyResume(env, controller.scheduledTime).catch(logged('daily-resume-push'));
+      mark('queueDailyResume');
       await publishPushWork(env, 'personal', controller.scheduledTime).catch(
         logged('personal-push-publish'),
       );

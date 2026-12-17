@@ -6,14 +6,10 @@ import { DEFAULT_NATION, NATIONS } from '@offside/contracts/nations';
 import { retireAtNow } from '@offside/contracts/service-seasons';
 import { applyBalance, type CareerBalance } from './balance.js';
 import { generateCandidates } from './candidates.js';
-import { DETAILS_OF, focusOfType, TRAITS, typesFor, type Pos } from './data.js';
+import { focusOfType, TRAITS, typesFor } from './data.js';
 import { captureWorld, type DailyPlayer, type DailySpec } from './daily.js';
+import { dailyDraw, dailyPosOf } from './daily-pos.js';
 import { ENGINE_REV } from './engine-rev.js';
-import { hashStr } from './hash.js';
-import { createRng } from './rng.js';
-
-/** 요일(한국 날짜의 요일, 0=일요일)마다 포지션을 돌린다 — 한 주에 네 포지션이 모두 나온다. */
-const DAY_POS: readonly Pos[] = ['GK', 'FW', 'MF', 'DF', 'FW', 'MF', 'DF'];
 
 /** 서버가 발행한 날짜 · 시드 · 고정 버전으로 그날의 실행 조건(선수 포함)을 만든다. */
 export function dailySpecFor(o: Omit<DailySpec, 'player' | 'rev'> & { rev?: number }): DailySpec {
@@ -28,11 +24,9 @@ export function dailyPlayerOf(
   seed: number,
   bal: CareerBalance['values'] = {},
 ): DailyPlayer {
-  const r = createRng(hashStr(`daily-player:${day}:${seed}`)).next;
+  const r = dailyDraw(day, seed);
   const at = (n: number) => Math.floor(r() * n);
-  const pos = DAY_POS[new Date(`${day}T00:00:00Z`).getUTCDay()]!;
-  const dposList = DETAILS_OF[pos];
-  const dpos = dposList[at(dposList.length)]!;
+  const { pos, dpos } = dailyPosOf(day, seed, r);
   const types = typesFor(pos, dpos);
   const type = types[at(types.length)]!.id;
   const trait = TRAITS[at(TRAITS.length)]!.id;

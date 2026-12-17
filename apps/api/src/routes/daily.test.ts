@@ -246,4 +246,32 @@ describe('오늘의 커리어 API (T-11-865)', () => {
       rank: null,
     });
   });
+
+  it('시즌 기록: 뛰는 중인 내 판에만, 앞으로만 남긴다 (T-11-970)', async () => {
+    await open();
+    const { cookie } = await issueCookie(ctx);
+    const other = await issueCookie(ctx);
+    const s = Start.parse(await (await start(cookie)).json()).data;
+    await start(other.cookie);
+    const progress = (ck: string | undefined, body: unknown, day = DAY) =>
+      call('POST', `/v1/daily/${day}/progress`, { ...(ck ? { cookie: ck } : {}), body });
+    const row = async () =>
+      (await ctx.db.select().from(dailyRuns).where(eq(dailyRuns.runId, s.runId)))[0]!;
+    expect(await row()).toMatchObject({ channel: 'web', lastSeason: null, progressAt: null });
+    expect((await progress(undefined, { runId: s.runId, season: 1, age: 18 })).status).toBe(401);
+    expect((await progress(cookie, { runId: s.runId, season: 0, age: 18 })).status).toBe(400);
+    expect((await progress(cookie, { runId: s.runId, season: 3, age: 20 })).status).toBe(200);
+    expect(await row()).toMatchObject({ lastSeason: 3, lastAge: 20, progressAt: NOW });
+    // 늦게 온 앞 시즌 · 남의 판 번호 · 받는 시간이 지난 날은 조용히 넘긴다.
+    expect((await progress(cookie, { runId: s.runId, season: 2, age: 19 })).status).toBe(200);
+    expect((await progress(other.cookie, { runId: s.runId, season: 9, age: 30 })).status).toBe(200);
+    vi.setSystemTime(new Date('2026-12-01T15:31:00.000Z'));
+    expect((await progress(cookie, { runId: s.runId, season: 5, age: 22 })).status).toBe(200);
+    expect(await row()).toMatchObject({ lastSeason: 3, lastAge: 20 });
+    // 끝낸 판은 바꾸지 않는다.
+    vi.setSystemTime(new Date(NOW));
+    expect((await play(cookie, 100)).status).toBe(200);
+    await progress(cookie, { runId: s.runId, season: 8, age: 25 });
+    expect(await row()).toMatchObject({ status: 'finished', lastSeason: 3 });
+  });
 });

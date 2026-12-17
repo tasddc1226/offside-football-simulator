@@ -16,6 +16,8 @@ export const DAILY = {
   scoreMax: 20_000,
   /** 순위표 첫 페이지 크기. */
   boardLimit: 50,
+  /** 참여 수를 보여 주는 최소 인원. 이보다 적으면 숨긴다(T-11-970). */
+  playersShown: 30,
 } as const;
 
 export const DAILY_STATUSES = [

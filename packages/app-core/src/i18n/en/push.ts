@@ -67,7 +67,7 @@ export const push: Translation<PushMsgs> = {
   topReward: 'Rewards & gifts',
   topRewardBody: 'Invite rewards, BEST 11 rewards and gifts from the team',
   topAttendance: 'Check-in reminder',
-  topAttendanceBody: "When you haven't checked in yet today",
+  topAttendanceBody: "When today's check-in or Today's Career is unfinished",
   topComeback: 'Comeback news',
   topComebackBody: 'What happened while you were away and first-week tips',
   grpGame: 'Matches & cups',

@@ -1,7 +1,9 @@
 // ───────── 오늘의 커리어 남은 시간 · 날짜 (웹 · 앱 공용, T-11-865b) ─────────
 // 홈 칸 · 게임 띠가 쓰는 가벼운 부분. 그날 선수를 만드는 엔진(daily-player)을 불러오지 않는다.
-import type { DailyBoardResponse } from '@offside/contracts';
-import { dailyEndsAt } from '@offside/contracts/daily-challenge';
+import type { DailyBoardResponse, DailyTodayResponse } from '@offside/contracts';
+import { DAILY, dailyEndsAt } from '@offside/contracts/daily-challenge';
+import { posLabel } from '@offside/game/data';
+import { dailyPosOf } from '@offside/game/daily-pos';
 import { dailyChallengeText as L } from './i18n/ko/dailyChallenge.js';
 
 /** 남은 시간("3시간 12분" · "12분"). 끝났으면 0분. */
@@ -21,6 +23,28 @@ export const dailyDateLabel = (day: string): string => {
 };
 
 const num = (n: number) => n.toLocaleString();
+
+/** T-11-970 참여 인원. 적으면(DAILY.playersShown 미만) 숨긴다. */
+export const dailyPlayersText = (n: number): string | null =>
+  n >= DAILY.playersShown ? L.players({ n: num(n) }) : null;
+
+/** T-11-970 남은 시간과 참여 인원 한 줄(소개 · 순위표 머리). */
+export const dailyMetaText = (t: DailyTodayResponse, now = Date.now()): string =>
+  [L.left({ t: dailyLeftText(t.endsAt, now) }), dailyPlayersText(t.players)]
+    .filter(Boolean)
+    .join(' · ');
+
+/** T-11-970 홈 칸 둘째 줄: 오늘 선수의 포지션 · 어제 1위 점수 · 참여 인원. 모르는 값은 뺀다. */
+export function dailyTileText(t: DailyTodayResponse): string {
+  if (!t.challenge) return L.preparing;
+  return [
+    L.tilePlayer({ pos: posLabel(dailyPosOf(t.challenge.day, t.challenge.seed)) }),
+    t.lastTop == null ? null : L.tileTop({ score: num(t.lastTop) }),
+    dailyPlayersText(t.players),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 export interface DailyBoardRowView {
   rank: number;
