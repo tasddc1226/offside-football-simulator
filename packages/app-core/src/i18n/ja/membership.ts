@@ -4,6 +4,17 @@ import type { MembershipMsgs } from '../ko/membership';
 export const membership: Translation<MembershipMsgs> = {
   title: 'クラブメンバーシップ',
   lead: '月額の購読で、毎日もらえる特典が増えます。',
+  clubBrand: 'OFFSIDE CLUB',
+  adHeadline: '広告なしで報酬',
+  adCaption: 'アプリですぐに受け取れます',
+  dailyLabel: 'ログイン報酬',
+  dailyValue: '2倍',
+  boostLabel: '潜在能力強化券',
+  boostValue: '毎日1枚',
+  atJoin: '加入時',
+  badgeMonth: ({ months }: { months: number }) => `${months}か月`,
+  giftCaption: '2か月目から毎月ログインでプレゼント',
+  fastCaption: '次の主要イベントまで一気に進めます',
   perkAttend: '出席報酬2倍',
   perkAttendSub: '毎日の出席でもらえるアイテムが2倍になります。',
   perkBoost: '毎日潜在能力強化券1枚',
@@ -26,7 +37,7 @@ export const membership: Translation<MembershipMsgs> = {
   joinIntro: (p) =>
     p.months === 1 ? `初月${p.price}で加入する` : `最初の${p.months}か月は月額${p.price}で加入する`,
   introNote: (p) =>
-    `${p.months === 1 ? '初月' : `最初の${p.months}か月`}が過ぎると月額${p.price}で自動更新されます。初めて加入するときに1回だけの価格です。`,
+    `初回限定。${p.months}か月後から月額${p.price}で自動更新されます。解約後も期間終了まで特典が続きます。`,
   joinBusy: '決済中…',
   joined: 'メンバーシップに加入しました。',
   active: 'メンバーシップを利用中です',

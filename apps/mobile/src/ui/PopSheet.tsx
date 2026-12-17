@@ -32,6 +32,7 @@ export function PopSheet({
   onClose,
   closeX = true,
   closeTestID,
+  footer,
   children,
 }: {
   label: string;
@@ -44,6 +45,8 @@ export function PopSheet({
   closeX?: boolean;
   /** ×의 testID(e2e). */
   closeTestID?: string;
+  /** 스크롤 영역 아래에 고정할 동작. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const { motionOK } = useSnapshot(prefs);
@@ -102,7 +105,7 @@ export function PopSheet({
             contentContainerStyle={{
               paddingTop: 10,
               paddingHorizontal: 18,
-              paddingBottom: 18 + insets.bottom,
+              paddingBottom: footer ? 10 : 18 + insets.bottom,
               gap: 14,
             }}
           >
@@ -152,6 +155,19 @@ export function PopSheet({
             </View>
             {children}
           </ScrollView>
+          {footer ? (
+            <View
+              style={{
+                paddingHorizontal: 18,
+                paddingTop: 10,
+                paddingBottom: Math.max(12, insets.bottom),
+                borderTopWidth: 1,
+                borderColor: c.line,
+              }}
+            >
+              {footer}
+            </View>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>
