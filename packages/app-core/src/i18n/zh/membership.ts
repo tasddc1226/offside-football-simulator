@@ -4,6 +4,17 @@ import type { MembershipMsgs } from '../ko/membership';
 export const membership: Translation<MembershipMsgs> = {
   title: '俱樂部會員',
   lead: '每月訂閱，每天領到的福利更多。',
+  clubBrand: 'OFFSIDE CLUB',
+  adHeadline: '免看廣告領獎勵',
+  adCaption: '在 App 裡立即領取',
+  dailyLabel: '簽到獎勵',
+  dailyValue: '2 倍',
+  boostLabel: '潛力強化券',
+  boostValue: '每天 1 張',
+  atJoin: '加入時',
+  badgeMonth: ({ months }: { months: number }) => `${months} 個月`,
+  giftCaption: '第 2 個月起每月簽到領禮物',
+  fastCaption: '一口氣進行到下一個重要事件',
   perkAttend: '簽到獎勵 2 倍',
   perkAttendSub: '每天簽到領到的道具變成 2 倍。',
   perkBoost: '每天 1 張潛力強化券',
@@ -25,7 +36,7 @@ export const membership: Translation<MembershipMsgs> = {
   joinIntro: (p) =>
     p.months === 1 ? `首月${p.price}加入` : `前 ${p.months} 個月每月${p.price}加入`,
   introNote: (p) =>
-    `${p.months === 1 ? '首月' : `前 ${p.months} 個月`}結束後，每月以${p.price}自動續訂。此價格僅限首次訂閱，只有一次。`,
+    `首訂優惠限用一次。${p.months} 個月後每月以 ${p.price} 自動續訂。取消後仍可享有福利至本期結束。`,
   joinBusy: '付款中…',
   joined: '已加入會員',
   active: '正在使用會員',

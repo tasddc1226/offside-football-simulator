@@ -4,6 +4,17 @@ import type { MembershipMsgs } from '../ko/membership';
 export const membership: Translation<MembershipMsgs> = {
   title: 'Club membership',
   lead: 'A monthly subscription that adds to what you get every day.',
+  clubBrand: 'OFFSIDE CLUB',
+  adHeadline: 'Skip ads, get rewards',
+  adCaption: 'Claim instantly in the app',
+  dailyLabel: 'Check-in rewards',
+  dailyValue: '2×',
+  boostLabel: 'Potential boost',
+  boostValue: '1 daily',
+  atJoin: 'Join',
+  badgeMonth: ({ months }: { months: number }) => `${months} mo`,
+  giftCaption: 'Check in for monthly gifts from month 2',
+  fastCaption: 'Play through to the next key event',
   perkAttend: 'Double check-in rewards',
   perkAttendSub: 'Every daily check-in gives twice the items.',
   perkBoost: 'A potential boost ticket every day',
@@ -28,7 +39,7 @@ export const membership: Translation<MembershipMsgs> = {
       ? `Join for ${p.price} the first month`
       : `Join for ${p.price}/month for ${p.months} months`,
   introNote: (p) =>
-    `After ${p.months === 1 ? 'the first month' : `the first ${p.months} months`} it renews at ${p.price}/month. This price is for first-time subscribers, once.`,
+    `First subscription only. After ${p.months === 1 ? 'one month' : p.months + ' months'}, renews automatically at ${p.price}/month. If you cancel, benefits last through the paid period.`,
   joinBusy: 'Processing…',
   joined: 'You joined the club membership.',
   active: 'Your membership is active',

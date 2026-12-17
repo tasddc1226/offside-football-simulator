@@ -1,0 +1,20 @@
+{
+  "id": "club-membership-benefits-1218",
+  "title": "클럽 멤버십 혜택",
+  "items": ["구독 기간별 서포터 뱃지를 한눈에 보고 혜택을 눌러 자세한 내용을 확인할 수 있어요."],
+  "en": {
+    "title": "Club membership benefits",
+    "items": ["Preview supporter badges by subscription length and tap each benefit for details."]
+  },
+  "ja": {
+    "title": "クラブメンバーシップの特典",
+    "items": [
+      "継続期間ごとのサポーターバッジを一覧で確認でき、各特典をタップすると詳細が表示されます。"
+    ]
+  },
+  "zh": {
+    "title": "俱樂部會員福利",
+    "items": ["可以一覽不同訂閱期間的支持者徽章，點選各項福利查看詳情。"]
+  },
+  "availability": "app"
+}
