@@ -146,7 +146,7 @@ export const guild: Translation<GuildMsgs> = {
   editTitle: 'Guild info',
   save: 'Save',
   saved: 'Saved',
-  renameAt: (p) => `You can rename the guild again from ${p.at}.`,
+  renameAt: (p) => `You can change the name and emblem again from ${p.at}.`,
 
   chatEmpty: 'No messages yet.',
   chatPh: 'Say something to your guild',

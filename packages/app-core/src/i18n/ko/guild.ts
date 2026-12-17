@@ -147,7 +147,7 @@ const ko = {
   editTitle: '길드 정보',
   save: '저장',
   saved: '저장했어요',
-  renameAt: (p: { at: string }) => `이름은 ${p.at}부터 다시 바꿀 수 있어요.`,
+  renameAt: (p: { at: string }) => `이름과 엠블럼은 ${p.at}부터 다시 바꿀 수 있어요.`,
 
   chatEmpty: '아직 대화가 없어요.',
   chatPh: '길드원에게 한마디',

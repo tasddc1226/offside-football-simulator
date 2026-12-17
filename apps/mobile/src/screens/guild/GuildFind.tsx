@@ -114,7 +114,9 @@ export function GuildFind({
   // T-11-892 로그인하지 않은 구단주도 목록 · 검색 · 필터는 본다(가이드 '길드 목록은 누구나 볼 수 있다'). 가입할 수 없는 상태(이미 길드에
   // 있거나 로그인하지 않음)에서는 가입 · 신청 · 초대 코드 · 만들기를 그리지 않는다. 로그인 안내는 Guild.tsx가 위에 둔다.
   const locked = inGuild || !me.owner;
-  const applied = (id: string) => me.applications.some((a) => a.guildId === id);
+  // 신청한 뒤 길드가 바로 가입으로 바뀌었으면 '신청함' 대신 가입 버튼을 보인다(T-11-972).
+  const applied = (g: GuildCard) =>
+    g.joinMode !== 'open' && me.applications.some((a) => a.guildId === g.id);
   function joined() {
     trackFunnel({ kind: 'guild', action: 'join' });
     return L.joined;
@@ -292,7 +294,7 @@ export function GuildFind({
                       g.id === me.guild?.id ? (
                         <Pill tone="good">{L.myGuildTag}</Pill>
                       ) : null
-                    ) : applied(g.id) ? (
+                    ) : applied(g) ? (
                       <Pill>{L.applied}</Pill>
                     ) : g.joinMode !== 'invite' ? (
                       <Btn

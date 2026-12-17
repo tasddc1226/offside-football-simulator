@@ -71,6 +71,14 @@ export type GuildRole = (typeof GUILD_ROLES)[number];
 /** 길드 엠블럼 — 구단 로고 빌더와 같은 모양 · 무늬 · 색 · 글자(올린 그림은 받지 않는다, UGC 이미지 검수가 필요 없게). */
 export type GuildEmblem = Omit<TeamLogo, 'img'>;
 
+/** 같은 엠블럼인지(색은 대소문자를 가리지 않는다). 길드 정보 저장이 엠블럼을 늘 실어 보내도 바뀐 것으로 치지 않게. */
+export const sameGuildEmblem = (a: GuildEmblem, b: GuildEmblem): boolean =>
+  a.shape === b.shape &&
+  a.pattern === b.pattern &&
+  a.text === b.text &&
+  a.bg.toLowerCase() === b.bg.toLowerCase() &&
+  a.fg.toLowerCase() === b.fg.toLowerCase();
+
 /** 이름 중복을 가리는 키 — 앞뒤 · 가운데 공백을 지우고 소문자로. */
 export const guildNameKey = (name: string): string =>
   name.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
