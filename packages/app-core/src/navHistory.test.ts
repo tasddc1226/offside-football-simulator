@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Candidate } from '@offside/game/candidates';
+import { setStorage } from '@offside/game/storage';
 import type { GameState } from '@offside/game/types';
+import { MANAGER3_RESUME_KEY, MANAGER_RESUME_KEY } from './managerResume.js';
 import {
   createNavStack,
   navKey,
@@ -128,16 +130,45 @@ describe('navRestore', () => {
     expect(s).toMatchObject({ screen: 'legend', legendBack: 'hof' });
     expect(s.legend).toBe(v);
   });
-  it('T-11-971 감독 크레딧은 보던 감독을 되살리고, 없으면 홈으로 간다', () => {
-    const s = state();
-    const c = { id: 'mgr_1' } as unknown as NonNullable<AppState['managerCredits']>;
-    expect(navKey(state({ screen: 'managerCredits', managerCredits: c }))).toBe(
-      'managerCredits:mgr_1',
-    );
+  describe('T-11-971 감독 크레딧', () => {
+    const store = new Map<string, string>();
+    beforeEach(() => {
+      store.clear();
+      setStorage({
+        getItem: (k) => store.get(k) ?? null,
+        setItem: (k, v) => void store.set(k, v),
+      });
+    });
+    const c = { id: 'mgr_1', name: '감독', pending: true, fresh: true } as unknown as NonNullable<
+      AppState['managerCredits']
+    >;
     const saved = navSnapshot(state({ screen: 'managerCredits', managerCredits: c }), 0);
-    expect(navRestore(s, saved)).toBe('managerCredits');
-    expect(s.managerCredits).toBe(c);
-    expect(navRestore(s, { ...saved, managerCredits: null })).toBe('home');
+
+    it('보던 감독을 되살리고, 없으면 홈으로 간다', () => {
+      const s = state();
+      expect(saved.key).toBe('managerCredits:mgr_1');
+      expect(navRestore(s, saved)).toBe('managerCredits');
+      expect(s.managerCredits).toMatchObject({ id: 'mgr_1', name: '감독' });
+      expect(navRestore(s, { ...saved, managerCredits: null })).toBe('home');
+    });
+
+    it.each([MANAGER_RESUME_KEY, MANAGER3_RESUME_KEY])(
+      '휘슬 · 등급 공개는 되풀이하지 않고, 확정 버튼은 세이브가 있을 때만 남긴다(%s)',
+      (key) => {
+        const s = state();
+        store.set(key, JSON.stringify({ id: 'mgr_1', phase: 'done' }));
+        navRestore(s, saved);
+        expect(s.managerCredits).toMatchObject({ fresh: false, pending: true });
+        // 확정하거나 선수로 되돌리면 세이브가 지워진다.
+        store.set(key, 'null');
+        navRestore(s, saved);
+        expect(s.managerCredits).toMatchObject({ fresh: false, pending: false });
+        // 그 사이 다른 감독 커리어를 시작했어도 이 감독은 확정된 것이다.
+        store.set(key, JSON.stringify({ id: 'mgr_2' }));
+        navRestore(s, saved);
+        expect(s.managerCredits).toMatchObject({ fresh: false, pending: false });
+      },
+    );
   });
   it('팀 화면은 팀 안의 화면을 되살린다', () => {
     const s = state({ teamView: 'team' });

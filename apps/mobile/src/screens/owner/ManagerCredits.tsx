@@ -303,7 +303,7 @@ function Film({ c }: { c: Credits }) {
           <View style={{ gap: 10 }}>
             <Head kicker="Honours" title={C.honoursTitle} />
             {s.honours.map((h, i) => (
-              <RollLine key={h.name} name={h.name} n={h.n} when={h.when} i={i} />
+              <RollLine key={h.name} name={h.name} when={h.when} i={i} />
             ))}
           </View>
         </Reveal>

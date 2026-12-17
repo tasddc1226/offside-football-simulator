@@ -429,7 +429,11 @@ test('T-11-345 끝낸 감독은 확인 창에서 받을 자금을 보고 경질�
   // T-11-971 그런 카드의 크레딧은 구단 장면 없이 통산 · 우승 · 등급만 보인다.
   await card.locator('[data-act="manager-credits"]').click();
   const film = page.locator('[data-manager-credits]');
-  await expect(film.locator('[data-credit="honours"]')).toHaveCount(1);
+  // 횟수는 한 줄에 한 번만 보인다.
+  await expect(film.locator('[data-credit="honours"] .roll-line')).toHaveText([
+    '리그 우승1회',
+    '승격2회',
+  ]);
   await expect(film.locator('[data-manager-credits-grade]')).toHaveText('A');
   for (const k of ['journey', 'best', 'players'])
     await expect(film.locator(`[data-credit="${k}"]`)).toHaveCount(0);
@@ -545,6 +549,13 @@ test('T-11-648 이력서를 보고 감독 키우기를 시작해 5시즌 뒤 은
   for (let i = 0; i < 600 && (await step3(page)); i++);
   await throughCredits(page, 'manager-credits');
   await expect(page.locator('[data-manager3-card]')).toContainText('등급');
+  // 앞으로 가기로 돌아오면 확정 버튼은 남고, 등급 공개 연출은 되풀이하지 않는다.
+  const film = page.locator('[data-manager-credits]');
+  await page.goForward();
+  await expect(film.locator('[data-act="manager-credits-done"]')).toBeVisible();
+  await expect(film.locator('[data-manager-credits-grade]')).toHaveText(/^[SABCD]$/);
+  await expect(film.locator('[data-manager-credits-grade] *')).toHaveCount(0);
+  await page.goBack();
   // 확정 전에 다시 보고, 떠 있는 이전 버튼으로 돌아온다.
   await page.locator('[data-act="manager-credits"]').click();
   await expect(page.locator('[data-manager-credits] [data-credit="players"]')).toHaveCount(1);
@@ -556,9 +567,13 @@ test('T-11-648 이력서를 보고 감독 키우기를 시작해 5시즌 뒤 은
   expect((s.finished as { seasons: number }).seasons).toBeGreaterThanOrEqual(5);
   const card = page.locator(`[data-manager-card="${A}"]`);
   await expect(card).toBeVisible();
+  // 확정한 뒤 앞으로 가기로 크레딧에 돌아와도 확정 버튼은 다시 나오지 않는다.
+  await page.goForward();
+  await expect(film).toBeVisible();
+  await expect(film.locator('[data-act="manager-credits-done"]')).toHaveCount(0);
+  await page.goBack();
   // T-11-971 확정한 뒤에도 감독 카드에서 같은 크레딧을 다시 본다(득점 선수는 기기에 남긴 값). 뒤로 가기로 돌아온다.
   await card.locator('[data-act="manager-credits"]').click();
-  const film = page.locator('[data-manager-credits]');
   await expect(film.locator('[data-credit="players"]')).toHaveCount(1);
   await expect(film.locator('[data-act="manager-credits-done"]')).toHaveCount(0);
   await page.goBack();

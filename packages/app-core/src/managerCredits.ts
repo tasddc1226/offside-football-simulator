@@ -175,11 +175,14 @@ export const seasonsText = (ns: readonly number[]) =>
 export const spanText = (c: Pick<ManagerChapter, 'from' | 'to'>) =>
   c.to === c.from ? seasonsText([c.from]) : C.seasons({ list: `${c.from} — ${c.to}`, n: 2 });
 
-/** 우승 · 승격 · 감독상 목록. when은 시즌 번호(기록이 없으면 횟수). */
-export function managerHonours(r: ManagerResult): { name: string; n: number; when: string }[] {
-  const out: { name: string; n: number; when: string }[] = [];
+/**
+ * 우승 · 승격 · 감독상 목록. when은 시즌 번호(기록이 없으면 횟수). 횟수는 한 줄에 한 번만 보인다: when이 시즌 번호일 때만
+ * name에 ×n을 붙인다. 화면은 두 값을 그대로 그린다.
+ */
+export function managerHonours(r: ManagerResult): { name: string; when: string }[] {
+  const out: { name: string; when: string }[] = [];
   const times = (name: string, n: number) => {
-    if (n > 0) out.push({ name, n, when: C.times({ n }) });
+    if (n > 0) out.push({ name, when: C.times({ n }) });
   };
   if (r.history?.length) {
     const by = new Map<string, number[]>();
@@ -189,7 +192,8 @@ export function managerHonours(r: ManagerResult): { name: string; n: number; whe
         add(h.league ? C.leagueTitle({ league: leagueName(h.league) }) : M.badgeTitle, h.n);
     for (const h of r.history) if (h.cup) add(M.badgeCup, h.n);
     for (const h of r.history) if (h.promoted) add(M.badgePromoted, h.n);
-    for (const [name, ns] of by) out.push({ name, n: ns.length, when: seasonsText(ns) });
+    for (const [name, ns] of by)
+      out.push({ name: ns.length > 1 ? `${name} ×${ns.length}` : name, when: seasonsText(ns) });
   } else {
     times(M.badgeTitle, r.titles);
     times(M.badgeCup, r.cups);

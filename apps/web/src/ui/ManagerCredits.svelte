@@ -128,7 +128,7 @@
           <div class="eyebrow film-kicker">Honours</div>
           <h2>{C.honoursTitle}</h2>
           {#each s.honours as h, j (h.name)}
-            <div class="roll-line" style="--i:{j}"><b>{h.name}{h.n > 1 ? ` ×${h.n}` : ''}</b><span>{h.when}</span></div>
+            <div class="roll-line" style="--i:{j}"><b>{h.name}</b><span>{h.when}</span></div>
           {/each}
         </section>
       {/if}

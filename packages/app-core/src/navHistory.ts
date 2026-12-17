@@ -9,6 +9,7 @@
 // 기록까지 되돌아간다(navStep).
 import type { BoardKey } from '@offside/contracts/board-limits';
 import type { Candidate } from '@offside/game/candidates';
+import { managerSaved } from './managerResume.js';
 import type { CreateStep } from './state.js';
 import type { AppState, LegendView, Screen, TeamView } from './state.js';
 
@@ -108,7 +109,13 @@ export function navRestore(s: AppState, e: NavEntry): Screen {
     s.legend = e.legend;
     s.legendBack = e.legendBack;
   }
-  if (screen === 'managerCredits') s.managerCredits = e.managerCredits ?? null;
+  // T-11-971 연 순간의 값(휘슬 · 등급 공개, 확정 버튼)을 되풀이하지 않는다. 확정했는지는 지금 세이브로 다시 본다.
+  if (screen === 'managerCredits' && e.managerCredits)
+    s.managerCredits = {
+      ...e.managerCredits,
+      fresh: false,
+      pending: managerSaved(e.managerCredits.id),
+    };
   if (screen === 'team') s.teamView = e.teamView;
   s.honorsVisit = screen === 'honors' ? (e.honorsVisit ?? null) : null;
   if (screen === 'hof' && (s.hof.team !== e.hofTeam || !!s.hof.owner !== !!e.hofOwner))

@@ -151,14 +151,19 @@ describe('우승 · 최고 시즌', () => {
         ],
       }),
     );
-    expect(h.map((x) => [x.n, x.when])).toEqual([
-      [1, '1시즌'],
-      [2, '2 · 3시즌'],
-      [1, '3시즌'],
-      [1, '1시즌'],
+    expect(h.map((x) => `${x.name} | ${x.when}`)).toEqual([
+      'K리그2 우승 | 1시즌',
+      'K리그1 우승 ×2 | 2 · 3시즌',
+      '컵 우승 | 3시즌',
+      '승격 | 1시즌',
     ]);
-    expect(new Set(h.map((x) => x.name)).size).toBe(4);
-    expect(managerHonours(result({ cups: 0 })).map((x) => x.when)).toEqual(['1회', '2회']);
+    // 횟수만 아는 줄은 when에 이미 횟수가 있어 이름에 ×n을 붙이지 않는다.
+    const v3 = { awards: 2 } as NonNullable<ManagerResult['v3']>;
+    expect(managerHonours(result({ v3 })).map((x) => `${x.name} | ${x.when}`)).toEqual([
+      '리그 우승 | 1회',
+      '승격 | 2회',
+      '올해의 감독 | 2회',
+    ]);
     expect(managerHonours(result({ titles: 0, promotions: 0 }))).toEqual([]);
   });
 
