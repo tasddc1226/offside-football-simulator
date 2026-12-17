@@ -5,9 +5,10 @@
  *    은퇴 나이 · 시즌 수와 같으면 verified, 다르거나 입력을 다시 돌릴 수 없으면 rejected(순위에서 빠진다). 거절을 건너뛰며 상위
  *    DAILY_VERIFY_TOP명을 채우되, 한 번에 DAILY_VERIFY_MAX판까지만 돌린다.
  * 2. 시작한 엔진 판이 지금 서버 판과 다르면(그날 엔진이 바뀐 배포) 다시 돌리지 않고 unverifiable — 순위는 보이고 보상만 보류한다.
- * 3. T-11-970 저널 읽기 실패 · 예기치 못한 예외는 판의 잘못이 아니므로 거절하지 않는다. 그 판만 finished로 두고 그날 확정을 미뤄 다음
- *    5분에 다시 본다(이미 정한 판은 다시 돌리지 않는다). RETRY_UNTIL_MS가 지나도 안 되면 unverifiable로 두고 확정한다. 저널 자체가
- *    없어진 판도 서버 쪽 유실이라 unverifiable이다. verified가 아닌 까닭은 daily_runs.verify_note와 로그에 남긴다.
+ * 3. T-11-970 저널 읽기 실패는 판의 잘못이 아니므로 거절하지 않는다. 그 판만 finished로 두고 그날 확정을 미뤄 다음 5분에 다시 본다(이미
+ *    정한 판은 다시 돌리지 않는다). 한 판이 읽히지 않으면 저장소 장애로 보고 그 실행에서는 R2를 더 읽지 않는다. RETRY_UNTIL_MS가 지나도
+ *    안 되면 unverifiable로 두고 확정한다. 읽은 뒤의 예외(깨진 저널 · 요약, 엔진 안 예외)는 다시 돌려도 같으므로 바로 unverifiable이다.
+ *    저널 자체가 없어진 판도 서버 쪽 유실이라 unverifiable이다. verified가 아닌 까닭은 daily_runs.verify_note와 로그에 남긴다.
  * 4. 그날 결과를 낸 프로필의 연속 참여를 갱신하고, 보관 기간이 지난 날의 저널(R2)을 지운다.
  *
  * 같은 날을 두 번 돌리지 않게 app_meta에 표시를 남긴다. 상태 변경은 finished인 줄만 바꾼다(조건부).
@@ -54,7 +55,7 @@ export type DailyFinalResult = {
   ms: number;
 };
 
-/** retry: 일시 오류라 아직 정하지 않았다(상태는 finished 그대로). note는 verified가 아닌 까닭(로그 · verify_note). */
+/** retry: 저널을 읽지 못해 아직 정하지 않았다(상태는 finished 그대로). note는 verified가 아닌 까닭(로그 · verify_note). */
 type Verdict = { v: 'verified' | 'rejected' | 'unverifiable' | 'retry'; note?: string };
 
 /** 일시 오류를 다시 보는 시한(그날이 끝난 뒤). 아침 결과 푸시(9시) 전에 확정이 끝나게 새벽까지만 기다린다. */
@@ -106,6 +107,8 @@ export async function finalizeDay(
   const verdicts: ({ c: Candidate } & Verdict)[] = [];
   const giveUp = Date.parse(now) >= Date.parse(dailyEndsAt(day)) + RETRY_UNTIL_MS;
   let replays = 0;
+  // 이번 실행에서 R2 읽기가 실패했는가. 후보마다 기다리지 않게 나머지 R2 판은 바로 다음 실행으로 미룬다.
+  let readDown = false;
   {
     const { results } = await d1
       .prepare(
@@ -135,10 +138,19 @@ export async function finalizeDay(
         kept++;
         continue;
       }
+      if (readDown && !giveUp && !c.journalJson) {
+        verdicts.push({ c, v: 'retry', note: 'read: skipped after an earlier read failure' });
+        kept++;
+        continue;
+      }
       engine ??= await loadEngine();
       replays++;
-      let v = await verify(env, engine, challengeView(challenge), c);
-      if (v.v === 'retry' && giveUp) v = { ...v, v: 'unverifiable' };
+      // 시한이 지난 마지막 실행은 건너뛰지 않고 판마다 한 번씩은 읽어 본다(읽히는 판까지 보류로 두지 않게).
+      let v = await verify(env, engine, challengeView(challenge), c, readDown ? 1 : READ_TRIES);
+      if (v.v === 'retry') {
+        readDown = true;
+        if (giveUp) v = { ...v, v: 'unverifiable' };
+      }
       verdicts.push({ c, ...v });
       if (v.v !== 'rejected') kept++;
     }
@@ -221,12 +233,12 @@ const loadEngine = async () => {
 const noteOf = (kind: string, detail: unknown) => `${kind}: ${logErrorText(detail, 200)}`;
 
 /** 저널을 읽는다. 읽기 예외는 잠깐 쉬고 몇 번 더 해 본 뒤 던진다. */
-async function readWithRetry(env: FinalEnv, c: Candidate): Promise<string | null> {
+async function readWithRetry(env: FinalEnv, c: Candidate, tries: number): Promise<string | null> {
   for (let i = 1; ; i++) {
     try {
       return await readJournal(env, c);
     } catch (e) {
-      if (i >= READ_TRIES) throw e;
+      if (i >= tries) throw e;
       await new Promise((r) => setTimeout(r, READ_WAIT_MS * i));
     }
   }
@@ -234,17 +246,18 @@ async function readWithRetry(env: FinalEnv, c: Candidate): Promise<string | null
 
 /**
  * 한 판을 다시 돌려 기기 결과와 견준다. 거절은 입력을 다시 돌려 확인한 것만이다: 저널이 그날 판으로 돌지 않거나(replay) 결과가 다르다
- * (mismatch). 저널을 읽지 못했거나 그 밖의 예외는 retry, 저널이 사라졌으면 unverifiable.
+ * (mismatch). 저널을 읽지 못했으면 retry, 저널이 사라졌거나 읽은 뒤 예외가 나면(다시 해도 같다) unverifiable.
  */
 async function verify(
   env: FinalEnv,
   engine: Awaited<ReturnType<typeof loadEngine>>,
   challenge: ReturnType<typeof challengeView>,
   c: Candidate,
+  tries: number,
 ): Promise<Verdict> {
   let json: string | null;
   try {
-    json = await readWithRetry(env, c);
+    json = await readWithRetry(env, c, tries);
   } catch (e) {
     return { v: 'retry', note: noteOf('read', e) };
   }
@@ -274,7 +287,7 @@ async function verify(
         }
       : { v: 'verified' };
   } catch (e) {
-    return { v: 'retry', note: noteOf('error', e) };
+    return { v: 'unverifiable', note: noteOf('error', e) };
   }
 }
 

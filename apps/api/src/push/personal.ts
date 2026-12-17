@@ -109,9 +109,12 @@ const CUP_PUSH_UNTIL_HOUR = 22;
 /** T-11-970 오늘의 커리어 '이어 하기'는 20시대에 쌓아 그 시간에만 보낸다(21시부터는 보내지 않는다). */
 const IS_DAILY_RESUME = "source_key LIKE 'daily-resume:%'";
 const DAILY_RESUME_HOUR = 20;
-const afterHoursOnly = (hour: number) => ` AND EXISTS
+/** '이어 하기' 대신 20시대에 쌓은 출석 독려. 19시대에 쌓아 남은 것은 지금처럼 보내지 않는다. */
+const lateAttendance = (now: number) =>
+  `(source_key LIKE 'attendance-reminder:%' AND created_at >= '${iso(Date.parse(`${kstDay(iso(now))}T20:00:00+09:00`))}')`;
+const afterHoursOnly = (hour: number, now: number) => ` AND EXISTS
   (SELECT 1 FROM notifications WHERE id = push_deliveries.notification_id
-    AND ((${IS_COMMUNITY})${hour >= 20 && hour < CUP_PUSH_UNTIL_HOUR ? ` OR ${IS_CUP}` : ''}${hour === DAILY_RESUME_HOUR ? ` OR ${IS_DAILY_RESUME}` : ''}))`;
+    AND ((${IS_COMMUNITY})${hour >= 20 && hour < CUP_PUSH_UNTIL_HOUR ? ` OR ${IS_CUP}` : ''}${hour === DAILY_RESUME_HOUR ? ` OR ${IS_DAILY_RESUME} OR ${lateAttendance(now)}` : ''}))`;
 
 async function claim(
   env: Bindings,
@@ -398,8 +401,8 @@ export async function runPersonalPush(
   for (const checking of communitySourceKey === undefined ? [true, false, false, false] : [false]) {
     // 운영 알림은 야간에도 보낸다. 일반 알림은 09~20시, 컵 결과는 22시까지다.
     // 영수증 조회는 시간 제한 없이 유지하고, 수동 본인 테스트는 별도의 요청 경로를 쓴다.
-    // T-11-970 오늘의 커리어 '이어 하기'는 20시대에 보낸다.
-    let only = scope || (!checking && (hour < 9 || hour >= 20) ? afterHoursOnly(hour) : '');
+    // T-11-970 오늘의 커리어 '이어 하기'와 그 대신 쌓은 출석 독려는 20시대에 보낸다.
+    let only = scope || (!checking && (hour < 9 || hour >= 20) ? afterHoursOnly(hour, now) : '');
     if (!checking && cupResult !== undefined && (hour < 9 || hour >= CUP_PUSH_UNTIL_HOUR)) continue;
     if (!checking && (hour < 11 || hour >= 19))
       only += ` AND NOT EXISTS

@@ -346,6 +346,55 @@ describe('오늘의 커리어 순위표 · 0시 확정 (T-11-865c)', () => {
     expect(await runDailyFinal(ctx.env, at + 600_000)).toBeNull();
   });
 
+  it('읽은 뒤의 예외는 다시 해도 같으므로 미루지 않고 바로 확인 보류로 확정한다 (T-11-970)', async () => {
+    const rec = await record(25);
+    const runs = [];
+    for (let i = 0; i < 3; i++)
+      runs.push(await submit((await issueGoogleCookie(ctx)).cookie, rec, rec.score + 10 - i));
+    const [summary, journal, shape] = runs as [string, string, string];
+    const set = (runId: string, v: Partial<typeof dailyRuns.$inferInsert>) =>
+      ctx.db.update(dailyRuns).set(v).where(eq(dailyRuns.runId, runId));
+    await set(summary, { summaryJson: '{broken', score: rec.score });
+    await set(journal, { journalJson: '{"ops":[' });
+    await set(shape, { journalJson: 'null' });
+    vi.setSystemTime(new Date(AFTER));
+    expect(await runDailyFinal(ctx.env, Date.parse(AFTER))).toMatchObject({
+      verified: 0,
+      rejected: 0,
+      unverifiable: 3,
+      retry: 0,
+      replays: 3,
+    });
+    const rows = await ctx.db.select().from(dailyRuns);
+    expect(rows.map((r) => r.status)).toEqual(Array(3).fill('unverifiable'));
+    for (const r of rows) expect(r.verifyNote).toMatch(/^error: /);
+    // 그날은 바로 확정되고(순위는 남는다) 다음 5분에 다시 돌리지 않는다.
+    expect((await board()).body!).toMatchObject({ final: true, total: 3 });
+    expect(await runDailyFinal(ctx.env, Date.parse(AFTER) + 300_000)).toBeNull();
+  });
+
+  it('R2가 내려가면 한 판만 기다려 보고 나머지는 바로 미루되, 시한이 지난 실행은 판마다 한 번씩 읽는다 (T-11-970)', async () => {
+    const r2 = fakeR2();
+    const rec = await record(27);
+    for (let i = 0; i < 3; i++) await submit((await issueGoogleCookie(ctx)).cookie, rec);
+    r2.failPut = true;
+    // D1에 남은 저널은 R2와 상관없이 확인한다.
+    await submit((await issueGoogleCookie(ctx)).cookie, rec);
+    r2.fail = true;
+    vi.setSystemTime(new Date(AFTER));
+    expect(await runDailyFinal(ctx.env, Date.parse(AFTER))).toMatchObject({
+      verified: 1,
+      retry: 3,
+      replays: 2,
+    });
+    expect(r2.gets).toBe(3);
+    r2.gets = 0;
+    const late = Date.parse('2026-12-01T21:00:00.000Z');
+    vi.setSystemTime(new Date(late));
+    expect(await runDailyFinal(ctx.env, late)).toMatchObject({ unverifiable: 3, retry: 0 });
+    expect(r2.gets).toBe(5);
+  });
+
   it('그날이 끝나고 6시간이 지나도 읽지 못하면 확인 보류로 두고 확정한다 (T-11-970)', async () => {
     const r2 = fakeR2();
     const a = await issueGoogleCookie(ctx);

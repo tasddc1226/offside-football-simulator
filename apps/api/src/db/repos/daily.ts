@@ -33,6 +33,15 @@ export const challengeView = (row: ChallengeRow): DailyChallenge => {
   return { day: row.day, seed: row.seed, rev: row.engineRev, bal: spec.bal, cs: spec.cs };
 };
 
+/** 요약 JSON. 깨졌으면 null(확인 보류로 남은 판 하나가 순위표 전체를 막지 않게). */
+function summaryOf(json: string | null): DailySummary | null {
+  try {
+    return json ? (JSON.parse(json) as DailySummary) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getChallenge(db: Db, day: string): Promise<ChallengeRow | undefined> {
   const [row] = await db.select().from(dailyChallenges).where(eq(dailyChallenges.day, day));
   return row;
@@ -307,7 +316,7 @@ export async function boardView(db: Db, day: string, now: string): Promise<Daily
       owner: r.nickname,
       score: r.score,
       status: r.status as DailyStatus,
-      summary: over && r.summary ? (JSON.parse(r.summary) as DailySummary) : null,
+      summary: over ? summaryOf(r.summary) : null,
     })),
   };
 }

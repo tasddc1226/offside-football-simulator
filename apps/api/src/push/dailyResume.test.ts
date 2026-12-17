@@ -196,4 +196,59 @@ describe('T-11-970 이어 하기 푸시', () => {
       await queueAttendanceReminders({ ...ctx.env, DAILY_RESUME_PUSH_ENABLED: '0' }, seven),
     ).toEqual({ created: 2 });
   });
+
+  it('19시대에 비켜 간 뒤 이어 하기를 못 받게 된 사람에게는 20시대에 출석 독려를 대신 보낸다', async () => {
+    const [finished, playing, waiting, attended] = (await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        const id = (await issueGoogleCookie(ctx)).profileId;
+        await addAppPushDevice(ctx, id);
+        await run(id);
+        return id;
+      }),
+    )) as [string, string, string, string];
+    // 오늘 판과 상관없이 19시대에 받지 않은 사람(늦게 기기를 등록)은 20시대 후보가 아니다.
+    const late = (await issueGoogleCookie(ctx)).profileId;
+    const seven = Date.parse(at('19:05'));
+    expect(await queueAttendanceReminders(ctx.env, seven)).toEqual({ created: 0 });
+    await addAppPushDevice(ctx, late);
+    await run(finished, { status: 'finished', score: 10 });
+    await run(playing, { progress_at: at('19:58'), last_season: 3 });
+    await run(attended, { status: 'finished', score: 9 });
+    await ctx.env.DB.prepare(
+      `INSERT INTO owner_attendance (profile_id, stamps, streak, best_streak, last_day, grace_week, claim_id, updated_at)
+       VALUES (?, 1, 1, 1, ?, NULL, 'claim', ?)`,
+    )
+      .bind(attended, DAY, at('19:30'))
+      .run();
+    expect(
+      await queueAttendanceReminders({ ...ctx.env, DAILY_RESUME_PUSH_ENABLED: '0' }, NOW),
+    ).toEqual({ created: 0 });
+    expect(await queueAttendanceReminders(ctx.env, NOW)).toEqual({ created: 2 });
+    expect(await queueDailyResume(ctx.env, NOW)).toEqual({ created: 1 });
+    expect(await queueAttendanceReminders(ctx.env, NOW + 300_000)).toEqual({ created: 0 });
+    expect(await queueAttendanceReminders(ctx.env, Date.parse(at('21:00')))).toEqual({
+      created: 0,
+    });
+    expect(
+      Object.fromEntries((await rows('notifications')).map((n) => [n.profile_id, n.source_key])),
+    ).toEqual({
+      [finished]: `attendance-reminder:${DAY}:${finished}`,
+      [playing]: `attendance-reminder:${DAY}:${playing}`,
+      [waiting]: `daily-resume:${DAY}:${waiting}`,
+    });
+    const t = transport();
+    await runPersonalPush(ctx.env, NOW, t);
+    expect(JSON.parse(String(t.mock.calls[0]![1]!.body))).toHaveLength(3);
+  });
+
+  it('19시대에 쌓아 남은 출석 독려는 20시대에 보내지 않는다', async () => {
+    const id = (await issueGoogleCookie(ctx)).profileId;
+    await addAppPushDevice(ctx, id);
+    expect(await queueAttendanceReminders(ctx.env, Date.parse(at('19:55')))).toEqual({
+      created: 1,
+    });
+    const t = transport();
+    await runPersonalPush(ctx.env, NOW, t);
+    expect(t).not.toHaveBeenCalled();
+  });
 });

@@ -21,6 +21,7 @@
   import { adoptCareer, keepOnDevice } from './ownerConflict.js';
   import { DC_GALLERY_URL } from '@offside/app-core/links';
   import { homeText as L } from '@offside/app-core/i18n/ko/home';
+  import { dailyTileOff } from '@offside/app-core/dailyTileOff';
   import { homeOrder, NO_HOME_TODO, type HomeBlock, type HomeTodo } from '@offside/app-core/homeOrder';
   import { onboardLikely } from '@offside/app-core/onboardSlot';
 
@@ -81,8 +82,8 @@
       <button class="btn btn-accent btn-block" data-act="new" data-coach="new" onclick={goNew} onpointerenter={warmGame} onfocus={warmGame}>{L.kickoffBtn}</button>
     </section>
   {/if}
-  <!-- T-11-865 · T-11-970 오늘의 커리어(열려 있을 때만 보인다)는 히어로 바로 아래. 첫 화면 번들 밖 지연 청크, 불러오는 동안 같은 높이의 뼈대를 둔다(CLS). -->
-  {#await import('./daily/HomeDaily.svelte')}<div class="sk-block" style="height:80px"></div>{:then { default: HomeDaily }}<HomeDaily />{/await}
+  <!-- T-11-865 · T-11-970 오늘의 커리어(열려 있을 때만 보인다)는 히어로 바로 아래. 첫 화면 번들 밖 지연 청크, 불러오는 동안 같은 높이의 뼈대를 둔다(CLS, 지난번에 닫혀 있었으면 두지 않는다). -->
+  {#await import('./daily/HomeDaily.svelte')}{#if !dailyTileOff()}<div class="sk-block" style="height:80px"></div>{/if}{:then { default: HomeDaily }}<HomeDaily />{/await}
   <!-- T-11-834 크리스마스 카드: 기간 판정은 작은 입구 청크 안에서 한다(첫 화면 번들 예산). -->
   {#await import('./HomeXmasGate.svelte') then { default: HomeXmasGate }}<HomeXmasGate />{/await}
   <!-- T-11-435 히어로 아래 블록 순서는 app-core homeOrder 한 곳에서 정한다(앱과 같다). 받을 선물 · 오늘 출석이 있으면 그 블록이

@@ -5,19 +5,26 @@
   import type { DailyTodayResponse } from '@offside/contracts';
   import { fetchDailyToday } from '@offside/app-core/api/daily';
   import { dailyStateFor, pruneDaily } from '@offside/app-core/dailyStore';
+  import { dailyTileOff, rememberDailyTile } from '@offside/app-core/dailyTileOff';
   import { dailyLeftText, dailyTileText } from '@offside/app-core/dailyClock';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import { trackFunnel } from '../../analytics/index.js';
   import Skeleton from '../Skeleton.svelte';
+  import { go } from '../nav.js';
   import { openDailyTile } from './dailyNav.js';
 
   // 지난날 판(받는 시간이 지난 것)은 홈을 열 때 지운다.
   pruneDaily();
-  // undefined = 아직 모름(같은 높이의 뼈대를 둔다 — 히어로 바로 아래라 늦게 들어오면 홈 전체가 밀린다).
+  // undefined = 아직 모름(같은 높이의 뼈대를 둔다 — 히어로 바로 아래라 늦게 들어오면 홈 전체가 밀린다). null = 불러오지 못함: 잡아 둔
+  // 자리에 안내를 보이고, 누르면 소개 화면이 다시 불러온다. 지난번에 닫혀 있었으면(off) 자리를 잡지 않는다.
+  const off = dailyTileOff();
   let t = $state<DailyTodayResponse | null | undefined>(undefined);
   let busy = $state(false);
   $effect(() => {
-    void fetchDailyToday().then((r) => (t = r.ok ? r.data : null));
+    void fetchDailyToday().then((r) => {
+      t = r.ok ? r.data : null;
+      if (r.ok) rememberDailyTile(r.data.open);
+    });
   });
   const local = $derived(t ? dailyStateFor(t.day) : 'none');
 
@@ -49,8 +56,15 @@
 </script>
 
 {#if t === undefined}
-  <Skeleton height={80} />
-{:else if t?.open}
+  {#if !off}<Skeleton height={80} />{/if}
+{:else if t === null}
+  {#if !off}
+    <button class="card home-daily" data-act="home-daily-retry" onclick={() => go('daily')}>
+      <b>{L.title}</b>
+      <span class="muted fs-sm">{L.loadFailed}</span>
+    </button>
+  {/if}
+{:else if t.open}
   <button class="card home-daily" data-act="home-daily" disabled={busy} onclick={press} {@attach seen}>
     <span class="row" style="justify-content:space-between;gap:8px">
       <b>{L.title}</b>

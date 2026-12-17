@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 import { ENGINE_REV } from '@offside/game/engine-rev';
 import { API, clearPendingEvent, ok, startCareer } from './helpers.js';
 
@@ -266,6 +266,75 @@ test('오늘의 커리어 결과: 끝낸 판은 결과 화면에서 한 번만 �
     '각자 키운 커리어로 오늘 은퇴한 선수 순위예요.',
   );
   await expect(page.locator('section[data-daily-rank]')).toBeVisible();
+});
+
+/** 홈 칸 아래 첫 블록이 응답 전후로 움직이지 않는지 본다. 응답은 release를 부를 때 나간다. */
+async function heldToday(page: Page, reply: (r: Route) => Promise<void>) {
+  await page.clock.install({ time: NOW });
+  await page.clock.resume();
+  const gates: (() => void)[] = [];
+  await page.route(`${API}/v1/daily/today**`, async (r) => {
+    await new Promise<void>((done) => gates.push(done));
+    await reply(r);
+  });
+  return async () => {
+    await expect.poll(() => gates.length).toBeGreaterThan(0);
+    gates.splice(0).forEach((go) => go());
+  };
+}
+/** 히어로와 그 아래 블록(소식 띠 등) 사이 간격 — 오늘의 커리어 칸이 차지한 자리. */
+const gapUnderHero = (page: Page) =>
+  page.evaluate(() => {
+    const hero = document.querySelector('.hero-home')!;
+    const isTile = (el: Element) => el.matches('.sk-block, .home-daily');
+    let el = hero.nextElementSibling;
+    while (el && (isTile(el) || !el.getBoundingClientRect().height)) el = el.nextElementSibling;
+    return Math.round(el!.getBoundingClientRect().top - hero.getBoundingClientRect().bottom);
+  });
+
+test('오늘의 커리어를 불러오지 못하면 잡아 둔 자리에 안내를 보이고, 누르면 소개에서 다시 부른다', async ({
+  page,
+}) => {
+  const release = await heldToday(page, (r) => r.abort());
+  await page.goto('/');
+  await expect(page.locator('.hero-home + .sk-block')).toHaveCount(1);
+  const before = await gapUnderHero(page);
+  await release();
+  const retry = page.locator('[data-act="home-daily-retry"]');
+  await expect(retry).toContainText('불러오지 못했어요');
+  expect(await gapUnderHero(page)).toBe(before);
+  await page.unroute(`${API}/v1/daily/today**`);
+  await page.route(`${API}/v1/daily/today**`, (r) => r.fulfill(ok(today)));
+  await retry.click();
+  await expect(page.locator('[data-daily-player]')).toBeVisible();
+});
+
+test('오늘의 커리어가 닫혀 있던 기기는 다음 방문부터 자리를 잡지 않고, 실패해도 칸이 없다', async ({
+  page,
+}) => {
+  let fail = false;
+  const release = await heldToday(page, (r) =>
+    fail ? r.abort() : r.fulfill(ok({ ...today, open: false, challenge: null })),
+  );
+  await page.goto('/');
+  await release();
+  await expect(page.locator('.hero-home + .sk-block')).toHaveCount(0);
+  await expect(page.locator('.home-daily')).toHaveCount(0);
+  const closed = await gapUnderHero(page);
+  for (fail of [false, true]) {
+    await page.reload();
+    await expect(page.locator('.hero-home')).toBeVisible();
+    await expect(page.locator('.hero-home + .sk-block')).toHaveCount(0);
+    const isToday = (r: Request) => r.url().includes('/v1/daily/today');
+    const done = fail
+      ? page.waitForEvent('requestfailed', isToday)
+      : page.waitForEvent('requestfinished', isToday);
+    await release();
+    await done;
+    await page.waitForTimeout(200);
+    await expect(page.locator('.home-daily')).toHaveCount(0);
+    expect(await gapUnderHero(page)).toBe(closed);
+  }
 });
 
 test('오늘의 커리어가 닫혀 있으면 데일리 탭은 칸 없이 오늘의 랭킹 그대로다', async ({ page }) => {
