@@ -21,6 +21,8 @@
   import CountUp from './CountUp.svelte';
   import ValueChart from './ValueChart.svelte';
   import { motionOK } from './motion.js';
+  import { filmReveal } from './filmReveal.js';
+  import FilmFinale from './FilmFinale.svelte';
   import ClubMark from './ClubMark.svelte';
   import { rnOf } from './retiredNumber.svelte.js';
   import { EVENT_ICON as ICON, yearsOf } from '@offside/app-core/legendReport';
@@ -91,35 +93,14 @@
   const maxAbs = $derived(breakdown ? Math.max(1, ...breakdown.items.map((i) => Math.abs(i.value))) : 1);
 
 
-  // ───────── 스크롤 크레딧 (T-10-029 → T-10-062) ─────────
-  // 장면(data-credit)이 화면 아래쪽 15%를 넘어 들어오면 한 번 올라온다. 그 전에는 자리만 차지하고 숨어 있다
-  // (opacity 대신 visibility — 전환 중간 프레임의 axe 명도 대비, T-10-003 참고). 감속 모션이면 처음부터 다 보인다.
+  // ───────── 스크롤 크레딧 (filmReveal.ts) ─────────
   const playing = motionOK;
   /** 숫자를 세기 시작할 장면들(통산 기록·A매치)과, 스크롤 안내를 거둘 첫 장면(여정). */
   const seen = $state({ highlights: false, national: false, journey: false });
-  // 장면 하나마다 관찰자를 두지 않고 하나로 본다. 들어온 장면은 credit-wait → credit-in으로 바꾸고 관찰을 멈춘다.
-  const io = playing
-    ? new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (!e.isIntersecting) continue;
-            const el = e.target as HTMLElement;
-            el.classList.replace('credit-wait', 'credit-in');
-            const key = el.dataset.credit;
-            if (key === 'highlights' || key === 'national' || key === 'journey') seen[key] = true;
-            io!.unobserve(el);
-          }
-        },
-        { rootMargin: '0px 0px -15% 0px' },
-      )
-    : null;
-  $effect(() => () => io?.disconnect());
-  function reveal(el: HTMLElement) {
-    if (!io) return;
-    el.classList.add('credit-wait');
-    io.observe(el);
-    return { destroy: () => io.unobserve(el) };
-  }
+  const { reveal, stop } = filmReveal((key) => {
+    if (key === 'highlights' || key === 'national' || key === 'journey') seen[key] = true;
+  });
+  $effect(() => stop);
   let more = $state(false);
   // T-11-695 은퇴 뒤에도 연도별 우승 목록을 본다. 크레딧(이름 ×횟수)은 그대로 두고 아래에서 펼친다.
   let byYear = $state(false);
@@ -320,11 +301,7 @@
     {/await}
   {/if}
   <section class="film-finale" data-credit="finale" use:reveal>
-    <ClubMark name={v.lastClub} id={v.lastClubId} size={56} />
-    <div class="eyebrow film-kicker">The Final Whistle</div>
-    <p>{L.finaleLine1({ age: v.age, club: tn(v.lastClub) })}<br />{L.finaleLine2}</p>
-    <h2>{L.thanks({ name: v.name })}</h2>
-    <div class="film-end">Full Time</div>
+    <FilmFinale name={v.name} age={v.age} club={v.lastClub} clubId={v.lastClubId} />
   </section>
 </article>
 

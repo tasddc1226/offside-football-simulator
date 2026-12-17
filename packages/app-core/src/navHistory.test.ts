@@ -128,6 +128,17 @@ describe('navRestore', () => {
     expect(s).toMatchObject({ screen: 'legend', legendBack: 'hof' });
     expect(s.legend).toBe(v);
   });
+  it('T-11-971 감독 크레딧은 보던 감독을 되살리고, 없으면 홈으로 간다', () => {
+    const s = state();
+    const c = { id: 'mgr_1' } as unknown as NonNullable<AppState['managerCredits']>;
+    expect(navKey(state({ screen: 'managerCredits', managerCredits: c }))).toBe(
+      'managerCredits:mgr_1',
+    );
+    const saved = navSnapshot(state({ screen: 'managerCredits', managerCredits: c }), 0);
+    expect(navRestore(s, saved)).toBe('managerCredits');
+    expect(s.managerCredits).toBe(c);
+    expect(navRestore(s, { ...saved, managerCredits: null })).toBe('home');
+  });
   it('팀 화면은 팀 안의 화면을 되살린다', () => {
     const s = state({ teamView: 'team' });
     navRestore(s, entry({ screen: 'team', teamView: 'opponents' }));

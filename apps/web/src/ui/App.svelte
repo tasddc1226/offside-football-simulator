@@ -106,6 +106,7 @@
     funds: () => import('./FundsHistory.svelte'),
     shop: () => import('./Shop.svelte'),
     manager: () => import('./Manager.svelte'),
+    managerCredits: () => import('./ManagerCredits.svelte'),
     cup: () => import('./Cup.svelte'),
     league: () => import('./League.svelte'),
     hof: () => import('./Hof.svelte'),

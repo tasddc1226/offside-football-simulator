@@ -1,0 +1,30 @@
+import type { Translation } from '../core';
+import type { ManagerCreditsMsgs } from '../ko/managerCredits';
+
+export const managerCredits: Translation<ManagerCreditsMsgs> = {
+  open: 'エンドロールを見る',
+  reportLabel: (p) => `${p.name} 監督キャリアのエンドロール`,
+  role: '監督',
+  endedAge: (p) => `${p.age}歳で終了`,
+  winRate: (p) => `勝率 ${p.pct}%`,
+  statSeasons: 'シーズン',
+  statGames: '試合',
+  statWins: '勝利',
+  scrollCue: 'スクロールして監督キャリアを振り返る',
+  seasons: (p) => `${p.list}シーズン`,
+  times: (p) => `${p.n}回`,
+  journeyTitle: '率いたクラブ',
+  bestTitle: '最高のシーズン',
+  bestRank: (p) => `${p.teams}チーム中${p.rank}位`,
+  honoursTitle: '優勝・受賞',
+  leagueTitle: (p) => `${p.league} 優勝`,
+  award: '年間最優秀監督',
+  tacticsTitle: '戦術',
+  attrsTitle: '監督の能力値',
+  playersTitle: '主な選手',
+  playersNote: 'シーズンのチーム最多得点選手',
+  starLine: (p) => `${p.seasons}回 · ${p.goals}ゴール`,
+  youth: (p) => `リーグ平均以上に育てたユース出身 ${p.n}人`,
+  gradeTitle: '監督カードのランク',
+  toCard: '監督カードへ',
+};

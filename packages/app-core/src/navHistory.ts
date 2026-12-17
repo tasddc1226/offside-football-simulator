@@ -24,6 +24,8 @@ export interface NavEntry {
   createStep?: CreateStep;
   legend: LegendView | null;
   legendBack: AppState['legendBack'];
+  /** T-11-971 감독 엔딩 크레딧. */
+  managerCredits?: AppState['managerCredits'];
   /** T-10-130 구단주 팀 안의 화면 · 기록실 팀 랭킹에서 연 팀 프로필. */
   teamView: TeamView;
   hofTeam: string | null;
@@ -51,6 +53,7 @@ export function navKey(s: AppState): string {
   }
   if (screen === 'board') return `board:${s.board}:${s.boardOpenId ?? ''}`;
   if (screen === 'legend') return `legend:${legendId(s.legend)}`;
+  if (screen === 'managerCredits') return `managerCredits:${s.managerCredits?.id ?? ''}`;
   if (screen === 'honors' && s.honorsVisit) return `honors:${s.honorsVisit}`;
   // 팀·시즌 업적은 같은 화면의 탭이라 한 기록으로 친다.
   if (screen === 'team') return `team:${s.teamView === 'achievements' ? 'team' : s.teamView}`;
@@ -72,6 +75,7 @@ export function navSnapshot(s: AppState, y: number): NavEntry {
       : null,
     legend: s.legend,
     legendBack: s.legendBack,
+    managerCredits: s.managerCredits,
     teamView: s.teamView,
     hofTeam: s.hof.tab === 'teams' ? s.hof.team : null,
     hofOwner: s.hof.tab === 'teams' && !!s.hof.team && !!s.hof.owner,
@@ -86,7 +90,8 @@ export function navRestore(s: AppState, e: NavEntry): Screen {
   if (
     (screen === 'create' && live) ||
     (screen === 'game' && !live) ||
-    (screen === 'legend' && !e.legend)
+    (screen === 'legend' && !e.legend) ||
+    (screen === 'managerCredits' && !e.managerCredits)
   )
     screen = 'home';
   if (screen === 'create') {
@@ -103,6 +108,7 @@ export function navRestore(s: AppState, e: NavEntry): Screen {
     s.legend = e.legend;
     s.legendBack = e.legendBack;
   }
+  if (screen === 'managerCredits') s.managerCredits = e.managerCredits ?? null;
   if (screen === 'team') s.teamView = e.teamView;
   s.honorsVisit = screen === 'honors' ? (e.honorsVisit ?? null) : null;
   if (screen === 'hof' && (s.hof.team !== e.hofTeam || !!s.hof.owner !== !!e.hofOwner))

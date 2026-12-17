@@ -156,6 +156,31 @@ async function stubOwner(page: Page, memberUntil?: string) {
   await page.route(`${API}/v1/careers/mine**`, (r) => r.fulfill(ok({ linked: true, entries: [] })));
 }
 
+const CREDIT_SCENES = ['highlights', 'journey', 'best', 'tactics', 'grade', 'finale'];
+
+/** T-11-971 커리어가 끝나면 엔딩 크레딧이 먼저 열린다. 장면을 확인하고 감독 카드로 간다. */
+async function throughCredits(page: Page, shot?: string) {
+  const film = page.locator('[data-manager-credits]');
+  await expect(film).toBeVisible();
+  await expect(film.locator('h1')).not.toBeEmpty();
+  for (const k of CREDIT_SCENES) await expect(film.locator(`[data-credit="${k}"]`)).toHaveCount(1);
+  await expect(film.locator('[data-credit^="journey-"]').first()).toBeAttached();
+  for (const k of CREDIT_SCENES)
+    await film.locator(`[data-credit="${k}"]`).scrollIntoViewIfNeeded();
+  await expect(film.locator('[data-manager-credits-grade]')).toContainText(/[SABCD]/);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  {
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id} (${v.impact})`)).toEqual([]);
+  }
+  if (shot && process.env.SHOT_DIR)
+    await film.screenshot({ path: `${process.env.SHOT_DIR}/${shot}.png` });
+  await film.locator('[data-act="manager-credits-done"]').click();
+  await expect(film).toHaveCount(0);
+}
+
 /** 다음에 누를 수 있는 진행 버튼 하나를 누른다. 확정 단계면 false. */
 async function step(page: Page): Promise<boolean> {
   const order = [
@@ -179,7 +204,9 @@ async function step(page: Page): Promise<boolean> {
       return true;
     }
   }
-  throw new Error('진행할 버튼이 없어요');
+  // 누를 버튼이 없으면 커리어가 끝난 것이다. 크레딧 화면은 나눠 받는 파일이라 열릴 때까지 기다린다.
+  await expect(page.locator('[data-manager-credits]'), '진행할 버튼이 없어요').toBeVisible();
+  return false;
 }
 
 test('옛 방식 진행 중 감독 커리어를 끝까지 하고 감독 칸에 앉힌다', async ({ page }) => {
@@ -272,6 +299,7 @@ test('옛 방식 진행 중 감독 커리어를 끝까지 하고 감독 칸에 �
   await expect(page.locator('[data-manager-change] .chip').first()).toBeVisible();
 
   for (let i = 0; i < 300 && (await step(page)); i++);
+  await throughCredits(page);
   await expect(page.locator('[data-manager-totals]')).toBeVisible();
   await expect(page.locator('[data-manager-done]')).toContainText('등급');
   await page.locator('[data-act="manager-finish"]').click();
@@ -398,6 +426,14 @@ test('T-11-345 끝낸 감독은 확인 창에서 받을 자금을 보고 경질�
   // T-11-961 시즌 기록이 생기기 전에 끝낸 카드는 안내 한 줄만 보인다.
   await card.locator(`[data-manager-log="${A}"] summary`).click();
   await expect(card.locator('[data-manager-log-none]')).toContainText('시즌 기록을 남기기 전에');
+  // T-11-971 그런 카드의 크레딧은 구단 장면 없이 통산 · 우승 · 등급만 보인다.
+  await card.locator('[data-act="manager-credits"]').click();
+  const film = page.locator('[data-manager-credits]');
+  await expect(film.locator('[data-credit="honours"]')).toHaveCount(1);
+  await expect(film.locator('[data-manager-credits-grade]')).toHaveText('A');
+  for (const k of ['journey', 'best', 'players'])
+    await expect(film.locator(`[data-credit="${k}"]`)).toHaveCount(0);
+  await film.locator('[data-act="legend-back"]').click();
   if (process.env.SHOT_DIR)
     await card.screenshot({ path: `${process.env.SHOT_DIR}/manager-log-none.png` });
   await card.locator('[data-act="manager-release"]').click();
@@ -446,7 +482,9 @@ async function step3(page: Page): Promise<boolean> {
       return true;
     }
   }
-  throw new Error('진행할 버튼이 없어요');
+  // 누를 버튼이 없으면 커리어가 끝난 것이다. 크레딧 화면은 나눠 받는 파일이라 열릴 때까지 기다린다.
+  await expect(page.locator('[data-manager-credits]'), '진행할 버튼이 없어요').toBeVisible();
+  return false;
 }
 
 test('T-11-648 이력서를 보고 감독 키우기를 시작해 5시즌 뒤 은퇴하고 감독 카드로 확정한다', async ({
@@ -505,14 +543,27 @@ test('T-11-648 이력서를 보고 감독 키우기를 시작해 5시즌 뒤 은
   }
 
   for (let i = 0; i < 600 && (await step3(page)); i++);
+  await throughCredits(page, 'manager-credits');
   await expect(page.locator('[data-manager3-card]')).toContainText('등급');
+  // 확정 전에 다시 보고, 떠 있는 이전 버튼으로 돌아온다.
+  await page.locator('[data-act="manager-credits"]').click();
+  await expect(page.locator('[data-manager-credits] [data-credit="players"]')).toHaveCount(1);
+  await page.locator('[data-act="legend-back"]').click();
   await page.locator('[data-act="m3-finish"]').click();
   await expect
     .poll(() => s.finished)
     .toMatchObject({ seasons: expect.any(Number), v3: { license: expect.any(String) } });
   expect((s.finished as { seasons: number }).seasons).toBeGreaterThanOrEqual(5);
-  await expect(page.locator(`[data-manager-card="${A}"]`)).toBeVisible();
-  // 처음 · 시작 뒤 · 새로 고침(새 페이지) · 확정 뒤 한 번씩. 구간을 치르는 동안에는 서버를 부르지 않는다.
+  const card = page.locator(`[data-manager-card="${A}"]`);
+  await expect(card).toBeVisible();
+  // T-11-971 확정한 뒤에도 감독 카드에서 같은 크레딧을 다시 본다(득점 선수는 기기에 남긴 값). 뒤로 가기로 돌아온다.
+  await card.locator('[data-act="manager-credits"]').click();
+  const film = page.locator('[data-manager-credits]');
+  await expect(film.locator('[data-credit="players"]')).toHaveCount(1);
+  await expect(film.locator('[data-act="manager-credits-done"]')).toHaveCount(0);
+  await page.goBack();
+  await expect(card).toBeVisible();
+  // 처음 · 시작 뒤 · 새로 고침(새 페이지) · 확정 뒤 한 번씩. 구간을 치르거나 크레딧을 보는 동안에는 서버를 부르지 않는다.
   expect(s.gets).toBe(4);
 });
 

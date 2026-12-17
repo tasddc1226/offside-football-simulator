@@ -9,6 +9,7 @@ import {
 } from '@offside/contracts/manager-rules';
 import { gManagerText as G } from '@offside/game/i18n/ko/gManager';
 import {
+  FORMATION_IDS,
   synergyApplies,
   type FormationId,
   type PosGroup,
@@ -23,6 +24,13 @@ export const managerName = (
   c: { careerId: string; publicName: string | null; number: number | null; pos: PosGroup },
   local: ReadonlyMap<string, string>,
 ) => playerName(local.get(c.careerId) ?? c.publicName, c.pos, c.number);
+
+const MASTERY_RANK: Record<string, number> = { S: 3, A: 2, B: 1, C: 0 };
+/** 숙련이 가장 높은 포메이션(효과 미리보기 · 크레딧의 강조 기준). 같으면 앞의 것. */
+export const bestFormation = (m: { mastery: Record<FormationId, string> }): FormationId =>
+  FORMATION_IDS.reduce((a, f) =>
+    MASTERY_RANK[m.mastery[f]]! > MASTERY_RANK[m.mastery[a]]! ? f : a,
+  );
 
 const sign = (v: number) => (v > 0 ? `+${v.toFixed(1)}` : v < 0 ? `−${(-v).toFixed(1)}` : '0');
 

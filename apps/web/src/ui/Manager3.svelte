@@ -65,12 +65,16 @@
     type M3SquadSort,
   } from '@offside/app-core/manager3View';
   import { abandonManager, finishManager } from '@offside/app-core/manager';
+  import { keepManagerCredits, managerCredits } from '@offside/app-core/managerCredits';
+  import { managerCreditsText } from '@offside/app-core/i18n/ko/managerCredits';
   import { fmtValue } from '@offside/app-core/format';
   import { manager3Text as T } from '@offside/app-core/i18n/ko/manager3';
   import { managerText as M } from '@offside/app-core/i18n/ko/manager';
   import { untrack } from 'svelte';
   import { buzz } from './motion.js';
   import { playSfx } from './sfx.js';
+  import { appState } from './state.svelte.js';
+  import { go } from './nav.js';
   import { managerAvatarSpec } from '@offside/game/avatar';
   import PixelAvatar from './PixelAvatar.svelte';
   import { clubMemberNow } from '@offside/app-core/account';
@@ -98,8 +102,18 @@
     if (next.phase === 'preseason' && st.phase !== 'preseason') pickTarget = boardMinimum(next);
     // 이적시장이 새로 열리면 영입 후보 탭부터 보여 준다.
     if (next.phase === 'window' && st.phase !== 'window') tab = 'targets';
+    const ended = next.phase === 'done' && st.phase !== 'done';
     st = next;
+    // T-11-971 커리어가 끝나는 순간 엔딩 크레딧을 연다. 뒤로 오면 확정할 감독 카드가 있다.
+    if (ended) credits(true);
     return out;
+  }
+
+  function credits(fresh = false) {
+    const res = managerResult3(st);
+    if (!res) return;
+    appState.managerCredits = managerCredits(career, res, name, st, fresh);
+    go('managerCredits');
   }
 
   const pname = (n: string) => squadDisplayName(n);
@@ -165,6 +179,7 @@
       error = T.cardSendFail;
       return;
     }
+    keepManagerCredits(st);
     clearManager3State();
     onchange();
   }
@@ -486,6 +501,7 @@
       {/each}
     </div>
     {#if error}<p class="mg-err" role="alert">{error}</p>{/if}
+    <button class="btn" data-act="manager-credits" onclick={() => credits()}>{managerCreditsText.open}</button>
     <button class="btn btn-primary" data-act="m3-finish" disabled={busy} onclick={() => void finish()}>{T.cardConfirm}</button>
   </section>
 {/if}

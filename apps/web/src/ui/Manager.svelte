@@ -53,6 +53,7 @@
   import { localCareerNames } from '@offside/game/hof-store';
   import {
     abandonManager,
+    bestFormation,
     choiceOddsLabels,
     clearManagerState,
     coachEffectText,
@@ -78,6 +79,10 @@
     finishConfirmLines,
     type ManagerStatKey,
   } from '@offside/app-core/manager';
+  import { keepManagerCredits, managerCredits } from '@offside/app-core/managerCredits';
+  import { managerCreditsText } from '@offside/app-core/i18n/ko/managerCredits';
+  import { appState } from './state.svelte.js';
+  import { go } from './nav.js';
   import { clearManager3State, fetchManagerPreview, startManager3 } from '@offside/app-core/manager3';
   import { manager3Text as T3 } from '@offside/app-core/i18n/ko/manager3';
   import type { Manager3Preview } from '@offside/app-core/manager3';
@@ -158,7 +163,19 @@
     delta = statDelta(snapshot(st), snapshot(next));
     deltaN++;
     if (next.phase === 'setup') resetPick(next);
+    const ended = next.phase === 'done' && st.phase !== 'done';
     st = next;
+    if (ended) creditsNow(true);
+  }
+
+  // T-11-971 엔딩 크레딧: 커리어가 끝나는 순간 열고, 확정 전 끝 화면과 감독 카드에서 다시 본다.
+  function credits(m: ManagerCareer, result = m.result, state?: ManagerState, fresh = false) {
+    if (!result) return;
+    appState.managerCredits = managerCredits(m, result, nameOf(m), state, fresh);
+    go('managerCredits');
+  }
+  function creditsNow(fresh = false) {
+    if (st && data?.active) credits(data.active, managerResult(st), st, fresh);
   }
 
   async function run<T>(fn: () => Promise<{ ok: true; data: T } | { ok: false; error: { message: string } }>) {
@@ -205,6 +222,7 @@
     const id = st.id;
     if (await run(() => finishManager(id, res))) {
       confirmFinish = false;
+      keepManagerCredits(st);
       clearManagerState();
       await load();
     }
@@ -312,10 +330,6 @@
     listFolded = !listFolded;
     setManagerListFolded(listFolded);
   }
-  const RANK: Record<string, number> = { S: 3, A: 2, B: 1, C: 0 };
-  /** 숙련이 가장 높은 포메이션(효과 미리보기 기준). */
-  const bestFormation = (m: { mastery: Record<FormationId, string> }): FormationId =>
-    FORMATION_IDS.reduce((a, f) => (RANK[m.mastery[f]!]! > RANK[m.mastery[a]!]! ? f : a));
 </script>
 
 <div class="wrap manager" class:has-actionbar={!!bar && !sheetLabel} data-manager>
@@ -418,6 +432,7 @@
           <p class="muted fs-sm">{endingDesc(result.ending)}</p>
           {@render cardBody(result)}
         </div>
+        <button class="btn" data-act="manager-credits" onclick={() => creditsNow()}>{managerCreditsText.open}</button>
         <p class="muted fs-sm">{M.doneLead}</p>
         {#if error && !confirmFinish}<p class="mg-err" role="alert">{error}</p>{/if}
       </section>
@@ -587,6 +602,7 @@
               <p class="muted fs-sm" data-manager-log-none>{M.seasonLogNone}</p>
             {/if}
           </details>
+          <button class="btn btn-sm self-start" data-act="manager-credits" onclick={() => credits(m)}>{managerCreditsText.open}</button>
           <!-- 감독 칸 버튼은 왼쪽, T-11-345 경질(확인 창에서 받을 자금 · 되돌릴 수 없음을 보인다)은 오른쪽 끝에 한 줄로. -->
           <div class="mg-card-actions">
             {#if data.hasTeam}
