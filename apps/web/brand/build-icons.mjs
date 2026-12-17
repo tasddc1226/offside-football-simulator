@@ -80,6 +80,13 @@ async function main() {
     at(images, 'icon-tinted.png'),
   );
 
+  // Google Play 등록용 앱 아이콘(T-11-969): iOS와 같은 그림, 512×512 32비트. 모서리는 Play가 깎는다.
+  await png(
+    brandSvg('light', { rounded: false }),
+    at(new URL('../../mobile/store/', import.meta.url), 'play-icon-512.png'),
+    512,
+  );
+
   // 안드로이드 적응형: 배경 층(라임·하프라인·서클) + 전경 층(글자·라인) + 테마 아이콘용 단색.
   await png(
     svg(
