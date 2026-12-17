@@ -39,7 +39,7 @@ import {
   groupStoredSeasons,
   listOwnHof,
   latestOwnActive,
-  putCareerSeason,
+  saveSeason,
   listAnonRetiredIds,
   publishCareerNames,
   putRetirement,
@@ -307,27 +307,31 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
       Number.isSafeInteger(sentRevision) && sentRevision > 0 && sentRevision <= Date.now() + 300_000
         ? sentRevision
         : undefined;
-    const status = await putCareerSeason(db, {
-      ...(uploadRevision !== undefined && { uploadRevision }),
-      careerId,
-      profileId: session.profileId,
-      year,
-      meta: body.career,
-      season: sanitizeSeason(body.season),
-      eventsJson: JSON.stringify(body.events),
-      // 링크·욕설이 든 이름은 시즌 기록까지 버리지 않고 익명으로만 남긴다(은퇴 PUT은 거부한다).
-      publicName: body.publicName && toPublicName(body.publicName),
-      signalsJson:
-        body.signals &&
-        JSON.stringify({ ...body.signals, headless: isHeadless(c.req.header('User-Agent')) }),
-      adsJson: body.ads && JSON.stringify(body.ads),
-      hide,
-      now,
-      ...(!head && pruned && { serviceSeason: pruned.serviceSeason }),
-    });
+    const { status, prefetched } = await saveSeason(
+      db,
+      {
+        ...(uploadRevision !== undefined && { uploadRevision }),
+        careerId,
+        profileId: session.profileId,
+        year,
+        meta: body.career,
+        season: sanitizeSeason(body.season),
+        eventsJson: JSON.stringify(body.events),
+        // 링크·욕설이 든 이름은 시즌 기록까지 버리지 않고 익명으로만 남긴다(은퇴 PUT은 거부한다).
+        publicName: body.publicName && toPublicName(body.publicName),
+        signalsJson:
+          body.signals &&
+          JSON.stringify({ ...body.signals, headless: isHeadless(c.req.header('User-Agent')) }),
+        adsJson: body.ads && JSON.stringify(body.ads),
+        hide,
+        now,
+        ...(!head && pruned && { serviceSeason: pruned.serviceSeason }),
+      },
+      !hide,
+    );
 
     if (hide) purgeEdge(c, STALE.firstsChanged());
-    else await recordFirsts(c, careerId);
+    else await recordFirsts(c, careerId, { prefetched });
     publishLive(c, 'season', careerId, now);
     // T-11-860e 길드 주간 미션: 처음 올라온 시즌만 센다(숨긴 시즌 · 은퇴한 커리어 · 다음 주 재전송은 세지 않는다).
     if (!hide && !sameRow && head?.status !== 'retired' && !head?.hidden)

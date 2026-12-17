@@ -362,10 +362,11 @@ export default function Create() {
   const foreign = !isKorean(C);
   const [record] = useState(() => impactOnce(trackFunnel));
   useEffect(() => {
+    record(`create_${progress}`);
     if (step !== 'form') return;
     if (formStep === 'pos' && goal && goal.pos !== C.pos) record('goal_offer');
     if (formStep === 'info' && foreign) record('academy_offer');
-  }, [step, formStep, goal?.pos, C.pos, foreign, record]);
+  }, [progress, step, formStep, goal?.pos, C.pos, foreign, record]);
   const body = draftBody(C);
   const bodyErr = bodyError(body);
   /** 후보를 볼 수 없는 이유. 없으면 null. */

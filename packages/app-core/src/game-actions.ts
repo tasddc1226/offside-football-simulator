@@ -133,6 +133,7 @@ export interface GameHost {
   };
   trackPage(screen: Screen): void;
   /** T-11-970 오늘의 커리어 판을 은퇴까지 끝냈다(계측). */
+  dailyMilestone?(action: 'phase_one' | 'season_one' | 'season_five'): void;
   dailyFinished?(): void;
   /** T-11-455 은퇴 화면으로 넘어간 직후(앱은 여기서 전면광고를 띄운다). */
   retired?(): void;
@@ -298,6 +299,7 @@ export function createGameActions(host: GameHost) {
             : null;
         s.pending = visit && reply && km ? km.afterFormerAway(visit, reply, x.block, next) : next;
         host.save();
+        if (daily && s.career.length === 0 && s.phase === 1) host.dailyMilestone?.('phase_one');
         // T-11-438 저장은 중계 전에 끝나므로, 중계 도중 앱을 끄면 리포트도 함께 남겨 다음 실행 때 보여 준다(세이브와 따로 둔다).
         // 데일리 판의 리포트는 일반 커리어의 남긴 리포트(한 칸)를 덮지 않는다.
         if (!daily) keepPhaseReport(s.cid, reportOf(x, lines(x).rows));
@@ -382,6 +384,8 @@ export function createGameActions(host: GameHost) {
       host.save();
       an().play(s);
       an().firstSeason(s);
+      if (daily && s.career.length === 1) host.dailyMilestone?.('season_one');
+      if (daily && s.career.length === 5) host.dailyMilestone?.('season_five');
       if (!daily && s.career.length === 1 && s.wingerGroup)
         host.observeWinger?.(s.wingerGroup === 'trial' ? 'trial_finish' : 'control_finish');
       const steps = [

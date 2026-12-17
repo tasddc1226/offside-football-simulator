@@ -119,6 +119,7 @@
   );
   const record = impactOnce(trackFunnel);
   $effect(()=>{
+    record(`create_${progress}`);
     if(step!=='form')return;
     if(appState.createStep==='pos' && goal && goal.pos!==C.pos) record('goal_offer');
     if(appState.createStep==='info' && foreign) record('academy_offer');

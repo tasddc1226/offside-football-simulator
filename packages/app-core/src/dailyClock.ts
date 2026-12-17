@@ -14,8 +14,8 @@ export function dailyLeftText(endsAt: string, now = Date.now()): string {
 }
 
 /** 게임 화면 위 띠 문구(데일리 판일 때만). */
-export const dailyBand = (day: string, now = Date.now()): string =>
-  L.band({ t: dailyLeftText(dailyEndsAt(day), now) });
+export const dailyBand = (day: string, now = Date.now(), seasons = 0): string =>
+  [L.band({ t: dailyLeftText(dailyEndsAt(day), now) }), L.seasonsDone(seasons)].join(' · ');
 
 /** 날짜 표시(M/D). 언어마다 같은 숫자 표기로 둔다. */
 export const dailyDateLabel = (day: string): string => {

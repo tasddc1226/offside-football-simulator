@@ -77,10 +77,10 @@
  <h2>목표 선택 후 재방문 · 최근 14일</h2>
  <table><thead><tr><th>시작 기준</th><th>D1</th><th>D7</th></tr></thead>
  <tbody>{#each detail.groups as g (g.label)}
- <tr><th>{g.label}</th>{#each [g.d1,g.d7] as r,i (i)}
+ <tr><th>{g.label}<br/>{g.enrolled??"—"}건</th>{#each [g.d1,g.d7] as r,i (i)}
  <td>{#if r}<strong>{r.pct}%</strong><br/>{r.returns} / {r.total}{:else}대기{/if}</td>
  {/each}</tr>{/each}</tbody></table>
- <p class="note">추천을 본 뒤 기기별 하루 첫 시작을 세요. 버튼으로 선택한 포지션을 유지한 경우와 나머지를 비교해요. 해당 날짜의 화면 방문 수 / 시작 수이며, 관찰일이 지난 자료만 포함해요. 선택에 따른 차이가 인과관계를 뜻하지는 않아요.</p>
+ <p class="note">첫 열은 아직 관찰 중인 시작까지 합친 수예요. 추천을 본 뒤 기기별 하루 첫 시작을 세요. 버튼으로 선택한 포지션을 유지한 경우와 나머지를 비교해요. 해당 날짜의 화면 방문 수 / 시작 수이며, 관찰일이 지난 자료만 포함해요. 선택에 따른 차이가 인과관계를 뜻하지는 않아요.</p>
  </section>
  <section class="panel">
  <h2>최근 일별 행동 · {detail.last??'수집 대기'}</h2>
@@ -88,6 +88,15 @@
  <h3>{s.title}</h3>
  {#each s.items as item (item.label)}<span class="tag">{item.label} <strong>{item.count??'—'}</strong></span>{/each}
  {/each}
+ <h3>광고 위치별 결과</h3>
+ {#if detail.slots.length}
+ <table><thead><tr><th>위치</th><th>누름</th><th>보상</th><th>닫기</th><th>실패</th><th>60초+</th></tr></thead>
+ <tbody>{#each detail.slots as s (s.label)}
+ <tr><th>{s.label}</th><td>{s.press??'—'}</td><td>{s.earned??'—'}</td><td>{s.closed??'—'}</td><td>{s.failed??'—'}</td><td>{s.timed?s.long+'/'+s.timed:'—'}</td></tr>
+ {/each}</tbody></table>
+ {:else}<p class="note">위치별 기록을 기다리고 있어요.</p>{/if}
+ <p class="note">닫기는 보상 없이 닫은 횟수예요. 1분 이상은 체류 시간을 확인한 건 중 60초 이상인 건수예요. 앱 종료는 포함되지 않을 수 있어요.</p>
+ <p class="note">새 커리어는 화면을 열고 각 단계를 처음 본 횟수예요. 기본값으로 건너뛸 수 있고 제출 재시도는 따로 세요.</p>
  <p class="note">GA4 동의 기기의 이벤트 건수예요. 홈 노출과 소개는 실행당 한 번만 세요. 광고는 새 앱 코드가 보낸 분류만 세며 체류는 SDK 열림부터 닫힘까지예요. 두 표는 배포일 선택과 무관해요.</p>
  </section>
  </div>

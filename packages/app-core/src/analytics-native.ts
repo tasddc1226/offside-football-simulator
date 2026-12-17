@@ -321,6 +321,10 @@ export function createNativeAnalytics(io: IO) {
                 ? '60_119'
                 : '120plus';
       }
+      // One outcome per attempt, plus a timed sample for every valid SDK interval.
+      if (action === 'press' || action === 'earned' || action === 'closed' || action === 'failed')
+        send('adslot_' + action + '_' + place);
+      if (params.open_bucket) send('adslot_' + (openMs! >= 60000 ? 'long' : 'short') + '_' + place);
       // Fixed names allow GA4 eventCount reporting without custom dimensions.
       if (params.reason) send('reward_reason_' + params.reason);
       if (params.open_bucket) send('reward_open_' + params.open_bucket);

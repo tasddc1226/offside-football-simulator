@@ -25,8 +25,10 @@ it('locks the first confirmed group per KST day and forgets it on withdrawal', (
 it('ignores no offer and counts a changed choice as skipped', () => {
   const events: unknown[] = [];
   const record = impactOnce((e) => events.push(e));
-  record.started(true);
   expect(events).toEqual([]);
+  record.started(true);
+  expect(events).toEqual([{ kind: 'impact', action: 'create_start' }]);
+  events.length = 0;
   record('goal_offer');
   record('goal_pick');
   record.started(false);

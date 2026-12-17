@@ -4,6 +4,7 @@
   import type { DailyMeResponse } from '@offside/contracts';
   import { dailyDayOf } from '@offside/contracts/daily-challenge';
   import { fetchDailyMe } from '@offside/app-core/api/daily';
+  import {trackFunnel} from '../../analytics/index.js';
   import { uploadDailyResult } from '@offside/app-core/dailyRun';
   import { loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
   import { dailyDateLabel, dailyMeView, dailyResultView } from '@offside/app-core/dailyView';
@@ -24,6 +25,7 @@
     const local = loadDaily();
     if (local?.status === 'done' && local.result) {
       const r = await uploadDailyResult();
+      if (!local.me) trackFunnel({kind:'daily', action:r.ok?'submitted':r.error.reason==='DAILY_LATE'?'submit_late':'submit_failed'});
       saved = r.saved;
       if (r.ok) {
         me = r.me;

@@ -170,7 +170,7 @@ function TabPanel({
 }
 
 /** T-11-865 오늘의 커리어 판이면 맨 위 띠와 남은 시간(1분마다 다시 그린다, 웹 Game.svelte). */
-function DailyBand({ day }: { day: string }) {
+function DailyBand({ day, seasons }: { day: string; seasons: number }) {
   const c = useColors();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -189,7 +189,7 @@ function DailyBand({ day }: { day: string }) {
       }}
     >
       <Txt v="sm" bold center>
-        {dailyBand(day, now)}
+        {dailyBand(day, now, seasons)}
       </Txt>
     </View>
   );
@@ -370,7 +370,9 @@ export default function Game() {
           }
         >
           <Topbar />
-          {snap.G?.daily ? <DailyBand day={snap.G.daily.day} /> : null}
+          {snap.G?.daily ? (
+            <DailyBand day={snap.G.daily.day} seasons={snap.G.career.length} />
+          ) : null}
           {lookOpen ? <AvatarLook close={() => setLookOpen(false)} /> : null}
           {renameOpen && freeEdit ? (
             <PlayerEditSheet close={() => setRenameOpen(false)} />

@@ -1,7 +1,7 @@
 import { FirstsResponseSchema, SeasonPickQuerySchema } from '@offside/contracts';
 import { displaySeasonAt } from '@offside/contracts/service-seasons';
 import type { Context, Hono } from 'hono';
-import { listFirsts, recordCareerFirsts } from '../db/repos/firsts.js';
+import { type FirstsSnapshot, listFirsts, recordCareerFirsts } from '../db/repos/firsts.js';
 import { edgeCached, purgeEdge } from '../edgeCache.js';
 import { EDGE, STALE } from '../edgeKeys.js';
 import { getDb, type AppEnv } from '../env.js';
@@ -20,7 +20,7 @@ const TTL = 60;
 export async function recordFirsts(
   c: Context<AppEnv>,
   careerId: string,
-  opts?: { legendOnly?: boolean },
+  opts?: { legendOnly?: boolean; prefetched?: FirstsSnapshot | undefined },
 ): Promise<void> {
   try {
     if (

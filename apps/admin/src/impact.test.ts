@@ -40,3 +40,18 @@ it('matches return days exactly and excludes missing or unfinished followup', ()
   expect(result.groups[0]).toMatchObject({ d1: { total: 10, pct: 30 }, d7: null });
   expect(result.groups[1]?.d1).toBeNull();
 });
+it('keeps placement denominators separate from clicks and excludes the current day', () => {
+  const days = ['2026-12-18', '2026-12-19'];
+  const rows = [
+    { day: days[0]!, metric: 'impact_daily_tile_view', dim: 'all', value: 10 },
+    ...['press', 'long', 'short', 'closed'].map((key, i) => ({
+      day: days[0]!,
+      metric: 'impact_adslot_' + key,
+      dim: 'prime',
+      value: [9, 2, 3, 1][i]!,
+    })),
+    { day: days[1]!, metric: 'impact_adslot_long', dim: 'prime', value: 20 },
+  ];
+  const result = engagement({ days, rows, sources: [], generatedAt: '' }, Date.parse('2026-12-19'));
+  expect(result.slots).toMatchObject([{ press: 9, timed: 5, long: 2, closed: 1 }]);
+});

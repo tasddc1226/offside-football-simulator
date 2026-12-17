@@ -140,7 +140,7 @@ test('오늘의 커리어: 시작하면 그날 판을 뛰고, 홈으로 나오�
   await page.locator('[data-act="daily-start"]').click();
 
   await expect(page.locator('[data-daily-band]')).toHaveText(
-    /^오늘의 커리어 · 1[12]시간 \d+분 남음$/,
+    /^오늘의 커리어 · 1[12]시간 \d+분 남음 · 첫 시즌 진행 중$/,
   );
   expect(calls.start).toBe(1);
   // 프리시즌 한 구간을 뛰면(중계 없이 리포트만) 저널에 입력이 쌓이고, 일반 세이브는 그대로다.

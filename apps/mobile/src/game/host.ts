@@ -123,6 +123,7 @@ export const {
   uploadRetirement,
   analytics,
   trackPage,
+  dailyMilestone: (action) => trackFunnel({ kind: 'daily', action }),
   dailyFinished: () => trackFunnel({ kind: 'daily', action: 'finish' }),
   retired: () => void showRetireAd(),
   sfx: playSfx,

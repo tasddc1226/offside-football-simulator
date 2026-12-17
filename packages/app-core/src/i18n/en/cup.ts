@@ -161,7 +161,9 @@ export const cup: Translation<CupMsgs> = {
   lockNote: (p) => `Lineup locks ${p.when}`,
   oddsLine: (p) => `Odds: win ${p.win}% · draw ${p.draw}% · loss ${p.loss}%`,
   oddsNote: 'Based on both teams’ current lineups. Lineups lock 1 hour before kickoff.',
-  oddsKoNote: 'A knockout draw goes to penalties.',
+  oddsKoNote: 'Odds cover 90 minutes. A knockout draw goes to penalties.',
+  pensNote:
+    'The teams drew after 90 minutes. Penalties decided the winner and are excluded from the pre-match odds.',
   matchOddsLabel: 'Odds',
   matchOddsBefore: 'Pre-match odds',
   matchOddsDraw: (p) => `Draw ${p.n}%`,

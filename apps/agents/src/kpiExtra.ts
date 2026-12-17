@@ -255,7 +255,38 @@ export async function easBatches(
   });
 }
 
+const placements = [
+  'candidates',
+  'peek',
+  'boost',
+  'repick',
+  'season',
+  'attendance',
+  'prime',
+  'auction',
+  'income',
+];
+const adEvents = ['press', 'earned', 'closed', 'failed', 'long', 'short'].flatMap((outcome) =>
+  placements.map((dim) => ({
+    dim,
+    metric: 'impact_adslot_' + outcome,
+    name: 'adslot_' + outcome + '_' + dim,
+  })),
+);
 const actions = [
+  'daily_phase_one',
+  'daily_season_one',
+  'daily_season_five',
+  'daily_submitted',
+  'daily_submit_failed',
+  'daily_submit_late',
+  'impact_create_pos',
+  'impact_create_focus',
+  'impact_create_trait',
+  'impact_create_info',
+  'impact_create_candidates',
+  'impact_create_start',
+
   'daily_tile_view',
   'daily_tile_press',
   'daily_intro_view',
@@ -310,7 +341,10 @@ export async function ga4ImpactRows(env: Env, day: string, fetcher: Fetch = fetc
         dimensionFilter: {
           filter: {
             fieldName: 'eventName',
-            inListFilter: { values: actions, caseSensitive: true },
+            inListFilter: {
+              values: [...actions, ...adEvents.map((e) => e.name)],
+              caseSensitive: true,
+            },
           },
         },
       }),
@@ -324,9 +358,15 @@ export async function ga4ImpactRows(env: Env, day: string, fetcher: Fetch = fetc
   const counts = new Map(
     data.rows.map((x) => [x.dimensionValues[0]?.value, Number(x.metricValues[0]?.value)]),
   );
-  return actions.map((key) => ({
+  const summary = actions.map((key) => ({
     metric: key.startsWith('impact_') ? key : 'impact_' + key,
     dim: 'all',
     value: counts.get(key) ?? 0,
   }));
+  // Before the first placement signal, missing instrumentation must not look like zero clicks.
+  if (adEvents.some((e) => counts.has(e.name)))
+    summary.push(
+      ...adEvents.map(({ metric, dim, name }) => ({ metric, dim, value: counts.get(name) ?? 0 })),
+    );
+  return summary;
 }

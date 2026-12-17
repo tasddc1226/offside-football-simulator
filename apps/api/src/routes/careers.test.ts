@@ -1343,11 +1343,11 @@ describe('T-11-276 업로드의 D1 왕복 수', () => {
     return { n: trips.n + ops.trips.n, log: [...trips.log, ...ops.trips.log] };
   };
 
-  it('시즌 PUT: 세션 1 · 머리+지난 OVR 1 · 한도 1 · 저장 1 · 기록 판정 3(커리어+시즌 읽기 · 보유 기록 읽기 · 쓰기) = 7', async () => {
+  it('시즌 PUT: 세션 1 · 머리+지난 OVR 1 · 한도 1 · 저장과 판정 근거 읽기 1 · 보유 기록 읽기와 쓰기 2 = 6', async () => {
     await putSeasonsFor(ctx.env, cookie, CAREER_ID);
     const body = seasonBody({ season: { ...seasonBody().season, age: 19 } });
     const { n, log } = await spied(`/v1/careers/${CAREER_ID}/seasons/2027`, body);
-    expect(n, log.join('\n')).toBe(7);
+    expect(n, log.join('\n')).toBe(6);
   });
 
   it('첫 은퇴 PUT: 세션 1 · 읽기 batch 1 · 한도 1 · 저장 1 · 나란히(심사 1 · 레전드 기록 3 · 초대 1) · 응답 뒤 2 = 11, 이름 토글 재전송은 8', async () => {

@@ -216,6 +216,16 @@ it('exports only aggregate counts and zero fills missing picks', async () => {
       rows: [{ dimensionValues: [{ value: 'impact_goal_offer' }], metricValues: [{ value: '3' }] }],
     }),
   );
+  expect(rows.some((r) => r.metric.startsWith('impact_adslot_'))).toBe(false);
+  const slots = await ga4ImpactRows(env({}), '2026-12-17', async () =>
+    Response.json({
+      rows: [
+        { dimensionValues: [{ value: 'adslot_closed_prime' }], metricValues: [{ value: '4' }] },
+      ],
+    }),
+  );
+  expect(slots).toContainEqual({ metric: 'impact_adslot_closed', dim: 'prime', value: 4 });
+  expect(slots).toContainEqual({ metric: 'impact_adslot_closed', dim: 'boost', value: 0 });
   expect(rows).toContainEqual({ metric: 'impact_goal_offer', dim: 'all', value: 3 });
   expect(rows).toContainEqual({ metric: 'impact_daily_finish', dim: 'all', value: 0 });
   expect(rows).toContainEqual({ metric: 'impact_reward_open_lt30', dim: 'all', value: 0 });
