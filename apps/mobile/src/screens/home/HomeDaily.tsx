@@ -14,7 +14,7 @@ import { rem } from '../../theme/type';
 import { Card, Pill, Press, Txt } from '../../ui';
 import { Skeleton } from '../../ui/Skeleton';
 
-const TILE_REM = 5; // 뼈대는 위아래 여백 4씩을 뺀 높이로 그린다.
+const TILE_REM = 6.1; // 안쪽 여백 40 + 본문 한 줄 + 사이 10 + 작은 글 한 줄. 뼈대는 위아래 여백 4씩을 뺀 높이로 그린다.
 
 export function HomeDaily() {
   // undefined = 아직 모름(같은 높이의 뼈대를 둔다 — 히어로 바로 아래라 늦게 들어오면 아래 전체가 밀린다).

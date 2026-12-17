@@ -49,7 +49,7 @@
 </script>
 
 {#if t === undefined}
-  <Skeleton height={72} />
+  <Skeleton height={80} />
 {:else if t?.open}
   <button class="card home-daily" data-act="home-daily" disabled={busy} onclick={press} {@attach seen}>
     <span class="row" style="justify-content:space-between;gap:8px">
@@ -66,7 +66,9 @@
     display: grid;
     gap: 4px;
     width: 100%;
-    min-height: 80px;
+    /* 뼈대(80px + 위아래 여백 4px)와 같은 높이. */
+    min-height: 88px;
+    border: 0;
     box-sizing: border-box;
     align-content: center;
     text-align: left;
