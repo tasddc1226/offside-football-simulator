@@ -82,6 +82,7 @@ import { legendToast } from './legendToast';
 import { lostSave } from './lostSave';
 import { manager } from './manager';
 import { manager3 } from './manager3';
+import { managerCredits } from './managerCredits';
 import { market } from './market';
 import { marketChart } from './marketChart';
 import { marketValueChart } from './marketValueChart';
@@ -230,6 +231,7 @@ export const zh = {
   lostSave,
   manager,
   manager3,
+  managerCredits,
   market,
   marketChart,
   marketValueChart,

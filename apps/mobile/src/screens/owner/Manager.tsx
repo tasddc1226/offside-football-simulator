@@ -47,6 +47,7 @@ import { POS_LABEL } from '@offside/game/pos-label';
 import { localCareerNames } from '@offside/game/hof-store';
 import {
   abandonManager,
+  bestFormation,
   choiceOddsLabels,
   clearManagerState,
   coachEffectText,
@@ -73,6 +74,8 @@ import {
   startConfirmLines,
   finishConfirmLines,
 } from '@offside/app-core/manager';
+import { keepManagerCredits, managerCredits } from '@offside/app-core/managerCredits';
+import { managerCreditsText } from '@offside/app-core/i18n/ko/managerCredits';
 import { fundsText } from '@offside/app-core/funds';
 import { managerText as M } from '@offside/app-core/i18n/ko/manager';
 import { manager3Text as T3 } from '@offside/app-core/i18n/ko/manager3';
@@ -98,6 +101,8 @@ import { useRefresh } from '../../ui/refresh';
 import { LoginButtons } from './LoginButtons';
 import { ManagerLive } from './ManagerLive';
 import { buzz } from '../../game/host';
+import { go } from '../../game/nav';
+import { appState } from '../../store';
 import { CountUp } from '../../components/CountUp';
 import { Chips } from '../../sheets/Chips';
 import { Pop } from '../../sheets/anim';
@@ -109,9 +114,6 @@ type CardRules = {
   style: ManagerStyle;
   specials: readonly ('wing' | 'midfield' | 'defense' | 'counter' | 'youth')[];
 };
-const RANK: Record<string, number> = { S: 3, A: 2, B: 1, C: 0 };
-const bestFormation = (m: CardRules): FormationId =>
-  FORMATION_IDS.reduce((a, f) => (RANK[m.mastery[f]!]! > RANK[m.mastery[a]!]! ? f : a));
 const small = { fontSize: rem(FONT.body2) } as const;
 const tiny = { fontSize: rem(FONT.caption) } as const;
 
@@ -339,7 +341,17 @@ export default function Manager() {
     if (next.phase === 'setup') resetPick(next);
     setDelta((x) => ({ d: statDelta(snapshot(st), snapshot(next)), n: x.n + 1 }));
     setSt(next);
+    if (next.phase === 'done' && st.phase !== 'done') creditsNow(next, true);
     return next;
+  }
+  // T-11-971 엔딩 크레딧: 커리어가 끝나는 순간 열고, 확정 전 끝 화면과 감독 카드에서 다시 본다.
+  function credits(m: ManagerCareer, res = m.result, s?: ManagerState, fresh = false) {
+    if (!res) return;
+    appState.managerCredits = managerCredits(m, res, nameOf(m), s, fresh);
+    go('managerCredits');
+  }
+  function creditsNow(s: ManagerState, fresh = false) {
+    if (data?.active) credits(data.active, managerResult(s), s, fresh);
   }
   function answer(id: string, i: number) {
     if (!st) return;
@@ -416,6 +428,7 @@ export default function Manager() {
     if (!st || !res) return;
     const id = st.id;
     if (await run(() => finishManager(id, res))) {
+      keepManagerCredits(st);
       clearManagerState();
       await load();
     }
@@ -739,6 +752,9 @@ export default function Manager() {
               </Txt>
               <CardBody r={result} />
             </View>
+            <Btn testID="manager-credits" onPress={() => creditsNow(st)}>
+              {managerCreditsText.open}
+            </Btn>
             <Txt tone="muted" style={small}>
               {M.doneLead}
             </Txt>
@@ -1176,6 +1192,14 @@ export default function Manager() {
                         </Txt>
                         <CardBody r={r} />
                         <SeasonLog id={m.careerId} log={r.history} />
+                        <Btn
+                          sm
+                          testID="manager-credits"
+                          style={{ alignSelf: 'flex-start' }}
+                          onPress={() => credits(m)}
+                        >
+                          {managerCreditsText.open}
+                        </Btn>
                         {/* 감독 칸 버튼은 왼쪽, T-11-345 경질은 오른쪽 끝에 한 줄로. */}
                         <View
                           style={{

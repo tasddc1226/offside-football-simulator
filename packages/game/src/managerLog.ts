@@ -60,3 +60,16 @@ export function managerSeasonLog(
     };
   });
 }
+
+/** 최고 시즌: 우승이 먼저, 그다음 순위 비율(같으면 먼저 치른 시즌). 쉰 시즌은 뺀다. 맡은 시즌이 없으면 null. */
+export function bestSeasonOf<
+  T extends { club: string | null; title: boolean; rank: number; teams: number },
+>(history: readonly T[]): T | null {
+  return (
+    history
+      .filter((h) => h.club)
+      .sort(
+        (a, b) => Number(b.title) - Number(a.title) || a.rank / a.teams - b.rank / b.teams,
+      )[0] ?? null
+  );
+}

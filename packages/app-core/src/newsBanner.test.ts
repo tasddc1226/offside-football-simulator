@@ -20,6 +20,7 @@ const EXPECTED: Record<Screen, boolean> = {
   funds: true,
   shop: true,
   manager: true,
+  managerCredits: true,
   recap: true,
   cup: true,
   league: true,

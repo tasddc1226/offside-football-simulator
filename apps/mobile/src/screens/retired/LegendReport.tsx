@@ -10,16 +10,8 @@ import { WALL_OF_HONOR_TITLE_ID } from '@offside/contracts/hof-rules';
 import { retirementPotentialNote } from '@offside/app-core/potential-view';
 import { potentialFlowLines, potentialSeedLines } from '@offside/app-core/potential-flow';
 import { gamePotentialText as P } from '@offside/app-core/i18n/ko/gamePotential';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  Animated,
-  Easing,
-  Text,
-  useWindowDimensions,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSnapshot } from 'valtio';
 import { legendScoreBreakdown, legendTitle } from '@offside/game/season';
 import {
@@ -33,7 +25,7 @@ import {
 } from '@offside/game/retirement-report';
 import { POS_LABEL } from '@offside/game/pos-label';
 import { fmtValue, seasonLabelOf, totals } from '@offside/app-core/format';
-import { EVENT_ICON, yearsOf } from '@offside/app-core/legendReport';
+import { yearsOf } from '@offside/app-core/legendReport';
 import { legendText as L } from '@offside/app-core/i18n/ko/legend';
 import { gameTrophyText as GT } from '@offside/app-core/i18n/ko/gameTrophy';
 import { TrophyYears } from '../game/TrophyTab';
@@ -56,8 +48,8 @@ import { Press } from '../../ui/Press';
 import { scrollToView } from '../../ui/scroll';
 import { Txt } from '../../ui/Txt';
 import { ClubMark } from '../../ui/ClubBadge';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Pop, POP, Reveal, useProgress, useRevealed } from './credit';
+import { Pop, Reveal, useRevealed } from './credit';
+import { Chapter, ChStat, EventLine, Finale, RollLine, ScrollCue, Stat } from './filmParts';
 import { FilmBackdrop, FilmPill, FText, H2, Kicker, useFilm } from './film';
 import { gradeTier } from '@offside/app-core/reveal';
 import { loadKey, saveKey } from '@offside/game/storage';
@@ -748,7 +740,7 @@ export function LegendReport({
         {d || rnGranted || v.wallOfHonor ? <LateCredits v={v} rn={rnv} /> : null}
 
         <Reveal id="finale" testID="credit-finale">
-          <Finale v={v} />
+          <Finale name={v.name} age={v.age} club={v.lastClub} clubId={v.lastClubId} />
         </Reveal>
       </FilmBackdrop>
 
@@ -829,213 +821,6 @@ export function LegendReport({
   );
 }
 
-/** 통산 기록 한 칸(웹 .film-stats div: 3열). */
-function Stat({
-  label,
-  value,
-  run,
-  playing,
-}: {
-  label: string;
-  value: number;
-  run: boolean;
-  playing: boolean;
-}) {
-  return (
-    <View style={{ width: '33.333%', alignItems: 'center' }}>
-      <FText display={700} size={2} lh={1.05}>
-        <CountUp value={value} animate={playing} run={run} />
-      </FText>
-      <FText tone="muted" size={0.75}>
-        {label}
-      </FText>
-    </View>
-  );
-}
-
-/** 스크롤 안내(웹 .film-cue): 화살표가 위아래로 까딱인다. 첫 장면(여정)이 올라오면 거둔다. */
-function ScrollCue() {
-  const f = useFilm();
-  const [p] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const ease = Easing.inOut(Easing.ease);
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(p, { toValue: 1, duration: 800, easing: ease, useNativeDriver: true }),
-        Animated.timing(p, { toValue: 0, duration: 800, easing: ease, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [p]);
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ position: 'absolute', left: 0, right: 0, bottom: 18, alignItems: 'center', gap: 4 }}
-    >
-      <FText tone="muted" size={0.75}>
-        {L.scrollCue}
-      </FText>
-      <Animated.Text
-        style={{
-          fontSize: rem(FONT.title3),
-          color: f.gold,
-          transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }],
-        }}
-      >
-        ↓
-      </Animated.Text>
-    </View>
-  );
-}
-
-/** 챕터 레일: 왼쪽 세로선 위에 클럽마다 금색 점 하나. 장면이 올라오면 선이 위에서 아래로 그려진다. */
-function Chapter({ last, children }: { last: boolean; children: ReactNode }) {
-  const f = useFilm();
-  const revealed = useRevealed();
-  const p = useProgress(revealed, 1100, { easing: Easing.bezier(0.3, 0.7, 0.3, 1) });
-  return (
-    <View style={{ paddingLeft: 26, paddingBottom: 34 }}>
-      <Animated.View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          left: 5,
-          top: 10,
-          bottom: -10,
-          width: 2,
-          transformOrigin: 'top',
-          transform: [{ scaleY: p }],
-        }}
-      >
-        <LinearGradient
-          colors={[f.gold, last ? 'rgba(240,180,55,0)' : f.line]}
-          style={{ flex: 1 }}
-        />
-      </Animated.View>
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          left: -4,
-          top: 2,
-          width: 20,
-          height: 20,
-          borderRadius: RADIUS.sm,
-          backgroundColor: f.goldRing,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <View style={{ width: 12, height: 12, borderRadius: RADIUS.xs, backgroundColor: f.gold }} />
-      </View>
-      {children}
-    </View>
-  );
-}
-
-function ChStat({ n, label }: { n: number; label: string }) {
-  return (
-    <FText tone="muted" size={0.8125}>
-      <FText display={700} size={1.125} style={{ marginRight: 2 }}>
-        {n}
-      </FText>
-      {label}
-    </FText>
-  );
-}
-
-/** 챕터·대표팀의 사건 줄(웹 .ch-events): 한 줄씩 밀려 들어온다. */
-function Events({ list, style }: { list: ChapterEvent[]; style?: StyleProp<ViewStyle> }) {
-  return (
-    <View style={[{ gap: 8 }, style]}>
-      {list.map((e, j) => (
-        <EventLine key={j} e={e} j={j} />
-      ))}
-    </View>
-  );
-}
-
-function EventLine({ e, j }: { e: ChapterEvent; j: number }) {
-  const revealed = useRevealed();
-  const p = useProgress(revealed, 600, { delay: j * 160 + 350, easing: Easing.out(Easing.ease) });
-  return (
-    <Animated.View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'baseline',
-        gap: 6,
-        opacity: p,
-        transform: [{ translateX: p.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }],
-      }}
-    >
-      <FText
-        tone="gold"
-        size={e.kind === 'trophy' ? 0.9375 : 0.75}
-        style={{ width: 20, textAlign: 'center' }}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      >
-        {EVENT_ICON[e.kind]}
-      </FText>
-      <FText
-        size={0.875}
-        lh={1.4}
-        tone={e.kind === 'story' ? 'muted' : 'ink'}
-        bold={e.kind === 'trophy'}
-        italic={e.kind === 'story'}
-        style={{ flex: 1 }}
-      >
-        {e.text}
-        {e.years.length > 1 ? (
-          <FText tone="gold" size={0.875} lh={1.4} bold={e.kind === 'trophy'}>
-            {' '}
-            ×{e.years.length}
-          </FText>
-        ) : null}
-        <FText tone="muted" display={500} size={0.8125} lh={1.4}>
-          {'   '}
-          {yearsOf(e.years)}
-        </FText>
-      </FText>
-    </Animated.View>
-  );
-}
-
-/** 우승 연혁: 엔딩 크레딧처럼 가운데 선을 두고 왼쪽엔 이름(오른쪽 정렬), 오른쪽엔 연도. */
-function RollLines({ list, from }: { list: HonourLine[]; from: number }) {
-  return (
-    <>
-      {list.map((h, j) => (
-        <RollLine key={h.name} h={h} i={from + j} />
-      ))}
-    </>
-  );
-}
-function RollLine({ h, i }: { h: HonourLine; i: number }) {
-  const revealed = useRevealed();
-  const p = useProgress(revealed, 600, { delay: i * 90 + 200, easing: Easing.out(Easing.ease) });
-  return (
-    <Animated.View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'baseline',
-        columnGap: 16,
-        transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
-      }}
-    >
-      <FText bold size={0.9375} lh={1.35} style={{ flex: 1, textAlign: 'right' }}>
-        {tn(h.name)}
-        {h.years.length > 1 ? ` ×${h.years.length}` : ''}
-      </FText>
-      <FText tone="muted" display={400} size={0.9375} ls={0.06} style={{ flex: 1 }}>
-        {yearsOf(h.years)}
-      </FText>
-    </Animated.View>
-  );
-}
-
 /** 몸값 흐름 장면: 장면이 올라온 뒤에 선을 긋는다. */
 function ValueScene({ rows }: { rows: NonNullable<LegendView['d']>['career'] }) {
   const go = useRevealed();
@@ -1046,41 +831,33 @@ function ValueScene({ rows }: { rows: NonNullable<LegendView['d']>['career'] }) 
   );
 }
 
-/** 마지막 휘슬. 'Full Time'은 장면이 올라오고 1초 뒤 튀어 오른다. */
-function Finale({ v }: { v: LegendView }) {
-  const f = useFilm();
-  const revealed = useRevealed();
-  const p = useProgress(revealed, 600, { delay: 1000, easing: POP });
+/** 챕터·대표팀의 사건 줄(웹 .ch-events). */
+function Events({ list, style }: { list: ChapterEvent[]; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={{ alignItems: 'center', gap: 12, paddingTop: 36, paddingBottom: 8 }}>
-      <ClubMark name={v.lastClub} id={v.lastClubId} size={56} />
-      <Kicker>The Final Whistle</Kicker>
-      <FText tone="muted" size={0.9375} lh={1.6} center style={{ marginTop: 6 }}>
-        {L.finaleLine1({ age: v.age, club: tn(v.lastClub) })}
-        {'\n'}
-        {L.finaleLine2}
-      </FText>
-      <H2 size={1.75}>{L.thanks({ name: v.name })}</H2>
-      <Animated.View
-        style={{
-          marginTop: 18,
-          borderTopWidth: 1,
-          borderBottomWidth: 1,
-          borderColor: f.goldLine,
-          paddingVertical: 6,
-          transform: [{ scale: p }],
-        }}
-      >
-        <FText
-          tone="gold"
-          display={700}
-          size={2.5}
-          lh={1.55}
-          style={{ letterSpacing: rem(2.5) * 0.22, paddingLeft: rem(2.5) * 0.22 }}
-        >
-          Full Time
-        </FText>
-      </Animated.View>
+    <View style={[{ gap: 8 }, style]}>
+      {list.map((e, j) => (
+        <EventLine
+          key={j}
+          kind={e.kind}
+          text={e.text}
+          n={e.years.length}
+          when={yearsOf(e.years)}
+          j={j}
+        />
+      ))}
     </View>
   );
+}
+
+/** 우승 연혁 줄들. */
+function RollLines({ list, from }: { list: HonourLine[]; from: number }) {
+  return list.map((h, j) => (
+    <RollLine
+      key={h.name}
+      name={tn(h.name)}
+      n={h.years.length}
+      when={yearsOf(h.years)}
+      i={from + j}
+    />
+  ));
 }

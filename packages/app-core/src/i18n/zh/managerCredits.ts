@@ -1,0 +1,30 @@
+import type { Translation } from '../core';
+import type { ManagerCreditsMsgs } from '../ko/managerCredits';
+
+export const managerCredits: Translation<ManagerCreditsMsgs> = {
+  open: '觀看片尾名單',
+  reportLabel: (p) => `${p.name} 總教練生涯片尾名單`,
+  role: '總教練',
+  endedAge: (p) => `${p.age}歲結束生涯`,
+  winRate: (p) => `勝率 ${p.pct}%`,
+  statSeasons: '賽季',
+  statGames: '比賽',
+  statWins: '勝場',
+  scrollCue: '往下捲動，回顧總教練生涯',
+  seasons: (p) => `第${p.list}賽季`,
+  times: (p) => `${p.n}次`,
+  journeyTitle: '執教球隊',
+  bestTitle: '最佳賽季',
+  bestRank: (p) => `${p.teams}隊中第${p.rank}名`,
+  honoursTitle: '冠軍與獎項',
+  leagueTitle: (p) => `${p.league} 冠軍`,
+  award: '年度最佳總教練',
+  tacticsTitle: '戰術',
+  attrsTitle: '總教練能力值',
+  playersTitle: '主要球員',
+  playersNote: '各賽季隊內最佳射手',
+  starLine: (p) => `${p.seasons}次 · ${p.goals}球`,
+  youth: (p) => `培養到聯賽平均以上的青訓球員 ${p.n}人`,
+  gradeTitle: '總教練卡等級',
+  toCard: '前往總教練卡',
+};

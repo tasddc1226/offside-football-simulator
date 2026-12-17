@@ -29,6 +29,10 @@ type Saved = {
   phase?: unknown;
 };
 
+/** 이 감독 커리어의 세이브가 기기에 남아 있는지. 감독 카드로 확정하거나 선수로 되돌리면 지워진다. */
+export const managerSaved = (id: string): boolean =>
+  [MANAGER3_RESUME_KEY, MANAGER_RESUME_KEY].some((k) => loadKey<Saved>(k)?.id === id);
+
 /** 감독 키우기(엔진 3) 세이브. 끝낸 시즌 수만 있고 총 시즌은 없다. */
 function resume3(): ManagerResume | null {
   const s = loadKey<Saved>(MANAGER3_RESUME_KEY);

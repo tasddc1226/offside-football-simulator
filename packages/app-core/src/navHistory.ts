@@ -9,6 +9,7 @@
 // 기록까지 되돌아간다(navStep).
 import type { BoardKey } from '@offside/contracts/board-limits';
 import type { Candidate } from '@offside/game/candidates';
+import { managerSaved } from './managerResume.js';
 import type { CreateStep } from './state.js';
 import type { AppState, LegendView, Screen, TeamView } from './state.js';
 
@@ -24,6 +25,8 @@ export interface NavEntry {
   createStep?: CreateStep;
   legend: LegendView | null;
   legendBack: AppState['legendBack'];
+  /** T-11-971 감독 엔딩 크레딧. */
+  managerCredits?: AppState['managerCredits'];
   /** T-10-130 구단주 팀 안의 화면 · 기록실 팀 랭킹에서 연 팀 프로필. */
   teamView: TeamView;
   hofTeam: string | null;
@@ -51,6 +54,7 @@ export function navKey(s: AppState): string {
   }
   if (screen === 'board') return `board:${s.board}:${s.boardOpenId ?? ''}`;
   if (screen === 'legend') return `legend:${legendId(s.legend)}`;
+  if (screen === 'managerCredits') return `managerCredits:${s.managerCredits?.id ?? ''}`;
   if (screen === 'honors' && s.honorsVisit) return `honors:${s.honorsVisit}`;
   // 팀·시즌 업적은 같은 화면의 탭이라 한 기록으로 친다.
   if (screen === 'team') return `team:${s.teamView === 'achievements' ? 'team' : s.teamView}`;
@@ -72,6 +76,7 @@ export function navSnapshot(s: AppState, y: number): NavEntry {
       : null,
     legend: s.legend,
     legendBack: s.legendBack,
+    managerCredits: s.managerCredits,
     teamView: s.teamView,
     hofTeam: s.hof.tab === 'teams' ? s.hof.team : null,
     hofOwner: s.hof.tab === 'teams' && !!s.hof.team && !!s.hof.owner,
@@ -86,7 +91,8 @@ export function navRestore(s: AppState, e: NavEntry): Screen {
   if (
     (screen === 'create' && live) ||
     (screen === 'game' && !live) ||
-    (screen === 'legend' && !e.legend)
+    (screen === 'legend' && !e.legend) ||
+    (screen === 'managerCredits' && !e.managerCredits)
   )
     screen = 'home';
   if (screen === 'create') {
@@ -103,6 +109,13 @@ export function navRestore(s: AppState, e: NavEntry): Screen {
     s.legend = e.legend;
     s.legendBack = e.legendBack;
   }
+  // T-11-971 연 순간의 값(휘슬 · 등급 공개, 확정 버튼)을 되풀이하지 않는다. 확정했는지는 지금 세이브로 다시 본다.
+  if (screen === 'managerCredits' && e.managerCredits)
+    s.managerCredits = {
+      ...e.managerCredits,
+      fresh: false,
+      pending: managerSaved(e.managerCredits.id),
+    };
   if (screen === 'team') s.teamView = e.teamView;
   s.honorsVisit = screen === 'honors' ? (e.honorsVisit ?? null) : null;
   if (screen === 'hof' && (s.hof.team !== e.hofTeam || !!s.hof.owner !== !!e.hofOwner))
