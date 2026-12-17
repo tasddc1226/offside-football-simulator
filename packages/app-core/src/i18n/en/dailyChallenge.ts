@@ -12,7 +12,9 @@ export const dailyChallenge: Translation<DailyChallengeMsgs> = {
   tileTop: (p) => `Yesterday's best ${p.score}`,
   pot: (p) => `Potential ${p.grade}`,
   rule1: 'Everyone plays the same player with the same seed.',
-  rule2: 'You get one official run a day.',
+  rule2:
+    'One run a day, over multiple seasons until retirement. Resume from Home on this device before time runs out.',
+  seasonsDone: (n) => (n === 0 ? 'First season' : `Seasons played: ${n}`),
   rule3: 'When you retire, your legend score sets your rank.',
   keepNote: 'Your current career stays as it is.',
   noReward: "Results don't count toward cards, the Hall of Fame, or club funds.",

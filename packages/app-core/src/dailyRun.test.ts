@@ -79,6 +79,7 @@ async function playThroughActions(opts: {
     scrollTop: vi.fn(),
     uploadSeason: vi.fn(),
     uploadRetirement: vi.fn(),
+    dailyMilestone: vi.fn(),
     trackPage: (p) => {
       if (p === 'dailyResult')
         retired = loadDaily()?.result ? ({ score: loadDaily()!.result!.score } as HofEntry) : null;
@@ -142,7 +143,7 @@ async function playThroughActions(opts: {
     }
     await vi.advanceTimersByTimeAsync(1000);
   }
-  return { state, retired: retired as HofEntry | null, resumed };
+  return { milestones: host.dailyMilestone, state, retired: retired as HofEntry | null, resumed };
 }
 
 describe('오늘의 커리어 판 (T-11-865b)', () => {
@@ -180,7 +181,14 @@ describe('오늘의 커리어 판 (T-11-865b)', () => {
   }, 60_000);
 
   it('도중에 앱을 껐다 켜도(저널로 다시 열기) 같은 상태에서 이어진다', async () => {
-    const { resumed, retired, state } = await playThroughActions({ retireAt: 28, resumeAt: 3 });
+    const { milestones, resumed, retired, state } = await playThroughActions({
+      retireAt: 28,
+      resumeAt: 3,
+    });
+    expect(milestones).toHaveBeenCalledTimes(3);
+    expect(milestones).toHaveBeenNthCalledWith(1, 'phase_one');
+    expect(milestones).toHaveBeenNthCalledWith(2, 'season_one');
+    expect(milestones).toHaveBeenNthCalledWith(3, 'season_five');
     expect(resumed).not.toBeNull();
     expect(resumed!.after).toBe(resumed!.before);
     expect(retired).not.toBeNull();

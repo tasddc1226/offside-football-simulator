@@ -110,7 +110,9 @@ test('조별 경기: 예상 승 · 무 · 패와 명단 기준 안내', async ({
 
 test('토너먼트 경기: 비기면 승부차기 안내를 붙인다', async ({ page }) => {
   await open(page, 'r64', null);
-  await expect(page.locator('[data-cup-odds]')).toContainText('승부차기로 가려요');
+  await expect(page.locator('[data-cup-odds]')).toContainText(
+    '90분 기준이에요. 토너먼트에서 비기면 승부차기로 결정해요',
+  );
 });
 
 // T-11-407 모든 경기: 참가하지 않은 사람도 명단이 잠긴 경기의 예상 막대를 보고, 끝난 경기는 '경기 전 예상'으로 남는다.

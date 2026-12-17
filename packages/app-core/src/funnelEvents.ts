@@ -128,6 +128,12 @@ const wingerActions = [
 export type WingerAction = (typeof wingerActions)[number];
 
 const impactActions = [
+  'create_pos',
+  'create_focus',
+  'create_trait',
+  'create_info',
+  'create_candidates',
+  'create_start',
   'goal_offer',
   'goal_pick',
   'academy_offer',
@@ -148,6 +154,7 @@ export function impactOnce(send: (e: FunnelEvent) => void) {
   };
   return Object.assign(record, {
     started(matches: boolean) {
+      record('create_start');
       if (seen.has('goal_offer'))
         record(matches && seen.has('goal_pick') ? 'goal_enroll_pick' : 'goal_enroll_skip');
     },
@@ -187,7 +194,18 @@ export type FunnelEvent =
 /** T-11-970 오늘의 커리어 홈 칸이 보일 때 이 기기의 오늘 판 상태와, 칸 밖 단계. */
 const DAILY_TILE_STATES = ['none', 'playing', 'done'] as const;
 export type DailyTileState = (typeof DAILY_TILE_STATES)[number];
-const DAILY_ACTIONS = ['intro_view', 'start', 'resume', 'finish'] as const;
+const DAILY_ACTIONS = [
+  'intro_view',
+  'start',
+  'resume',
+  'finish',
+  'phase_one',
+  'season_one',
+  'season_five',
+  'submitted',
+  'submit_failed',
+  'submit_late',
+] as const;
 export type DailyAction = (typeof DAILY_ACTIONS)[number];
 
 /** T-11-860f 길드 추천 카드 실험 이름(guildPromo.ts가 다시 내보낸다). 첫 화면 번들에 배정 코드가 실리지 않게 여기 둔다. */

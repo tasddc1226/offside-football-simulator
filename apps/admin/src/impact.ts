@@ -96,6 +96,37 @@ export function engagement(rep: KpiReport, now: number) {
   const latest = (key: string) => (last ? get(last, key) : null);
   const section = (prefix: string, labels: Record<string, string>) =>
     Object.entries(labels).map(([key, label]) => ({ label, count: latest(prefix + key) }));
+  const slots = Object.entries({
+    candidates: '후보',
+    peek: '미리 보기',
+    boost: '잠재력 강화',
+    repick: '상대 변경',
+    season: '시즌 결산',
+    attendance: '출석',
+    prime: '전성기 연장',
+    auction: '경매',
+    income: '경기 수입',
+  }).flatMap(([dim, label]) => {
+    const read = (k: string) => (last ? valueOn(idx, last, 'impact_adslot_' + k, [dim]) : null);
+    const press = read('press'),
+      earned = read('earned'),
+      closed = read('closed'),
+      failed = read('failed'),
+      long = read('long'),
+      short = read('short');
+    if (!press && !earned && !closed && !failed && !long && !short) return [];
+    return [
+      {
+        label,
+        press,
+        earned,
+        closed,
+        failed,
+        long,
+        timed: long !== null && short !== null ? long + short : null,
+      },
+    ];
+  });
   const groups = ['pick', 'skip'].map((g) => {
     const rate = (offset: number) => {
       let total = 0,
@@ -111,12 +142,28 @@ export function engagement(rep: KpiReport, now: number) {
       }
       return total ? { total, returns, pct: Math.round((1000 * returns) / total) / 10 } : null;
     };
-    return { label: g === 'pick' ? '선택 유지' : '미선택', d1: rate(1), d7: rate(7) };
+    const enrolled = complete.slice(-14).reduce<number | null>((n, d) => {
+      const v = get(d, 'goal_enroll_' + g);
+      return v === null ? n : (n ?? 0) + v;
+    }, null);
+    return { enrolled, label: g === 'pick' ? '선택 유지' : '미선택', d1: rate(1), d7: rate(7) };
   });
   return {
     last,
     groups,
+    slots,
     sections: [
+      {
+        title: '새 커리어',
+        items: section('create_', {
+          pos: '포지션',
+          focus: '주력',
+          trait: '특성',
+          info: '정보',
+          candidates: '후보',
+          start: '시작 확정',
+        }),
+      },
       {
         title: '오늘의 커리어',
         items: section('daily_', {
@@ -125,7 +172,13 @@ export function engagement(rep: KpiReport, now: number) {
           intro_view: '소개',
           start: '시작',
           resume: '이어하기',
-          finish: '완주',
+          phase_one: '첫 구간',
+          season_one: '시즌 1 완료',
+          season_five: '시즌 5 완료',
+          finish: '은퇴',
+          submitted: '제출 성공',
+          submit_failed: '제출 실패',
+          submit_late: '마감 후 제출',
         }),
       },
       {

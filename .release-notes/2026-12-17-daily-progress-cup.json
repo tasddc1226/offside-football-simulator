@@ -1,0 +1,26 @@
+{
+  "id": "daily-progress-cup-1217-v1",
+  "availability": "web-app",
+  "title": "오늘의 커리어 진행과 컵 승부차기",
+  "items": [
+    "오늘의 커리어에서 마친 시즌 수와 남은 시간을 함께 볼 수 있어요. 컵 경기에서는 90분 예상과 승부차기 결과를 구분해 안내해요."
+  ],
+  "en": {
+    "title": "Daily progress and cup shootouts",
+    "items": [
+      "See seasons completed alongside time left in Today’s Career. Cup matches now explain how 90-minute odds relate to penalty shootouts."
+    ]
+  },
+  "ja": {
+    "title": "今日のキャリアの進捗とカップ戦のPK",
+    "items": [
+      "今日のキャリアで終了したシーズン数と残り時間を確認できます。カップ戦では90分の予想とPK戦の結果を分けて説明します。"
+    ]
+  },
+  "zh": {
+    "title": "今日生涯進度與盃賽 PK 大戰",
+    "items": [
+      "今日生涯可同時查看已完成的賽季數與剩餘時間。盃賽會分別說明 90 分鐘預測與 PK 大戰結果。"
+    ]
+  }
+}

@@ -282,6 +282,9 @@ describe('T-11-811 rewarded failure reason', () => {
     expect(
       h.events.filter((e) => e.name.startsWith('reward_ad_')).map((e) => e.params.open_bucket),
     ).toEqual(['lt30', '30_59', '60_119', '120plus', undefined, undefined, undefined]);
+    expect(h.events.filter((e) => e.name === 'adslot_long_boost')).toHaveLength(2);
+    expect(h.events.filter((e) => e.name === 'adslot_short_boost')).toHaveLength(2);
+    expect(h.events.filter((e) => e.name === 'adslot_closed_boost')).toHaveLength(6);
     expect(JSON.stringify(h.events)).not.toContain('29999');
   });
   it('adds an allowlisted reason only to failed events', async () => {

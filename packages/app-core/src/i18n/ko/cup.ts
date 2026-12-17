@@ -170,7 +170,8 @@ const ko = {
   oddsLine: (p: { win: number; draw: number; loss: number }) =>
     `예상 승 ${p.win}% · 무 ${p.draw}% · 패 ${p.loss}%`,
   oddsNote: '지금 두 팀 명단으로 계산했어요. 명단은 경기 1시간 전에 잠겨요.',
-  oddsKoNote: '토너먼트에서 비기면 승부차기로 가려요.',
+  oddsKoNote: '예상 승·무·패는 90분 기준이에요. 토너먼트에서 비기면 승부차기로 결정해요.',
+  pensNote: '90분 동안 비겨서 승부차기로 승패가 갈렸어요. 경기 전 승률에는 승부차기가 빠져 있어요.',
   // T-11-407 모든 경기 예상(경기 줄 아래 막대).
   matchOddsLabel: '예상',
   matchOddsBefore: '경기 전 예상',

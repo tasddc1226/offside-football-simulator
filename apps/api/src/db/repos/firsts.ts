@@ -234,22 +234,37 @@ async function claimStatements(db: Db, list: SeasonCareer[], repair = false) {
 /** 공개 순위에서 뺀(자동 플레이로 판정된) 커리어는 기록을 쥘 수 없다. */
 const shown = (careerId: string) => and(eq(careers.id, careerId), eq(careers.hidden, 0));
 
+// 시즌 저장 배치의 끝에서 읽으면 같은 트랜잭션의 최신 판정 근거를 별도 왕복 없이 얻는다.
+export function firstsQueries(db: Db, careerId: string) {
+  return [
+    db.select(careerColumns).from(careers).where(shown(careerId)),
+    db
+      .select({ ...seasonColumns, signalsJson: careerSeasons.signalsJson })
+      .from(careerSeasons)
+      .where(eq(careerSeasons.careerId, careerId)),
+  ] as const;
+}
+type Queries = ReturnType<typeof firstsQueries>;
+export type FirstsSnapshot = [Awaited<Queries[0]>, Awaited<Queries[1]>];
+
 /** 한 커리어를 다시 판정해 더 나은 기록이면 반영한다. 바뀐 게 있으면 true(목록 캐시를 지울지 판단용).
  * legendOnly: 은퇴 때는 새로 가능해지는 기록이 레전드 점수뿐이라 시즌을 읽지 않는다. */
 export async function recordCareerFirsts(
   db: Db,
   careerId: string,
-  { legendOnly = false, automaticHiding = true } = {},
+  {
+    legendOnly = false,
+    automaticHiding = true,
+    prefetched,
+  }: {
+    legendOnly?: boolean;
+    automaticHiding?: boolean;
+    prefetched?: FirstsSnapshot | undefined;
+  } = {},
 ): Promise<boolean> {
   const [cs, rows] = legendOnly
     ? [await db.select(careerColumns).from(careers).where(shown(careerId)), []]
-    : await db.batch([
-        db.select(careerColumns).from(careers).where(shown(careerId)),
-        db
-          .select({ ...seasonColumns, signalsJson: careerSeasons.signalsJson })
-          .from(careerSeasons)
-          .where(eq(careerSeasons.careerId, careerId)),
-      ]);
+    : (prefetched ?? (await db.batch([...firstsQueries(db, careerId)])));
   const [career] = toCareers(cs, rows);
   if (!career) return false;
   // 방금 올라온 시즌까지 모은 신호가 자동 플레이로 확실하면 기록을 쥐지 못하게 뺀다(모든 시즌 업로드가 여기를 지난다).

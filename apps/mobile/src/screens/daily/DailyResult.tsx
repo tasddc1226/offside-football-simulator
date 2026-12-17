@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import type { DailyMeResponse } from '@offside/contracts';
 import { dailyDayOf } from '@offside/contracts/daily-challenge';
 import { fetchDailyMe } from '@offside/app-core/api/daily';
+import { trackFunnel } from '../../analytics';
 import { uploadDailyResult } from '@offside/app-core/dailyRun';
 import { loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
 import { dailyDateLabel, dailyMeView, dailyResultView } from '@offside/app-core/dailyView';
@@ -26,6 +27,15 @@ export default function DailyResult() {
     const local = loadDaily();
     if (local?.status === 'done' && local.result) {
       const r = await uploadDailyResult();
+      if (!local.me)
+        trackFunnel({
+          kind: 'daily',
+          action: r.ok
+            ? 'submitted'
+            : r.error.reason === 'DAILY_LATE'
+              ? 'submit_late'
+              : 'submit_failed',
+        });
       setSaved(r.saved);
       if (r.ok) {
         setMe(r.me);

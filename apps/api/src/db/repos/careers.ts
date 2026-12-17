@@ -45,7 +45,7 @@ import { sha256Hex } from '../hash.js';
 import { retryTransientRead, retryTransientWrite } from '../retry.js';
 import { kstDay } from '../../time.js';
 import { queueFirstsRejudge, queuedFirstsRevision } from './firstsMutations.js';
-import { honorsOf, hideCareerStatements } from './firsts.js';
+import { firstsQueries, type FirstsSnapshot, honorsOf, hideCareerStatements } from './firsts.js';
 import {
   appMeta,
   cards,
@@ -119,6 +119,10 @@ export async function putCareerSeason(
   db: Db,
   input: PutCareerSeasonInput,
 ): Promise<'active' | 'retired'> {
+  return (await saveSeason(db, input, false)).status;
+}
+
+export async function saveSeason(db: Db, input: PutCareerSeasonInput, readFirsts: boolean) {
   const {
     careerId,
     profileId,
@@ -292,10 +296,13 @@ export async function putCareerSeason(
             sql`exists (select 1 from career_seasons where career_id = ${careerId} and year = ${year} and upload_hash = ${uploadHash})`,
           )
         : []),
+      ...(readFirsts ? firstsQueries(db, careerId) : []),
       db.select({ status: careers.status }).from(careers).where(eq(careers.id, careerId)),
     ]),
   );
-  return (results.at(-1) as { status: 'active' | 'retired' }[])[0]!.status;
+  const status = (results.at(-1) as { status: 'active' | 'retired' }[])[0]!.status;
+  const prefetched = readFirsts ? (results.slice(-3, -1) as FirstsSnapshot) : undefined;
+  return { status, prefetched };
 }
 
 export type PutRetirementInput = {

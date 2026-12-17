@@ -147,7 +147,7 @@
 <div class="wrap" class:has-tabbar={!showAction} class:has-actionbar={showAction}>
   <Topbar sticky />
   <!-- T-11-865 오늘의 커리어 판이면 맨 위에 띠와 남은 시간(1분마다 다시 그린다). -->
-  {#if s.daily}<div class="daily-band" data-daily-band role="status">{dailyBand(s.daily.day, now)}</div>{/if}
+  {#if s.daily}<div class="daily-band fs-sm" style="text-align:center;font-weight:700;padding:8px 4px;line-height:1.5" data-daily-band role="status">{dailyBand(s.daily.day, now, s.career.length)}</div>{/if}
   <section class="player">
     <div class="chalk"></div>
     <button class="avatar-btn" class:fresh={!lookSeenNow} data-act="avatar-look" aria-label={LK.open} onclick={openLook}><PixelAvatar spec={avatar} /><span class="avatar-chip" aria-hidden="true">✎ {LK.chip}</span></button>

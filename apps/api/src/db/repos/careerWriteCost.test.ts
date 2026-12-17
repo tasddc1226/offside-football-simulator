@@ -4,7 +4,7 @@ import { createTestD1, type TestD1 } from '../../test/d1.js';
 import { TEST_CAREER } from '../../test/http.js';
 import { createDb } from '../client.js';
 import { createProfile } from './profiles.js';
-import { putCareerSeason } from './careers.js';
+import { saveSeason, putCareerSeason } from './careers.js';
 
 const ID = '6dd535d6-6956-47eb-a36a-dc1645aff5c0';
 const T0 = '2026-10-18T00:00:00.000Z';
@@ -67,7 +67,10 @@ it.each(['Alpha', null])(
     const db = createDb(client);
     await putCareerSeason(db, { ...input, year: 2026, now: T0 });
     batches.length = 0;
-    await putCareerSeason(db, { ...input, year: 2027, now: T1 });
+    const { prefetched, status } = await saveSeason(db, { ...input, year: 2027, now: T1 }, true);
+    expect(status).toBe('active');
+    expect(prefetched?.[0]).toHaveLength(1);
+    expect(prefetched?.[1]).toHaveLength(2);
     expect(batches).toHaveLength(1);
     // Hot-path write budget: new indexes must account for write amplification.
     const [repairWrites, careerWrites, nameWrites] = batches[0]!;

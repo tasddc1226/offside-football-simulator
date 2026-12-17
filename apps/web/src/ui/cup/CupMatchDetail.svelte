@@ -64,6 +64,7 @@
           <span class="pill">{L.pens(detail.cup.pens)}</span>
           <b>{L.penWinner({ team: win === 'away' ? d.away.name : d.home.name })}</b>
         </p>
+        <p class="muted fs-sm">{L.pensNote}</p>
       {:else if detail.cup.forfeit}
         <p class="muted fs-sm">{L.forfeitNote}</p>
       {:else if win}

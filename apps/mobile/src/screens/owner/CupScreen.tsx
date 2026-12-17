@@ -578,7 +578,7 @@ function CupMatchDetail({
               {verdict ? <Txt bold>{verdict}</Txt> : null}
               {info.pens ? (
                 <Txt v="sm" tone="muted">
-                  {L.pens({ home: info.pens.home, away: info.pens.away })}
+                  {L.pens({ home: info.pens.home, away: info.pens.away })} {L.pensNote}
                 </Txt>
               ) : null}
               {info.forfeit ? (
