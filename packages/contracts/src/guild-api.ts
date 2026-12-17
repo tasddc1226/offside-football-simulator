@@ -179,7 +179,7 @@ export const GuildMeResponseSchema = z.strictObject({
     key: GuildMemberKeySchema,
     /** 초대 코드(길드원에게만). */
     code: z.string(),
-    /** 이름을 다시 바꿀 수 있는 시각(지금 바꿀 수 있으면 null). */
+    /** 이름 · 엠블럼을 다시 바꿀 수 있는 시각(지금 바꿀 수 있으면 null). */
     renameAt: IsoUtcSchema.nullable(),
     ...GuildLevelFields,
   }).nullable(),
@@ -240,7 +240,7 @@ export const GuildCreateBodySchema = z.strictObject({
   welcomeNew: z.boolean().default(false),
 });
 export type GuildCreateBody = z.input<typeof GuildCreateBodySchema>;
-/** `PATCH /v1/guilds/:id` 길드장만. 이름 · 엠블럼은 30일에 한 번(가려진 이름은 바로). */
+/** `PATCH /v1/guilds/:id` 길드장만. 이름 · 엠블럼은 30일에 한 번(가려진 이름은 바로), 소개 · 언어 · 가입 방식은 언제든. */
 export const GuildPatchBodySchema = z
   .strictObject({
     name: GuildNameSchema.optional(),

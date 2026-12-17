@@ -408,6 +408,50 @@ describe('길드 (T-11-860)', () => {
     expect((await page(id)).guild.name).toBe('착한이름');
   });
 
+  it('가입 방식은 엠블럼이 같이 와도 대기 없이 바뀌고, 이름 변경 기회를 쓰지 않는다(T-11-972)', async () => {
+    await open();
+    const a = await owner('장', true);
+    const id = await createOk(a.cookie);
+    const patch = (body: Record<string, unknown>) =>
+      call('PATCH', `/v1/guilds/${id}`, { cookie: a.cookie, body });
+    // 옛 화면은 엠블럼을 늘 같이 보낸다.
+    for (const joinMode of ['apply', 'invite', 'open', 'apply']) {
+      expect((await patch({ joinMode, emblem: EMBLEM })).status).toBe(204);
+      expect((await page(id)).guild.joinMode).toBe(joinMode);
+    }
+    expect((await me(a.cookie)).guild?.renameAt).toBeNull();
+    // 엠블럼이 정말 바뀌면 30일에 한 번. 묶여 있어도 가입 방식은 바뀐다.
+    const next = { ...EMBLEM, text: 'GG' };
+    expect((await patch({ emblem: next })).status).toBe(204);
+    expect((await me(a.cookie)).guild?.renameAt).not.toBeNull();
+    expect(await reason(await patch({ emblem: EMBLEM }))).toBe('GUILD_RENAME_WAIT');
+    expect((await patch({ joinMode: 'open', emblem: next })).status).toBe(204);
+    expect((await page(id)).guild.joinMode).toBe('open');
+  });
+
+  it('신청제 → 바로 가입: 기다리던 신청은 남고, 신청자는 바로 들어가거나 길드장이 승인한다(T-11-972)', async () => {
+    await open();
+    const a = await owner('장', true);
+    const id = await createOk(a.cookie, { joinMode: 'apply' });
+    const b = await owner('일');
+    const d = await owner('이');
+    for (const m of [b, d]) await call('POST', `/v1/guilds/${id}/join`, { cookie: m.cookie });
+    await call('PATCH', `/v1/guilds/${id}`, { cookie: a.cookie, body: { joinMode: 'open' } });
+    expect((await me(a.cookie)).pending.map((p) => p.name).sort()).toEqual(['이', '일']);
+    const joined = await call('POST', `/v1/guilds/${id}/join`, { cookie: b.cookie });
+    expect(Joined.parse(await joined.json()).data.state).toBe('joined');
+    const left = (await me(a.cookie)).pending;
+    expect(left.map((p) => p.name)).toEqual(['이']);
+    expect(
+      (
+        await call('POST', `/v1/guilds/${id}/applications/${left[0]!.key}/accept`, {
+          cookie: a.cookie,
+        })
+      ).status,
+    ).toBe(204);
+    expect((await me(d.cookie)).guild?.id).toBe(id);
+  });
+
   it('길드장이 나가지 못하면 쿨다운도 남지 않는다', async () => {
     await open();
     const a = await owner('가', true);

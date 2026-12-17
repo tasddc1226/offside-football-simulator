@@ -19,7 +19,7 @@
     /** 새로 만들 때만 엠블럼 글자가 이름을 따라간다(관리 화면에선 가려진 이름이어도 그대로 둔다). */
     create?: boolean;
     submit: string;
-    /** 이름을 아직 못 바꾸면 그 안내 문장. */
+    /** 이름 · 엠블럼을 아직 못 바꾸면 그 안내 문장(소개 · 언어 · 가입 방식은 그대로 바꾼다). */
     nameLocked?: string | null;
     onsubmit: (v: GuildFormValue) => Promise<unknown>;
   } = $props();
@@ -47,7 +47,7 @@
     <TeamLogo logo={draft.emblem} name={draft.name || L.title} size={56} />
     <div class="stack guild-preview-body">
       <b>{draft.name || L.title}</b>
-      <button type="button" class="btn btn-sm" aria-haspopup="dialog" data-act="guild-emblem-open" onclick={() => (emblemOpen = true)}>{L.emblemChange}</button>
+      <button type="button" class="btn btn-sm" aria-haspopup="dialog" data-act="guild-emblem-open" disabled={!!nameLocked} onclick={() => (emblemOpen = true)}>{L.emblemChange}</button>
     </div>
   </div>
   <label class="field"><span class="lbl">{L.nameLabel}</span>

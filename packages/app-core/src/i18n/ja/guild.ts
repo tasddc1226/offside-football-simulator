@@ -143,7 +143,7 @@ export const guild: Translation<GuildMsgs> = {
   editTitle: 'ギルド情報',
   save: '保存',
   saved: '保存しました',
-  renameAt: (p) => `名前は${p.at}から再び変更できます。`,
+  renameAt: (p) => `名前とエンブレムは${p.at}から再び変更できます。`,
 
   chatEmpty: 'まだ会話はありません。',
   chatPh: 'メンバーにひとこと',

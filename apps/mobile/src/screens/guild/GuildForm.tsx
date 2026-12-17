@@ -39,7 +39,7 @@ export function GuildForm({
 }: {
   value: GuildFormValue;
   submit: string;
-  /** 이름을 아직 못 바꾸면 그 안내 문장. */
+  /** 이름 · 엠블럼을 아직 못 바꾸면 그 안내 문장(소개 · 언어 · 가입 방식은 그대로 바꾼다). */
   nameLocked?: string | null;
   create?: boolean;
   onsubmit: (v: GuildFormValue) => Promise<unknown>;
@@ -73,7 +73,12 @@ export function GuildForm({
         <TeamLogo logo={draft.emblem} name={title} size={56} />
         <View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}>
           <Txt bold>{title}</Txt>
-          <Btn sm testID="guild-emblem-open" onPress={() => setEmblemOpen(true)}>
+          <Btn
+            sm
+            testID="guild-emblem-open"
+            disabled={!!nameLocked}
+            onPress={() => setEmblemOpen(true)}
+          >
             {L.emblemChange}
           </Btn>
         </View>

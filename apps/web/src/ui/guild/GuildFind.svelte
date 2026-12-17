@@ -68,7 +68,8 @@
   // T-11-892 로그인하지 않은 구단주도 목록 · 검색 · 필터는 본다(가이드 '길드 목록은 누구나 볼 수 있다'). 가입할 수 없는 상태(이미 길드에
   // 있거나 로그인하지 않음)에서는 가입 · 신청 · 초대 코드 · 만들기를 그리지 않는다. 로그인 안내는 Guild.svelte가 위에 둔다.
   const locked = $derived(inGuild || !me.owner);
-  const applied = (id: string) => me.applications.some((a) => a.guildId === id);
+  // 신청한 뒤 길드가 바로 가입으로 바뀌었으면 '신청함' 대신 가입 버튼을 보인다(T-11-972).
+  const applied = (g: GuildCard) => g.joinMode !== 'open' && me.applications.some((a) => a.guildId === g.id);
   async function act<T>(p: Promise<{ ok: true; data: T } | { ok: false; error: { message: string } }>, done: string | ((d: T) => string)) {
     busy = true;
     const r = await p;
@@ -168,7 +169,7 @@
               {#if locked}
                 <!-- 가입한 상태에서는 가입 · 신청 버튼이 없다. 내 길드만 표시한다. -->
                 {#if g.id === me.guild?.id}<span class="pill good" data-guild-mine>{L.myGuildTag}</span>{/if}
-              {:else if applied(g.id)}
+              {:else if applied(g)}
                 <span class="pill">{L.applied}</span>
               {:else if g.joinMode !== 'invite'}
                 <button class="btn btn-sm btn-primary" data-act="guild-join" disabled={busy || g.members >= g.max || !!me.cooldownUntil} onclick={() => void join(g)}>
