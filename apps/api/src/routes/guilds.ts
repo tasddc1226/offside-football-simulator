@@ -35,6 +35,7 @@ import {
   guildWeekShift,
   guildXpNext,
   normalizeGuildCode,
+  sameGuildEmblem,
 } from '@offside/contracts/guild';
 import { kstDay } from '@offside/contracts/kst';
 import { teamSeasonAt } from '@offside/contracts/service-seasons';
@@ -776,6 +777,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
   });
 
   // 이름 · 엠블럼 · 소개 · 언어 · 가입 방식(길드장). 이름 · 엠블럼은 30일에 한 번, 신고로 가려진 이름은 바로 바꿀 수 있다.
+  // 화면이 엠블럼을 늘 같이 보내므로 값이 정말 바뀔 때만 변경으로 친다(T-11-972 — 가입 방식만 바꿔도 30일에 묶이던 것).
   app.patch('/v1/guilds/:id', requireProfile, async (c) => {
     const me = await openOwner(c);
     const db = getDb(c);
@@ -786,7 +788,9 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     const now = nowIso();
     const g = mine.guild;
     const nameKey = input.name ? guildNameKey(input.name) : null;
-    const renaming = (!!input.name && input.name !== g.name) || !!input.emblem;
+    const emblem =
+      input.emblem && !sameGuildEmblem(input.emblem, emblemOf(g)) ? input.emblem : undefined;
+    const renaming = (!!input.name && input.name !== g.name) || !!emblem;
     if (
       renaming &&
       !g.hidden &&
@@ -803,7 +807,7 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
           ...(input.name && nameKey && (input.name !== g.name || nameKey !== g.name_key)
             ? { name: { name: input.name, nameKey, unhide: nameKey !== g.name_key } }
             : {}),
-          ...(input.emblem ? { emblem: input.emblem } : {}),
+          ...(emblem ? { emblem } : {}),
           ...(input.intro !== undefined ? { intro: input.intro } : {}),
           ...(input.lang ? { lang: input.lang } : {}),
           ...(input.joinMode ? { joinMode: input.joinMode } : {}),

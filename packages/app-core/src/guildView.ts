@@ -4,6 +4,7 @@ import type {
   GuildLastRank,
   GuildMember,
   GuildMeResponse,
+  GuildPatchBody,
   GuildRankingItem,
 } from '@offside/contracts';
 import type { ChatSystem } from '@offside/contracts/chat';
@@ -16,9 +17,11 @@ import {
   guildWeekEnd,
   guildWeekOf,
   guildWeekShift,
+  sameGuildEmblem,
   type GuildMission,
   type GuildEmblem,
   type GuildJoinMode,
+  type GuildLang,
   type GuildRole,
 } from '@offside/contracts/guild';
 import { intlLocale } from '@offside/contracts/i18n';
@@ -31,6 +34,29 @@ export const guildRoleLabel = (role: GuildRole): string =>
 
 export const guildModeLabel = (mode: GuildJoinMode): string =>
   mode === 'open' ? L.modeOpen : mode === 'apply' ? L.modeApply : L.modeInvite;
+
+/**
+ * T-11-972 길드 정보 저장에 보낼 값. 이름 · 엠블럼은 30일에 한 번이라 정말 바뀌었고 지금 바꿀 수 있을 때만 싣는다 — 가입 방식 ·
+ * 소개 · 언어는 언제든 저장된다.
+ */
+export function guildPatchOf(
+  g: Pick<NonNullable<GuildMeResponse['guild']>, 'name' | 'emblem' | 'renameAt'>,
+  v: {
+    name: string;
+    intro: string;
+    lang: GuildLang;
+    joinMode: GuildJoinMode;
+    welcomeNew: boolean;
+    emblem: GuildEmblem;
+  },
+): GuildPatchBody {
+  const { name, emblem, ...rest } = v;
+  return {
+    ...rest,
+    ...(!g.renameAt && name !== g.name ? { name } : {}),
+    ...(!g.renameAt && !sameGuildEmblem(emblem, g.emblem) ? { emblem } : {}),
+  };
+}
 
 /**
  * 사용자 화면 날짜 · 시각 — 화면 언어 형식, 기기 시간대(예: '12월 14일 (월) 04:00', 'Mon, Dec 14, 04:00').

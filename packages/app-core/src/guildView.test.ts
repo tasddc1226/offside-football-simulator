@@ -9,6 +9,7 @@ import {
   guildMissionRatio,
   guildMissionRule,
   guildMissionText,
+  guildPatchOf,
   guildRankEmptyText,
   guildRankMeta,
   guildRankTitle,
@@ -274,5 +275,29 @@ describe('T-11-929 길드 레벨 · 주간 순위 문장', () => {
     } finally {
       setLocale('ko');
     }
+  });
+});
+
+describe('guildPatchOf (T-11-972)', () => {
+  const emblem = {
+    shape: 's',
+    pattern: 'plain',
+    text: 'FC',
+    bg: '#1c4a35',
+    fg: '#f0b437',
+  } as const;
+  const rest = { intro: '', lang: 'ko', joinMode: 'open', welcomeNew: false } as const;
+  const g = { name: '새벽축구회', emblem, renameAt: null };
+
+  it('가입 방식만 바꾸면 이름 · 엠블럼을 싣지 않는다', () => {
+    expect(
+      guildPatchOf(g, { ...rest, name: g.name, emblem: { ...emblem, bg: '#1C4A35' } }),
+    ).toEqual(rest);
+  });
+
+  it('바뀐 이름 · 엠블럼은 싣고, 잠긴 동안에는 빼서 나머지가 저장되게 한다', () => {
+    const v = { ...rest, name: '저녁축구회', emblem: { ...emblem, text: 'GG' } };
+    expect(guildPatchOf(g, v)).toEqual(v);
+    expect(guildPatchOf({ ...g, renameAt: '2027-01-01T00:00:00.000Z' }, v)).toEqual(rest);
   });
 });

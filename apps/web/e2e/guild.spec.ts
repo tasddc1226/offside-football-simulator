@@ -54,6 +54,10 @@ async function stub(
     guest?: boolean;
     /** 내 역할(기본 길드원). */
     role?: 'member' | 'leader';
+    /** T-11-972 이름 · 엠블럼을 다시 바꿀 수 있는 시각. */
+    renameAt?: string;
+    /** T-11-972 내가 넣어 둔 신청이 있다. */
+    applied?: boolean;
     /** T-11-927 공개 길드 페이지에 idle을 싣는다(밸런스 guildTidyOpen 1). */
     idle?: boolean;
     /** T-11-929 카드 level · 내 길드 xp · xpNext · lastRank를 싣는다(밸런스 guildLevel 1). */
@@ -77,6 +81,7 @@ async function stub(
     claims: 0,
     reports: [] as unknown[],
     tidy: [] as unknown[],
+    patches: [] as unknown[],
     ranking: 0,
   };
   const lv = opts.level ? { level: 2 } : {};
@@ -136,9 +141,20 @@ async function stub(
         open: true,
         owner: !opts.guest,
         guild: joined
-          ? { ...card, ...lv, role, key: KEY_ME, code: 'ABC234', renameAt: null, ...lvMine }
+          ? {
+              ...card,
+              ...lv,
+              role,
+              key: KEY_ME,
+              code: 'ABC234',
+              renameAt: opts.renameAt ?? null,
+              ...lvMine,
+            }
           : null,
-        applications: [],
+        applications:
+          opts.applied && !joined
+            ? [{ guildId: GID, name: card.name, emblem: EMBLEM, at: '2026-12-06T00:00:00.000Z' }]
+            : [],
         pending: [],
         cooldownUntil: null,
         createBlock: joined ? 'joined' : 'careers',
@@ -231,6 +247,10 @@ async function stub(
     return r.fulfill(ok({ state: 'joined', id: GID }));
   });
   await page.route(`${API}/v1/guilds/${GID}`, (r) => {
+    if (r.request().method() === 'PATCH') {
+      s.patches.push(r.request().postDataJSON());
+      return r.fulfill({ status: 204, body: '' });
+    }
     s.page++;
     return r.fulfill(
       ok({
@@ -838,4 +858,41 @@ test('길드: guildLevel만 켜고 순위가 닫혀 있으면 정보 탭에 레�
   await expect(lvCard.locator('[data-guild-level]')).toHaveText('Lv.2');
   await expect(lvCard.locator('[data-guild-last-rank]')).toHaveCount(0);
   expect(s.ranking).toBe(0);
+});
+
+test('길드: 이름이 묶여 있어도 가입 방식은 바로 저장된다(T-11-972)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { s } = await stub(page, {
+    joined: true,
+    role: 'leader',
+    renameAt: '2026-12-30T03:00:00.000Z',
+  });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  await page.locator('[data-guild-tab="manage"]').click();
+  const form = page.locator('[data-guild-form]');
+  await expect(form).toContainText('이름과 엠블럼은');
+  await expect(form.locator('[data-guild-name]')).toBeDisabled();
+  await expect(form.locator('[data-act="guild-emblem-open"]')).toBeDisabled();
+  await form.locator('[data-guild-form-mode]').selectOption('apply');
+  await form.locator('[data-act="guild-submit"]').click();
+  await expect
+    .poll(() => s.patches)
+    .toEqual([{ intro: card.intro, lang: 'ko', joinMode: 'apply', welcomeNew: true }]);
+});
+
+test('길드: 신청해 둔 길드가 바로 가입으로 바뀌면 가입 버튼이 나온다(T-11-972)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { s } = await stub(page, { applied: true });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  await page.locator(`[data-guild-card="${GID}"] [data-act="guild-join"]`).click();
+  await expect(page.locator('[data-guild-tab="chat"]')).toBeVisible();
+  expect(s.joins).toBe(1);
 });

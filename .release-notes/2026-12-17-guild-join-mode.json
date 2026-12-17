@@ -1,0 +1,30 @@
+{
+  "id": "t-11-972-guild-join-mode-instant",
+  "title": "길드 가입 방식 바로 바꾸기",
+  "items": [
+    "길드 가입 방식 · 소개 · 언어를 기다리지 않고 언제든 바꿀 수 있어요. 이름과 엠블럼은 그대로 30일에 한 번이에요.",
+    "신청해 둔 길드가 바로 가입으로 바뀌면 길드 목록에서 바로 들어갈 수 있어요."
+  ],
+  "en": {
+    "title": "Change how people join your guild anytime",
+    "items": [
+      "Guild leaders can change how people join, the intro and the language at any time. The name and emblem can still be changed once every 30 days.",
+      "If a guild you applied to switches to open joining, you can join it right away from the guild list."
+    ]
+  },
+  "ja": {
+    "title": "ギルドの加入方法をすぐに変更",
+    "items": [
+      "ギルドの加入方法・紹介・言語を、待たずにいつでも変更できます。名前とエンブレムはこれまでどおり30日に1回です。",
+      "申請中のギルドが「すぐ参加」に変わったら、ギルド一覧からすぐに参加できます。"
+    ]
+  },
+  "zh": {
+    "title": "公會加入方式可立即變更",
+    "items": [
+      "公會的加入方式、介紹和語言隨時可以變更，不必等待。名稱和徽章仍是每 30 天一次。",
+      "申請中的公會改成直接加入後，可以在公會列表立即加入。"
+    ]
+  },
+  "availability": "web-app"
+}
