@@ -16,6 +16,7 @@ const BROWSE_SCREENS: readonly Screen[] = [
   'funds',
   'shop',
   'manager',
+  'managerCredits',
   'recap',
   'honors',
   'firsts',

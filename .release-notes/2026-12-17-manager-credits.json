@@ -1,0 +1,30 @@
+{
+  "id": "t-11-971-manager-credits",
+  "title": "감독 커리어 엔딩 크레딧",
+  "items": [
+    "감독 커리어가 끝나면 엔딩 크레딧이 나와요. 맡은 구단, 최고 시즌, 우승, 전술, 감독 카드 등급을 차례로 돌아볼 수 있어요.",
+    "감독 카드의 엔딩 크레딧 보기로 다시 볼 수 있어요. 시즌 기록이 없는 예전 카드는 구단별 장면과 최고 시즌이 빠져요."
+  ],
+  "en": {
+    "title": "End credits for manager careers",
+    "items": [
+      "When a manager career ends, end credits now play. Look back at your clubs, best season, titles, tactics, and manager card grade.",
+      "Tap Watch end credits on a manager card to watch them again. Older cards without a season log skip the club scenes and best season."
+    ]
+  },
+  "ja": {
+    "title": "監督キャリアのエンドロール",
+    "items": [
+      "監督キャリアが終わるとエンドロールが流れます。率いたクラブ、最高のシーズン、優勝、戦術、監督カードのランクを順に振り返れます。",
+      "監督カードの「エンドロールを見る」からもう一度見られます。シーズン記録がない以前のカードでは、クラブごとの場面と最高のシーズンが省かれます。"
+    ]
+  },
+  "zh": {
+    "title": "總教練生涯片尾名單",
+    "items": [
+      "總教練生涯結束時會播放片尾名單，依序回顧執教球隊、最佳賽季、冠軍、戰術與總教練卡等級。",
+      "在總教練卡上點選「觀看片尾名單」即可重看。沒有賽季紀錄的舊卡不會顯示各球隊片段與最佳賽季。"
+    ]
+  },
+  "availability": "web-app"
+}

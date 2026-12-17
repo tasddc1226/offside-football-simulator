@@ -20,7 +20,7 @@ import {
   type M3License,
 } from './rules.js';
 import { avgAttr, baseAttrs, clamp } from './people.js';
-import { managerSeasonLog } from '../managerLog.js';
+import { bestSeasonOf, managerSeasonLog } from '../managerLog.js';
 import { startRep, startStyle } from './season.js';
 import type { M3State } from './types.js';
 
@@ -147,16 +147,8 @@ export function managerResult3(s: M3State) {
   };
 }
 
-/** 커리어 최고 시즌(감독 카드 화면). 우승이 먼저, 그다음 순위 비율. */
-export function bestSeason3(s: M3State) {
-  return (
-    [...s.history]
-      .filter((h) => h.clubId)
-      .sort(
-        (a, b) => Number(b.title) - Number(a.title) || a.rank / a.teams - b.rank / b.teams,
-      )[0] ?? null
-  );
-}
+/** 커리어 최고 시즌(감독 카드 화면). */
+export const bestSeason3 = (s: M3State) => bestSeasonOf(s.history);
 export type Manager3Result = NonNullable<ReturnType<typeof managerResult3>>;
 
 /** 후보 이력서 미리 보기: 흔들림 없는 시작 능력치 · 명성 · 성향 · 첫 포메이션 · 첫 제의 리그 등급. */

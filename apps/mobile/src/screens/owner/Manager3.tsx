@@ -75,10 +75,14 @@ import {
   type M3SquadSort,
 } from '@offside/app-core/manager3View';
 import { abandonManager, finishManager } from '@offside/app-core/manager';
+import { keepManagerCredits, managerCredits } from '@offside/app-core/managerCredits';
+import { managerCreditsText } from '@offside/app-core/i18n/ko/managerCredits';
 import { fmtValue } from '@offside/app-core/format';
 import { manager3Text as T } from '@offside/app-core/i18n/ko/manager3';
 import { managerText as M } from '@offside/app-core/i18n/ko/manager';
 import { buzz } from '../../game/host';
+import { go } from '../../game/nav';
+import { appState } from '../../store';
 import { useSnapshot } from 'valtio';
 import { adFree } from '../../platform/adFree';
 import { rem } from '../../theme/type';
@@ -257,7 +261,15 @@ export function Manager3({
     // 이적시장이 새로 열리면 영입 후보 탭부터 보여 준다.
     if (next.phase === 'window' && st.phase !== 'window') setTab('targets');
     setSt(next);
+    // T-11-971 커리어가 끝나는 순간 엔딩 크레딧을 연다. 뒤로 오면 확정할 감독 카드가 있다.
+    if (next.phase === 'done' && st.phase !== 'done') credits(next, true);
     return out;
+  }
+  function credits(s: M3State, fresh = false) {
+    const res = managerResult3(s);
+    if (!res) return;
+    appState.managerCredits = managerCredits(career, res, name, s, fresh);
+    go('managerCredits');
   }
 
   const pname = (n: string) => squadDisplayName(n);
@@ -333,6 +345,7 @@ export function Manager3({
     const r = await finishManager(st.id, res);
     setBusy(false);
     if (!r.ok) return setError(T.cardSendFail);
+    keepManagerCredits(st);
     clearManager3State();
     onChange();
   }
@@ -890,6 +903,9 @@ export function Manager3({
           ))}
         </View>
         {errLine}
+        <Btn testID="manager-credits" onPress={() => credits(st)}>
+          {managerCreditsText.open}
+        </Btn>
         <Btn kind="primary" testID="m3-finish" disabled={busy} onPress={() => void finish()}>
           {T.cardConfirm}
         </Btn>

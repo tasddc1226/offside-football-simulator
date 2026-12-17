@@ -28,6 +28,7 @@ export const PAGES: Record<string, string> = {
   team: 'team',
   market: 'market',
   manager: 'manager',
+  managerCredits: 'manager_credits',
   board: 'board',
   dex: 'dex',
   firsts: 'firsts',

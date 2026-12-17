@@ -44,6 +44,7 @@ import FundsHistory from '../screens/owner/FundsHistory';
 import Shop from '../screens/owner/Shop';
 import SquadTour from '../screens/owner/SquadTour';
 import Manager from '../screens/owner/Manager';
+import ManagerCredits from '../screens/owner/ManagerCredits';
 import Cup from '../screens/owner/CupScreen';
 import League from '../screens/league/LeagueScreen';
 import Settings from '../screens/settings/Settings';
@@ -81,6 +82,8 @@ const SCREENS: Record<Screen, ComponentType> = {
   guild: Guild,
   // T-11-310 감독 커리어(구단주 화면의 감독 커리어 카드로 연다).
   manager: Manager,
+  // T-11-971 감독 엔딩 크레딧(커리어가 끝나는 순간 · 감독 카드의 다시 보기로 연다).
+  managerCredits: ManagerCredits,
   // T-11-128 구단주 시즌 결산(구단주 화면의 결산 카드로 연다).
   recap: OwnerHonors,
   // T-11-145 오프사이드 컵(구단주 화면의 컵 배너로 연다).

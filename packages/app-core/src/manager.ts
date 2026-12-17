@@ -31,7 +31,7 @@ import { fmtValue } from './format.js';
 import { managerText as M } from './i18n/ko/manager.js';
 
 export type { Chip, ManagerCandidate, ManagerCareer, ManagersResponse, TeamCoach };
-export { coachEffectText, managerName } from './managerCard.js';
+export { bestFormation, coachEffectText, managerName } from './managerCard.js';
 
 /** 감독 화면 데이터(진행 중 · 끝낸 감독 · 시작할 수 있는 카드). 쓰기가 성공하면 메모가 비워진다. */
 // T-11-886 style=1: 운영에서 열었으면 감독 성향 바꾸기 가격 · 자금(styleShop)을 같이 받는다.

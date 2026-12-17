@@ -11,6 +11,7 @@ import type { HofRaiser, HofSort, RetiredNumberResult, TeamRankSort } from '@off
 import type { BoardKey } from '@offside/contracts/board-limits';
 import { activeSeason, retireAtNow } from '@offside/contracts/service-seasons';
 import { detailPosOpen, dposFor, DETAILS_OF } from '@offside/contracts/positions';
+import type { ManagerCredits } from './managerCredits.js';
 import type { OutboxItem } from './outbox.js';
 import type { AttrKey, DetailPos, Pos } from '@offside/game/data';
 import { pick, ri } from '@offside/game/rng';
@@ -94,6 +95,8 @@ export type Screen =
   | 'shop'
   /** T-11-310 감독 커리어(구단주 화면의 감독 커리어 카드로 연다). */
   | 'manager'
+  /** T-11-971 감독 커리어 엔딩 크레딧(커리어가 끝나는 순간 · 감독 카드의 다시 보기). */
+  | 'managerCredits'
   /** T-11-128 구단주 시즌 결산(구단주 화면의 '시즌 결산' 카드로 연다). */
   | 'recap'
   /** T-11-145 오프사이드 컵(구단주 화면의 컵 배너로 연다). */
@@ -281,6 +284,8 @@ export interface AppState {
   ownerConflict: OutboxItem[] | null;
   /** 기록실 화면의 탭(명예의 전당·영구결번)·페이지(1부터)·순위 유형. 선수 상세에서 돌아와도 그대로다. */
   hof: HofView;
+  /** T-11-971 감독 엔딩 크레딧이 보여 줄 감독. */
+  managerCredits: ManagerCredits | null;
   /** 선수 상세의 '← 이전으로'가 돌아갈 화면. */
   legendBack: 'home' | 'hof' | 'owner' | 'players';
   /** T-10-130 구단주 팀 안의 화면 — 뒤로 가기 기록에 남도록 appState에 둔다(history.svelte.ts). */
@@ -337,6 +342,7 @@ export const initialAppState = (): AppState => ({
   boardTop: 0,
   ownerConflict: null,
   hof: hofStart(),
+  managerCredits: null,
   legendBack: 'home',
   playersSeason: null,
   playersView: 'records',
