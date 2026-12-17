@@ -30,6 +30,7 @@ import {
   guildLevelView,
   guildModeLabel,
   guildName,
+  guildPatchOf,
   guildRanked,
   guildRoleLabel,
   guildSortLabel,
@@ -194,9 +195,7 @@ export function GuildHome({
   // 다른 동작으로 me가 다시 와도 길드 정보가 그대로면 입력 중인 폼을 다시 만들지 않는다.
   const formKey = JSON.stringify([editValue, g.renameAt]);
   async function save(v: GuildFormValue) {
-    const body: Partial<GuildFormValue> = { ...v };
-    if (g.renameAt || v.name === g.name) delete body.name;
-    await run(patchGuild(g.id, body), L.saved);
+    await run(patchGuild(g.id, guildPatchOf(g, v)), L.saved);
   }
 
   const tabBar = (

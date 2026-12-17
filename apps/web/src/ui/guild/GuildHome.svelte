@@ -38,7 +38,7 @@
     type GuildMeResponse,
     type GuildPageResponse,
   } from '@offside/app-core/api/guild';
-  import { GUILD_SORTS, guildDateTime, guildLastRankText, guildLevelTag, guildLevelView, guildModeLabel, guildName, guildRanked, guildRoleLabel, guildSeenText, guildSortLabel, guildTidyDoneText, guildTidyTargets, type GuildSort } from '@offside/app-core/guildView';
+  import { GUILD_SORTS, guildDateTime, guildLastRankText, guildLevelTag, guildLevelView, guildModeLabel, guildName, guildPatchOf, guildRanked, guildRoleLabel, guildSeenText, guildSortLabel, guildTidyDoneText, guildTidyTargets, type GuildSort } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
   import { GUILD_IDLE_DAYS, guildCan, type GuildRole } from '@offside/contracts/guild';
   import { lastClosedSeason } from '@offside/contracts/service-seasons';
@@ -159,9 +159,7 @@
   // 채팅 아닌 탭도 채팅과 같은 고정 틀이라, 키보드가 떠도(정보 수정 입력) 보이는 영역에 맞춘다.
   const viewport = (el: HTMLElement) => ({ destroy: trackViewport(el) });
   async function save(v: GuildFormValue) {
-    const body: Partial<GuildFormValue> = { ...v };
-    if (g.renameAt || v.name === g.name) delete body.name;
-    await run(patchGuild(g.id, body), L.saved);
+    await run(patchGuild(g.id, guildPatchOf(g, v)), L.saved);
   }
 </script>
 

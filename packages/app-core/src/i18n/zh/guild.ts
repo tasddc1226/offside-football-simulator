@@ -142,7 +142,7 @@ export const guild: Translation<GuildMsgs> = {
   editTitle: '公會資訊',
   save: '儲存',
   saved: '已儲存',
-  renameAt: (p) => `${p.at}之後才能再次改名。`,
+  renameAt: (p) => `${p.at}之後才能再次變更名稱和徽章。`,
 
   chatEmpty: '還沒有對話。',
   chatPh: '對公會成員說句話',
