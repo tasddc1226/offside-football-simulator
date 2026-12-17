@@ -9,7 +9,7 @@ import { prefAllowsProfile } from './prefs.js';
 // - 저널은 시작한 기기에만 있다. 웹에서 시작한 판은 앱에서 이어 할 수 없으므로 앱에서 시작한 판(channel = 'app')만 고른다.
 //   그날 서버 엔진 판이 바뀌었으면(rev) 업데이트한 앱이 이어 하지 못하므로 뺀다.
 // - 지금 뛰는 중일 수 있으니 시작 · 마지막 시즌 뒤 QUIET_MS가 지난 판만 고른다. 보낼 때(personal.ts) 그 사이 나아갔거나 끝냈으면 취소한다.
-// - 하루 독려 하나: 오늘 이미 쌓인 독려(kind 'return' — 아침 결과 · 리텐션 · 출석)가 있으면 보내지 않는다. 출석 독려(19시대)는 이 푸시를
+// - 하루 독려 하나: 오늘 이미 쌓인 독려(kind 'return' — 아침 결과 · 리텐션 · 출석. 같은 날 푸시가 겹치지 않게 결과 알림도 센다)가 있으면 보내지 않는다. 출석 독려(19시대)는 이 푸시를
 //   받을 사람을 비켜 간다(resumeWaiting).
 // - 일반 알림은 20시에 멈추지만 이 푸시만 20시대에 보낸다(personal.ts). 21시가 지나면 만료다.
 
@@ -31,11 +31,18 @@ const OPEN_RUN = `r.status = 'started' AND r.channel = 'app' AND r.rev = ${ENGIN
 
 /**
  * 출석 독려가 비켜 갈 사람: 오늘 못 끝낸 판이 있고 오늘 받은 독려가 없어 20시대에 이 푸시를 받는다. `profileId`는 바깥 쿼리의 프로필 id
- * 식이고, 자리 두 개(오늘 날짜 · 오늘 0시)를 차례로 묶는다.
+ * 식이고, 자리 세 개(resumeBinds)를 차례로 묶는다. 지금 뛰는 중인 사람은 20시에 조건이 안 될 수 있으니 비켜 가지 않는다.
  */
 export const resumeWaiting = (profileId: string) =>
-  `(EXISTS (SELECT 1 FROM daily_runs r WHERE r.day = ? AND r.profile_id = ${profileId} AND ${OPEN_RUN})
+  `(EXISTS (SELECT 1 FROM daily_runs r WHERE r.day = ? AND r.profile_id = ${profileId} AND ${OPEN_RUN}
+      AND COALESCE(r.progress_at, r.started_at) <= ?)
     AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.profile_id = ${profileId} AND n.kind = 'return' AND n.created_at >= ?))`;
+
+export const resumeBinds = (today: string, dayStart: string, time: number) => [
+  today,
+  iso(time - QUIET_MS),
+  dayStart,
+];
 
 /** 알림 원본과 기기 전달을 한 batch로 쌓는다. 하루 · 사람마다 하나(source_key)라 틱마다 다시 돌아도 한 번만 쌓인다. */
 export async function queueDailyResume(env: Bindings, time = Date.now()) {

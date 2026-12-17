@@ -8,11 +8,12 @@
   import { dailyLeftText, dailyTileText } from '@offside/app-core/dailyClock';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import { trackFunnel } from '../../analytics/index.js';
+  import Skeleton from '../Skeleton.svelte';
   import { openDailyTile } from './dailyNav.js';
 
   // 지난날 판(받는 시간이 지난 것)은 홈을 열 때 지운다.
   pruneDaily();
-  // undefined = 아직 모름(자리를 비워 둔다 — 히어로 바로 아래라 늦게 들어오면 홈 전체가 밀린다).
+  // undefined = 아직 모름(같은 높이의 뼈대를 둔다 — 히어로 바로 아래라 늦게 들어오면 홈 전체가 밀린다).
   let t = $state<DailyTodayResponse | null | undefined>(undefined);
   let busy = $state(false);
   $effect(() => {
@@ -48,7 +49,7 @@
 </script>
 
 {#if t === undefined}
-  <div class="card home-daily" aria-hidden="true"></div>
+  <Skeleton height={72} />
 {:else if t?.open}
   <button class="card home-daily" data-act="home-daily" disabled={busy} onclick={press} {@attach seen}>
     <span class="row" style="justify-content:space-between;gap:8px">

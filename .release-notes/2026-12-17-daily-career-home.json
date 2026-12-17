@@ -1,9 +1,9 @@
 {
   "id": "daily-career-home-20261217",
-  "title": "오늘의 커리어 바로 시작",
-  "items": ["홈 위쪽에서 오늘 선수의 포지션과 어제 1위 점수를 볼 수 있어요. 누르면 바로 시작하고, 뛰던 판은 바로 이어져요.", "앱에서 오늘 판을 끝내지 못하면 저녁에 한 번 알려 드려요. 알림 설정에서 '출석 알림'을 끄면 오지 않아요."],
-  "en": { "title": "Jump into today's career", "items": ["The top of Home now shows today's position and yesterday's top score. Tap to start, or to go straight back to your run.", "If you leave today's run unfinished in the app, you get one evening reminder. Turn off Check-in reminder to stop it."] },
-  "ja": { "title": "今日のキャリアをすぐ開始", "items": ["ホーム上部に今日の選手のポジションと昨日の1位の点数が出ます。タップで開始、途中の続きにもすぐ戻れます。", "アプリで今日の分が途中のままなら、夜に一度お知らせします。「出席のお知らせ」をオフにすると届きません。"] },
-  "zh": { "title": "立即開始今日生涯", "items": ["首頁上方會顯示今日球員的位置和昨日第1名的分數。點一下就能開始，進行中的也會直接接續。", "在 App 沒完成今日生涯時，晚上會提醒一次。關閉「簽到提醒」就不會收到。"] },
+  "title": "홈 위로 올라온 오늘의 커리어",
+  "items": ["홈 위쪽에서 오늘 선수의 포지션과 어제 1위 점수를 볼 수 있어요. 누르면 선수 소개가 열리고, 뛰던 판은 바로 이어져요.", "앱에서 오늘 판을 끝내지 못했고 그날 받은 출석 · 복귀 알림이 없으면 저녁에 한 번 알려 드려요. 알림 설정에서 '출석 알림'을 끄면 오지 않아요."],
+  "en": { "title": "Today's Career moves up", "items": ["The top of Home now shows today's position and yesterday's top score. Tap to meet the player, or to go straight back to your run.", "If today's run is unfinished in the app and you got no other reminder that day, we send one in the evening. Turn off Check-in reminder to stop it."] },
+  "ja": { "title": "今日のキャリアがホーム上部に", "items": ["ホーム上部に今日の選手のポジションと昨日の1位の点数が出ます。タップで選手紹介が開き、途中の続きにはすぐ戻れます。", "アプリで今日の分が途中のままで、その日にほかのお知らせがなければ、夜に一度お知らせします。「出席のお知らせ」をオフにすると届きません。"] },
+  "zh": { "title": "今日生涯移到首頁上方", "items": ["首頁上方會顯示今日球員的位置和昨日第1名的分數。點一下會開啟球員介紹，進行中的會直接接續。", "在 App 沒完成今日生涯，且當天沒有其他提醒時，晚上會提醒一次。關閉「簽到提醒」就不會收到。"] },
   "availability": "web-app"
 }

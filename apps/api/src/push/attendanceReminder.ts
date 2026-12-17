@@ -1,7 +1,7 @@
 import type { Bindings } from '../env.js';
 import { kstDay } from '@offside/contracts/kst';
 import { attendanceReminderText as text } from '../i18n/ko/attendanceReminder.js';
-import { dailyResumeEnabled, resumeWaiting } from './dailyResume.js';
+import { dailyResumeEnabled, resumeBinds, resumeWaiting } from './dailyResume.js';
 import { prefAllowsProfile } from './prefs.js';
 
 // T-11-378 출석 독려 푸시. 오늘(KST) 아직 출석하지 않은 로그인한 구단주에게 저녁(19시대) 한 번 앱 푸시를 보낸다. 앱 기기 등록이
@@ -68,7 +68,7 @@ export async function queueAttendanceReminders(env: Bindings, time = Date.now())
       prefix,
       dayStart,
       ATTENDANCE_REMINDER_MAX,
-      ...(resume ? [today, dayStart] : []),
+      ...(resume ? resumeBinds(today, dayStart, time) : []),
     ),
     // 사람마다 가장 최근 앱 기기 하나로만 보낸다(같은 사람이 여러 기기에서 같은 독려를 받지 않게). 21시(KST)가 지나면 보내지 않는다.
     env.DB.prepare(

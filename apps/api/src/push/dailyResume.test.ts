@@ -180,6 +180,11 @@ describe('T-11-970 이어 하기 푸시', () => {
     await run(waiting);
     await run(other, { status: 'finished', score: 10 });
     const seven = Date.parse(at('19:05'));
+    // 지금 뛰는 중이면 20시 푸시를 못 받을 수 있으니 출석 독려를 막지 않는다.
+    await run(waiting, { progress_at: at('18:50'), last_season: 2 });
+    expect(await queueAttendanceReminders(ctx.env, seven)).toEqual({ created: 2 });
+    await ctx.env.DB.prepare('DELETE FROM notifications').run();
+    await run(waiting);
     expect(await queueAttendanceReminders(ctx.env, seven)).toEqual({ created: 1 });
     expect((await rows('notifications')).map((n) => n.profile_id)).toEqual([other]);
     expect(await queueDailyResume(ctx.env, NOW)).toEqual({ created: 1 });

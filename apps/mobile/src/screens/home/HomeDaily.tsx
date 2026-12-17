@@ -12,11 +12,12 @@ import { trackFunnel } from '../../analytics';
 import { openDailyTile } from '../../game/daily';
 import { rem } from '../../theme/type';
 import { Card, Pill, Press, Txt } from '../../ui';
+import { Skeleton } from '../../ui/Skeleton';
 
-const TILE_REM = 5;
+const TILE_REM = 5; // 뼈대는 위아래 여백 4씩을 뺀 높이로 그린다.
 
 export function HomeDaily() {
-  // undefined = 아직 모름(자리를 비워 둔다 — 히어로 바로 아래라 늦게 들어오면 아래 전체가 밀린다).
+  // undefined = 아직 모름(같은 높이의 뼈대를 둔다 — 히어로 바로 아래라 늦게 들어오면 아래 전체가 밀린다).
   const [t, setT] = useState<DailyTodayResponse | null | undefined>(undefined);
   const busy = useRef(false);
   useEffect(() => {
@@ -29,7 +30,7 @@ export function HomeDaily() {
   useEffect(() => {
     if (shown) trackFunnel({ kind: 'daily', action: 'tile_view', state: local });
   }, [shown, local]);
-  if (t === undefined) return <Card style={{ minHeight: rem(TILE_REM) }}>{null}</Card>;
+  if (t === undefined) return <Skeleton height={rem(TILE_REM) - 8} />;
   if (!t?.open) return null;
   async function press(today: DailyTodayResponse) {
     if (busy.current) return;

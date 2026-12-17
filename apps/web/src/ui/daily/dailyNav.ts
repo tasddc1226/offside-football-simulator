@@ -4,6 +4,7 @@ import { appState, hofDaily } from '../state.svelte.js';
 import { save } from '../helpers.js';
 import { loadGameSheets } from '../sheets/gameSheets.svelte.js';
 import { dailyTapTarget, setDailyNote } from '@offside/app-core/dailyStore';
+import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
 import { trackFunnel } from '../../analytics/index.js';
 import { go } from '../nav.js';
 
@@ -37,7 +38,8 @@ export async function playDaily(t: DailyTodayResponse): Promise<string | null> {
 export async function openDailyTile(t: DailyTodayResponse): Promise<void> {
   const to = dailyTapTarget(t.day);
   if (to !== 'play') return go(to);
-  const text = await playDaily(t);
+  // 판 코드를 못 불러와도(끊긴 연결 · 배포로 사라진 옛 청크) 누른 채로 멈추지 않고 소개에서 다시 하게 한다.
+  const text = await playDaily(t).catch(() => L.resumeFailed);
   if (text === null) return;
   setDailyNote(text);
   go('daily');
