@@ -261,6 +261,8 @@ Contact: contact@offside-lab.com
 순서대로 쓴다. 제목은 크게, 부제는 한 줄로 작게. 이미지는 `apps/mobile/store/`(문구 `frames.json`, 렌더러·촬영 방법은 그 README)로 만든다.
 App Store는 6.9"(1320×2868), Google Play는 휴대전화(1080×2160)와 그래픽 이미지(1024×500, 1번 문구)를 올린다.
 
+Google Play 앱 아이콘은 `apps/mobile/store/play-icon-512.png`(T-11-969, `build-icons.mjs`가 iOS 아이콘과 같은 그림으로 만든다)다. 11-18부터 Play 등록정보만 금색 선수 카드를 쓰고 있었고, 설치된 앱의 런처 아이콘은 iOS와 같은 v7이다([비교](assets/T-11-969-icon-compare.png)). 스토어 아이콘은 Play Console 등록정보에서 바꾸며 스토어 빌드가 필요 없다.
+
 2026-10-07 main(#561까지) 기준으로 7장을 한국어·영어·일본어 모두 다시 찍었다. 시뮬레이터 기기 언어·지역을 그 언어(ko-KR·en-US·ja-JP)로 두고 찍어 선수 생성 화면의 국적 기본값이 대한민국·USA·日本으로 나온다. 일본어 커리어는 일본 국적 선수(같은 시드)다. 6장 "재촬영 필요" 표시는 이것으로 해소됐다.
 
 | #   | 장면                | 한국어 제목                 | 한국어 부제                              | English headline                | English sub                                    |
