@@ -289,6 +289,31 @@ describe('T-10-045 재시도·버림·한도', () => {
   });
   const retirement = (careerId: string) => ({ kind: 'retirement', careerId, body: summary });
 
+  it('D1 과부하 동안 다른 선수와 수동 재시도도 대기하고 기록을 보존한다', async () => {
+    vi.useFakeTimers();
+    try {
+      const mock = vi
+        .fn()
+        .mockResolvedValueOnce(ok())
+        .mockResolvedValueOnce(
+          new Response('{}', { status: 503, headers: { 'Retry-After': '15' } }),
+        )
+        .mockResolvedValue(ok());
+      vi.stubGlobal('fetch', mock);
+      const items = [season(CID, 2026), season(OTHER, 2026)];
+      seed(items);
+      const { flushOutbox, retryOutboxNow } = await import('./outbox.js');
+      await flushOutbox();
+      await retryOutboxNow();
+      expect(puts(mock)).toHaveLength(1);
+      expect(queue()).toEqual(items);
+      await vi.advanceTimersByTimeAsync(37000);
+      expect(queue()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('시즌 PUT이 재시도 대상이면 같은 커리어의 은퇴는 보내지 않고 남긴다(서버에 커리어가 없어 400으로 버려지지 않게)', async () => {
     // 첫 시즌 PUT이 5xx → 커리어가 아직 서버에 없다. 은퇴를 이어서 보내면 CAREER_NOT_FOUND(400)로 영구히 버려졌다.
     const fetchMock = vi

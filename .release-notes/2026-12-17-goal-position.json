@@ -1,0 +1,26 @@
+{
+  "id": "goal-position-1217-v1",
+  "availability": "web-app",
+  "title": "내 기록에 도전하기",
+  "items": [
+    "선수 만들기에서 추천 목표 아래 버튼을 누르면 해당 포지션이 선택돼요. 다른 포지션으로 시작 전에 바꿀 수 있어요."
+  ],
+  "en": {
+    "title": "Beat your record",
+    "items": [
+      "Tap the button below a suggested goal to pick that position. You can change it before you start."
+    ]
+  },
+  "ja": {
+    "title": "自己記録に挑戦",
+    "items": [
+      "選手作成でおすすめ目標の下のボタンを押すと、そのポジションを選べます。開始前なら変更できます。"
+    ]
+  },
+  "zh": {
+    "title": "挑戰個人紀錄",
+    "items": [
+      "建立球員時，點選推薦目標下方的按鈕即可選擇該位置。開始前仍可變更。"
+    ]
+  }
+}

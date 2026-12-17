@@ -217,6 +217,8 @@ it('exports only aggregate counts and zero fills missing picks', async () => {
     }),
   );
   expect(rows).toContainEqual({ metric: 'impact_goal_offer', dim: 'all', value: 3 });
+  expect(rows).toContainEqual({ metric: 'impact_daily_finish', dim: 'all', value: 0 });
+  expect(rows).toContainEqual({ metric: 'impact_reward_open_lt30', dim: 'all', value: 0 });
   expect(rows).toContainEqual({ metric: 'impact_goal_pick', dim: 'all', value: 0 });
 });
 it('assigns one keyword theme without returning free text', async () => {

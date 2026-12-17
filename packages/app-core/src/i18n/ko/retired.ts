@@ -4,6 +4,8 @@ import { ns } from '../core';
 const ko = {
   youthRole: (p: { slot: string }) => `내 팀의 ${p.slot} 자리에 유스 선수가 뛰고 있어요.`,
   lineup: '내 팀 선발 확인',
+  goalPick: (pos: string) => `${pos}로 도전하기`,
+  goalActive: '선택한 목표',
   goalBeat: (p: { pos: string; label: string; best: number; target: number }) =>
     `이 기기 기록 · ${p.pos} ${p.label} ${p.best} → 다음 목표 ${p.target}`,
   goalFirst: (p: { pos: string; label: string }) =>

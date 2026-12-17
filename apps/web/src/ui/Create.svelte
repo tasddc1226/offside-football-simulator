@@ -245,7 +245,7 @@
     if (!picked) return;
     startCareer(C.name, C.number, picked.attrs, picked.potential);
     rememberGoal(appState.G?.cid,goal);
-    if (appState.screen === 'game') clearCreateDraft();
+    if (appState.screen === 'game') { record.started(goal?.pos===C.pos); clearCreateDraft(); }
   }
   // T-11-371 팩 오픈식 공개: 열 때 보이는 값(OVR · 보장 · 천장)으로만 강도를 정한다. 이 화면에서 연 카드만 연출하고,
   // 같은 화면의 두 번째 카드부터는 짧게. 감속 모션 · 업무 모드 · "연출 짧게"면 결과만.
@@ -322,9 +322,10 @@
         </div>
         {#if goal}
           {#if goal.pos === C.pos}
-            <p class="fs-sm" data-goal-current>{goal.text}</p>
+            <p class="fs-sm" data-goal-current><strong>{goal.activeLabel}</strong> · {goal.text}</p>
           {:else}
-            <button class="btn btn-block" data-goal-position={goal.pos} onclick={() => { record('goal_pick'); setPos(goal.pos); }}>{goal.text}</button>
+            <p class="fs-sm">{goal.text}</p>
+            <button style="min-height:48px" class="btn btn-block" data-goal-position={goal.pos} onclick={() => { record('goal_pick'); setPos(goal.pos); }}>{goal.pickLabel}</button>
           {/if}
         {/if}
         {#if detailOpen && DETAILS_OF[C.pos].length > 1}

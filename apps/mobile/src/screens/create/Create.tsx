@@ -150,12 +150,13 @@ function pick(i: number) {
   appState.candidatesOpen[i] = true;
   appState.candidatePick = i;
 }
-function confirmPick(goal: ReturnType<typeof draftGoal>) {
+function confirmPick(goal: ReturnType<typeof draftGoal>, record: ReturnType<typeof impactOnce>) {
   const cand =
     appState.candidatePick == null ? null : appState.candidates?.[appState.candidatePick];
   if (!cand) return;
   startCareer(appState.C.name, appState.C.number, { ...cand.attrs }, { ...cand.potential });
   rememberGoal(appState.G?.cid, goal);
+  if (appState.screen === 'game') record.started(goal?.pos === appState.C.pos);
 }
 
 export default function Create() {
@@ -600,19 +601,22 @@ export default function Create() {
                   {goal ? (
                     goal.pos === C.pos ? (
                       <Txt v="sm" testID="goal-current">
-                        {goal.text}
+                        {goal.activeLabel} · {goal.text}
                       </Txt>
                     ) : (
-                      <Btn
-                        block
-                        testID="goal-position"
-                        onPress={() => {
-                          record('goal_pick');
-                          setPos(goal.pos, detailOpen);
-                        }}
-                      >
-                        {goal.text}
-                      </Btn>
+                      <View style={{ gap: 8 }}>
+                        <Txt v="sm">{goal.text}</Txt>
+                        <Btn
+                          block
+                          testID="goal-position"
+                          onPress={() => {
+                            record('goal_pick');
+                            setPos(goal.pos, detailOpen);
+                          }}
+                        >
+                          {goal.pickLabel}
+                        </Btn>
+                      </View>
                     )
                   ) : null}
                   {detailOpen && DETAILS_OF[C.pos].length > 1 ? (
@@ -1523,7 +1527,7 @@ export default function Create() {
               {...hintBtn(s.candidatePick == null)}
               testID="start"
               disabled={s.candidatePick == null || rewardBusy}
-              onPress={() => confirmPick(goal)}
+              onPress={() => confirmPick(goal, record)}
             >
               {s.candidatePick == null ? L.pickOne : L.kickoff({ n: s.candidatePick + 1 })}
             </Btn>

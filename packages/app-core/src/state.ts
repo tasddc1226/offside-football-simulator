@@ -196,8 +196,15 @@ export function savedDraftIdentity(): DraftIdentity | null {
 }
 
 /** 선수 만들기의 처음 이름·등번호 — 저장된 값이 있으면 그 값, 없으면 무작위(이름 → 등번호 순으로 뽑는다). */
-export const draftIdentity = (): DraftIdentity =>
-  savedDraftIdentity() ?? { name: randomName(), number: randomNumber() };
+export function draftIdentity(): DraftIdentity {
+  try {
+    return savedDraftIdentity() ?? { name: randomName(), number: randomNumber() };
+  } catch (error) {
+    // 다음 선수의 초깃값 오류로 이미 저장한 은퇴 화면까지 끊기지 않게 한다.
+    if (!(error instanceof TypeError)) throw error;
+    return { name: SURNAMES[0]! + GIVEN[0]!, number: 10 };
+  }
+}
 
 /** T-11-605 비워 둔 이름 · 등번호를 후보를 보기 전에 채운다. 시작할 때 몰래 정하지 않고, 후보 화면에서 정해진 값을 보여 준다. */
 export function fillDraftIdentity(C: Pick<DraftCharacter, 'name' | 'number'>): void {

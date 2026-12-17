@@ -86,3 +86,70 @@ export function daily(rep: KpiReport, at: number) {
     };
   };
 }
+
+export function engagement(rep: KpiReport, now: number) {
+  const { idx, days } = viewOf(rep);
+  const today = kst(now).slice(0, 10);
+  const complete = days.filter((d) => d < today);
+  const get = (d: string, key: string) => valueOn(idx, d, 'impact_' + key);
+  const last = complete.filter((d) => get(d, 'daily_tile_view') !== null).at(-1);
+  const latest = (key: string) => (last ? get(last, key) : null);
+  const section = (prefix: string, labels: Record<string, string>) =>
+    Object.entries(labels).map(([key, label]) => ({ label, count: latest(prefix + key) }));
+  const groups = ['pick', 'skip'].map((g) => {
+    const rate = (offset: number) => {
+      let total = 0,
+        returns = 0;
+      for (const d of complete.slice(-14)) {
+        const target = new Date(Date.parse(d) + offset * 86400000).toISOString().slice(0, 10);
+        if (target >= today) continue;
+        const n = get(d, 'goal_enroll_' + g),
+          r = get(target, 'goal_d' + offset + '_' + g);
+        if (!n || r === null) continue;
+        total += n;
+        returns += r;
+      }
+      return total ? { total, returns, pct: Math.round((1000 * returns) / total) / 10 } : null;
+    };
+    return { label: g === 'pick' ? '선택 유지' : '미선택', d1: rate(1), d7: rate(7) };
+  });
+  return {
+    last,
+    groups,
+    sections: [
+      {
+        title: '오늘의 커리어',
+        items: section('daily_', {
+          tile_view: '홈 노출',
+          tile_press: '홈 클릭',
+          intro_view: '소개',
+          start: '시작',
+          resume: '이어하기',
+          finish: '완주',
+        }),
+      },
+      {
+        title: '보상 광고 실패',
+        items: section('reward_reason_', {
+          no_fill: '광고 없음',
+          network: '네트워크',
+          timeout: '시간 초과',
+          show: '표시 오류',
+          consent: '동의',
+          no_unit: '단위 없음',
+          paused: '일시 중단',
+          other: '기타',
+        }),
+      },
+      {
+        title: '광고창 체류',
+        items: section('reward_open_', {
+          lt30: '30초 미만',
+          '30_59': '30~59초',
+          '60_119': '60~119초',
+          '120plus': '120초 이상',
+        }),
+      },
+    ],
+  };
+}

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ImpactReport, KpiReport } from '@offside/contracts';
-import { compare, releases, daily } from './impact.ts';
+import { engagement, compare, releases, daily } from './impact.ts';
 it('aligns KST deploy windows and ignores invalid tags', () => {
   const at = Date.parse('2026-12-16T11:00Z');
   expect(releases('[["v2026.12.16.3","2026-12-16T10:59:57Z"],["draft","bad"]]', at)).toEqual([
@@ -27,4 +27,16 @@ it('excludes release day and unmatched observations', () => {
     before: 1,
     after: 3,
   });
+});
+it('matches return days exactly and excludes missing or unfinished followup', () => {
+  const days = ['2026-12-10', '2026-12-11', '2026-12-13', '2026-12-17'];
+  const rows = [
+    { day: days[0]!, metric: 'impact_goal_enroll_pick', dim: 'all', value: 10 },
+    { day: days[1]!, metric: 'impact_goal_d1_pick', dim: 'all', value: 3 },
+    { day: days[2]!, metric: 'impact_goal_enroll_pick', dim: 'all', value: 11 },
+    { day: days[3]!, metric: 'impact_goal_d7_pick', dim: 'all', value: 1 },
+  ];
+  const result = engagement({ days, rows, sources: [], generatedAt: '' }, Date.parse('2026-12-17'));
+  expect(result.groups[0]).toMatchObject({ d1: { total: 10, pct: 30 }, d7: null });
+  expect(result.groups[1]?.d1).toBeNull();
 });

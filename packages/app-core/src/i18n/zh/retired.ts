@@ -4,6 +4,8 @@ import type { RetiredMsgs } from '../ko/retired';
 export const retired: Translation<RetiredMsgs> = {
   youthRole: (p) => `球隊的${p.slot}目前由青訓球員先發。`,
   lineup: '查看先發陣容',
+  goalPick: (pos) => `以 ${pos} 挑戰`,
+  goalActive: '已選目標',
   goalBeat: (p) => `${p.pos} · ${p.label} · 裝置紀錄 ${p.best} → 下個目標 ${p.target}`,
   goalFirst: (p) => `下次挑戰 · ${p.pos} ${p.label} 1`,
   newCareer: '開啟新生涯 →',

@@ -2,7 +2,7 @@
  import type { ImpactReport,KpiReport } from '@offside/contracts';
  import { loader } from '../load.svelte.ts';
  import Load from '../ui/Load.svelte';
- import {compare,daily,kst,align,releases,type Line} from '../impact.ts';
+ import {engagement,compare,daily,kst,align,releases,type Line} from '../impact.ts';
  let {tick}: {days:number;tick:number}=$props();
  const now=Date.now();
  const versions=releases(import.meta.env.VITE_RELEASES,now);
@@ -59,6 +59,7 @@
  <Load r={metrics.r}>
  {#snippet children(rep)}
  {@const m=daily(rep,at)}
+ {@const detail=engagement(rep,now)}
  <div class="cols">
  <section class="panel"><h2>재방문과 행동 · 일별</h2>
  {@render table([m('d1_retained','D1','retention_cohort'),m('d7_retained','D7','retention_cohort'),m('impact_goal_view','은퇴 목표 노출'),m('impact_goal_met','목표 달성','impact_goal_checked'),m('impact_goal_pick','목표 선택','impact_goal_offer'),m('impact_academy_pick','유스 선택','impact_academy_offer'),m('impact_reward_ad_earned','광고 보상','impact_reward_ad_press')])}
@@ -71,6 +72,25 @@
  <a href="#/game">게임·커뮤니티 추이 →</a></section>
  </div>
  <p class="note">배포일은 빼고 전후 최대 7일을 비교해요. 양쪽에 수집된 날짜 쌍만 쓰며 이전 자료가 없으면 이후 값만 보여요. — 표시는 미수집 또는 분모 없음이에요.</p>
+ <div class="cols">
+ <section class="panel">
+ <h2>목표 선택 후 재방문 · 최근 14일</h2>
+ <table><thead><tr><th>시작 기준</th><th>D1</th><th>D7</th></tr></thead>
+ <tbody>{#each detail.groups as g (g.label)}
+ <tr><th>{g.label}</th>{#each [g.d1,g.d7] as r,i (i)}
+ <td>{#if r}<strong>{r.pct}%</strong><br/>{r.returns} / {r.total}{:else}대기{/if}</td>
+ {/each}</tr>{/each}</tbody></table>
+ <p class="note">추천을 본 뒤 기기별 하루 첫 시작을 세요. 버튼으로 선택한 포지션을 유지한 경우와 나머지를 비교해요. 해당 날짜의 화면 방문 수 / 시작 수이며, 관찰일이 지난 자료만 포함해요. 선택에 따른 차이가 인과관계를 뜻하지는 않아요.</p>
+ </section>
+ <section class="panel">
+ <h2>최근 일별 행동 · {detail.last??'수집 대기'}</h2>
+ {#each detail.sections as s (s.title)}
+ <h3>{s.title}</h3>
+ {#each s.items as item (item.label)}<span class="tag">{item.label} <strong>{item.count??'—'}</strong></span>{/each}
+ {/each}
+ <p class="note">GA4 동의 기기의 이벤트 건수예요. 홈 노출과 소개는 실행당 한 번만 세요. 광고는 새 앱 코드가 보낸 분류만 세며 체류는 SDK 열림부터 닫힘까지예요. 두 표는 배포일 선택과 무관해요.</p>
+ </section>
+ </div>
  {/snippet}
  </Load>
 </div>
