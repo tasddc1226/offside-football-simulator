@@ -7,6 +7,8 @@ import type { LiveHub } from './live/hub.js';
 export type Bindings = {
   SCHEDULE_DASHBOARD?: { snapshot(): Promise<unknown> };
   CLIENT_ERROR_LIMITER: RateLimit;
+  /** 프로필당 분당 시즌 업로드 한도(D1을 쓰지 않는다). 로컬·테스트엔 없을 수 있다 — 없으면 시간당 한도만 본다. */
+  SEASON_UPLOAD_LIMITER?: RateLimit;
   ACQUISITION_ENABLED?: string;
   /** T-11-769 메타 전환 API: 픽셀 ID(공개 값)와 이벤트 보내기 토큰(비밀). 둘 다 있어야 보낸다. */
   META_PIXEL_ID?: string;

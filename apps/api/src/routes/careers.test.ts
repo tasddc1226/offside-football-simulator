@@ -16,7 +16,7 @@ import {
 import { cardValue, retireValue } from '@offside/contracts/market-value';
 import { gzipToR2 } from '../cron/backup.js';
 import { createApp } from '../app.js';
-import { UPLOAD_LIMIT } from './careers.js';
+import { SEASON_PER_MINUTE, UPLOAD_LIMIT } from './careers.js';
 import { cards, careers, careerSeasons, profiles, seasonTelemetry } from '../db/schema.js';
 import { createTestD1, spyDb, type TestD1 } from '../test/d1.js';
 import {
@@ -436,6 +436,50 @@ describe('PUT /v1/careers/:careerId/seasons/:year', () => {
       season: { ...body.season, clubId: '<script>' },
     });
     expect(res.status).toBe(400);
+  });
+
+  it('프로필당 분당 시즌 업로드 한도를 넘으면 D1에 쓰기 전에 429, 한도 안과 다른 프로필은 200', async () => {
+    const heavy = await issueCookie(ctx);
+    const other = await issueCookie(ctx);
+    // Workers 분당 한도 바인딩을 키별 카운터로 흉내낸다(운영 설정과 같은 한도).
+    const counts = new Map<string, number>();
+    const env = {
+      ...ctx.env,
+      SEASON_UPLOAD_LIMITER: {
+        limit: async ({ key }: { key: string }) => {
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+          return { success: counts.get(key)! <= SEASON_PER_MINUTE };
+        },
+      },
+    };
+    const app = createApp();
+    const put = (cookie: string, careerId: string, year = 2026) =>
+      app.request(
+        `/v1/careers/${careerId}/seasons/${year}`,
+        jsonInit({ method: 'PUT', body: seasonBody(), cookie }),
+        env,
+      );
+    // 한 커리어의 시즌 전부(28건)를 한꺼번에 다시 올려도 막히지 않는다.
+    for (let i = 0; i < 28; i++)
+      expect((await put(heavy.cookie, CAREER_ID, 2026 + i)).status).toBe(200);
+    counts.set(heavy.profileId, SEASON_PER_MINUTE - 1);
+    expect((await put(heavy.cookie, CAREER_ID)).status).toBe(200);
+    const limited = await put(heavy.cookie, CAREER_ID);
+    expect(limited.status).toBe(429);
+    expect(ErrorEnvelopeSchema.parse(await limited.json()).error).toMatchObject({
+      code: 'RATE_LIMITED',
+      retryable: true,
+    });
+    // 분당 한도에 걸린 요청은 시간당 한도를 쓰지 않는다.
+    const counter = await ctx.ops
+      .select({ count: authAttempts.count })
+      .from(authAttempts)
+      .where(
+        and(eq(authAttempts.kind, 'CAREER_SEASON'), eq(authAttempts.subject, heavy.profileId)),
+      );
+    expect(counter[0]!.count).toBe(29);
+    const otherId = '7a1c9b1a-6f0f-4a4b-9c3a-1e2f3a4b5c6e';
+    expect((await put(other.cookie, otherId)).status).toBe(200);
   });
 
   it('T-11-040: 프로필당 시간당 시즌 업로드 한도를 넘으면 429, 다른 프로필은 영향이 없다', async () => {

@@ -32,7 +32,9 @@ export { retirementUploadStatus, onUploadStatus } from './outboxStore.js';
 const RETRY_MS = [30_000, 60_000, 120_000, 300_000] as const;
 /** T-11-301 업로드 요청 하나가 응답 없이 매달릴 수 있는 최대 시간(시즌 이벤트 로그는 수십 KB라 API 기본값보다 길다). */
 const UPLOAD_TIMEOUT_MS = 20_000;
-/** T-11-301 한 회차가 이보다 오래 돌면 매달린 것으로 보고 다음 flush가 새 회차를 연다(앱 복귀 flush가 실제로 다시 보낸다). */
+/** T-11-301 한 회차가 한 항목에서 이보다 오래 멈춰 있으면 매달린 것으로 보고 다음 flush가 새 회차를 연다(앱 복귀 flush가 실제로 다시 보낸다).
+ * 항목을 하나 보낼 때마다 다시 잰다 — 회차 전체 시간으로 재면 큐가 길 때(요청당 2초면 31건부터) 멀쩡한 회차가 매달린 것으로 보여
+ * 새 회차가 겹쳐 열리고 같은 시즌이 여러 번 나갔다. */
 const STALE_RUN_MS = 60_000;
 
 /**
@@ -216,6 +218,13 @@ async function sendItem(item: OutboxItem): Promise<SendResult> {
   }
 }
 
+/** 큐 항목 하나를 가리키는 키. revision은 큐에 넣을 때마다 새로 붙는다(옛 저장값엔 없어 본문 전체로 견준다). */
+const keyOf = (i: OutboxItem) => (i.revision ? `${slotOf(i)}#${i.revision}` : JSON.stringify(i));
+/** 지금 보내는 중인 항목과 보내기 시작한 때. 회차가 겹쳐도 같은 항목을 두 번 보내지 않게 한다. */
+const inFlight = new Map<string, { at: number }>();
+/** 돌고 있는 flushOnce 수(매달린 회차는 끝나지 않아 계속 남는다). */
+let activeRuns = 0;
+
 let running: Promise<void> | null = null;
 let runningSince = 0;
 let runId = 0;
@@ -226,7 +235,8 @@ let again = false;
  * 돌리고, 호출한 쪽은 그 회차까지 끝나기를 기다린다.
  * T-11-301 회차가 STALE_RUN_MS보다 오래 돌고 있으면 매달린 것으로 보고 새 회차를 연다 — 요청마다 시간 상한이
  * 있어도 런타임이 abort를 무시하면 영원히 끝나지 않을 수 있고, 그 약속에 묶이면 앱을 완전히 다시 켤 때까지
- * 시즌·은퇴 기록이 하나도 안 올라갔다. 옛 회차가 나중에 끝나도 새 회차의 상태를 건드리지 않는다. */
+ * 시즌·은퇴 기록이 하나도 안 올라갔다. 옛 회차가 나중에 끝나도 새 회차의 상태를 건드리지 않는다.
+ * 옛 회차가 아직 보내는 중인 항목은 새 회차가 건너뛰고, 올라간 항목은 그때그때 큐에서 빠져 다시 나가지 않는다. */
 let overloadedUntil = 0;
 export function flushOutbox(): Promise<void> {
   if (Date.now() < overloadedUntil) {
@@ -244,7 +254,9 @@ export function flushOutbox(): Promise<void> {
     try {
       do {
         again = false;
-        await flushOnce(syncedSeasons);
+        await flushOnce(syncedSeasons, () => {
+          if (runId === id) runningSince = Date.now();
+        });
       } while (again && runId === id && Date.now() >= overloadedUntil);
     } finally {
       if (runId === id) running = null;
@@ -285,7 +297,8 @@ function scheduleRetry(): void {
   }, ms);
 }
 
-async function flushOnce(syncedSeasons: Set<string>): Promise<void> {
+async function flushOnce(syncedSeasons: Set<string>, beat: () => void): Promise<void> {
+  activeRuns++;
   try {
     const items = loadOutbox();
     if (!items.length) return;
@@ -294,7 +307,6 @@ async function flushOnce(syncedSeasons: Set<string>): Promise<void> {
     const profileOk = await ensureProfile();
     if (!profileOk) return; // 세션 확인 실패 — 큐는 그대로 두고 다음 기회에 다시 시도한다.
 
-    const settled = new Set<string>();
     const conflicts: OutboxItem[] = [];
     let retired = false;
     // T-11-770c 서버에 올라간 은퇴 가운데 시즌 패스 진행도에 드는 것(끝까지 뛴 커리어) 수.
@@ -305,8 +317,25 @@ async function flushOnce(syncedSeasons: Set<string>): Promise<void> {
     try {
       for (const item of items) {
         if (blocked.has(item.careerId)) continue;
+        const key = keyOf(item);
+        // 다른 회차가 보내는 중이면 건너뛴다(그 커리어의 뒤 항목도 순서를 지켜 미룬다). 오래 매달린 요청은 다시 보낸다.
+        const other = inFlight.get(key);
+        if (other && Date.now() - other.at < STALE_RUN_MS) {
+          blocked.add(item.careerId);
+          continue;
+        }
+        // 회차가 겹쳤으면 시작할 때 읽은 목록이 낡았을 수 있다 — 다른 회차가 이미 끝낸 항목은 보내지 않는다.
+        if (activeRuns > 1 && !loadOutbox().some((i) => keyOf(i) === key)) continue;
+        const claim = { at: Date.now() };
+        inFlight.set(key, claim);
+        beat();
         markSending(item.careerId);
-        const result = await sendItem(item);
+        let result: SendResult;
+        try {
+          result = await sendItem(item);
+        } finally {
+          if (inFlight.get(key) === claim) inFlight.delete(key);
+        }
         if (result === 'abort') break;
         if (result === 'retry') {
           blocked.add(item.careerId);
@@ -316,7 +345,9 @@ async function flushOnce(syncedSeasons: Set<string>): Promise<void> {
           if (!quarantine(item, result.drop)) continue;
           console.warn('[outbox] rejected; record quarantined', item.kind, result.drop.status);
         }
-        settled.add(JSON.stringify(item));
+        // 끝낸(보냄·버림·충돌) 항목은 바로 큐에서 뺀다. 회차가 끝날 때 한꺼번에 빼면 그 사이에 열린 회차가 같은 항목을
+        // 다시 보낸다. T-10-034: 시작할 때 읽은 목록으로 덮어쓰지 않고 지금 큐에서 이 항목만 뺀다(전송 중 enqueue 보존).
+        saveOutbox(loadOutbox().filter((i) => keyOf(i) !== key));
         if (result === 'conflict') {
           const conflict = { ...item };
           delete conflict.revision;
@@ -333,15 +364,14 @@ async function flushOnce(syncedSeasons: Set<string>): Promise<void> {
     } finally {
       markSending(null);
     }
-    // T-10-034: 시작할 때 읽은 목록으로 큐를 덮어쓰면 전송 중에 enqueue된 항목이 지워진다 — 지금 큐에서
-    // 이번 회차에 끝낸(보냄·버림·충돌) 항목만 뺀다.
-    saveOutbox(loadOutbox().filter((i) => !settled.has(JSON.stringify(i))));
     if (conflicts.length) host.onConflict?.(conflicts);
     // 큐에서 뺀 뒤에 알린다 — 받는 쪽이 pendingRetirementIds를 다시 읽어도 이미 빠져 있다.
     if (retired) for (const fn of retiredListeners) fn();
     if (fullRetired) notePassRetired(fullRetired);
   } catch (err) {
     console.error('[outbox] flush 실패', err);
+  } finally {
+    activeRuns--;
   }
 }
 
