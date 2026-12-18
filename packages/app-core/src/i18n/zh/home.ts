@@ -24,7 +24,7 @@ export const home: Translation<HomeMsgs> = {
   dexTitle: '機率事件',
   dexSubWeb: '查看各選項的成功機率 →',
   galleryTitle: '社群留言板 ↗',
-  gallerySub: '在 DCinside 炫耀生涯 · 攻略 · 建議',
+  gallerySub: '在 DCinside 炫耀生涯 · 攻略 · 建議（韓文討論版）',
   firstsTitle: '伺服器首次紀錄',
   firstsCount: (p) => `伺服器首次成就 ${p.done} / ${p.total}`,
   firstsEmpty: '查看所有玩家中的首次紀錄',

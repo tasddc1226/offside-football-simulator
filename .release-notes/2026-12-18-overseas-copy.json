@@ -1,0 +1,34 @@
+{
+  "id": "t-11-977-overseas-copy-fixes",
+  "title": "영어 · 일본어 · 번체 중국어 화면 문구 고침",
+  "items": [
+    "팀 편성 화면의 빈 자리가 영어 · 일본어 · 번체 중국어 화면에서도 그 언어로 보여요.",
+    "영어 · 일본어 · 번체 중국어 화면의 커뮤니티 갤러리 링크에 한국어 게시판이라고 적었어요.",
+    "일본어 화면의 머리 모양 이름 하나를 바로잡았어요."
+  ],
+  "en": {
+    "title": "Text fixes for English, Japanese and Traditional Chinese",
+    "items": [
+      "Empty spots on the team lineup screen now read “Youth player” instead of showing Korean text.",
+      "The community gallery link now says it is a Korean-language forum.",
+      "One hairstyle name was corrected on the Japanese screen."
+    ]
+  },
+  "ja": {
+    "title": "英語・日本語・繁体字中国語の表示を修正",
+    "items": [
+      "チーム編成画面の空き枠が韓国語のままではなく「ユース選手」と表示されます。",
+      "コミュニティギャラリーのリンクに、韓国語の掲示板であることを書きました。",
+      "髪型の名前を1つ直しました(五厘刈り)。"
+    ]
+  },
+  "zh": {
+    "title": "英文・日文・繁體中文畫面文字修正",
+    "items": [
+      "球隊編成畫面的空位不再顯示韓文，會顯示「青訓球員」。",
+      "社群討論版連結已標明是韓文討論版。",
+      "修正了日文畫面中一個髮型名稱。"
+    ]
+  },
+  "availability": "web-app"
+}

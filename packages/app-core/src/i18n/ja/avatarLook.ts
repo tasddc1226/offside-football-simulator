@@ -41,7 +41,7 @@ export const avatarLook: Translation<AvatarLookMsgs> = {
   styleBun: 'お団子',
   styleSpiky: 'ツンツン',
   styleBald: 'スキンヘッド',
-  styleShaved: '深剃り',
+  styleShaved: '五厘刈り',
   styleDread: 'ドレッド',
   styleFauxhawk: 'スパイクモヒカン',
   stylePonytail: 'ポニーテール',

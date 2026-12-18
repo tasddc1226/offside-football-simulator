@@ -26,7 +26,8 @@ export const home: Translation<HomeMsgs> = {
   dexTitle: 'Event odds',
   dexSubWeb: 'See the success odds for each choice →',
   galleryTitle: 'Community gallery ↗',
-  gallerySub: 'Show off careers, swap tips and make suggestions on DCinside',
+  gallerySub:
+    'Show off careers, swap tips and make suggestions on DCinside (Korean-language forum)',
   firstsTitle: 'Server firsts',
   firstsCount: (p) => `Server firsts ${p.done} / ${p.total}`,
   firstsEmpty: 'See who was first among all players',
