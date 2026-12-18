@@ -70,10 +70,11 @@ test('each lane drops exactly the npm native modules its store build lacks', () 
 });
 
 test('lanes for store builds before 1.1.11 install Reanimated without the ANR patch', () => {
-  // T-11-750 패치는 1.1.11 스토어 빌드부터 실린다. T-11-759부터 Android current는 1.1.11(패치 있음), iOS current는 1.1.10(패치 없음).
+  // T-11-750 패치는 1.1.11 스토어 빌드부터 실린다. T-11-759부터 Android current는 1.1.11, T-11-974부터 iOS current는 1.1.12(둘 다 패치 있음).
   assert.deepEqual(droppedPatches('current', 'android'), []);
-  assert.deepEqual(droppedPatches('current', 'ios'), ['react-native-reanimated@4.5.1']);
+  assert.deepEqual(droppedPatches('current', 'ios'), []);
   assert.deepEqual(droppedPatches('1.1.10', 'android'), ['react-native-reanimated@4.5.1']);
+  assert.deepEqual(droppedPatches('1.1.10', 'ios'), ['react-native-reanimated@4.5.1']);
   assert.deepEqual(droppedPatches('1.1.7', 'ios'), ['react-native-reanimated@4.5.1']);
   assert.deepEqual(droppedPatches('1.1.11', 'android'), []);
   const yaml =
