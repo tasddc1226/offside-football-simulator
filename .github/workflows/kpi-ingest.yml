@@ -1,5 +1,7 @@
 # T-11-579 운영 지표 외부 수집(GA4 · Meta · 스토어 · AdMob)을 08:50 정기 실행을 기다리지 않고 지금 한 번 돌린다.
 # 새 자격 증명을 넣은 뒤 확인할 때 쓴다. 결과는 원천 · 날짜별 넣은 행 수 또는 오류(비밀값은 나오지 않는다).
+# T-11-978 요청이 실패하면 Worker 응답 본문을 보인다. `unknown job`이면 에이전트 Worker가 main보다 밀린 것이다
+# (운영 배포는 저장소 변수 AGENTS_AUTO_DEPLOY=1일 때만 이 Worker를 올린다. 아니면 apps/agents에서 wrangler deploy).
 name: KPI ingest now
 
 on:
@@ -29,8 +31,8 @@ jobs:
         env:
           AGENTS_READ_TOKEN: ${{ secrets.AGENTS_READ_TOKEN }}
         run: |
-          out=$(curl -sS -f -X POST 'https://agents.offside-lab.com/internal/run?job=kpi' \
-            -H "Authorization: Bearer $AGENTS_READ_TOKEN")
+          out=$(curl -sS --fail-with-body -X POST 'https://agents.offside-lab.com/internal/run?job=kpi' \
+            -H "Authorization: Bearer $AGENTS_READ_TOKEN") || { echo "::error::에이전트 Worker 응답: $out"; exit 1; }
           echo "$out" | jq -r '.result[] | [.source, .day, (.rows // "error"), (.error // "")] | @tsv'
           if echo "$out" | jq -e '[.result[] | select(.error)] | length > 0' >/dev/null; then
             echo "::warning::일부 원천이 실패했어요(위 표의 error)"
@@ -43,8 +45,8 @@ jobs:
           DAYS: ${{ inputs.admob_backfill_days }}
         run: |
           case "$DAYS" in ''|*[!0-9]*) echo "::error::admob_backfill_days는 숫자여야 해요"; exit 1;; esac
-          out=$(curl -sS -f -X POST "https://agents.offside-lab.com/internal/run?job=kpi-admob-backfill&days=$DAYS" \
-            -H "Authorization: Bearer $AGENTS_READ_TOKEN")
+          out=$(curl -sS --fail-with-body -X POST "https://agents.offside-lab.com/internal/run?job=kpi-admob-backfill&days=$DAYS" \
+            -H "Authorization: Bearer $AGENTS_READ_TOKEN") || { echo "::error::에이전트 Worker 응답: $out"; exit 1; }
           echo "$out" | jq -r '.result[] | [.source, .day, (.rows // "error"), (.error // "")] | @tsv'
           if echo "$out" | jq -e '[.result[] | select(.error)] | length > 0' >/dev/null; then
             echo "::warning::일부 날이 실패했어요(위 표의 error)"
@@ -57,8 +59,8 @@ jobs:
           DAYS: ${{ inputs.meta_funnel_backfill_days }}
         run: |
           case "$DAYS" in ''|*[!0-9]*) echo "::error::meta_funnel_backfill_days는 숫자여야 해요"; exit 1;; esac
-          out=$(curl -sS -f -X POST "https://agents.offside-lab.com/internal/run?job=kpi-meta-backfill&days=$DAYS" \
-            -H "Authorization: Bearer $AGENTS_READ_TOKEN")
+          out=$(curl -sS --fail-with-body -X POST "https://agents.offside-lab.com/internal/run?job=kpi-meta-backfill&days=$DAYS" \
+            -H "Authorization: Bearer $AGENTS_READ_TOKEN") || { echo "::error::에이전트 Worker 응답: $out"; exit 1; }
           echo "$out" | jq -r '.result[] | [.source, .day, (.rows // "error"), (.error // "")] | @tsv'
           if echo "$out" | jq -e '[.result[] | select(.error)] | length > 0' >/dev/null; then
             echo "::warning::일부 날이 실패했어요(위 표의 error)"
@@ -78,8 +80,8 @@ jobs:
           while [ "$skip" -lt "$DAYS" ]; do
             n=$((DAYS - skip))
             if [ "$n" -gt 15 ]; then n=15; fi
-            out=$(curl -sS -f --max-time 240 -X POST "https://agents.offside-lab.com/internal/run?job=kpi-region-backfill&days=$n&skip=$skip" \
-              -H "Authorization: Bearer $AGENTS_READ_TOKEN")
+            out=$(curl -sS --fail-with-body --max-time 240 -X POST "https://agents.offside-lab.com/internal/run?job=kpi-region-backfill&days=$n&skip=$skip" \
+              -H "Authorization: Bearer $AGENTS_READ_TOKEN") || { echo "::error::에이전트 Worker 응답: $out"; exit 1; }
             echo "$out" | jq -r '.result[] | [.source, .day, (.rows // "error"), (.error // "")] | @tsv'
             if echo "$out" | jq -e '[.result[] | select(.error)] | length > 0' >/dev/null; then failed=1; fi
             skip=$((skip + n))
