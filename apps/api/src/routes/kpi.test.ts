@@ -89,6 +89,7 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
         item: 'reroll',
         qty: 40,
         createdAt: mid,
+        storefront: 'JP',
       },
       {
         store: 'apple',
@@ -98,6 +99,7 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
         item: 'reroll',
         qty: 5,
         createdAt: mid,
+        storefront: 'KOR',
       },
       // 테스트 결제는 세지 않는다.
       {
@@ -328,6 +330,10 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
     expect(value(r, yesterday!, 'iap_krw', 'google')).toBe(5500);
     expect(value(r, yesterday!, 'iap_krw', 'apple')).toBe(1100);
     expect(value(r, yesterday!, 'iap_count', 'apple')).toBe(1);
+    // T-11-976 같은 결제를 스토어 국가 묶음으로(Google은 두 글자, App Store는 세 글자 코드).
+    expect(value(r, yesterday!, 'iap_krw_region', 'jp')).toBe(5500);
+    expect(value(r, yesterday!, 'iap_krw_region', 'kr')).toBe(1100);
+    expect(value(r, yesterday!, 'iap_count_region', 'kr')).toBe(1);
     expect(value(r, yesterday!, 'ad_free_count', 'apple')).toBe(1);
     // T-11-574 판매 시각의 정가(인상 전 3,300원, 뒤 6,600원).
     expect(value(r, yesterday!, 'ad_free_krw', 'apple')).toBe(
@@ -546,6 +552,11 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
       (await post({ ...body, rows: [{ metric: 'iap_krw', dim: 'apple', value: 1 }] })).status,
     ).toBe(400);
     expect((await post(body)).status).toBe(200);
+    // T-11-976 국가 묶음 지표(나눔은 `묶음:플랫폼`).
+    expect(
+      (await post({ ...body, rows: [{ metric: 'dau_region', dim: 'en_adv:android', value: 3 }] }))
+        .status,
+    ).toBe(200);
     // 같은 날 다시 보내면 그 지표를 통째로 바꾼다(빠진 나눔은 지운다).
     expect(
       (await post({ ...body, rows: [{ metric: 'dau', dim: 'web', value: 130 }] })).status,

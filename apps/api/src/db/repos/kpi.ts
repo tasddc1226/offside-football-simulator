@@ -8,6 +8,7 @@ import { SEASON_PASS_PRICE_KRW } from '@offside/contracts/season-pass';
 import { STARTER_PACK_PRICE_KRW } from '@offside/contracts/starter-pack';
 import {
   KPI_EXTERNAL_METRICS,
+  kpiRegion,
   type KpiReport,
   type KpiRow,
   type KpiSource,
@@ -85,6 +86,8 @@ export const D1_METRICS = [
   'iap_count',
   'iap_krw',
   'iap_buyers',
+  'iap_count_region',
+  'iap_krw_region',
   'iap_product_count',
   'iap_product_buyers',
   'ad_free_count',
@@ -212,6 +215,7 @@ export async function collectD1Day(
     starters,
     introCohort,
     iapProducts,
+    iapRegions,
   ] = await d1.batch<Record<string, unknown>>([
     d1
       .prepare(
@@ -358,6 +362,15 @@ export async function collectD1Day(
            WHERE test = 0 AND refunded_at IS NULL AND created_at >= ?1 AND created_at < ?2 GROUP BY 1`,
       )
       .bind(start, end),
+    // T-11-976 그날 아이템 결제를 스토어 국가로(해외 비중). iap_count · iap_krw와 같은 줄을 국가 묶음으로만 다시 나눈다.
+    // 웹 결제와 일부 Google 결제는 국가가 비어 unknown으로 간다.
+    d1
+      .prepare(
+        `SELECT coalesce(storefront, '') storefront, count(*) n, coalesce(sum(${PRICE_SQL}), 0) krw
+           FROM iap_purchases WHERE test = 0 AND refunded_at IS NULL AND created_at >= ?1 AND created_at < ?2
+           GROUP BY 1`,
+      )
+      .bind(start, end),
   ]);
   const [errors, api] = await ops.batch<Record<string, unknown>>([
     ops
@@ -383,6 +396,16 @@ export async function collectD1Day(
     add('iap_count', String(r.store), r.n);
     add('iap_krw', String(r.store), r.krw);
     add('iap_buyers', String(r.store), r.buyers);
+  }
+  const regions = new Map<string, { n: number; krw: number }>();
+  for (const r of iapRegions!.results) {
+    const region = kpiRegion(String(r.storefront));
+    const sum = regions.get(region) ?? { n: 0, krw: 0 };
+    regions.set(region, { n: sum.n + num(r.n), krw: sum.krw + num(r.krw) });
+  }
+  for (const [region, sum] of regions) {
+    add('iap_count_region', region, sum.n);
+    add('iap_krw_region', region, sum.krw);
   }
   for (const r of adFree!.results) {
     add('ad_free_count', String(r.store), r.n);

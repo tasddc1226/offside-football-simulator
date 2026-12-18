@@ -32,6 +32,7 @@ import {
   voiceBatch,
   voiceReady,
 } from './kpiExtra.ts';
+import { ga4RegionRetentionBatches, ga4RegionRows } from './kpiRegion.ts';
 import { reviewsReady, storeApi } from './reviews.ts';
 
 type Fetch = typeof fetch;
@@ -189,6 +190,9 @@ export async function runKpiIngest(env: Env, at: number, fetcher: Fetch = fetch)
     tasks.push(['ga4', (d) => ga4RetentionBatches(env, d, fetcher)]);
     tasks.push(['ga4', one((d) => ga4ImpactRows(env, d, fetcher))]);
     tasks.push(['ga4', one((d) => ga4OptinRows(env, d, fetcher))]);
+    // T-11-976 국가 묶음 · 언어별. 따로 넣어 실패해도(예: 운영 API가 아직 새 지표를 모를 때) 위 지표는 그대로다.
+    tasks.push(['ga4', one((d) => ga4RegionRows(env, d, fetcher))]);
+    tasks.push(['ga4', (d) => ga4RegionRetentionBatches(env, d, fetcher)]);
     // T-11-693 검색 성과는 늦게 확정돼, 어제 차례에 최근 며칠을 한 번에 다시 쓴다.
     tasks.push(['search', async (d) => (d === yesterday ? searchBatches(env, d, fetcher) : [])]);
   }
@@ -303,6 +307,40 @@ export async function runMetaFunnelBackfill(
       out.push({ source: 'meta', day, rows: rows.length });
     } catch (e) {
       out.push({ source: 'meta', day, error: String(e).slice(0, 200) });
+    }
+  }
+  return out;
+}
+
+/** T-11-976 국가 묶음 · 언어 지표를 거꾸로 채울 최대 날 수(하루에 GA4 2번 · 넣기 최대 3번). */
+export const REGION_BACKFILL_MAX_DAYS = 45;
+
+/**
+ * T-11-976 GA4 국가 묶음 · 언어 지표를 그끄제부터 days일 거꾸로 넣는다(어제 · 그제는 정기 수집이 넣는다). 재방문은 그날에 끝난
+ * 두 코호트(전날 · 7일 전 첫 방문)를 넣어 정기 수집과 끊기지 않는다. 여러 번 돌려도 같다.
+ */
+export async function runRegionBackfill(
+  env: Env,
+  at: number,
+  days: number,
+  fetcher: Fetch = fetch,
+) {
+  if (!kpiReady(env) || !ga4Ready(env)) return [];
+  const n = Math.min(Math.max(Math.trunc(days) || 0, 0), REGION_BACKFILL_MAX_DAYS);
+  const out: { source: string; day: string; rows?: number; error?: string }[] = [];
+  for (let i = 3; i < 3 + n; i += 1) {
+    const day = kstDayAgo(at, i);
+    try {
+      const batches = [
+        { day, rows: await ga4RegionRows(env, day, fetcher) },
+        ...(await ga4RegionRetentionBatches(env, day, fetcher)),
+      ];
+      for (const b of batches) {
+        if (b.rows.length) await ingest(env, b.day, 'ga4', b.rows, fetcher);
+        out.push({ source: 'ga4', day: b.day, rows: b.rows.length });
+      }
+    } catch (e) {
+      out.push({ source: 'ga4', day, error: String(e).slice(0, 200) });
     }
   }
   return out;
