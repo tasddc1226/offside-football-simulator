@@ -18,7 +18,7 @@
     <div class="story-end"><span class="eyebrow">{L.storyEnd({ name: tn(v.story.name) })}</span><b>{tn(v.story.ending)}</b></div>
   {:else}
     <div class="story-next">
-      {#if v.story.started}{L.storyStarted} <b>{tn(v.story.name)}</b>.{/if} {L.storyNext}
+      {#if v.story.started}{L.storyStarted}<b>{tn(v.story.name)}</b>{L.storyStartedEnd}{/if}{L.storyNext}
     </div>
   {/if}
 {/if}

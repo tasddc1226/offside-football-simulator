@@ -8,6 +8,7 @@ export const sheetPlay: Translation<SheetPlayMsgs> = {
   dexNote: '可在首頁的機率圖鑑中查看',
   storyEnd: (p) => `故事完結 · ${p.name}`,
   storyStarted: '新故事開始：',
+  storyStartedEnd: '。',
   storyNext: '故事將在下一個階段延續。',
   marketTitle: '下賽季要在哪裡踢球？',
   salary: '年薪',

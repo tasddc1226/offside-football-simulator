@@ -108,11 +108,11 @@ export function EventResult({ v }: { v: Extract<SheetView, { kind: 'eventResult'
             <Txt tone="muted" style={{ fontSize: rem(FONT.label) }}>
               {s.story.started ? (
                 <>
-                  {`${L.storyStarted} `}
+                  {L.storyStarted}
                   <Txt tone="muted" style={{ fontSize: rem(FONT.label), fontWeight: '700' }}>
                     {s.story.name}
                   </Txt>
-                  {'. '}
+                  {L.storyStartedEnd}
                 </>
               ) : null}
               {L.storyNext}

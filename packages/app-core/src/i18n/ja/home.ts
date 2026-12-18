@@ -24,7 +24,7 @@ export const home: Translation<HomeMsgs> = {
   dexTitle: '確率イベント',
   dexSubWeb: '選択肢ごとの成功確率を見る →',
   galleryTitle: 'コミュニティ掲示板 ↗',
-  gallerySub: 'DCinsideでキャリア自慢 · 攻略 · 要望(韓国語の掲示板)',
+  gallerySub: 'DCinsideでキャリア自慢 · 攻略 · 要望（韓国語の掲示板）',
   firstsTitle: 'サーバー初記録',
   firstsCount: (p) => `サーバー初の実績 ${p.done} / ${p.total}`,
   firstsEmpty: '全プレイヤーの中で最初の記録を見る',

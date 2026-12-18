@@ -36,7 +36,7 @@ export const shell: Translation<ShellMsgs> = {
   footFootballData: 'Football data provided by the Football-Data.org API',
   footContact: 'お問い合わせ',
   footCommunity: 'コミュニティ',
-  footGallery: 'DCinside OFFSIDE マイナーギャラリー(韓国語)',
+  footGallery: 'DCinside OFFSIDE マイナーギャラリー（韓国語）',
   resWin: '勝',
   resDraw: '分',
   resLoss: '敗',

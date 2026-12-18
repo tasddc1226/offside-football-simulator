@@ -9,7 +9,9 @@ const ko = {
   dexNew: '📖 도감 새 항목',
   dexNote: '홈의 확률 도감에서 볼 수 있어요',
   storyEnd: (p: { name: string }) => `스토리 완결 · ${p.name}`,
-  storyStarted: '새 스토리 시작:',
+  /** 새 스토리 이름 앞 · 뒤. 띄어쓰기와 문장 부호까지 언어마다 여기서 정한다. */
+  storyStarted: '새 스토리 시작: ',
+  storyStartedEnd: '. ',
   storyNext: '이야기는 다음 구간에 이어져요.',
   // 이적시장
   marketTitle: '다음 시즌, 어디서 뛸까요?',
