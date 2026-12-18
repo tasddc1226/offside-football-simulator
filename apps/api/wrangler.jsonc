@@ -7,6 +7,12 @@
       "namespace_id": "73001",
       "simple": { "limit": 12, "period": 60 },
     },
+    // 프로필당 분당 시즌 업로드 안전장치(routes/careers.ts SEASON_PER_MINUTE와 같은 값).
+    {
+      "name": "SEASON_UPLOAD_LIMITER",
+      "namespace_id": "73004",
+      "simple": { "limit": 60, "period": 60 },
+    },
   ],
   "main": "src/index.ts",
   "compatibility_date": "2026-09-02",
@@ -60,6 +66,12 @@
           "namespace_id": "73002",
           "simple": { "limit": 12, "period": 60 },
         },
+        // 프로필당 분당 시즌 업로드 안전장치(routes/careers.ts SEASON_PER_MINUTE와 같은 값).
+        {
+          "name": "SEASON_UPLOAD_LIMITER",
+          "namespace_id": "73005",
+          "simple": { "limit": 60, "period": 60 },
+        },
       ],
       "name": "offside-api-staging",
       // T-11-146 공지 번역 초안·댓글·채팅 번역 보기(src/translate). 로컬·테스트엔 두지 않는다(원격 호출) — 없으면 번역만 503.
@@ -109,6 +121,12 @@
           "name": "CLIENT_ERROR_LIMITER",
           "namespace_id": "73003",
           "simple": { "limit": 12, "period": 60 },
+        },
+        // 프로필당 분당 시즌 업로드 안전장치(routes/careers.ts SEASON_PER_MINUTE와 같은 값).
+        {
+          "name": "SEASON_UPLOAD_LIMITER",
+          "namespace_id": "73006",
+          "simple": { "limit": 60, "period": 60 },
         },
       ],
       "name": "offside-api",

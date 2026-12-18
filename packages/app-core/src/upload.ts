@@ -47,7 +47,8 @@ export function seasonPayload(rec: CareerRecord): CareerSeasonPayload {
   };
 }
 
-type OutboxApi = Pick<typeof Outbox, 'enqueueSeason' | 'enqueueRetirement'>;
+type OutboxApi = Pick<typeof Outbox, 'enqueueSeason' | 'enqueueRetirement'> &
+  Partial<Pick<typeof Outbox, 'flushOutbox'>>;
 
 export interface UploaderHost {
   /** 업로드 큐 모듈(설정을 마친 것). */
@@ -102,10 +103,13 @@ export function createUploader(host: UploaderHost) {
       if (events.every((event, i) => s.evBuf?.[i] === event)) s.evBuf?.splice(0, events.length);
     };
     // Persist before returning to the game/save loop, even if the network module has not loaded.
-    if (persistUpload({ kind: 'season', careerId: s.cid, year: rec.year, body })) release();
+    const saved = persistUpload({ kind: 'season', careerId: s.cid, year: rec.year, body });
+    if (saved) release();
     void host
       .outbox()
       .then((m) => {
+        // 이미 큐에 넣었으면 보내기만 한다. 다시 넣으면 그 사이에 올라가 큐에서 빠진 시즌이 한 번 더 나간다.
+        if (saved && m.flushOutbox) return void m.flushOutbox();
         if (m.enqueueSeason(s.cid, rec.year, body) !== false) release();
       })
       .catch(() => console.error('[upload] queue unavailable; events retained'));
@@ -114,10 +118,12 @@ export function createUploader(host: UploaderHost) {
   /** 은퇴 요약 + 상세 스냅샷을 서버 명예의 전당으로 보낸다. 이름은 `entry.public`일 때만 보낸다(은퇴 때 환경설정 '선수 이름 공개'를 따름, T-10-065). */
   function uploadRetirement(careerId: string, entry: HofEntry) {
     const body = retirementBody(entry);
-    persistUpload({ kind: 'retirement', careerId, body });
+    const saved = persistUpload({ kind: 'retirement', careerId, body });
     void host
       .outbox()
-      .then((m) => m.enqueueRetirement(careerId, body))
+      .then((m) =>
+        saved && m.flushOutbox ? void m.flushOutbox() : void m.enqueueRetirement(careerId, body),
+      )
       .catch(() => console.error('[upload] sender unavailable; retirement retained'));
   }
 

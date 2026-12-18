@@ -57,6 +57,9 @@ export async function createTestD1({ migrate = true } = {}): Promise<TestD1> {
   const ops = createDb(proxy.env.OPS_DB ?? proxy.env.DB);
   const env: Bindings = { ...proxy.env };
   delete env.LIVE;
+  // 분당 시즌 업로드 한도는 빼 둔다 — 픽스처가 한 프로필로 한 분에 60건 넘게 올린다. 한도를 보는 테스트는 가짜를 넣는다
+  // (routes/careers.test.ts).
+  delete env.SEASON_UPLOAD_LIMITER;
   return {
     // T-11-662 운영처럼 게임 DB에 운영 기록 DB를 짝지어 둔다(요청 횟수 제한 저장소가 opsOf로 찾는다).
     db: linkOps(createDb(proxy.env.DB), ops),
