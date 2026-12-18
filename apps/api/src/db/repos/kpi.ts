@@ -8,6 +8,7 @@ import { SEASON_PASS_PRICE_KRW } from '@offside/contracts/season-pass';
 import { STARTER_PACK_PRICE_KRW } from '@offside/contracts/starter-pack';
 import {
   KPI_EXTERNAL_METRICS,
+  kpiRegion,
   type KpiReport,
   type KpiRow,
   type KpiSource,
@@ -85,6 +86,8 @@ export const D1_METRICS = [
   'iap_count',
   'iap_krw',
   'iap_buyers',
+  'iap_count_region',
+  'iap_krw_region',
   'iap_product_count',
   'iap_product_buyers',
   'ad_free_count',
@@ -179,6 +182,40 @@ const dimOf = (v: unknown, fallback: string) =>
     .replace(DIM, '_')
     .slice(0, 64) || fallback;
 
+/**
+ * T-11-976 그날 아이템 결제를 스토어 국가로(해외 비중). iap_count · iap_krw와 같은 줄을 국가 묶음으로만 다시 나눈다.
+ * 웹 결제와 일부 Google 결제는 국가가 비어 unknown으로 간다. 시각 인덱스로 하루만 읽는다(하루 수십 줄).
+ */
+export const IAP_REGION_METRICS = ['iap_count_region', 'iap_krw_region'] as const;
+const iapRegionStatement = (d1: D1Database, day: string) => {
+  const { start, end } = kstDayRange(day);
+  return d1
+    .prepare(
+      `SELECT coalesce(storefront, '') storefront, count(*) n, coalesce(sum(${PRICE_SQL}), 0) krw
+         FROM iap_purchases WHERE test = 0 AND refunded_at IS NULL AND created_at >= ?1 AND created_at < ?2
+         GROUP BY 1`,
+    )
+    .bind(start, end);
+};
+function iapRegionRows(results: Record<string, unknown>[]): KpiRow[] {
+  const regions = new Map<string, { n: number; krw: number }>();
+  for (const r of results) {
+    const region = kpiRegion(String(r.storefront));
+    const sum = regions.get(region) ?? { n: 0, krw: 0 };
+    regions.set(region, { n: sum.n + num(r.n), krw: sum.krw + num(r.krw) });
+  }
+  return [...regions].flatMap(([dim, sum]) => [
+    { metric: 'iap_count_region', dim, value: sum.n },
+    { metric: 'iap_krw_region', dim, value: sum.krw },
+  ]);
+}
+/** 여러 날의 스토어 국가별 아이템 결제를 한 batch로(거꾸로 채우기). */
+export async function collectIapRegionDays(d1: D1Database, days: string[]): Promise<KpiRow[][]> {
+  if (!days.length) return [];
+  const got = await d1.batch<Record<string, unknown>>(days.map((d) => iapRegionStatement(d1, d)));
+  return got.map((g) => iapRegionRows(g.results));
+}
+
 /** 운영 D1에서 KST 하루치 지표를 모은다(쓰지 않는다). withActive: 접속자(세션 마지막 접속) · 자동 갱신 끈 구독자처럼 지금 상태도 센다. */
 export async function collectD1Day(
   d1: D1Database,
@@ -212,6 +249,7 @@ export async function collectD1Day(
     starters,
     introCohort,
     iapProducts,
+    iapRegions,
   ] = await d1.batch<Record<string, unknown>>([
     d1
       .prepare(
@@ -358,6 +396,7 @@ export async function collectD1Day(
            WHERE test = 0 AND refunded_at IS NULL AND created_at >= ?1 AND created_at < ?2 GROUP BY 1`,
       )
       .bind(start, end),
+    iapRegionStatement(d1, day),
   ]);
   const [errors, api] = await ops.batch<Record<string, unknown>>([
     ops
@@ -384,6 +423,7 @@ export async function collectD1Day(
     add('iap_krw', String(r.store), r.krw);
     add('iap_buyers', String(r.store), r.buyers);
   }
+  rows.push(...iapRegionRows(iapRegions!.results));
   for (const r of adFree!.results) {
     add('ad_free_count', String(r.store), r.n);
     add('ad_free_krw', String(r.store), r.krw);
@@ -791,7 +831,18 @@ export async function kpiReport(d1: D1Database, now: Date, days: number): Promis
 export const KPI_BACKFILL_DAYS = 90;
 const KPI_BACKFILL_STEP = 7;
 
-export type KpiDailyResult = { done: boolean; written: string[]; push?: string[] };
+export type KpiDailyResult = {
+  done: boolean;
+  written: string[];
+  push?: string[];
+  iapRegion?: string[];
+};
+/**
+ * T-11-976 스토어 국가별 아이템 결제는 나중에 더한 지표라, 이미 다 채운 지난날에는 없다. 대시보드 최대 기간만큼 따로 거꾸로 채운다
+ * (걸음마다 이 날 수, 하루가 결제 표 하루 범위 한 번).
+ */
+export const IAP_REGION_BACKFILL_DAYS = 90;
+const IAP_REGION_BACKFILL_STEP = 15;
 /** 알림 지표를 처음 켤 때 거꾸로 채울 날 수와 한 걸음에 채울 날 수(하루가 알림 표 하루 범위 한 번). */
 export const PUSH_BACKFILL_DAYS = 30;
 const PUSH_BACKFILL_STEP = 3;
@@ -888,10 +939,36 @@ export async function runKpiDaily(
       );
     }
   const pushDone = pushOlder.length < PUSH_BACKFILL_STEP || pushOlder.at(-1) === pushOldest;
+  // T-11-976 스토어 국가별 결제를 지난날에도 채운다. 최근 며칠은 위에서 이미 썼다. 결제가 없던 날은 행이 없어 알림과 같은 방식으로 잇는다.
+  const regionOldest = kstPastDays(at, IAP_REGION_BACKFILL_DAYS).at(-1)!;
+  const regionFirst = await ops
+    .prepare(
+      "SELECT min(day) day FROM kpi_daily WHERE source = 'd1' AND metric = 'iap_count_region'",
+    )
+    .first<{ day: string | null }>();
+  const regionFrom =
+    [regionFirst?.day, prior?.iapRegion?.at(-1)].filter((d): d is string => !!d).sort()[0] ??
+    days.toSorted()[0] ??
+    regionOldest;
+  const regionDays = kstPastDays(
+    Date.parse(`${regionFrom}T00:00:00Z`),
+    IAP_REGION_BACKFILL_STEP,
+  ).filter((d) => d >= regionOldest && !days.includes(d));
+  if (regionDays.length) {
+    const regionRows = await collectIapRegionDays(d1, regionDays);
+    await ops.batch(
+      regionDays.flatMap((day, i) =>
+        kpiDayStatements(ops, day, 'd1', regionRows[i]!, now, IAP_REGION_METRICS),
+      ),
+    );
+  }
+  const regionDone =
+    regionDays.length < IAP_REGION_BACKFILL_STEP || regionDays.at(-1) === regionOldest;
   return {
-    done: (older.length < KPI_BACKFILL_STEP || older.at(-1) === oldest) && pushDone,
+    done: (older.length < KPI_BACKFILL_STEP || older.at(-1) === oldest) && pushDone && regionDone,
     written: days,
     push: pushDays,
+    iapRegion: regionDays,
   };
 }
 
