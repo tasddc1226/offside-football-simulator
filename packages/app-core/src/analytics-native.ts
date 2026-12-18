@@ -62,6 +62,8 @@ export type RewardAction = 'view' | 'press' | 'earned' | 'closed' | 'failed';
 /**
  * T-11-811 보상형 광고 실패 까닭(reward_ad_failed의 reason). 광고 없음(no_fill) · 네트워크 · 시간 초과(SDK 또는 앱의 20초) ·
  * 보여 주기 실패(show) · 동의 없음 · 단위 없음 · 연속 실패로 잠시 쉼(paused) · 그 밖(other).
+ * T-11-975 동의 확인 오류(consent_error)와 SDK 내부 오류(internal) · 잘못된 요청(invalid) · 미디에이션 어댑터 오류(adapter)를
+ * 나눠 남긴다. 이름이 고정된 집계 이벤트(reward_reason_*)는 예전 갈래(REWARD_REASON_FOLD)로 접어 보낸다.
  */
 export const REWARD_FAIL_REASONS = [
   'no_fill',
@@ -72,8 +74,18 @@ export const REWARD_FAIL_REASONS = [
   'no_unit',
   'paused',
   'other',
+  'consent_error',
+  'internal',
+  'invalid',
+  'adapter',
 ] as const;
 export type RewardFailReason = (typeof REWARD_FAIL_REASONS)[number];
+const REWARD_REASON_FOLD: Partial<Record<RewardFailReason, RewardFailReason>> = {
+  consent_error: 'consent',
+  internal: 'other',
+  invalid: 'other',
+  adapter: 'other',
+};
 /** OS 권한 요청 결과. failed는 권한은 받았지만 기기 등록이 실패한 경우다. */
 export type PushAskResult = 'granted' | 'denied' | 'blocked' | 'failed';
 
@@ -326,7 +338,7 @@ export function createNativeAnalytics(io: IO) {
         send('adslot_' + action + '_' + place);
       if (params.open_bucket) send('adslot_' + (openMs! >= 60000 ? 'long' : 'short') + '_' + place);
       // Fixed names allow GA4 eventCount reporting without custom dimensions.
-      if (params.reason) send('reward_reason_' + params.reason);
+      if (reason && params.reason) send('reward_reason_' + (REWARD_REASON_FOLD[reason] ?? reason));
       if (params.open_bucket) send('reward_open_' + params.open_bucket);
       send('reward_ad_' + action, params);
     },
