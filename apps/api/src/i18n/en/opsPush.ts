@@ -13,4 +13,8 @@ export const opsPushText: OpsPushMsgs = {
     title: 'Guilds are now open',
     body: 'Find or create a guild from My club. Join by 04:00 on December 10 (KST) to count toward the first week.',
   },
+  xmasComeback: {
+    title: 'The Christmas event is open',
+    body: 'Open three stockings on Home for rerolls, a scout ticket and a limited title. Until January 4.',
+  },
 };

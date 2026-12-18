@@ -161,6 +161,40 @@ zh 본문:
 | ja   | ギルドがオープンしました | マイクラブからギルドを探したり作ったりしてみましょう。12月10日4:00（韓国時間）までに入ると、最初の週の記録に入ります。 |
 | zh   | 公會已開放               | 在我的球隊尋找或建立公會。12月10日 04:00（韓國時間）前加入，即可計入第一週紀錄。                                       |
 
+### 12-19(토) 11:00 `xmasComeback` (T-11-975, 주제 `comeback`)
+
+크리스마스 이벤트(T-11-834, 12-19 00:00 ~ 1-4 23:59)가 열린 날, 쉬고 있는 사람에게 이벤트를 알린다. 오너 승인 12-18.
+
+- 받는 사람: 마지막 방문(앱 기기 갱신 · 커리어 활동 중 늦은 쪽)이 7~30일 전인 사람. 복귀 알림을 끈 사람과 오늘 다른 독려를 이미 받은 사람은 뺀다. 쌓은 뒤 보내기 전에 앱을 다시 열었거나 커리어를 진행했으면 보내지 않는다.
+- 이벤트 기간(`xmasPhase`)이 아니거나 밸런스 `xmasEvent`가 0이면 불러도 쌓지 않는다(`created: 0`).
+- **같은 날 공지 푸시와 두 번 가지 않는다.** 이벤트 공지 글(12-19 12:00)의 푸시는 공지 알림을 켠 모든 기기에 가서 이 대상과 거의 전부 겹친다. 그래서 먼저 쌓인 쪽 하나만 간다: 이 푸시를 오늘 받은 사람은 공지 푸시를 건너뛰고(알림함의 공지 글은 남는다, `enqueue.ts`), 오늘 공지 푸시 대상에 이미 든 사람은 이 푸시 대상에서 빠진다. **공지보다 먼저(11:00) 부른다.** 공지를 먼저 올리면 받을 사람이 거의 남지 않는다.
+- 리텐션 푸시가 쌓이는 12시대보다 먼저 보낸다(같은 날 리텐션이 이 사람들을 건너뛴다).
+- 누르면 홈(이벤트 카드가 있는 곳)을 연다. 알림함의 알림은 3일 남는다. 만료된 알림은 매일 정리가 발송 기록째 지우므로, 하루 뒤 복귀를 세려면 그때까지 남아 있어야 한다. 푸시는 그날 20:00까지만 나간다.
+- 5분마다 300건쯤 나가므로 2,700명이면 다 나가는 데 45분쯤 걸린다.
+- 문구에 보상과 기간을 넣었다(오너 승인). 리텐션 푸시 문구 규칙(보상 · 긴급성 암시 금지)의 예외다.
+
+| 언어 | 제목                             | 본문                                                                                           |
+| ---- | -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| ko   | 크리스마스 이벤트가 열렸어요     | 홈에서 양말 세 개를 열면 리롤권과 스카우트권, 한정 칭호를 받아요. 1월 4일까지예요.             |
+| en   | The Christmas event is open      | Open three stockings on Home for rerolls, a scout ticket and a limited title. Until January 4. |
+| ja   | クリスマスイベントが始まりました | ホームで靴下を3つ開けると、リロール券とスカウト券、限定称号がもらえます。1月4日までです。      |
+| zh   | 聖誕活動開始了                   | 在首頁打開三隻襪子，可獲得重抽券、球探券和限定稱號。活動到 1 月 4 日。                         |
+
+보낸 뒤 확인(12-20 11:00 이후 한 번, 알림이 만료되는 12-22 11:00 전에):
+
+```sql
+SELECT COUNT(*) AS queued, SUM(r.accepted_at IS NOT NULL) AS accepted, SUM(r.confirmed_at IS NOT NULL) AS confirmed,
+  SUM(r.state = 'cancelled') AS cancelled, SUM(r.state = 'failed') AS failed,
+  SUM(r.accepted_at IS NOT NULL AND i.clicked_at IS NOT NULL) AS clicked,
+  SUM(r.accepted_at IS NOT NULL AND (
+    EXISTS (SELECT 1 FROM push_devices d WHERE d.profile_id = n.profile_id AND d.updated_at > n.created_at)
+    OR EXISTS (SELECT 1 FROM career_activity a WHERE a.profile_id = n.profile_id AND a.last_active_at > n.created_at))) AS returned
+FROM notifications n INDEXED BY notifications_source_key_idx
+CROSS JOIN push_results r ON r.notification_id = n.id
+LEFT JOIN push_interactions i ON i.notification_id = n.id
+WHERE n.source_key >= 'ops:xmasComeback:' AND n.source_key < 'ops:xmasComeback;';
+```
+
 ## 보낸 뒤 확인 (읽기 전용)
 
 - 운영 도구 → 알림 성과(`GET /v1/admin/push-performance`)에서 그날 발송 · 실패 수를 본다.

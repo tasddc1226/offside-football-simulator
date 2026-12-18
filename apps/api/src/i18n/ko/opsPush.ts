@@ -13,6 +13,10 @@ export const opsPushText = {
     title: '길드가 열렸어요',
     body: '내 구단에서 길드를 찾거나 만들어 보세요. 12월 10일 04:00까지 들어가면 첫 주 기록에 들어가요.',
   },
+  xmasComeback: {
+    title: '크리스마스 이벤트가 열렸어요',
+    body: '홈에서 양말 세 개를 열면 리롤권과 스카우트권, 한정 칭호를 받아요. 1월 4일까지예요.',
+  },
 } as const;
 export type OpsPushKey = keyof typeof opsPushText;
 export type OpsPushMsgs = Record<OpsPushKey, { title: string; body: string }>;

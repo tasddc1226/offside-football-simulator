@@ -9,6 +9,7 @@ import {
 } from '../test/http.js';
 import { addAppPushDevice } from '../test/push.js';
 import { opsPushText } from '../i18n/ko/opsPush.js';
+import { fanoutNewsEvent, newsPushStatements } from './enqueue.js';
 import { runOpsPush } from './opsPush.js';
 import { runPersonalPush } from './personal.js';
 import { localizeNotification, pushText } from './text.js';
@@ -341,6 +342,135 @@ describe('guildOpen', () => {
       new Date(NOW + DAY).toISOString(),
     );
     expect((await runOpsPush(ctx.env, { key: 'guildOpen', dryRun: true }, NOW)).remaining).toBe(1);
+  });
+});
+
+describe('xmasComeback', () => {
+  // T-11-975 크리스마스 이벤트 오픈일(12-19 11:00 KST)에 쉬는 사람에게 보내는 복귀 푸시.
+  const AT = Date.parse('2026-12-19T02:00:00.000Z');
+  beforeEach(() => vi.setSystemTime(AT));
+  let seq = 0;
+  /** 앱 기기가 있고 마지막 방문이 daysAgo일 전인 프로필. */
+  async function member(daysAgo: number) {
+    const profileId = `prf_00000000-0000-4000-8000-0000000001${(seq++).toString(16).padStart(2, '0')}f0`;
+    const at = new Date(AT).toISOString();
+    await sql(
+      `INSERT INTO profiles (id, settings_json, created_at, last_seen_at) VALUES (?, '{}', ?, ?)`,
+      profileId,
+      at,
+      at,
+    );
+    await addAppPushDevice(ctx, profileId);
+    await sql(
+      `UPDATE push_devices SET updated_at = ? WHERE profile_id = ?`,
+      new Date(AT - daysAgo * DAY).toISOString(),
+      profileId,
+    );
+    return { profileId };
+  }
+  const notice = async (at: number, author: string) => {
+    const now = new Date(at).toISOString();
+    await ctx.env.DB.batch([
+      ctx.env.DB.prepare(
+        `INSERT INTO board_posts (id, board, author_profile_id, title, body, created_at, updated_at)
+         VALUES ('pst_xmas', 'notice', ?, '크리스마스 이벤트', '본문', ?, ?)`,
+      ).bind(author, now, now),
+      ...newsPushStatements(ctx.env.DB, 'pst_xmas', 'notice', now),
+    ]);
+    await fanoutNewsEvent(ctx.env.DB, 'pst_xmas', 'notice', now);
+  };
+  const newsTo = async () =>
+    (
+      await ctx.env.DB.prepare('SELECT profile_id FROM push_news_deliveries').all<{
+        profile_id: string;
+      }>()
+    ).results.map((r) => r.profile_id);
+
+  it('마지막 방문이 7~30일 전인 사람에게만 쌓고 홈을 열며, 알림은 3일 남고 푸시는 그날 20시에 끝난다', async () => {
+    const lapsed = await member(10);
+    const edge = await member(29);
+    await member(3);
+    await member(31);
+    const off = await member(12);
+    await sql(
+      `INSERT INTO push_preferences (profile_id, topic_comeback) VALUES (?, 0)`,
+      off.profileId,
+    );
+    expect(await runOpsPush(ctx.env, { key: 'xmasComeback', dryRun: true }, AT)).toMatchObject({
+      created: 0,
+      remaining: 2,
+    });
+    expect(await runOpsPush(ctx.env, { key: 'xmasComeback', dryRun: false }, AT)).toMatchObject({
+      created: 2,
+      remaining: 0,
+    });
+    expect((await runOpsPush(ctx.env, { key: 'xmasComeback', dryRun: false }, AT)).created).toBe(0);
+    const made = await rows('notifications');
+    expect(made.map((n) => n.profile_id).sort()).toEqual([lapsed.profileId, edge.profileId].sort());
+    expect(made[0]).toMatchObject({
+      kind: 'return',
+      topic: 'comeback',
+      title: opsPushText.xmasComeback.title,
+      target_json: JSON.stringify({ type: 'screen', screen: 'home' }),
+      expires_at: new Date(AT + 3 * DAY).toISOString(),
+    });
+    expect((await rows('push_deliveries'))[0]).toMatchObject({
+      expires_at: '2026-12-19T11:00:00.000Z',
+    });
+    const send = transport();
+    await runPersonalPush(ctx.env, AT, send);
+    expect(sentTitles(send)).toEqual(Array(2).fill(opsPushText.xmasComeback.title));
+  });
+
+  it('이벤트 기간 전 · 뒤나 밸런스 xmasEvent 0이면 쌓지 않는다', async () => {
+    await member(10);
+    const before = Date.parse('2026-12-18T02:00:00.000Z');
+    const after = Date.parse('2027-01-05T02:00:00.000Z');
+    for (const at of [before, after])
+      expect(await runOpsPush(ctx.env, { key: 'xmasComeback', dryRun: false }, at)).toMatchObject({
+        created: 0,
+      });
+    await sql(
+      `INSERT INTO balance_versions (status, values_json, note, created_at, updated_at, created_by, activated_at)
+       VALUES ('active', '{"xmasEvent":0}', '', ?1, ?1, 'test', ?1)`,
+      new Date(AT).toISOString(),
+    );
+    expect(await runOpsPush(ctx.env, { key: 'xmasComeback', dryRun: false }, AT)).toMatchObject({
+      created: 0,
+      remaining: 1,
+    });
+    expect(await rows('notifications')).toHaveLength(0);
+  });
+
+  it('같은 날 공지 푸시와 두 번 가지 않는다: 먼저 쌓인 쪽 하나만 간다', async () => {
+    const lapsed = await member(10);
+    const active = await member(1);
+    // 복귀 푸시가 먼저: 공지 푸시는 복귀 푸시를 받은 사람을 건너뛰고(알림함 글은 남긴다) 나머지에게 간다.
+    await runOpsPush(ctx.env, { key: 'xmasComeback', dryRun: false }, AT);
+    await notice(AT + 3600_000, active.profileId);
+    expect(await newsTo()).toEqual([active.profileId]);
+    expect(
+      (await rows('notifications')).filter((n) => n.kind === 'news').map((n) => n.profile_id),
+    ).toHaveLength(2);
+    // 공지가 먼저 간 사람: 그날 복귀 푸시 대상에서 빠진다.
+    const late = await member(15);
+    await sql(`DELETE FROM push_news_deliveries`);
+    await sql(`DELETE FROM push_news_events`);
+    await sql(`DELETE FROM notifications WHERE kind = 'news'`);
+    await sql(`DELETE FROM board_posts`);
+    await notice(AT + 2 * 3600_000, active.profileId);
+    expect((await newsTo()).sort()).toEqual([active.profileId, late.profileId].sort());
+    expect(
+      await runOpsPush(ctx.env, { key: 'xmasComeback', dryRun: true }, AT + 3 * 3600_000),
+    ).toMatchObject({ remaining: 0 });
+    expect(lapsed.profileId).not.toBe(late.profileId);
+  });
+
+  it('전날 받은 복귀 푸시는 오늘 공지 푸시를 막지 않는다', async () => {
+    const lapsed = await member(10);
+    await runOpsPush(ctx.env, { key: 'xmasComeback', dryRun: false }, AT);
+    await notice(AT + DAY, lapsed.profileId);
+    expect(await newsTo()).toEqual([lapsed.profileId]);
   });
 });
 

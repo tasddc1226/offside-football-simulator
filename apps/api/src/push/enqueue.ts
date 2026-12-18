@@ -70,7 +70,7 @@ export async function fanoutNewsPage(
   maxChunks: number,
   chunk = NEWS_FANOUT_CHUNK,
 ): Promise<{ devices: number; after: string; done: boolean } | null> {
-  const { eventId } = newsEventKey(board, now);
+  const { eventId, start } = newsEventKey(board, now);
   const event = await db
     .prepare('SELECT 1 AS ok FROM push_news_events WHERE id = ? AND post_id = ? AND created_at = ?')
     .bind(eventId, postId, now)
@@ -108,6 +108,7 @@ export async function fanoutNewsPage(
         )
         .bind(now, inboxExpiry, eventId, postId, inChunk, sessionExpiry, activeSince),
       // 재등록 때 수신자를 추가하지 않는다. 게시 시점의 유효한 동의·세션·종류별 선택만 저장한다.
+      // T-11-975 오늘 크리스마스 복귀 푸시(ops:xmasComeback)를 받은 사람은 같은 날 공지 푸시를 건너뛴다(알림함 글은 위에서 남긴다).
       db
         .prepare(
           `INSERT OR IGNORE INTO push_news_deliveries
@@ -117,9 +118,11 @@ export async function fanoutNewsPage(
         LEFT JOIN push_preferences pref ON pref.profile_id = d.profile_id
         WHERE d.installation_hash IN (SELECT value FROM json_each(?)) AND s.channel = 'app' AND s.profile_id = d.profile_id
         AND s.revoked_at IS NULL AND s.expires_at > ? AND p.deleted_at IS NULL AND d.updated_at >= ?
-        AND CASE ? WHEN 'notice' THEN COALESCE(pref.notice, 1) ELSE COALESCE(pref.release, 1) END = 1`,
+        AND CASE ? WHEN 'notice' THEN COALESCE(pref.notice, 1) ELSE COALESCE(pref.release, 1) END = 1
+        AND NOT (?8 = 'notice' AND EXISTS (SELECT 1 FROM notifications x WHERE x.profile_id = d.profile_id
+          AND x.source_key = 'ops:xmasComeback:' || d.profile_id AND x.created_at >= ?9))`,
         )
-        .bind(eventId, eventId, now, now, inChunk, sessionExpiry, activeSince, board),
+        .bind(eventId, eventId, now, now, inChunk, sessionExpiry, activeSince, board, start),
     ]);
     if (ids.length < chunk) return { devices, after, done: true };
   }

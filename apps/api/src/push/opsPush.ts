@@ -1,5 +1,9 @@
 import type { OpsPushBody, OpsPushResult } from '@offside/contracts';
 import { OPS_PUSH_CHUNK } from '@offside/contracts';
+import { resolveBalance } from '@offside/contracts/balance';
+import { xmasPhase } from '@offside/contracts/xmas-dates';
+import { createDb } from '../db/client.js';
+import { activeBalanceQuery, balanceVersionOf } from '../db/repos/balance.js';
 import type { Bindings } from '../env.js';
 import { opsPushText, type OpsPushKey } from '../i18n/ko/opsPush.js';
 import { prefAllowsProfile } from './prefs.js';
@@ -31,6 +35,8 @@ type Campaign = {
   holdout?: true;
   /** 알림을 누르면 열 화면(기본 홈). */
   screen?: 'home' | 'owner';
+  /** 거짓이면 쌓지 않는다(받을 사람 수는 센다). 기간이 있는 안내가 기간 밖에 나가지 않게 한다. */
+  open?: (env: Bindings, time: number) => Promise<boolean>;
 };
 
 /** 방문(기기 등록 갱신 · 커리어 활동 중 늦은 쪽, retention.ts와 같다). */
@@ -79,6 +85,27 @@ const CAMPAIGNS: Record<OpsPushKey, Campaign> = {
     endOfDay: true,
     screen: 'owner',
   },
+  // 12-19 크리스마스 이벤트 오픈(T-11-975): 마지막 방문이 7~30일 전인 사람에게 이벤트를 알린다. league3Comeback처럼 독려(return) ·
+  // 복귀 주제라 오늘 다른 독려를 받았으면 빼고, 보내기 전에 돌아왔으면 건너뛴다(personal.ts). 같은 날 이벤트 공지 글의 푸시와 두 번
+  // 가지 않게 오늘 공지 푸시 대상에 이미 든 사람은 빼고, 공지 쪽(enqueue.ts)은 이 알림을 오늘 받은 사람을 뺀다(먼저 쌓인 쪽 하나만 간다).
+  // 알림 행은 3일 둔다 — 만료된 행은 매일 정리가 발송 기록째 지워서, 하루 뒤 복귀를 세려면 남아 있어야 한다. 푸시는 그날 20시까지만 나간다.
+  xmasComeback: {
+    kind: 'return',
+    topic: 'comeback',
+    days: 30,
+    audience: `${VISIT} < ${ago(7)} AND ${VISIT} >= ${ago(30)}
+      AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.profile_id = p.id AND n.kind = 'return' AND n.created_at >= ?2)
+      AND NOT EXISTS (SELECT 1 FROM push_news_deliveries nd WHERE nd.profile_id = p.id
+        AND nd.event_id = 'notice:' || strftime('%Y-%m-%d', ?2, '+9 hours'))
+      AND ${prefAllowsProfile('return', 'comeback', 'p.id')}`,
+    ttl: 3 * DAY,
+    holdout: true,
+    open: async (env, time) => {
+      if (xmasPhase(time) !== 'open') return false;
+      const [row] = await activeBalanceQuery(createDb(env.DB));
+      return resolveBalance(row && balanceVersionOf(row).values).xmasEvent >= 1;
+    },
+  },
 };
 
 const prefix = (key: OpsPushKey) => `ops:${key}:`;
@@ -114,7 +141,8 @@ export async function runOpsPush(
   const expires = iso(c.endOfDay ? Math.min(time + c.ttl, dayEnd) : time + c.ttl);
   const sendBy = iso(Math.min(Date.parse(expires), Date.parse(`${kstDate}T20:00:00+09:00`)));
   // 오늘 보낼 수 있는 시간이 지났으면 쌓지 않는다(쌓으면 source_key가 남아 다음 날 다시 불러도 안 나간다).
-  if (Date.parse(sendBy) <= time) return { key, dryRun, created: 0, remaining: await count() };
+  if (Date.parse(sendBy) <= time || (c.open && !(await c.open(env, time))))
+    return { key, dryRun, created: 0, remaining: await count() };
   const target = JSON.stringify({ type: 'screen', screen: c.screen ?? 'home' });
   const results = await env.DB.batch([
     env.DB.prepare(
