@@ -28,11 +28,12 @@ export const targets = Object.freeze({
     },
   },
   // T-11-759 Android 1.1.11 became current on 2026-11-19 (100% rollout). Android 1.1.10 keeps receiving current JS through
-  // this lane without the Reanimated patch. iOS 1.1.10 is still current, so this lane has no iOS runtime and the workflow
-  // excludes 1.1.10 / ios.
+  // this lane without the Reanimated patch. T-11-974 iOS 1.1.12 became current on 2026-12-17, so iOS 1.1.10 uses this lane
+  // too (same native snapshot, also without the patch).
   '1.1.10': {
     source: 'e93fbfa5d95759a09a03b01756070e67eb64121b',
     runtimes: {
+      ios: '9c5b90dbbde46a6fccbd1864269aaeb199fb88e9', // 1.1.10 iOS build 36 (T-11-738)
       android: '5390fc5af2f92099eb176b14882b2989ac98e2a4', // 1.1.10 Android build 31 (T-11-738)
     },
   },
