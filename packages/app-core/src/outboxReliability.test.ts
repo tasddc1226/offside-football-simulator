@@ -228,6 +228,40 @@ it('overlapping runs skip what another run is sending or has already sent', asyn
   }
 });
 
+it('a hung run that wakes after the newer run finished sends nothing again', async () => {
+  vi.useFakeTimers();
+  try {
+    let hung: (() => void) | null = null;
+    const fetch = vi.fn().mockImplementation(async (_url, init) => {
+      // 첫 PUT만 매달린다.
+      if (init?.method === 'PUT' && !hung) await new Promise<void>((done) => (hung = done));
+      return response();
+    });
+    vi.stubGlobal('fetch', fetch);
+    const retired = vi.fn();
+    const { flushOutbox, onRetirementSynced } = await import('./outbox.js');
+    onRetirementSynced(retired);
+    const { persistUpload } = await import('./outboxStore.js');
+    persistUpload({ kind: 'season', careerId: 'a', year: 2026, body: body as never });
+    persistUpload({ kind: 'retirement', careerId: 'a', body: { retireAge: 30 } as never });
+    persistUpload({ kind: 'season', careerId: 'b', year: 2026, body: body as never });
+    void flushOutbox();
+    await vi.advanceTimersByTimeAsync(61_000);
+    // 새 회차가 전부 올리고 끝난다.
+    await flushOutbox();
+    expect(JSON.parse(stored.get('ft_outbox')!)).toEqual([]);
+    expect(putPaths(fetch)).toHaveLength(4);
+    expect(retired).toHaveBeenCalledTimes(1);
+    // 매달렸던 첫 회차가 뒤늦게 깨어난다 — 낡은 목록의 나머지를 보내지 않고 뒤처리도 다시 하지 않는다.
+    hung!();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(putPaths(fetch)).toHaveLength(4);
+    expect(retired).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('does not re-enqueue a season that was uploaded before the lazy sender resolved', async () => {
   const fetch = vi.fn().mockResolvedValue(response());
   vi.stubGlobal('fetch', fetch);

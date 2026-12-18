@@ -111,9 +111,10 @@ export const UPLOAD_LIMIT = {
 
 /** 프로필당 분당 시즌 업로드 한도(wrangler.jsonc SEASON_UPLOAD_LIMITER의 limit과 같은 값).
  * 2026-12-17 한 기기의 업로드 큐가 같은 시즌을 되풀이해 보내(한 분에 106건, 7분에 268건) 시간당 한도에는 안 걸린 채
- * 다른 이용자의 시즌 저장까지 느려졌다. 정상 플레이는 시즌당 1건이고, 한꺼번에 몰리는 가장 큰 정상 묶음은 한 커리어의
- * 시즌 전부를 다시 올릴 때(약 28건)라 그 두 배를 둔다. 넘긴 요청은 D1을 읽기 전에 429로 돌려보내고, 클라이언트 큐는
- * 429를 버리지 않고 남겨 뒀다가 다시 보낸다(기록 유실 없음). */
+ * 다른 이용자의 시즌 저장까지 느려졌다. 정상 플레이는 시즌당 1건이고, 흔한 묶음 가운데 가장 큰 것은 한 커리어의
+ * 시즌 전부를 다시 올릴 때(약 28건)라 그 두 배를 둔다. 오프라인 큐(상한 100건)나 여러 커리어를 한꺼번에 다시 올리면
+ * 넘을 수 있는데, 넘긴 요청은 커리어 조회 · 쓰기 전에 429로 돌려보내고(세션 조회 한 번은 남는다) 클라이언트 큐는 429를
+ * 버리지 않고 남겨 뒀다가 다시 보낸다(기록 유실 없이 몇 분 늦게 올라간다). */
 export const SEASON_PER_MINUTE = 60;
 
 const uploadTooFast = () =>
@@ -277,7 +278,7 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
     const year = parseWithAppError(CareerYearParamSchema, c.req.param('year'));
 
     const body = readBody(c, PutCareerSeasonBodySchema);
-    // 분당 한도는 D1 조회 전에 본다(Workers 바인딩이라 DB를 쓰지 않는다). 넘긴 요청은 시간당 한도를 쓰지 않는다.
+    // 분당 한도는 커리어 조회 전에 본다(Workers 바인딩이라 DB를 쓰지 않는다). 넘긴 요청은 시간당 한도를 쓰지 않는다.
     const minute = await c.env.SEASON_UPLOAD_LIMITER?.limit({ key: session.profileId });
     if (minute && !minute.success) {
       throw uploadTooFast();

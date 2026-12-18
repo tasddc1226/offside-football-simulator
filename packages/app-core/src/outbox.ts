@@ -222,8 +222,8 @@ async function sendItem(item: OutboxItem): Promise<SendResult> {
 const keyOf = (i: OutboxItem) => (i.revision ? `${slotOf(i)}#${i.revision}` : JSON.stringify(i));
 /** 지금 보내는 중인 항목과 보내기 시작한 때. 회차가 겹쳐도 같은 항목을 두 번 보내지 않게 한다. */
 const inFlight = new Map<string, { at: number }>();
-/** 돌고 있는 flushOnce 수(매달린 회차는 끝나지 않아 계속 남는다). */
-let activeRuns = 0;
+/** 큐에서 항목을 뺀 횟수. 회차가 목록을 읽은 뒤 다른 회차가 뺀 것이 있는지 견준다. */
+let settles = 0;
 
 let running: Promise<void> | null = null;
 let runningSince = 0;
@@ -298,7 +298,6 @@ function scheduleRetry(): void {
 }
 
 async function flushOnce(syncedSeasons: Set<string>, beat: () => void): Promise<void> {
-  activeRuns++;
   try {
     const items = loadOutbox();
     if (!items.length) return;
@@ -307,6 +306,9 @@ async function flushOnce(syncedSeasons: Set<string>, beat: () => void): Promise<
     const profileOk = await ensureProfile();
     if (!profileOk) return; // 세션 확인 실패 — 큐는 그대로 두고 다음 기회에 다시 시도한다.
 
+    // 이 목록을 읽은 뒤 다른 회차가 큐에서 뺀 것이 있으면 목록이 낡았다(매달렸다 뒤늦게 깨어난 회차 포함).
+    const settlesAtLoad = settles;
+    let mine = 0;
     const conflicts: OutboxItem[] = [];
     let retired = false;
     // T-11-770c 서버에 올라간 은퇴 가운데 시즌 패스 진행도에 드는 것(끝까지 뛴 커리어) 수.
@@ -324,8 +326,9 @@ async function flushOnce(syncedSeasons: Set<string>, beat: () => void): Promise<
           blocked.add(item.careerId);
           continue;
         }
-        // 회차가 겹쳤으면 시작할 때 읽은 목록이 낡았을 수 있다 — 다른 회차가 이미 끝낸 항목은 보내지 않는다.
-        if (activeRuns > 1 && !loadOutbox().some((i) => keyOf(i) === key)) continue;
+        // 다른 회차가 이미 끝낸 항목은 보내지 않는다(목록이 낡았을 때만 큐를 다시 읽는다).
+        if (settles - settlesAtLoad !== mine && !loadOutbox().some((i) => keyOf(i) === key))
+          continue;
         const claim = { at: Date.now() };
         inFlight.set(key, claim);
         beat();
@@ -347,7 +350,13 @@ async function flushOnce(syncedSeasons: Set<string>, beat: () => void): Promise<
         }
         // 끝낸(보냄·버림·충돌) 항목은 바로 큐에서 뺀다. 회차가 끝날 때 한꺼번에 빼면 그 사이에 열린 회차가 같은 항목을
         // 다시 보낸다. T-10-034: 시작할 때 읽은 목록으로 덮어쓰지 않고 지금 큐에서 이 항목만 뺀다(전송 중 enqueue 보존).
-        saveOutbox(loadOutbox().filter((i) => keyOf(i) !== key));
+        const queued = loadOutbox();
+        const rest = queued.filter((i) => keyOf(i) !== key);
+        // 매달렸던 요청이 뒤늦게 끝났는데 다른 회차가 이미 올리고 뺐으면 뒤처리(알림 · 진행도)를 다시 하지 않는다.
+        if (rest.length === queued.length) continue;
+        saveOutbox(rest);
+        settles++;
+        mine++;
         if (result === 'conflict') {
           const conflict = { ...item };
           delete conflict.revision;
@@ -370,8 +379,6 @@ async function flushOnce(syncedSeasons: Set<string>, beat: () => void): Promise<
     if (fullRetired) notePassRetired(fullRetired);
   } catch (err) {
     console.error('[outbox] flush 실패', err);
-  } finally {
-    activeRuns--;
   }
 }
 
