@@ -20,7 +20,6 @@
     TEAM_NAME_MAX,
     TEAM_NAME_MIN,
     TEAM_RATING_START,
-    YOUTH_NAME,
     YOUTH_OVR,
     usesRankLadder,
     type FormationId,
@@ -207,7 +206,7 @@
       const p = id ? byId.get(id) : undefined;
       // T-11-901 임대 기간이면 빈 자리는 임대 선수(그 실력)로 그린다.
       if (!p && loanOvr !== null) return { rating: loanOvr, name: L.loanName, youth: true, player: p };
-      return { rating: ratings[i] ?? YOUTH_OVR, name: p ? nameOf(p) : YOUTH_NAME, youth: !p, player: p };
+      return { rating: ratings[i] ?? YOUTH_OVR, name: p ? nameOf(p) : L.youthFallback, youth: !p, player: p };
     }),
   );
   const matchHint = $derived(matchHintOf(team, dirty, matchesLeft, season, current, cupSeason, matchesNextAt));

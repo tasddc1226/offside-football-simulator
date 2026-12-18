@@ -20,7 +20,6 @@ import {
   TEAM_NAME_MAX,
   TEAM_NAME_MIN,
   TEAM_RATING_START,
-  YOUTH_NAME,
   YOUTH_OVR,
   synergyApplies,
   usesRankLadder,
@@ -378,7 +377,7 @@ export default function Team() {
     const p = id ? byId.get(id) : undefined;
     return {
       rating: !p && loanOvr !== null ? loanOvr : (ratings[i] ?? YOUTH_OVR),
-      name: p ? nameOf(p) : loanOvr !== null ? L.loanName : YOUTH_NAME,
+      name: p ? nameOf(p) : loanOvr !== null ? L.loanName : L.youthFallback,
       youth: !p,
       ...(p
         ? {
