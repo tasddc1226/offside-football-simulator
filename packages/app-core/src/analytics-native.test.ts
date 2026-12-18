@@ -304,6 +304,23 @@ describe('T-11-811 rewarded failure reason', () => {
     ]);
     expect(JSON.stringify(h.events)).not.toContain('SECRET');
   });
+  it('keeps the finer reason on the event and folds the fixed-name count (T-11-975)', async () => {
+    const h = setup({ initial: 'granted' });
+    await h.a.settled();
+    for (const reason of ['consent_error', 'internal', 'invalid', 'adapter', 'paused'] as const)
+      h.a.rewarded('failed', 'boost', reason);
+    await h.a.settled();
+    expect(
+      h.events.filter((e) => e.name === 'reward_ad_failed').map((e) => e.params.reason),
+    ).toEqual(['consent_error', 'internal', 'invalid', 'adapter', 'paused']);
+    expect(h.events.filter((e) => e.name.startsWith('reward_reason_')).map((e) => e.name)).toEqual([
+      'reward_reason_consent',
+      'reward_reason_other',
+      'reward_reason_other',
+      'reward_reason_other',
+      'reward_reason_paused',
+    ]);
+  });
 });
 
 describe('T-11-676 career share (native)', () => {

@@ -3,6 +3,7 @@ const f = vi.hoisted(() => ({
   platform: 'ios',
   owned: false,
   consent: vi.fn(),
+  consentErrored: false,
   create: vi.fn(),
   listeners: new Map(),
   countReward: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('react-native-google-mobile-ads', () => ({
 }));
 vi.mock('./adConsent', () => ({
   askConsent: f.consent,
+  consentErrored: () => f.consentErrored,
   adRequestOptions: () => ({ requestNonPersonalizedAdsOnly: true }),
 }));
 vi.mock('./adFree', () => ({
@@ -51,6 +53,7 @@ beforeEach(() => {
   f.listeners.clear();
   f.platform = 'ios';
   f.owned = false;
+  f.consentErrored = false;
   f.consent.mockResolvedValue(true);
   // 기본은 미리 불러오기를 못 쓰는 기기(바로 불러오기). 미리 불러오기 사례는 아래에서 따로 준다.
   f.poolCreate.mockRejectedValue(new Error('no preloader'));
@@ -304,7 +307,11 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
     [{ reason: 'network-error', phase: 'load' }, 'network'],
     [{ reason: 'timeout', phase: 'load' }, 'timeout'],
     [{ reason: 'no-fill', phase: 'show' }, 'show'],
-    [{ reason: 'internal-error', phase: 'load' }, 'other'],
+    [{ reason: 'internal-error', phase: 'load' }, 'internal'],
+    [{ reason: 'server-error', phase: 'load' }, 'internal'],
+    [{ reason: 'invalid-request', phase: 'load' }, 'invalid'],
+    [{ reason: 'mediation-adapter-error', phase: 'load' }, 'adapter'],
+    [{ reason: 'ad-already-used', phase: 'load' }, 'other'],
     [undefined, 'other'],
   ])('maps SDK error %o to %s', async (error, reason) => {
     const { failReason } = await import('./rewarded');
@@ -377,6 +384,73 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
     f.listeners.get('closed')();
     expect(await result).toBe('');
     expect(grant).toHaveBeenCalledOnce();
+  });
+  it('shows an already preloaded ad during the pause without a new request (T-11-975)', async () => {
+    let clock = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    const events = new Map();
+    const ad = {
+      format: 'rewarded',
+      isStaleByPolicy: () => false,
+      show: vi.fn().mockResolvedValue(undefined),
+      destroy: vi.fn(),
+      addAdEventListener: (event, fn) => {
+        events.set(event, fn);
+        return () => events.delete(event);
+      },
+    };
+    const poll = vi.fn().mockResolvedValue({ status: 'empty' });
+    f.poolCreate.mockResolvedValue({ poll });
+    expect(await fail()).toBe('unavailable');
+    expect(await fail()).toBe('unavailable');
+    expect(await fail()).toBe('paused');
+    expect(f.create).toHaveBeenCalledTimes(3);
+    // 준비된 광고가 없으면 그대로 쉰다. 풀을 만든 적 없는 곳도 쉰다(새로 만들지 않는다).
+    const { claimReward, PAUSE_MS } = await import('./rewarded');
+    expect(await claimReward('boost', vi.fn(), 'skipped')).toBe('paused');
+    expect(await claimReward('season', vi.fn(), 'skipped')).toBe('paused');
+    expect(f.poolCreate).toHaveBeenCalledOnce();
+    // 그사이 SDK가 채워 두었으면 띄우고, 쉼도 끝난다.
+    poll.mockResolvedValueOnce({ status: 'filled', ad });
+    clock += 1_000;
+    const { grant, result } = await begin('boost');
+    expect(ad.show).toHaveBeenCalledOnce();
+    expect(f.create).toHaveBeenCalledTimes(3);
+    events.get('opened')();
+    events.get('earned')();
+    events.get('closed')();
+    expect(await result).toBe('');
+    expect(grant).toHaveBeenCalledOnce();
+    expect(clock).toBeLessThan(1_000_000 + PAUSE_MS);
+    await fail();
+    expect(f.create).toHaveBeenCalledTimes(4);
+  });
+  it('tells a failed consent check apart and builds the pool again next time (T-11-975)', async () => {
+    f.consent.mockResolvedValue(false);
+    f.consentErrored = true;
+    const { prepareReward } = await import('./rewarded');
+    prepareReward('boost');
+    const { result } = await begin('boost');
+    expect(await result).toBe('unavailable');
+    expect(f.funnel).toHaveBeenLastCalledWith('failed', 'boost', 'consent_error');
+    expect(f.poolCreate).not.toHaveBeenCalled();
+    f.consent.mockResolvedValue(true);
+    f.consentErrored = false;
+    f.poolCreate.mockResolvedValue({ poll: vi.fn().mockResolvedValue({ status: 'empty' }) });
+    prepareReward('boost');
+    await flush();
+    expect(f.poolCreate).toHaveBeenCalledOnce();
+    // 동의하지 않아 못 만든 풀은 다시 만들지 않는다.
+    f.consent.mockResolvedValue(false);
+    prepareReward('peek');
+    await flush();
+    prepareReward('peek');
+    const asked = f.consent.mock.calls.length;
+    await flush();
+    expect(f.consent).toHaveBeenCalledTimes(asked);
+    const peek = await begin('peek');
+    expect(await peek.result).toBe('unavailable');
+    expect(f.funnel).toHaveBeenLastCalledWith('failed', 'peek', 'consent');
   });
   it('starts counting again after an ad opens', async () => {
     expect(await fail()).toBe('unavailable');

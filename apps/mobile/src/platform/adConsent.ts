@@ -25,19 +25,38 @@ export const adRequestOptions = () => ({ requestNonPersonalizedAdsOnly: nonPerso
 // T-11-877b 오류로 끝난 확인(네트워크 등)은 기억하지 않는다. 한 번 실패하면 앱을 다시 켤 때까지 모든 보상 광고가 동의 실패로
 // 끝났다. 진행 중인 확인은 같이 기다리고, 오류로 끝나면 다음 요청이 다시 확인한다. 답을 받은 결과(요청 가능 · 동의하지 않아
 // 요청 불가)는 앱 실행 동안 기억해 동의 창을 다시 띄우지 않는다.
+// T-11-975 확인 요청이 오류로 끝나면(네트워크 등) 기기에 남아 있는 지난 실행의 동의 결과를 읽어, 그때 요청할 수 있었으면
+// 이어 간다(UMP 안내 방식). Android 보상형 실패의 10%(2주 532건)가 동의 확인 실패였고 89%가 전에 쓰던 사람이었다.
+// 남은 결과로도 요청할 수 없으면 실패로 끝내고 기억하지 않는다. 화면 계측이 두 경우를 나눠 보게 errored를 남긴다.
+let errored = false;
+/** 마지막 askConsent가 false였을 때 그 까닭이 확인 오류였는지(동의하지 않음과 나눈다). */
+export const consentErrored = () => errored;
 let consent: Promise<boolean> | undefined;
 export const askConsent = () => {
-  const asked: Promise<boolean> = (consent ??= gather().catch(() => {
-    if (consent === asked) consent = undefined;
-    return false;
-  }));
+  const asked: Promise<boolean> = (consent ??= gather().then(
+    (ok) => {
+      errored = false;
+      return ok;
+    },
+    () => {
+      if (consent === asked) consent = undefined;
+      errored = true;
+      return false;
+    },
+  ));
   return asked;
 };
 
 const gather = () =>
   askTracking()
     .then(() => mobileAds().setRequestConfiguration({ testDeviceIdentifiers: TEST_DEVICES }))
-    .then(() => AdsConsent.gatherConsent())
+    .then(() =>
+      AdsConsent.gatherConsent().catch(async (error: unknown) => {
+        const last = await AdsConsent.getConsentInfo();
+        if (!last.canRequestAds) throw error;
+        return last;
+      }),
+    )
     .then(async (info) => {
       if (!info.canRequestAds) return false;
       nonPersonalizedOnly = !allowPersonalizedAds({

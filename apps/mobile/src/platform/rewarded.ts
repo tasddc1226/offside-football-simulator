@@ -5,6 +5,8 @@
 // 준비된 광고가 없거나 미리 불러오기를 못 쓰면 예전처럼 누른 뒤에 불러온다.
 // T-11-811 실패하면 까닭(광고 없음 · 네트워크 · 시간 초과 등)을 깔때기에 같이 남기고, 연달아 실패하면 잠시 다시 부르지 않는다.
 // 한 기기에서 광고가 몇 시간째 안 들어와 한 시간에 수십 번 다시 누른 일이 있었다(11-21, 일본 iOS 유저 의견).
+// T-11-975 쉬는 동안에도 SDK가 이미 준비해 둔 광고가 있으면 띄운다(새로 부르지는 않는다). 실패의 36%가 쉬는 2분 안에 다시 누른
+// 것이었다(12-04~17). 동의 확인이 오류로 끝나 못 만든 풀은 기억하지 않고 다음에 다시 만든다.
 import type { RewardFailReason } from '@offside/app-core/analytics-native';
 import { Platform } from 'react-native';
 import {
@@ -18,7 +20,7 @@ import {
   type AdPool,
 } from 'react-native-google-mobile-ads';
 import { adText } from '@offside/app-core/i18n/ko/ad';
-import { adRequestOptions, askConsent } from './adConsent';
+import { adRequestOptions, askConsent, consentErrored } from './adConsent';
 import { adFree, adsOff } from './adFree';
 import { countReward } from './adUsage';
 import { rewardFunnel } from './adFunnel';
@@ -98,6 +100,16 @@ export function failReason(error: unknown): RewardFailReason {
       return 'network';
     case 'timeout':
       return 'timeout';
+    // T-11-975 '그 밖'이 Android 실패의 7%라 SDK가 알려 주는 갈래는 나눠 남긴다.
+    case 'internal-error':
+    case 'server-error':
+      return 'internal';
+    case 'invalid-request':
+    case 'invalid-argument':
+      return 'invalid';
+    case 'mediation-adapter-error':
+    case 'mediation-data-error':
+      return 'adapter';
     default:
       return 'other';
   }
@@ -203,7 +215,10 @@ function watch(unit: string): Promise<Watched> {
   return play(ad, () => ad.load());
 }
 
-/** 단위마다 미리 불러오기 풀 하나. 만들지 못하면 null로 남겨 이번 실행에서는 다시 만들지 않는다. */
+/**
+ * 단위마다 미리 불러오기 풀 하나. 만들지 못하면(미리 불러오기를 못 쓰는 기기 · 동의하지 않음) null로 남겨 이번 실행에서는 다시
+ * 만들지 않는다. 동의 확인이 오류로 끝난 것만 지워 두어 다음에 다시 만든다(T-11-975).
+ */
 const pools = new Map<string, Promise<AdPool | null>>();
 /** 풀 만들기 · 꺼내기가 이 시간 안에 끝나지 않으면 기다리지 않고 바로 불러온다. */
 const POOL_WAIT_MS = 3_000;
@@ -231,17 +246,19 @@ const within = <T>(p: Promise<T>, ms: number, late?: (v: T) => void) =>
 function poolOf(unit: string) {
   let pool = pools.get(unit);
   if (!pool) {
-    pool = askConsent()
-      .then((ok) =>
-        ok
-          ? AdPools.create(
-              AdPoolPresets.fullscreen(AdFormat.REWARDED, unit, {
-                requestOptions: adRequestOptions(),
-              }),
-            )
-          : null,
-      )
+    const made: Promise<AdPool | null> = askConsent()
+      .then((ok) => {
+        if (ok)
+          return AdPools.create(
+            AdPoolPresets.fullscreen(AdFormat.REWARDED, unit, {
+              requestOptions: adRequestOptions(),
+            }),
+          );
+        if (consentErrored() && pools.get(unit) === made) pools.delete(unit);
+        return null;
+      })
       .catch(() => null);
+    pool = made;
     pools.set(unit, pool);
   }
   return pool;
@@ -256,8 +273,8 @@ export function prepareReward(p: RewardPlacement) {
 }
 
 /** 미리 불러 둔 광고를 띄운다. 꺼낼 광고가 없거나 띄우지 못하면 null(바로 불러오기로 넘어간다). */
-async function watchPooled(unit: string): Promise<Watched | null> {
-  const pool = await within(poolOf(unit), POOL_WAIT_MS);
+async function watchPooled(made: Promise<AdPool | null>): Promise<Watched | null> {
+  const pool = await within(made, POOL_WAIT_MS);
   if (!pool) return null;
   const r = await within(pool.poll(), POOL_WAIT_MS, (late) => {
     if (late.status === 'filled') late.ad.destroy();
@@ -311,14 +328,20 @@ async function claimOnce(
   if (!free) {
     const unit = unitOf(p);
     rewardFunnel('press', p);
-    if (now() < pausedUntil) {
-      rewardFunnel('failed', p, 'paused');
-      return adText.rewardedPaused;
-    }
     let watched: Watched;
-    if (!unit) watched = { result: 'failed', reason: 'no_unit' };
-    else if (!(await askConsent())) watched = { result: 'failed', reason: 'consent' };
-    else watched = (await watchPooled(unit)) ?? (await watch(unit));
+    if (now() < pausedUntil) {
+      // 쉬는 동안에는 광고를 새로 부르지 않는다. 이미 만든 풀에 준비된 광고가 있을 때만 띄운다.
+      const made = unit && pools.get(unit);
+      const ready = made ? await watchPooled(made) : null;
+      if (!ready) {
+        rewardFunnel('failed', p, 'paused');
+        return adText.rewardedPaused;
+      }
+      watched = ready;
+    } else if (!unit) watched = { result: 'failed', reason: 'no_unit' };
+    else if (!(await askConsent()))
+      watched = { result: 'failed', reason: consentErrored() ? 'consent_error' : 'consent' };
+    else watched = (await watchPooled(poolOf(unit))) ?? (await watch(unit));
     const { result, reason } = watched;
     if (result === 'failed') {
       rewardFunnel(result, p, reason);
@@ -330,6 +353,7 @@ async function claimOnce(
     }
     rewardFunnel(result, p, undefined, watched.openMs);
     failStreak = 0;
+    pausedUntil = 0;
     if (result === 'closed') return skipped;
   }
   // 광고 이용 요약(시즌 업로드)은 커리어 화면의 자리만 센다(구단 화면의 상대 다시 찾기 · 경기 수입은 GA4로 본다).

@@ -1,6 +1,7 @@
 /* global vi, beforeEach, describe, it, expect */
 const f = vi.hoisted(() => ({
   gather: vi.fn(),
+  last: vi.fn(),
   inTest: vi.fn(),
   request: vi.fn(),
   order: [],
@@ -38,7 +39,7 @@ vi.mock('react-native-google-mobile-ads', () => ({
     setRequestConfiguration: () => Promise.resolve(),
     initialize: () => Promise.resolve(),
   }),
-  AdsConsent: { gatherConsent: f.gather },
+  AdsConsent: { gatherConsent: f.gather, getConsentInfo: f.last },
   AdsConsentStatus: { NOT_REQUIRED: 'NOT_REQUIRED', OBTAINED: 'OBTAINED' },
 }));
 vi.mock('@offside/app-core/i18n/core', () => ({ deviceLocales: () => ['ko-KR'] }));
@@ -52,6 +53,8 @@ beforeEach(() => {
   f.status = 'granted';
   f.app = 'active';
   f.order.length = 0;
+  // 기본은 지난 실행의 동의 결과가 없는 기기(첫 실행).
+  f.last.mockResolvedValue({ canRequestAds: false, status: 'UNKNOWN' });
 });
 
 describe('ad request options', () => {
@@ -99,6 +102,37 @@ describe('ad request options', () => {
     // 성공은 기억한다.
     expect(await m.askConsent()).toBe(true);
     expect(f.gather).toHaveBeenCalledTimes(2);
+  });
+
+  it('falls back to the last stored consent when the check itself fails (T-11-975)', async () => {
+    f.gather.mockRejectedValue(new Error('network'));
+    f.last.mockResolvedValue({ canRequestAds: true, status: 'OBTAINED' });
+    f.inTest.mockReturnValue(true);
+    const m = await import('./adConsent');
+    expect(await m.askConsent()).toBe(true);
+    expect(m.consentErrored()).toBe(false);
+    // 지난 결과의 동의 지역 여부로 개인화를 정한다.
+    expect(f.inTest).toHaveBeenCalledWith(expect.objectContaining({ consentRequired: true }));
+    // 이어 간 결과도 기억한다(누를 때마다 다시 확인하지 않는다).
+    expect(await m.askConsent()).toBe(true);
+    expect(f.gather).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a failed check apart from an answered refusal (T-11-975)', async () => {
+    f.gather.mockRejectedValueOnce(new Error('network'));
+    f.gather.mockResolvedValue({ canRequestAds: false, status: 'REQUIRED' });
+    const m = await import('./adConsent');
+    expect(await m.askConsent()).toBe(false);
+    expect(m.consentErrored()).toBe(true);
+    expect(await m.askConsent()).toBe(false);
+    expect(m.consentErrored()).toBe(false);
+    // 지난 결과를 읽는 것까지 실패해도 다음 요청이 다시 확인한다.
+    vi.resetModules();
+    f.gather.mockRejectedValue(new Error('network'));
+    f.last.mockRejectedValue(new Error('no activity'));
+    const m2 = await import('./adConsent');
+    expect(await m2.askConsent()).toBe(false);
+    expect(m2.consentErrored()).toBe(true);
   });
 
   it('remembers an answered "cannot request ads" so the consent form is not shown again', async () => {
