@@ -94,6 +94,7 @@ export const EXPECTED_METRICS: readonly {
   { metric: 'api_requests', label: 'API 요청 (운영 DB)', allow: 0 },
   { metric: 'chat', label: '라운지 채팅 (운영 DB)', allow: 0 },
   { metric: 'dau', label: 'DAU (GA4)', allow: 0 },
+  { metric: 'dau_region', label: '국가 묶음 · 언어 (GA4)', allow: 0 },
   { metric: 'push_optin_users', label: '알림 권유 퍼널 (GA4)', allow: 0 },
   { metric: 'ad_spend_krw', label: '광고 지출 (Meta)', allow: 0 },
   { metric: 'ad_revenue_krw', label: '광고 수익 (AdMob)', allow: 0 },
