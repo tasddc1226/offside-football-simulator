@@ -226,10 +226,16 @@ async function internalRun(req: Request, url: URL, env: Env): Promise<Response> 
         Number(url.searchParams.get('days') ?? 0),
       ),
     });
-  // T-11-976 GA4 국가 묶음 · 언어 지표를 그끄제부터 days일 거꾸로 넣는다(kpi-ingest.yml 수동 실행의 region_backfill_days).
+  // T-11-976 GA4 국가 묶음 · 언어 지표를 그끄제에서 skip일 앞선 날부터 days일(최대 15) 거꾸로 넣는다(kpi-ingest.yml 수동 실행의
+  // region_backfill_days를 15일씩 나눠 부른다).
   if (job === 'kpi-region-backfill')
     return Response.json({
-      result: await runRegionBackfill(env, Date.now(), Number(url.searchParams.get('days') ?? 0)),
+      result: await runRegionBackfill(
+        env,
+        Date.now(),
+        Number(url.searchParams.get('days') ?? 0),
+        Number(url.searchParams.get('skip') ?? 0),
+      ),
     });
   // 고객 문의: dry=1이면 커서를 옮기지 않고 새 문의 수만 돌려준다.
   if (job === 'support')

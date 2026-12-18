@@ -532,6 +532,45 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
     expect(value(r, yesterday!, 'chat', 'ko')).toBe(40);
   });
 
+  it('T-11-976 이미 다 채운 지난날에도 스토어 국가별 결제를 거꾸로 채운다', async () => {
+    const admin = await issueAdminCookie(ctx);
+    const at = Date.now();
+    const past = kstPastDays(at, KPI_BACKFILL_DAYS);
+    const day = past[39]!;
+    const mid = new Date(Date.parse(kstDayRange(day).start) + 3_600_000).toISOString();
+    await ctx.db.insert(iapPurchases).values({
+      store: 'apple',
+      transactionId: 'old1',
+      profileId: admin.profileId,
+      productId: 'com.offsidelab.app.reroll_5',
+      item: 'reroll',
+      qty: 5,
+      createdAt: mid,
+      storefront: 'HKG',
+    });
+    // 운영 DB 지표는 이미 90일이 다 차 있다(새 지표만 없다).
+    await env
+      .OPS_DB!.prepare(
+        `INSERT INTO kpi_daily (day, metric, dim, value, source, updated_at) VALUES (?1, 'signups', 'all', 1, 'd1', ?2)`,
+      )
+      .bind(past.at(-1)!, mid)
+      .run();
+    let result: KpiDailyResult | undefined;
+    let steps = 0;
+    do {
+      result = await runKpiDaily(env.DB, at, result, env.OPS_DB);
+      steps++;
+    } while (!result.done && steps < 20);
+    expect(result.done).toBe(true);
+    // 알림 지표(30일을 3일씩)가 가장 오래 걸린다. 결제 묶음은 15일씩이라 그 안에 끝난다.
+    expect(steps).toBeLessThanOrEqual(12);
+    const r = await report(admin.cookie, 90);
+    expect(value(r, day, 'iap_count_region', 'twhk')).toBe(1);
+    expect(value(r, day, 'iap_krw_region', 'twhk')).toBe(1100);
+    // 다른 지표는 지난날에 다시 쓰지 않는다.
+    expect(value(r, day, 'iap_count', 'apple')).toBeUndefined();
+  });
+
   it('외부 지표는 토큰이 맞을 때만, 원천에 허용된 지표만 받는다', async () => {
     const admin = await issueAdminCookie(ctx);
     const [day] = kstPastDays(Date.now(), 1);

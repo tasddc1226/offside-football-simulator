@@ -312,23 +312,30 @@ export async function runMetaFunnelBackfill(
   return out;
 }
 
-/** T-11-976 국가 묶음 · 언어 지표를 거꾸로 채울 최대 날 수(하루에 GA4 2번 · 넣기 최대 3번). */
-export const REGION_BACKFILL_MAX_DAYS = 45;
+/**
+ * T-11-976 국가 묶음 · 언어 지표를 요청 한 번에 거꾸로 채울 최대 날 수. 하루에 GA4 2번 · 넣기 최대 3번이고 접근 토큰은 격리 안에서
+ * 다시 써서(google.ts) 요청 한 번이 서브요청 76개 · 1분 안팎이다. 더 긴 기간은 skip을 옮겨 가며 여러 번 부른다(kpi-ingest.yml이 나눠 부른다).
+ */
+export const REGION_BACKFILL_MAX_DAYS = 15;
+/** 건너뛸 수 있는 최대 날 수(대시보드 최대 기간). */
+export const REGION_BACKFILL_MAX_SKIP = 90;
 
 /**
- * T-11-976 GA4 국가 묶음 · 언어 지표를 그끄제부터 days일 거꾸로 넣는다(어제 · 그제는 정기 수집이 넣는다). 재방문은 그날에 끝난
- * 두 코호트(전날 · 7일 전 첫 방문)를 넣어 정기 수집과 끊기지 않는다. 여러 번 돌려도 같다.
+ * T-11-976 GA4 국가 묶음 · 언어 지표를 그끄제에서 skip일 더 앞선 날부터 days일 거꾸로 넣는다(어제 · 그제는 정기 수집이 넣는다).
+ * 재방문은 그날에 끝난 두 코호트(전날 · 7일 전 첫 방문)를 넣어 정기 수집과 끊기지 않는다. 여러 번 돌려도 같다.
  */
 export async function runRegionBackfill(
   env: Env,
   at: number,
   days: number,
+  skip = 0,
   fetcher: Fetch = fetch,
 ) {
   if (!kpiReady(env) || !ga4Ready(env)) return [];
   const n = Math.min(Math.max(Math.trunc(days) || 0, 0), REGION_BACKFILL_MAX_DAYS);
+  const first = 3 + Math.min(Math.max(Math.trunc(skip) || 0, 0), REGION_BACKFILL_MAX_SKIP);
   const out: { source: string; day: string; rows?: number; error?: string }[] = [];
-  for (let i = 3; i < 3 + n; i += 1) {
+  for (let i = first; i < first + n; i += 1) {
     const day = kstDayAgo(at, i);
     try {
       const batches = [

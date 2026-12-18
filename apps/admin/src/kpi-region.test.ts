@@ -20,6 +20,19 @@ describe('국가 묶음 · 언어 표 (T-11-976)', () => {
     expect(overseasShare(v)).toBeNull();
   });
 
+  it('GA4 묶음 지표가 없어도 스토어 국가별 결제가 있으면 그 열로 표를 보인다', () => {
+    const v = view([
+      r(days[1]!, 'iap_krw_region', 'jp', 5500),
+      r(days[1]!, 'iap_count_region', 'jp', 1),
+    ]);
+    const t = regionTable(v);
+    expect(t.map((x) => [x.key, x.dau, x.share, x.iapKrw, x.iapCount])).toEqual([
+      ['jp', 0, null, 5500, 1],
+    ]);
+    expect(overseasShare(v)).toBeNull();
+    expect(langTable(v)).toEqual([]);
+  });
+
   it('묶음마다 플랫폼을 더하고, 재방문은 가중 평균 · 앱만 따로 낸다', () => {
     const v = view([
       r(days[0]!, 'dau_region', 'kr:ios', 200),

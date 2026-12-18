@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { KPI_REGION_COUNTRIES, kpiRegion } from '../../../packages/contracts/src/kpi-rules.ts';
 import type { Env } from './env.ts';
-import { runRegionBackfill } from './kpi.ts';
+import { REGION_BACKFILL_MAX_DAYS, runRegionBackfill } from './kpi.ts';
 import {
   ga4RegionRetentionBatches,
   ga4RegionRows,
@@ -47,9 +47,17 @@ describe('국가 묶음 · 언어 지표 (T-11-976)', () => {
               row(['KR', 'tv'], 5, 5),
             ],
           },
-          { rows: [row(['ko-kr'], 190, 28), row(['ko'], 10, 2), row(['zh-tw'], 40, 10)] },
+          {
+            rows: [
+              row(['ko-kr', 'KR', 'iOS'], 190, 28),
+              row(['ko', 'KR', 'web'], 10, 2),
+              row(['zh-tw', 'TW', 'Android'], 40, 10),
+              row(['en-us', 'IE', 'web'], 9, 9),
+              row(['en-us', 'IE', 'iOS'], 2, 0),
+            ],
+          },
           { rows: [row(['TW', 'Android'], 70), row(['HK', 'Android'], 30)] },
-          { rows: [row(['zh-tw'], 100)] },
+          { rows: [row(['zh-tw', 'TW', 'Android'], 100)] },
         ],
       });
     });
@@ -57,9 +65,9 @@ describe('국가 묶음 · 언어 지표 (T-11-976)', () => {
     expect(String(fetcher.mock.calls[0]![0])).toContain(':batchRunReports');
     expect(requests.map((r) => r.dimensions.map((d) => d.name).join(','))).toEqual([
       'countryId,platform',
-      'languageCode',
+      'languageCode,countryId,platform',
       'countryId,platform',
-      'languageCode',
+      'languageCode,countryId,platform',
     ]);
     const at = (metric: string, dim: string) =>
       rows.find((r) => r.metric === metric && r.dim === dim)?.value;
@@ -73,6 +81,9 @@ describe('국가 묶음 · 언어 지표 (T-11-976)', () => {
     expect(at('new_users_region', 'en_adv:ios')).toBeUndefined();
     expect(at('dau_region', 'unknown:web')).toBe(1);
     expect(at('dau_lang', 'ko')).toBe(200);
+    // 언어 표도 크롤러 웹 방문을 뺀다.
+    expect(at('dau_lang', 'en')).toBe(2);
+    expect(at('new_users_lang', 'en')).toBeUndefined();
     expect(at('new_users_lang', 'zh')).toBe(10);
     expect(at('reward_earned_region', 'twhk:android')).toBe(100);
     expect(at('reward_earned_lang', 'zh')).toBe(100);
@@ -96,9 +107,10 @@ describe('국가 묶음 · 언어 지표 (T-11-976)', () => {
           },
           {
             rows: [
-              row(['d1', '0000', 'ja-jp'], 50),
-              row(['d1', '0001', 'ja-jp'], 15),
-              row(['d7', '0000', 'zh-tw'], 30),
+              row(['d1', '0000', 'ja-jp', 'JP', 'Android'], 50),
+              row(['d1', '0001', 'ja-jp', 'JP', 'Android'], 15),
+              row(['d1', '0000', 'en-us', 'SE', 'web'], 7),
+              row(['d7', '0000', 'zh-tw', 'TW', 'Android'], 30),
             ],
           },
         ],
@@ -168,6 +180,7 @@ describe('국가 묶음 · 언어 지표 (T-11-976)', () => {
       full,
       Date.parse('2026-12-18T00:00:00Z'),
       2,
+      0,
       fetcher as unknown as typeof fetch,
     );
     expect(
@@ -179,6 +192,20 @@ describe('국가 묶음 · 언어 지표 (T-11-976)', () => {
       'ga4 2026-12-13 retention_cohort_region,d1_retained_region',
     ]);
     expect(out.every((x) => !x.error)).toBe(true);
-    expect(await runRegionBackfill(full, 0, 0, fetcher as unknown as typeof fetch)).toEqual([]);
+    expect(await runRegionBackfill(full, 0, 0, 0, fetcher as unknown as typeof fetch)).toEqual([]);
+    // 한 번에 15일까지만, skip으로 더 앞선 구간을 잇는다(서브요청 한도).
+    posts.length = 0;
+    const next = await runRegionBackfill(
+      full,
+      Date.parse('2026-12-18T00:00:00Z'),
+      99,
+      15,
+      fetcher as unknown as typeof fetch,
+    );
+    expect(REGION_BACKFILL_MAX_DAYS).toBe(15);
+    expect(
+      new Set(posts.filter((p) => p.rows[0]!.metric === 'dau_region').map((p) => p.day)).size,
+    ).toBe(15);
+    expect(next[0]!.day).toBe('2026-11-30');
   });
 });

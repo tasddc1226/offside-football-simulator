@@ -64,8 +64,8 @@ function table(
   keys: readonly string[],
   labels: Record<string, string>,
 ) {
+  // GA4 수집이 아직 없어도 결제(스토어 국가)가 있으면 그 열만으로 표를 보인다. 일평균은 GA4가 들어온 날로만 나눈다.
   const days = v.days.filter((d) => valueOn(v.idx, d, `dau_${suffix}`) !== null).length;
-  if (!days) return [];
   const dimsOf = (key: string, platforms: readonly string[] = PLATFORMS) =>
     suffix === 'region' ? platforms.map((p) => `${key}:${p}`) : [key];
   const total = v.days.reduce((s, d) => s + (valueOn(v.idx, d, `dau_${suffix}`) ?? 0), 0);
@@ -83,7 +83,7 @@ function table(
       return {
         key,
         label: labels[key] ?? key,
-        dau: active / days,
+        dau: days ? active / days : 0,
         share: total ? active / total : null,
         newUsers: sum(v, `new_users_${suffix}`, dims),
         d1: retained(v, 1, suffix, dims),
@@ -97,7 +97,7 @@ function table(
     .filter((r) => r.dau > 0 || r.newUsers > 0 || (r.iapCount ?? 0) > 0);
 }
 
-/** 국가 묶음 표. GA4 수집 전이면 빈 배열. */
+/** 국가 묶음 표. GA4 묶음 지표도 스토어 국가별 결제도 없으면 빈 배열. */
 export const regionTable = (v: KpiView) =>
   table(v, 'region', [...KPI_REGIONS, 'unknown'], REGION_LABEL);
 /** 기기 언어 표. */

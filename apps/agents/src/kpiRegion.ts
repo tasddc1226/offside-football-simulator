@@ -37,6 +37,9 @@ const PLATFORM: Record<string, string> = { web: 'web', ios: 'ios', android: 'and
  */
 const crawler = (countryId: string, platform: string) =>
   platform === 'web' && ['IE', 'SE'].includes(countryId.toUpperCase());
+/** languageCode · countryId · platform 값 → 언어. 크롤러는 null. */
+const langDim = (languageCode: string, countryId: string, platform: string) =>
+  crawler(countryId, platform.toLowerCase()) ? null : langOf(languageCode);
 /** countryId · platform 값 → `묶음:플랫폼`. 모르는 플랫폼 · 크롤러는 null. */
 const regionDim = (countryId: string, platform: string) => {
   const p = PLATFORM[platform.toLowerCase()];
@@ -72,7 +75,8 @@ async function batchReports(env: Env, requests: unknown[], fetcher: Fetch): Prom
 }
 
 const BY_REGION = [{ name: 'countryId' }, { name: 'platform' }];
-const BY_LANG = [{ name: 'languageCode' }];
+/** 언어 보고서에도 국가 · 플랫폼을 넣어 크롤러 방문을 같은 기준으로 뺀다(나눔은 언어만). */
+const BY_LANG = [{ name: 'languageCode' }, { name: 'countryId' }, { name: 'platform' }];
 const LIMIT = 10_000;
 
 /** 값이 0인 나눔은 넣지 않고, 같은 나눔으로 모이는 행(나라 · 언어 변형)은 더한다. */
@@ -120,13 +124,14 @@ export async function ga4RegionRows(env: Env, day: string, fetcher: Fetch = fetc
     sums.add('new_users_region', dim, x.metricValues[1]?.value);
   }
   for (const x of langUsers!.rows ?? []) {
-    sums.add('dau_lang', langOf(dv(x, 0)), x.metricValues[0]?.value);
-    sums.add('new_users_lang', langOf(dv(x, 0)), x.metricValues[1]?.value);
+    const dim = langDim(dv(x, 0), dv(x, 1), dv(x, 2));
+    sums.add('dau_lang', dim, x.metricValues[0]?.value);
+    sums.add('new_users_lang', dim, x.metricValues[1]?.value);
   }
   for (const x of regionEarned!.rows ?? [])
     sums.add('reward_earned_region', regionDim(dv(x, 0), dv(x, 1)), x.metricValues[0]?.value);
   for (const x of langEarned!.rows ?? [])
-    sums.add('reward_earned_lang', langOf(dv(x, 0)), x.metricValues[0]?.value);
+    sums.add('reward_earned_lang', langDim(dv(x, 0), dv(x, 1), dv(x, 2)), x.metricValues[0]?.value);
   return sums.rows();
 }
 
@@ -168,7 +173,16 @@ export async function ga4RegionRetentionBatches(
         (x: GaRow) =>
           regionDim(x.dimensionValues[2]?.value ?? '', x.dimensionValues[3]?.value ?? ''),
       ],
-      ['lang', byLang!, (x: GaRow) => langOf(x.dimensionValues[2]?.value ?? '')],
+      [
+        'lang',
+        byLang!,
+        (x: GaRow) =>
+          langDim(
+            x.dimensionValues[2]?.value ?? '',
+            x.dimensionValues[3]?.value ?? '',
+            x.dimensionValues[4]?.value ?? '',
+          ),
+      ],
     ] as const) {
       const base = new Map<string, number>();
       const back = new Map<string, number>();

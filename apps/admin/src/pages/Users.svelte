@@ -103,9 +103,11 @@
       {@const langs = langTable(v)}
       {@const overseas = overseasShare(v)}
       {#if regions.length}
-        <div class="stats">
-          <Stat label="해외 비중 (활성 유저)" value={overseas} unit="pct" sub="GA4 일평균 활성 가운데 한국 밖" />
-        </div>
+        {#if overseas !== null}
+          <div class="stats">
+            <Stat label="해외 비중 (활성 유저)" value={overseas} unit="pct" sub="GA4 일평균 활성 가운데 한국 밖" />
+          </div>
+        {/if}
         <div class="cols">
           <section class="panel">
             <header><h2>국가 묶음</h2><span class="hint">GA4 · 결제는 스토어 국가</span></header>
@@ -128,6 +130,7 @@
               </tbody>
             </table>
           </section>
+          {#if langs.length}
           <section class="panel">
             <header><h2>기기 언어</h2><span class="hint">GA4</span></header>
             <table class="tbl">
@@ -147,10 +150,11 @@
               </tbody>
             </table>
           </section>
+          {/if}
         </div>
         <p class="note">GA4는 분석에 동의한 유저만 잡아 한국 비중이 실제보다 낮게 나와요(12월 기준 한국어 70%, 다른 언어 90% 안팎만 잡힘). 재방문은 플랫폼 차이가 커서 묶음끼리는 앱 D1로 견줘요. 아이템 결제는 스토어 국가 기준이고 웹 결제와 일부 Google 결제는 국가 모름으로 가요.</p>
       {:else}
-        <p class="note">국가 · 언어별 GA4 수집(매일 08:50) 뒤 보여요.</p>
+        <p class="note">국가 · 언어별 GA4 수집(매일 08:50)이나 스토어 국가별 결제 집계(매일 04:00) 뒤 보여요.</p>
       {/if}
     {/snippet}
   </Load>
