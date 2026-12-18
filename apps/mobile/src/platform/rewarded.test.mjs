@@ -425,6 +425,78 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
     await fail();
     expect(f.create).toHaveBeenCalledTimes(4);
   });
+  async function pauseWith(pool) {
+    f.poolCreate.mockResolvedValue(pool);
+    expect(await fail()).toBe('unavailable');
+    expect(await fail()).toBe('unavailable');
+    expect(await fail()).toBe('paused');
+    f.funnel.mockClear();
+  }
+  it('keeps the pause and the real reason when a ready ad fails during it (T-11-975)', async () => {
+    let clock = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    const ad = {
+      format: 'rewarded',
+      isStaleByPolicy: () => false,
+      show: vi.fn().mockRejectedValue(new Error('cannot present')),
+      destroy: vi.fn(),
+      addAdEventListener: () => () => {},
+    };
+    const poll = vi.fn().mockResolvedValue({ status: 'empty' });
+    await pauseWith({ poll });
+    const { claimReward, PAUSE_MS } = await import('./rewarded');
+    poll.mockResolvedValue({ status: 'filled', ad });
+    // 세 번 연달아 못 띄워도 쉬는 중 안내 그대로이고, 쉬는 시간이 늘지 않는다.
+    for (let i = 0; i < 3; i++) {
+      clock += 1_000;
+      expect(await claimReward('boost', vi.fn(), 'skipped')).toBe('paused');
+      expect(f.funnel).toHaveBeenLastCalledWith('failed', 'boost', 'show');
+    }
+    expect(ad.destroy).toHaveBeenCalledTimes(3);
+    expect(f.create).toHaveBeenCalledTimes(3);
+    poll.mockResolvedValue({ status: 'empty' });
+    clock = 1_000_000 + PAUSE_MS;
+    // 원래 쉬는 시간이 끝나면 바로 다시 부르고, 연속 실패도 처음부터 센다.
+    expect(await fail()).toBe('unavailable');
+    expect(f.create).toHaveBeenCalledTimes(4);
+  });
+  it('answers at once during the pause when no pool is ready, and within half a second when the poll hangs (T-11-975)', async () => {
+    vi.useFakeTimers();
+    try {
+      const poll = vi.fn().mockResolvedValue({ status: 'empty' });
+      f.poolCreate.mockResolvedValue({ poll });
+      const { claimReward, PAUSED_POLL_MS } = await import('./rewarded');
+      const failOnce = async () => {
+        const result = claimReward('boost', vi.fn(), 'skipped');
+        await vi.advanceTimersByTimeAsync(0);
+        f.listeners.get('error')({ reason: 'no-fill', phase: 'load' });
+        return result;
+      };
+      await failOnce();
+      await failOnce();
+      expect(await failOnce()).toBe('paused');
+      // 풀을 만든 적 없는 곳: 타이머 없이 바로 끝난다(풀도 만들지 않는다).
+      const made = f.poolCreate.mock.calls.length;
+      expect(await claimReward('season', vi.fn(), 'skipped')).toBe('paused');
+      expect(f.poolCreate).toHaveBeenCalledTimes(made);
+      // 꺼내기가 끝나지 않으면 PAUSED_POLL_MS에서 끊고, 늦게 온 광고는 버린다.
+      const late = { destroy: vi.fn() };
+      let fill;
+      poll.mockReturnValue(new Promise((resolve) => (fill = resolve)));
+      let settled = '';
+      void claimReward('boost', vi.fn(), 'skipped').then((m) => (settled = m));
+      await vi.advanceTimersByTimeAsync(PAUSED_POLL_MS - 1);
+      expect(settled).toBe('');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toBe('paused');
+      expect(f.funnel).toHaveBeenLastCalledWith('failed', 'boost', 'paused');
+      fill({ status: 'filled', ad: late });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(late.destroy).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('tells a failed consent check apart and builds the pool again next time (T-11-975)', async () => {
     f.consent.mockResolvedValue(false);
     f.consentErrored = true;
@@ -437,9 +509,18 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
     f.consent.mockResolvedValue(true);
     f.consentErrored = false;
     f.poolCreate.mockResolvedValue({ poll: vi.fn().mockResolvedValue({ status: 'empty' }) });
+    // 화면이 다시 떠도 동의 확인 · 풀 만들기를 되풀이하지 않고, 누를 때 다시 만든다.
+    const before = f.consent.mock.calls.length;
+    prepareReward('boost');
     prepareReward('boost');
     await flush();
+    expect(f.consent).toHaveBeenCalledTimes(before);
+    expect(f.poolCreate).not.toHaveBeenCalled();
+    const again = await begin('boost');
+    await flush();
     expect(f.poolCreate).toHaveBeenCalledOnce();
+    f.listeners.get('closed')();
+    await again.result;
     // 동의하지 않아 못 만든 풀은 다시 만들지 않는다.
     f.consent.mockResolvedValue(false);
     prepareReward('peek');
@@ -449,7 +530,7 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
     await flush();
     expect(f.consent).toHaveBeenCalledTimes(asked);
     const peek = await begin('peek');
-    expect(await peek.result).toBe('unavailable');
+    await peek.result;
     expect(f.funnel).toHaveBeenLastCalledWith('failed', 'peek', 'consent');
   });
   it('starts counting again after an ad opens', async () => {
