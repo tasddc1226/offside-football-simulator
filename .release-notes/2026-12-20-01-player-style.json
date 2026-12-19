@@ -2,33 +2,23 @@
   "id": "player-style-1220",
   "title": "선수 사진과 골 세리머니",
   "items": [
-    "선수 만들기와 선수 꾸미기에서 사진과 테두리를 고를 수 있어요. 사진은 이 기기에만 저장되고 직접 선택하면 은퇴 공유 카드에 넣을 수 있어요.",
-    "첫 리그 골 등 주요 순간에 세리머니를 고르고 팬 반응을 확인해 보세요. 선수 꾸미기에서 자동 진행도 고를 수 있어요.",
-    "클럽 멤버십에는 전용 테두리 2종과 세리머니 3종, 블랙 골드 은퇴 카드가 추가됐어요."
+    "이 기기에 선수 사진을 넣고 골 세리머니를 골라요. 멤버십에는 전용 테두리와 동작, 은퇴 카드가 추가돼요."
   ],
   "en": {
-    "title": "Player photos and goal celebrations",
+    "title": "Photos and celebrations",
     "items": [
-      "Choose a photo and frame when creating or styling a player. Photos stay on your device. You can include yours in your retirement card.",
-      "Celebrate your first league goal and other highlights and see how fans react. Choose Automatic in player styles to skip the prompt.",
-      "Club members get two frames, three celebrations and a Black Gold retirement card."
+      "Add a local player photo and choose goal celebrations. Members get extra frames, moves and a retirement card style."
     ]
   },
   "ja": {
-    "title": "選手写真とゴールパフォーマンス",
+    "title": "選手写真とゴール演出",
     "items": [
-      "選手作成とカスタムで写真と枠を選べます。写真はこの端末だけに保存され、選択すると引退カードに載せられます。",
-      "リーグ初ゴールなどでポーズを選び、ファンの反応を楽しめます。選手のカスタムで自動にもできます。",
-      "クラブ会員には専用枠2種、ゴールパフォーマンス3種、ブラックゴールドの引退カードを追加しました。"
+      "端末の写真とゴール後の動作を選べます。会員限定の枠・動作・引退カードも追加しました。"
     ]
   },
   "zh": {
-    "title": "球員照片與進球慶祝",
-    "items": [
-      "建立球員與調整造型時可選照片及外框。照片只儲存在這部裝置，可自行選擇加入退役分享卡。",
-      "在聯賽首球等重要時刻選擇慶祝動作，看看球迷反應。也可以在球員造型中設定自動進行。",
-      "俱樂部會員可使用兩款專屬外框、三種慶祝動作及黑金退役卡。"
-    ]
+    "title": "照片與進球慶祝",
+    "items": ["可選本機照片和進球慶祝動作。會員另享專屬外框、動作與退役卡。"]
   },
   "availability": "web-app"
 }
