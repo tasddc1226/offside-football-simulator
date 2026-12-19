@@ -4,7 +4,7 @@
   import { EMBLEM_FRAME, EMBLEM_VIEWBOX, GLYPH_AT, HONOR_GLYPH, RIBBON, RIBBON_TEXT } from '@offside/app-core/honorEmblem';
   import type { HonorView } from '@offside/app-core/seasonRecap';
 
-  let { h }: { h: HonorView } = $props();
+  let { h }: { h: Pick<HonorView, 'medal' | 'kind' | 'ribbon'> } = $props();
   const uid = $props.id();
   const frame = $derived(EMBLEM_FRAME[h.medal]);
 </script>

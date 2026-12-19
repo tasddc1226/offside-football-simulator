@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { HONOR_BANDS } from '@offside/contracts';
+  import { seasonRecapText as recap } from '@offside/app-core/i18n/ko/seasonRecap';
+  import HonorEmblem from '../HonorEmblem.svelte';
+  import GradeEmblem from './GradeEmblem.svelte';
   import SeasonSelect from '../SeasonSelect.svelte';
   // T-11-028 시즌 업적 화면 — 점수·등급, 다음 목표, 분류별 업적. 불러오기는 Team.svelte가 맡는다.
   import type { AchCategory } from '@offside/contracts/owner-team';
@@ -54,14 +58,20 @@
       {@const openId = sec.groups.find((g) => g.items.some((i) => newIds.has(i.id)))?.id ?? null}
       <div class="tm-ach-sum" data-ach-summary>
         <div class="tm-ach-head">
-          <AchGradeBadge grade={gv.grade} large />
+          <GradeEmblem id={gv.grade.id} size={64}/>
+          <div class="points">
+            <AchGradeBadge grade={gv.grade} large emblem={false}/>
           <div class="tm-ach-total"><b>{num(ach.score)}</b><span class="muted">{L.pts}</span></div>
+          </div>
           <button class="tm-ach-rank" data-act="ach-ranking" onclick={onrank}>
             <small class="muted">{L.rankTitle}</small><span>{achRankText(ach.rank, ach.ranked)}</span>
           </button>
         </div>
+        <div class="grade-track">
         <div class="tm-bar" role="progressbar" aria-label={L.nextGradeBar} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(gv.ratio * 100)}>
           <span style:width="{gv.ratio * 100}%"></span>
+        </div>
+        {#if gv.next}<GradeEmblem id={gv.next.id} size={34}/>{/if}
         </div>
         <p class="muted fs-sm" data-ach-next>
           {L.achProgress({ head: gv.next ? (gv.byRank ? L.toNextGradeRank({ grade: achGradeName(gv.next), n: num(gv.toNext) }) : L.toNextGrade({ grade: achGradeName(gv.next), pts: num(gv.toNext) })) : L.topGrade, done: tot.done, total: tot.total })}
@@ -77,13 +87,25 @@
           </div>
         {/if}
         <div class="tm-ach-perks" data-ach-perks>
-          <b>{L.perksTitle}</b>
-          <ul>
-            <li>{L.perkGrade}</li>
-            <li>{L.perkTier}</li>
-            <li>{L.perkHonor}</li>
-          </ul>
-          <p class="muted fs-xs">{L.perkNote}</p>
+          <b>{L.honorRule}</b>
+          <div class="honors">
+            {#each HONOR_BANDS.achievements as band (band)}
+              {@const medal = band === 1 ? 'gold' : band === 10 ? 'silver' : 'bronze'}
+              {@const ribbon = band === 1 ? recap.bandFirst : recap.ribbonTop({band})}
+              <span class="medal {medal}" role="img" aria-label={ribbon}>
+                <HonorEmblem h={{kind:'achievements',medal,ribbon}}/>
+              </span>
+            {/each}
+          </div>
+          <p>{L.perkHonor}</p>
+          <details>
+            <summary>{L.perksTitle}</summary>
+            <ul>
+              <li><b>{L.gradeRule}</b> {L.perkGrade}</li>
+              <li><b>{L.tierRule}</b> {L.perkTier}</li>
+            </ul>
+            <p class="muted fs-xs">{L.perkNote}</p>
+          </details>
         </div>
       </div>
       {#if near.length}
@@ -137,6 +159,16 @@
 </section>
 
 <style>
+  .honors,.grade-track {display:flex;align-items:center;gap:10px;justify-content:space-around;}
+  .grade-track .tm-bar {flex:1;}
+  .honors .medal {width:min(26%,64px);}
+  .tm-ach-perks summary {cursor:pointer;font-weight:700;line-height:1.5;padding:12px 0;border-top:1px solid var(--line);}
+  .points {flex:1;min-width:0;overflow-wrap:anywhere;}
+  .points b {font-family:var(--display);font-size:var(--fs-title1);}
+  .tm-ach-sum .tm-ach-head {flex-wrap:wrap;}
+  .tm-ach-rank {max-width:46%;}
+  @media(max-width:364px) {.tm-ach-sum .tm-ach-rank {width:100%;max-width:none;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;}}
+
   .tm-title {
     display: flex;
     justify-content: space-between;

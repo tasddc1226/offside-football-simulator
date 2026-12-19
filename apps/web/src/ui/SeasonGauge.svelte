@@ -1,6 +1,8 @@
 <script lang="ts">
   // 시즌 진행 게이지(홈). 시즌은 정한 날짜가 아니라 유저들이 끝까지 뛴 커리어로 찬다(contracts season-gauge.ts).
   // 90%에 닿아 마감이 정해지면 카운트다운으로 바뀐다. 진행 중인 시즌이 없으면 아무것도 그리지 않는다.
+  import { SEASON_GAUGE } from '@offside/contracts/season-gauge';
+  const lockPct = Math.round(SEASON_GAUGE.lockAt * 100);
   import { onMount } from 'svelte';
   import { seasonGaugeInfo, seasonGaugeLines, type SeasonGauge } from '@offside/app-core/seasonGauge';
   import { seasonGaugeText as T } from '@offside/app-core/i18n/ko/seasonGauge';
@@ -40,7 +42,7 @@
       <b class="sg-pct num" data-season-gauge-pct>{lines.pct}%</b>
     </div>
     <div class="sg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={lines.pct} aria-label={lines.aria}>
-      <i style:width="{lines.pct}%"></i><span class="sg-lock" aria-hidden="true"></span>
+      <i style:width="{lines.pct}%"></i><span class="sg-lock" style:left="{lockPct}%" aria-hidden="true"></span>
     </div>
     {#if lines.endDate}<p class="sg-date" data-season-gauge-date>{lines.endDate}</p>{/if}
     {#if lines.why}<p class="sg-date" data-season-gauge-why>{lines.why}</p>{/if}
@@ -50,21 +52,49 @@
 {#if open}
   <PopSheet label={T.infoTitle} onclose={() => (open = false)} closeAct="season-gauge-info-close">
     <div class="sg-info-sheet" data-season-gauge-sheet>
-      <div>
-        <small class="eyebrow">Season progress</small>
-        <h2>{T.infoTitle}</h2>
-      </div>
-      {#each seasonGaugeInfo() as part (part.head)}
-        <section>
-          <h3>{part.head}</h3>
-          <p>{part.body}</p>
+      <h2>{T.infoTitle}</h2>
+      {#if lines}
+        <section class="season-banner">
+          <div class="sg-head"><b>{lines.title}</b><strong>{lines.pct}%</strong></div>
+          <div class="sg-bar" aria-hidden="true">
+            <i style:width="{lines.pct}%"></i><span class="sg-lock" style:left="{lockPct}%"></span>
+          </div>
+          <b>{lines.countdown ?? T.lockHint({n:lockPct})}</b>
+          {#if lines.endDate}<span>{lines.endDate}</span>{/if}
         </section>
+      {/if}
+      {#each [true,false] as carry (carry)}
+        <section class="outcome">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class:carry>
+            <path d={carry ? 'M4 12L10 18L21 6' : 'M20 11a8 8 0 1 0-2 7M20 4v7h-7'}/>
+          </svg>
+          <div><h3>{carry ? T.carryTitle : T.resetTitle}</h3>
+          <p>{carry ? T.carryBody : T.resetBody}</p></div>
+        </section>
+      {/each}
+      {#each seasonGaugeInfo() as part (part.head)}
+        <details name="season-info">
+          <summary>{part.head}</summary>
+          <p>{part.body}</p>
+        </details>
       {/each}
     </div>
   </PopSheet>
 {/if}
 
 <style>
+  .season-banner,.outcome {padding:14px;border-radius:var(--radius-md);}
+  .season-banner {display:grid;gap:8px;color:var(--on-pitch);background:var(--pitch);font-size:var(--fs-label);}
+  .season-banner strong {margin-left:auto;font-family:var(--display);font-size:var(--fs-title1);color:var(--pitch-accent);}
+  .season-banner .sg-bar {background:color-mix(in srgb,var(--on-pitch) 20%,transparent);}
+  .season-banner .sg-lock {background:var(--on-pitch);}
+  .season-banner .sg-bar i {background:var(--pitch-accent);}
+  .outcome {display:flex;gap:12px;background:var(--surface-2);}
+  .outcome svg {flex:none;color:var(--accent-text);}
+  .outcome svg.carry {color:var(--good);}
+  details {border-top:1px solid var(--line);}
+  summary {cursor:pointer;padding:12px 0;line-height:1.5;font-weight:700;}
+
   .season-gauge {position:relative;display:flex;flex-direction:column;gap:6px;}
   .sg-eyebrow {display:inline-flex;align-items:center;margin-right:auto;color:var(--muted);}
   .sg-info {width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;}
@@ -80,6 +110,6 @@
   .sg-bar {position:relative;height:8px;border-radius:var(--radius-pill);background:var(--surface-2);overflow:hidden;}
   .sg-bar i {position:absolute;inset:0 auto 0 0;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--accent),transparent 35%),var(--accent));transition:width .6s ease-out;}
   /* 90%(마감이 정해지는 자리) 눈금 */
-  .sg-lock {position:absolute;top:0;bottom:0;left:90%;width:2px;background:color-mix(in srgb,var(--ink),transparent 60%);}
+  .sg-lock {position:absolute;top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--ink),transparent 60%);}
   @media(prefers-reduced-motion:reduce) { .sg-bar i {transition:none;} }
 </style>

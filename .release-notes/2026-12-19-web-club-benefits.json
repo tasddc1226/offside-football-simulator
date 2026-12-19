@@ -1,0 +1,34 @@
+{
+  "id": "web-club-benefits-1219",
+  "title": "시즌 보상과 상점",
+  "items": [
+    "시즌 패스에서 지금 받을 수 있는 보상과 다음 단계 보상을 구분하고, 상점에서 이용권별 보유량을 확인할 수 있어요.",
+    "시즌 업적에서 순위별 기록 배지를 미리 보고, 시즌 진행률을 눌러 마감과 다음 시즌에 이어지는 항목을 확인할 수 있어요.",
+    "클럽 멤버십에서 가입 기간에 따라 달라지는 서포터 뱃지를 미리 볼 수 있어요."
+  ],
+  "en": {
+    "title": "Season rewards and shop",
+    "items": [
+      "See the rewards available now and at the next pass tier, and check ticket counts in the shop.",
+      "Preview rank badges in season achievements. Tap season progress to see when the season ends and what carries over.",
+      "Preview supporter badges by membership duration in Club Membership."
+    ]
+  },
+  "ja": {
+    "title": "シーズン報酬とショップ",
+    "items": [
+      "シーズンパスでは今受け取れる報酬と次の段階の報酬を、ショップではチケットごとの所持数を確認できます。",
+      "シーズン実績で順位別の記録バッジを確認できます。シーズン進捗をタップすると、終了時期と次のシーズンに引き継ぐ内容がわかります。",
+      "クラブメンバーシップで継続期間ごとのサポーターバッジを確認できます。"
+    ]
+  },
+  "zh": {
+    "title": "賽季獎勵與商店",
+    "items": [
+      "賽季通行證會分別顯示現在可領和下一階段的獎勵，商店也會顯示各種票券的持有數量。",
+      "在賽季成就中預覽各名次的紀錄徽章。點選賽季進度即可查看結束時間和下個賽季可保留的內容。",
+      "在俱樂部會員頁面預覽不同會籍長度的球迷徽章。"
+    ]
+  },
+  "availability": "web"
+}

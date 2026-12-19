@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ShopHeading from './ShopHeading.svelte';
   // T-11-152 리롤권 상점(구단주 화면). 구단 자금으로 선수 후보 리롤권을 산다. 접힌 카드에는 가진 장수만 보이고(후보 화면과
   // 같은 30초 메모), 상점 값은 펼칠 때만 묻는다. 사면 서버가 돌려준 상점 값으로 바꾸고 onbought로 구단주 화면의 자금 줄을
   // 새 잔액으로 고친다(다시 묻지 않는다). focus면(후보 화면 '리롤권 상점 가기') 펼친 채로 열고 카드로 내려간다.
@@ -67,9 +68,8 @@
 <section class="card rs" aria-label={L.shopTitle} data-reroll-shop bind:this={card}>
   <div class="rs-head">
     <div class="rs-who">
-      <small class="eyebrow">Reroll shop</small>
-      <h2>{L.shopTitle}</h2>
-      <span class="muted fs-sm" data-reroll-sub>{have === null ? L.shopSub : L.shopSubHave({ n: have })}</span>
+      <h2><ShopHeading item="reroll" title={L.shopTitle} {have}/></h2>
+      <span class="muted fs-sm" data-reroll-sub>{L.shopSub}</span>
     </div>
     <span class="tap-go rs-go" class:open aria-hidden="true">›</span>
     <button
@@ -145,7 +145,7 @@
   .rs-who {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
     min-width: 0;
   }
   .rs-who h2 {
