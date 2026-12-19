@@ -230,6 +230,59 @@ describe('길드 (T-11-860)', () => {
     expect(after.applications).toEqual([]);
   });
 
+  it('가입 심사 정보는 길드장과 부길드장만 본다. 지난 시즌 팀은 프로필만 연결한다', async () => {
+    await open();
+    const lead = await owner('장', true);
+    const id = await createOk(lead.cookie, { joinMode: 'apply' });
+    const officer = await owner('부');
+    const join = (cookie: string) => call('POST', `/v1/guilds/${id}/join`, { cookie });
+    await join(officer.cookie);
+    const key = (await me(lead.cookie)).pending[0]!.key;
+    expect(
+      (await call('POST', `/v1/guilds/${id}/applications/${key}/accept`, { cookie: lead.cookie }))
+        .status,
+    ).toBe(204);
+    const b = await owner('신청인', true);
+    await join(b.cookie);
+    await ctx.db
+      .update(profiles)
+      .set({ nickname: null, lastSeenAt: '2026-12-07T04:41:09.000Z' })
+      .where(eq(profiles.id, b.profileId));
+    vi.setSystemTime(new Date('2026-12-07T05:00:00.000Z'));
+    const first = (await me(lead.cookie)).pending[0]!;
+    expect(first).toMatchObject({
+      name: '감독',
+      team: { name: '신청인 FC', ovr: 70 },
+      seenAt: '2026-12-07T04:00:00.000Z',
+      profileTeamId: expect.stringMatching(/^tm_/),
+    });
+    expect((await me(officer.cookie)).pending).toEqual([]);
+    expect(await page(id)).not.toHaveProperty('pending');
+    expect(
+      (
+        await call('POST', `/v1/guilds/${id}/members/${key}/role`, {
+          cookie: lead.cookie,
+          body: { role: 'officer' },
+        })
+      ).status,
+    ).toBe(204);
+    expect((await me(officer.cookie)).pending).toEqual([first]);
+    await ctx.db
+      .update(ownerTeams)
+      .set({ manager: '' })
+      .where(eq(ownerTeams.profileId, b.profileId));
+    expect((await me(lead.cookie)).pending[0]?.name).toBe('신청인 FC');
+    await ctx.db
+      .update(ownerTeams)
+      .set({ season: (teamSeasonAt(NOW) ?? 1) - 1 })
+      .where(eq(ownerTeams.profileId, b.profileId));
+    expect((await me(lead.cookie)).pending[0]).toMatchObject({
+      name: '신청인 FC',
+      team: null,
+      profileTeamId: first.profileTeamId,
+    });
+  });
+
   it('초대 코드: 초대 전용 길드는 코드로만 들어간다', async () => {
     await open();
     const a = await owner('가', true);

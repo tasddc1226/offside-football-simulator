@@ -54,6 +54,7 @@ async function stub(
     guest?: boolean;
     /** 내 역할(기본 길드원). */
     role?: 'member' | 'leader';
+    review?: boolean;
     /** T-11-972 이름 · 엠블럼을 다시 바꿀 수 있는 시각. */
     renameAt?: string;
     /** T-11-972 내가 넣어 둔 신청이 있다. */
@@ -155,7 +156,19 @@ async function stub(
           opts.applied && !joined
             ? [{ guildId: GID, name: card.name, emblem: EMBLEM, at: '2026-12-06T00:00:00.000Z' }]
             : [],
-        pending: [],
+        pending: opts.review
+          ? [
+              {
+                key: '1111111111111111',
+                name: '신청감독',
+                at: NOW,
+                seenAt: NOW,
+                team: { name: '서울 FC', logo: null, ovr: 92 },
+                profileTeamId: 'tm_review',
+              },
+              { key: '2222222222222222', name: null, at: NOW, team: null, profileTeamId: null },
+            ]
+          : [],
         cooldownUntil: null,
         createBlock: joined ? 'joined' : 'careers',
         mission: joined
@@ -895,4 +908,26 @@ test('길드: 신청해 둔 길드가 바로 가입으로 바뀌면 가입 버�
   await page.locator(`[data-guild-card="${GID}"] [data-act="guild-join"]`).click();
   await expect(page.locator('[data-guild-tab="chat"]')).toBeVisible();
   expect(s.joins).toBe(1);
+});
+
+test('길드 가입 심사에서 현재 전력·접속·신청 시각을 구분하고 팀이 있는 신청자만 프로필을 연다', async ({
+  page,
+}) => {
+  await stub(page, { joined: true, role: 'leader', review: true });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  await page.locator('[data-guild-tab="manage"]').click();
+  const rows = page.locator('[data-guild-pending-row]');
+  await expect(rows).toHaveCount(2);
+  const club = rows.first().locator('[data-act="guild-applicant-club"]');
+  await expect(club).toContainText('서울 FC');
+  await expect(club).toContainText('92');
+  await expect(club).toContainText('접속');
+  await expect(rows.first()).toContainText('신청 12월');
+  await expect(rows.last()).toContainText('신청자 2');
+  await expect(rows.last()).toContainText('이번 시즌 팀 없음');
+  await expect(rows.last().locator('[data-act="guild-applicant-club"]')).toHaveCount(0);
+  await club.click();
+  await expect(page.locator('[data-guild-pending]')).toHaveCount(0);
 });

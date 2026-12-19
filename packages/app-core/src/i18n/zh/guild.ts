@@ -134,6 +134,8 @@ export const guild: Translation<GuildMsgs> = {
   profile: '查看球會',
   done: '已處理',
 
+  applicant: (p) => `申請人 ${p.n}`,
+  appliedAt: (p) => `申請時間 ${p.at}`,
   pendingTitle: (p) => `入會申請 ${p.n}`,
   accept: '核准',
   reject: '拒絕',

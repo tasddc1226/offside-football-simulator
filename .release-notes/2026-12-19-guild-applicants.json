@@ -1,0 +1,26 @@
+{
+  "id": "guild-applicant-cards-1219",
+  "title": "길드 가입 신청",
+  "items": [
+    "길드장과 부길드장은 가입 신청자의 이번 시즌 팀과 OVR, 최근 접속 시점을 볼 수 있어요. 팀 기록이 있으면 이름을 눌러 구단도 살펴볼 수 있어요."
+  ],
+  "en": {
+    "title": "Guild applications",
+    "items": [
+      "Guild leaders and officers can see each applicant’s current team, OVR and recent activity. Tap their name to view their club if they have a team history."
+    ]
+  },
+  "ja": {
+    "title": "ギルドの参加申請",
+    "items": [
+      "ギルド長と副ギルド長は申請者の今シーズンのチーム、OVR、最終ログインを確認できます。チームの記録があれば、名前をタップしてクラブを見られます。"
+    ]
+  },
+  "zh": {
+    "title": "公會入會申請",
+    "items": [
+      "會長和副會長可以查看申請人本季的球隊、OVR 和最近上線時間。有球隊紀錄時，點選名字即可查看球會。"
+    ]
+  },
+  "availability": "web-app"
+}

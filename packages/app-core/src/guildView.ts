@@ -153,6 +153,17 @@ export function guildSeenText(
   return days < SEEN_LONG_DAYS ? L.seenDays({ n: days }) : L.seenLong({ n: SEEN_LONG_DAYS });
 }
 
+/** 가입 심사 목록. 구버전 캐시에 없는 정보는 알 수 없으므로 비활동으로 표시하지 않는다. */
+export function guildApplicant(p: GuildMeResponse['pending'][number], index: number) {
+  const name = p.name?.trim() || p.team?.name || L.applicant({ n: index + 1 });
+  return {
+    name,
+    club: p.team === null ? L.noTeam : p.team?.name === name ? null : p.team?.name,
+    seen: p.seenAt ? guildSeenText({ seenAt: p.seenAt, active: true }) : null,
+    applied: L.appliedAt({ at: guildDateTime(p.at) }),
+  };
+}
+
 /**
  * T-11-927 자리 정리 대상 — 서버가 오래 접속하지 않았다고 표시한(idle) 길드원 가운데 나를 빼고 내 역할로 내보낼 수 있는 사람
  * (추방과 같은 권한 표). idle이 없는 응답(밸런스 guildTidyOpen 0 · 옛 캐시)이면 빈 목록이라 띠가 뜨지 않는다.

@@ -55,6 +55,7 @@ import { useColors } from '../../theme/useColors';
 import { Btn, Card, Pill, Press, Row, Txt } from '../../ui';
 import { PopSheet } from '../../ui/PopSheet';
 import { TabOpt, confirmAsync } from '../board/parts';
+import { GuildApplicant } from './GuildApplicant';
 import { GuildChat } from './GuildChat';
 import { GuildMission } from './GuildMission';
 import { GuildRank } from './GuildRank';
@@ -156,7 +157,7 @@ export function GuildHome({
     if (to === 'leader' && !(await confirmAsync(L.transferConfirm({ name: nameOf(m) })))) return;
     void run(setGuildRole(g.id, m.key, to), L.done);
   }
-  function openClub(m: GuildMember) {
+  function openClub(m: { profileTeamId: string | null }) {
     if (!m.profileTeamId) return;
     setPicked(null);
     appState.hof = {
@@ -473,36 +474,17 @@ export function GuildHome({
                 <Card testID="guild-pending">
                   <Txt v="h3">{L.pendingTitle({ n: me.pending.length })}</Txt>
                   {me.pending.length ? (
-                    me.pending.map((p) => (
-                      <Row key={p.key} gap={8} wrap={false}>
-                        <View style={{ flex: 1 }}>
-                          <Txt bold>{nameOf(p)}</Txt>
-                          <Txt v="xs" tone="muted">
-                            {guildDateTime(p.at)}
-                          </Txt>
-                        </View>
-                        <Btn
-                          sm
-                          kind="primary"
-                          testID="guild-accept"
-                          disabled={busy}
-                          onPress={() =>
-                            void run(reviewGuildApplication(g.id, p.key, true), L.done)
-                          }
-                        >
-                          {L.accept}
-                        </Btn>
-                        <Btn
-                          sm
-                          testID="guild-reject"
-                          disabled={busy}
-                          onPress={() =>
-                            void run(reviewGuildApplication(g.id, p.key, false), L.done)
-                          }
-                        >
-                          {L.reject}
-                        </Btn>
-                      </Row>
+                    me.pending.map((p, index) => (
+                      <GuildApplicant
+                        key={p.key}
+                        p={p}
+                        index={index}
+                        busy={busy}
+                        onProfile={(profileTeamId) => openClub({ profileTeamId })}
+                        onReview={(accept) =>
+                          void run(reviewGuildApplication(g.id, p.key, accept), L.done)
+                        }
+                      />
                     ))
                   ) : (
                     <Txt v="sm" tone="muted">
