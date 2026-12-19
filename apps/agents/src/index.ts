@@ -211,6 +211,8 @@ async function internalRun(req: Request, url: URL, env: Env): Promise<Response> 
   }
   if (job === 'bundle') return Response.json({ result: await approvalsBundle(env) });
   // T-11-579 운영 지표 수집을 지금 한 번(kpi-ingest.yml 수동 실행). 08:50 정기 수집과 같은 어제 · 그제를 넣는다.
+  if (job === 'kpi-first-career')
+    return Response.json({ result: await runKpiIngest(env, Date.now(), fetch, true) });
   if (job === 'kpi') return Response.json({ result: await runKpiIngest(env, Date.now()) });
   // T-11-744 AdMob을 그끄제부터 days일 거꾸로 다시 넣는다(kpi-ingest.yml 수동 실행의 admob_backfill_days).
   if (job === 'kpi-admob-backfill')
