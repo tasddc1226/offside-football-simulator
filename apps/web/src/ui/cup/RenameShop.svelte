@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ShopHeading from './ShopHeading.svelte';
   // T-11-377 선수 이름 변경권(앱 owner/RenameShop.tsx) — 강화권 상점 아래. 장수는 다른 상점과 같은 30초 메모라 따로 묻지 않는
   // 셈이다. T-11-471 웹 결제가 열려 있으면 쓰는 곳 아래에 웹 결제 묶음을 보이고(가진 장수가 없어도 카드를 보인다), 닫혀 있으면
   // 가진 변경권이 있을 때만 장수와 쓰는 곳 · '앱에서 살 수 있어요'를 보인다.
@@ -9,7 +10,7 @@
   import { loadWebPay, webPay } from './webPay.svelte.js';
 
   let physique=$state<number>();
-  let have = $state(0);
+  let have = $state<number | null>(null);
   const sells = $derived(!!webPay.config?.enabled);
   $effect(() => void fetchItems().then((r) => {if(r.ok){have=r.data.rename??0;physique=r.data.physique;}}));
   $effect(() => {
@@ -17,11 +18,9 @@
   });
 </script>
 
-{#if have > 0 || sells}
+{#if (have ?? 0) > 0 || sells}
   <section class="card rs" aria-label={L.shopTitle} data-rename-shop>
-    <small class="eyebrow">Rename</small>
-    <h2>{L.shopTitle}</h2>
-    <span class="muted fs-sm" data-rename-shop-sub>{L.shopHave({ n: have })}</span>
+    <h2><ShopHeading item="rename" title={L.shopTitle} {have}/></h2>
     {#if sells}
       <p class="muted fs-sm">{L.shopNote}</p>
       <WebPayPacks item="rename" />
@@ -38,7 +37,7 @@
   .rs {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
   }
   .rs h2,
   .rs p {

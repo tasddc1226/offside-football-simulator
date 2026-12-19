@@ -2,6 +2,9 @@
   // T-11-511 시즌 패스(내 구단 화면 '시즌 패스' 칸으로 연다). 열 때 한 번 패스 상태(1분 메모)를 받는다. 산 패스의 열린 단계
   // 보상을 받고, T-11-591부터 웹 결제가 열린 구단주는 웹에서 이번 시즌 패스를 산다(엑솔라).
   import type { Snippet } from 'svelte';
+  import RewardTicket from '../RewardTicket.svelte';
+  import { OWNER_ITEMS } from '@offside/contracts/cup';
+  import type { AttendanceReward } from '@offside/contracts/attendance';
   import PopSheet from '../PopSheet.svelte';
   import Skeleton from '../Skeleton.svelte';
   import type { SeasonPassResponse, SeasonPassSeason } from '@offside/contracts';
@@ -13,6 +16,7 @@
     PASS_RULE,
     PASS_TIER_COUNT,
     passBuyNowText,
+    passBuyNowItems,
     passClaimable,
     passNext,
     passTiers,
@@ -90,30 +94,56 @@
     </div>
   </div>
   {@render buy?.()}
-  <ol class="sp-tiers" data-pass-tiers={s.season}>
-    {#each passTiers(s) as t (t.tier)}
+  {#if passClaimable(s)}
+    <button class="btn btn-primary btn-block" data-act="pass-claim" disabled={busy} onclick={() => void claim(s)}>{busy ? L.claimBusy : L.claim}</button>
+  {/if}
+  {@const tiers = passTiers(s)}
+  {@const count = buy ? s.tier : s.owned && s.claimed > 1 ? s.claimed : 0}
+  <div data-pass-tiers={s.season}>
+    {#if count > 1}
+      <details>
+        <summary>{L.tierName({tier:1})} – {L.tierName({tier:count})} · {s.owned ? L.stateClaimed : L.stateOpen}</summary>
+        {@render timeline(tiers.slice(0,count), s)}
+      </details>
+    {/if}
+    {@render timeline(tiers.slice(count), s)}
+  </div>
+{/snippet}
+
+{#snippet rewards(items: AttendanceReward, featured = false)}
+  <span class="rewards" class:featured>
+    {#each OWNER_ITEMS as item (item)}
+      {@const n = items[item]}
+      {#if n}
+        <span class="reward"><RewardTicket {item} size={featured ? 44 : 28} />{rewardText({[item]:n})}</span>
+      {/if}
+    {/each}
+  </span>
+{/snippet}
+
+{#snippet timeline(rows: ReturnType<typeof passTiers>, s: SeasonPassSeason)}
+  <ol class="sp-tiers">
+    {#each rows as t (t.tier)}
       {@const state = t.state === 'claimed' ? L.stateClaimed : t.state === 'open' ? L.stateOpen : L.stateLocked}
       {@const need = t.kind === 'now' ? L.tierNow : t.kind === 'bonus' ? L.tierBonus({ n: t.need }) : L.tierNeed({ n: t.need })}
-      <li class="sp-tier {t.state}" aria-label={L.tierLabel({ tier: t.tier, need, reward: t.reward, state })}>
+      <li class="sp-tier {t.state}" class:target={t.tier === s.tier + 1} aria-label={L.tierLabel({ tier: t.tier, need, reward: t.reward, state })}>
         <b class="sp-num">{t.tier}</b>
         <span class="stack sp-tier-body">
-          <span>{t.reward}</span>
+          {@render rewards(t.items)}
           <small class="muted">{need}</small>
         </span>
         <small class="sp-state">{state}</small>
       </li>
     {/each}
   </ol>
-  {#if passClaimable(s)}
-    <button class="btn btn-primary btn-block" data-act="pass-claim" disabled={busy} onclick={() => void claim(s)}>{busy ? L.claimBusy : L.claim}</button>
-  {/if}
 {/snippet}
 
 {#snippet buyNow()}
   {#if current && webPass}
     <section class="sp-buy stack" data-pass-buy-now>
       <b>{L.nowTitle}</b>
-      <span>{passBuyNowText(current)}</span>
+      <span class="sr-only">{passBuyNowText(current)}</span>
+      <div aria-hidden="true">{@render rewards(passBuyNowItems(current), true)}</div>
       <small class="muted">{L.nowTiers({ tier: current.tier })}</small>
       <button class="btn btn-primary btn-block" data-act="pass-web-buy" disabled={webPay.busy} onclick={() => void startWebPay(webPass.productId, 'pass')}>{L.webBuyBtn({ price: webPass.amount.toLocaleString('ko-KR') })}</button>
       <small class="muted">{L.webBuyNote}</small>
@@ -172,14 +202,29 @@
   .sp-meter {height:8px;border-radius:4px;background:color-mix(in srgb, var(--chalk) 35%, transparent);overflow:hidden;}
   .sp-meter i {display:block;height:100%;background:var(--pitch-accent);}
   .sp-tiers {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
-  .sp-tier {display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--surface);}
-  .sp-tier.locked {opacity:.6;}
+  .sp-tier {display:flex;align-items:center;position:relative;gap:6px;padding:10px 8px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--surface);}
+  .sp-tier.locked {color:var(--muted);}
+  .sp-tier.target {color:var(--ink);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));}
+  .sp-tier:not(:last-child)::after {content:"";position:absolute;left:20px;bottom:-8px;height:7px;border-left:2px solid var(--line);}
+  .sp-tier .sp-num {border-radius:50%;background:var(--surface-2);font-size:1rem;line-height:26px;min-width:26px;text-align:center;}
+  .target .sp-num,.open .sp-num {background:var(--pitch);color:var(--pitch-accent);}
+  summary {cursor:pointer;line-height:1.5;padding:12px 0;font-weight:700;font-size:var(--fs-label);}
+  details {margin-bottom:6px;}
+  .rewards {display:flex;flex-wrap:wrap;gap:6px;}
+  .reward {display:flex;align-items:center;gap:4px;font-weight:700;font-size:var(--fs-label);overflow-wrap:anywhere;}
+  .featured {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .featured .reward {flex-direction:column;text-align:center;background:var(--surface-2);padding:8px 4px;border-radius:var(--radius-md);}
+  .sp-state {max-width:28%;overflow-wrap:anywhere;}
+  @media(max-width:364px) {
+    .featured {grid-template-columns:1fr;}
+    .featured .reward {flex-direction:row;text-align:left;}
+    .sp {padding-inline:0;}
+  }
   .sp-tier.open {border-color:var(--accent);}
-  .sp-num {font-family:var(--display);font-size:1.2rem;min-width:24px;text-align:center;}
   .sp-tier-body {flex:1;gap:0;min-width:0;}
   .sp-state {font-weight:700;}
   .sp-tier.claimed .sp-state {color:var(--good);}
-  .sp-tier.open .sp-state {color:var(--accent);}
+  .sp-tier.open .sp-state {color:var(--accent-text);}
   .sp-buy {gap:8px;padding:12px;border-radius:var(--radius-md);border:1px solid var(--accent);background:var(--surface);}
   .sp-card {gap:4px;padding:12px;border-radius:var(--radius-md);background:var(--surface-2);}
   .sp-note {margin:0;padding:10px 12px;border-radius:var(--radius-md);background:var(--surface-2);color:var(--good);}
