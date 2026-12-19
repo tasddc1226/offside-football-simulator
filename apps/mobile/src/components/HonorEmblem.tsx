@@ -18,7 +18,13 @@ import { useMedal } from './Laurel';
 /** 문양 viewBox(80×88)의 가로세로 비. */
 const RATIO = 88 / 80;
 
-export function HonorEmblem({ h, size }: { h: HonorView; size: number }) {
+export function HonorEmblem({
+  h,
+  size,
+}: {
+  h: Pick<HonorView, 'kind' | 'medal' | 'ribbon'>;
+  size: number;
+}) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const { leaf: medal } = useMedal(h.medal);
   const frame = EMBLEM_FRAME[h.medal];

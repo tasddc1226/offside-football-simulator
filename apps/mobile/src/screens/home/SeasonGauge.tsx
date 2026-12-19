@@ -14,10 +14,57 @@ import { loadSeasonGauge } from '@offside/app-core/seasonSchedule';
 import { alpha } from '../../theme/colors';
 import { num, rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
-import { Card, Press, Txt } from '../../ui';
+import { SEASON_GAUGE } from '@offside/contracts/season-gauge';
+import { Card, Press, Txt, PitchCard } from '../../ui';
 import { PopSheet } from '../../ui/PopSheet';
 import { useOnPull } from '../../ui/refresh';
 
+const lockPct = Math.round(SEASON_GAUGE.lockAt * 100);
+function ProgressBar({
+  pct,
+  label,
+  onPitch = false,
+}: {
+  pct: number;
+  label: string;
+  onPitch?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: pct }}
+      style={{
+        height: onPitch ? 12 : 8,
+        borderRadius: RADIUS.pill,
+        backgroundColor: onPitch ? alpha(c.onPitch, 0.2) : c.surface2,
+        overflow: 'hidden',
+      }}
+    >
+      <View
+        style={{
+          width: `${pct}%`,
+          height: '100%',
+          borderRadius: RADIUS.pill,
+          backgroundColor: onPitch ? c.pitchAccent : c.accent,
+        }}
+      />
+      {/* 90%(마감이 정해지는 자리) 눈금 */}
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: `${lockPct}%`,
+          width: 2,
+          backgroundColor: onPitch ? c.onPitch : alpha(c.ink, 0.4),
+        }}
+      />
+    </View>
+  );
+}
 export function SeasonGauge() {
   const c = useColors();
   const [gauge, setGauge] = useState<Gauge | null>(null);
@@ -96,38 +143,7 @@ export function SeasonGauge() {
               {`${lines.pct}%`}
             </Txt>
           </View>
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={lines.aria}
-            accessibilityValue={{ min: 0, max: 100, now: lines.pct }}
-            style={{
-              height: 8,
-              borderRadius: RADIUS.pill,
-              backgroundColor: c.surface2,
-              overflow: 'hidden',
-            }}
-          >
-            <View
-              style={{
-                width: `${lines.pct}%`,
-                height: '100%',
-                borderRadius: RADIUS.pill,
-                backgroundColor: c.accent,
-              }}
-            />
-            {/* 90%(마감이 정해지는 자리) 눈금 */}
-            <View
-              style={{
-                position: 'absolute',
-                top: 0,
-                bottom: 0,
-                left: '90%',
-                width: 2,
-                backgroundColor: alpha(c.ink, 0.4),
-              }}
-            />
-          </View>
+          <ProgressBar pct={lines.pct} label={lines.aria} />
           {lines.endDate ? (
             <Txt testID="season-gauge-date" style={{ fontSize: rem(FONT.caption), color: c.muted }}>
               {lines.endDate}
@@ -147,24 +163,89 @@ export function SeasonGauge() {
           onClose={() => setOpen(false)}
           closeTestID="season-gauge-info-close"
         >
-          <View style={{ gap: 2 }}>
-            <Txt v="eyebrow">Season progress</Txt>
-            <Txt v="h3" bold accessibilityRole="header">
-              {T.infoTitle}
-            </Txt>
-          </View>
-          {seasonGaugeInfo().map((part) => (
-            <View key={part.head} style={{ gap: 4 }}>
-              <Txt bold accessibilityRole="header">
-                {part.head}
+          <PitchCard gap={9} style={{ paddingHorizontal: 16, paddingVertical: 16 }}>
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+              <Txt v="h2" bold tone="onPitch" accessibilityRole="header" style={{ flex: 1 }}>
+                {lines.title}
               </Txt>
-              <Txt v="sm" tone="muted">
-                {part.body}
+              <Txt bold tone="pitchAccent" style={{ fontSize: 30, lineHeight: 36 }}>
+                {lines.pct}%
               </Txt>
             </View>
-          ))}
+            <ProgressBar pct={lines.pct} label={lines.aria} onPitch />
+            <Txt bold tone="onPitch">
+              {lines.countdown ?? T.lockHint({ n: lockPct })}
+            </Txt>
+            {lines.endDate ? (
+              <Txt v="sm" tone="onPitch">
+                {lines.endDate}
+              </Txt>
+            ) : null}
+          </PitchCard>
+          <View
+            style={{ padding: 14, borderRadius: RADIUS.md, backgroundColor: c.surface2, gap: 12 }}
+          >
+            {(
+              [
+                [T.carryTitle, T.carryBody, 'M4 12L10 18L21 6'],
+                [T.resetTitle, T.resetBody, 'M20 11a8 8 0 1 0-2 7M20 4v7h-7'],
+              ] as const
+            ).map(([title, body, path], i) => (
+              <View key={title} style={{ flexDirection: 'row', gap: 10 }}>
+                <Svg viewBox="0 0 24 24" width={22} height={22}>
+                  <Path
+                    d={path}
+                    stroke={i ? c.accentText : c.good}
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                </Svg>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Txt bold tone={i ? 'accent' : 'good'}>
+                    {title}
+                  </Txt>
+                  <Txt v="sm">{body}</Txt>
+                </View>
+              </View>
+            ))}
+          </View>
+          <SeasonRules />
         </PopSheet>
       ) : null}
     </>
+  );
+}
+
+function SeasonRules() {
+  const c = useColors();
+  const [expanded, setExpanded] = useState<number | null>(null);
+  return (
+    <View>
+      {seasonGaugeInfo().map((part, i) => (
+        <View key={part.head} style={{ borderBottomWidth: 1, borderColor: c.line }}>
+          <Press
+            testID={`season-rule-${i}`}
+            accessibilityLabel={part.head}
+            accessibilityState={{ expanded: expanded === i }}
+            onPress={() => setExpanded(expanded === i ? null : i)}
+            style={{ minHeight: 50, alignItems: 'center', flexDirection: 'row', gap: 10 }}
+          >
+            <Txt bold style={{ flex: 1 }}>
+              {part.head}
+            </Txt>
+            <Txt tone="muted" style={{ fontSize: 20 }}>
+              {expanded === i ? '−' : '+'}
+            </Txt>
+          </Press>
+          {expanded === i ? (
+            <Txt v="sm" style={{ paddingBottom: 14 }}>
+              {part.body}
+            </Txt>
+          ) : null}
+        </View>
+      ))}
+    </View>
   );
 }

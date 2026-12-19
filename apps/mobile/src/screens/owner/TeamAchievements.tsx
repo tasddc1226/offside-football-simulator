@@ -30,9 +30,13 @@ import { appState } from '../../store';
 import { mix } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
-import { Card, Press, Txt } from '../../ui';
+import { Card, PitchCard, Press, Txt } from '../../ui';
 import { SelectField } from '../settings/parts';
-import { AchGradeBadge, TmTitle } from './TeamParts';
+import { HONOR_BANDS } from '@offside/contracts';
+import { seasonRecapText as recap } from '@offside/app-core/i18n/ko/seasonRecap';
+import { HonorEmblem } from '../../components/HonorEmblem';
+import { GradeEmblem } from '../../ui/GradeEmblem';
+import { TmTitle } from './TeamParts';
 import { tn } from '@offside/game/i18n/names';
 import { teamSeasonLabel } from '@offside/app-core/seasonName';
 import { seasonOptions } from '../../ui/seasonOptions';
@@ -313,67 +317,65 @@ export function TeamAchievements({
         {ach && tot && gv && sec ? (
           <>
             <View style={{ gap: 8 }} testID="ach-summary">
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <AchGradeBadge grade={gv.grade} large />
-                <View
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    flexDirection: 'row',
-                    alignItems: 'baseline',
-                    gap: 4,
-                  }}
-                  accessible
-                  accessibilityLabel={L.scoreAria({ n: num(ach.score) })}
-                >
-                  <Txt
-                    numberOfLines={1}
-                    tone="accent"
-                    style={{ fontFamily: DISPLAY[700], fontSize: rem(2), lineHeight: rem(2) * 1.1 }}
-                  >
-                    {num(ach.score)}
-                  </Txt>
-                  <Txt tone="muted">{L.pts}</Txt>
+              <PitchCard gap={12} style={{ paddingHorizontal: 14, paddingVertical: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View testID={`ach-grade-${gv.grade.id}`}>
+                    <GradeEmblem id={gv.grade.id} size={62} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Txt bold tone="onPitch" v="h2">
+                      {achGradeName(gv.grade)}
+                    </Txt>
+                    <Txt
+                      tone="pitchAccent"
+                      bold
+                      accessibilityLabel={L.scoreAria({ n: num(ach.score) })}
+                      style={{ fontSize: 22, lineHeight: 29 }}
+                    >
+                      {num(ach.score)} {L.pts}
+                    </Txt>
+                  </View>
                 </View>
-                <Press
-                  scale={0.97}
-                  testID="ach-ranking"
-                  onPress={openAchRanking}
-                  accessibilityLabel={L.rankAria({ text: achRankText(ach.rank, ach.ranked) })}
-                  style={{
-                    maxWidth: '50%',
-                    minHeight: 44,
-                    alignItems: 'flex-end',
-                    justifyContent: 'center',
-                    gap: 1,
-                    paddingVertical: 4,
-                    paddingHorizontal: 10,
-                    borderWidth: 1,
-                    borderColor: 'transparent',
-                    borderRadius: RADIUS.sm,
-                    backgroundColor: c.surface2,
-                  }}
-                >
-                  <Txt tone="muted" style={{ fontSize: rem(FONT.caption2), fontWeight: '600' }}>
-                    {L.rankTitle}
-                  </Txt>
-                  <Txt style={{ fontSize: rem(FONT.label), fontWeight: '700', textAlign: 'right' }}>
-                    {achRankText(ach.rank, ach.ranked)}
-                  </Txt>
-                </Press>
-              </View>
-              <Bar ratio={gv.ratio} label={L.nextGradeBar} />
-              <Txt tone="muted" v="sm">
-                {L.achProgress({
-                  head: gv.next
-                    ? gv.byRank
-                      ? L.toNextGradeRank({ grade: achGradeName(gv.next), n: num(gv.toNext) })
-                      : L.toNextGrade({ grade: achGradeName(gv.next), pts: num(gv.toNext) })
-                    : L.topGrade,
-                  done: tot.done,
-                  total: tot.total,
-                })}
-              </Txt>
+                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                  <View style={{ flex: 1 }}>
+                    <Bar ratio={gv.ratio} label={L.nextGradeBar} />
+                  </View>
+                  {gv.next ? <GradeEmblem id={gv.next.id} size={30} /> : null}
+                </View>
+                <Txt tone="onPitch" v="sm">
+                  {L.achProgress({
+                    head: gv.next
+                      ? gv.byRank
+                        ? L.toNextGradeRank({ grade: achGradeName(gv.next), n: num(gv.toNext) })
+                        : L.toNextGrade({ grade: achGradeName(gv.next), pts: num(gv.toNext) })
+                      : L.topGrade,
+                    done: tot.done,
+                    total: tot.total,
+                  })}
+                </Txt>
+              </PitchCard>
+              <Press
+                testID="ach-ranking"
+                onPress={openAchRanking}
+                accessibilityLabel={L.rankAria({ text: achRankText(ach.rank, ach.ranked) })}
+                style={{
+                  flexDirection: 'row',
+                  gap: 8,
+                  alignItems: 'center',
+                  minHeight: 48,
+                  padding: 10,
+                  borderRadius: RADIUS.sm,
+                  backgroundColor: c.surface2,
+                }}
+              >
+                <Txt v="sm" style={{ flexShrink: 1 }}>
+                  {L.rankTitle}
+                </Txt>
+                <Txt tone="accent" v="sm" bold style={{ textAlign: 'right', flex: 1 }}>
+                  {achRankText(ach.rank, ach.ranked)}
+                </Txt>
+                <Txt tone="muted">›</Txt>
+              </Press>
               <Txt tone="muted" v="xs">
                 {L.achAbout({ season: seasonName, n: ach.players })}
               </Txt>
@@ -401,32 +403,7 @@ export function TeamAchievements({
                   </Txt>
                 </View>
               ) : null}
-              <View
-                testID="ach-perks"
-                style={{
-                  gap: 6,
-                  padding: 12,
-                  borderRadius: RADIUS.sm,
-                  backgroundColor: c.surface2,
-                }}
-              >
-                <Txt v="sm" bold>
-                  {L.perksTitle}
-                </Txt>
-                {[L.perkGrade, L.perkTier, L.perkHonor].map((t) => (
-                  <View key={t} style={{ flexDirection: 'row', gap: 6 }}>
-                    <Txt v="sm" tone="accent">
-                      •
-                    </Txt>
-                    <Txt v="sm" style={{ flex: 1 }}>
-                      {t}
-                    </Txt>
-                  </View>
-                ))}
-                <Txt tone="muted" v="xs">
-                  {L.perkNote}
-                </Txt>
-              </View>
+              <AchievementPerks key={ach.season} />
             </View>
             {near.length ? (
               <View style={{ gap: 6 }} testID="ach-near">
@@ -525,5 +502,68 @@ export function TeamAchievements({
         ) : null}
       </LoadState>
     </Card>
+  );
+}
+
+function AchievementPerks() {
+  const c = useColors();
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <View
+      testID="ach-perks"
+      style={{ gap: 8, backgroundColor: c.surface2, padding: 12, borderRadius: RADIUS.md }}
+    >
+      <Txt bold>{L.honorRule}</Txt>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+        {HONOR_BANDS.achievements.map((band) => (
+          <HonorEmblem
+            key={band}
+            size={60}
+            h={{
+              kind: 'achievements',
+              medal: band === 1 ? 'gold' : band === 10 ? 'silver' : 'bronze',
+              ribbon: band === 1 ? recap.bandFirst : recap.ribbonTop({ band }),
+            }}
+          />
+        ))}
+      </View>
+      <Txt v="sm">{L.perkHonor}</Txt>
+      <Press
+        onPress={() => setExpanded((v) => !v)}
+        accessibilityState={{ expanded }}
+        testID="ach-perks-rules"
+        style={{
+          minHeight: 44,
+          borderTopWidth: 1,
+          borderColor: c.line,
+          flexDirection: 'row',
+          gap: 10,
+          alignItems: 'center',
+        }}
+      >
+        <Txt bold v="sm" style={{ flex: 1 }}>
+          {L.perksTitle}
+        </Txt>
+        <Txt tone="muted">{expanded ? '−' : '+'}</Txt>
+      </Press>
+      {expanded ? (
+        <>
+          {[
+            [L.gradeRule, L.perkGrade],
+            [L.tierRule, L.perkTier],
+          ].map(([title, text]) => (
+            <View key={title} style={{ gap: 3 }}>
+              <Txt bold v="sm" tone="accent">
+                {title}
+              </Txt>
+              <Txt v="sm">{text}</Txt>
+            </View>
+          ))}
+        </>
+      ) : null}
+      <Txt tone="muted" v="xs">
+        {L.perkNote}
+      </Txt>
+    </View>
   );
 }

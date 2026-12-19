@@ -23,6 +23,9 @@ vi.mock('react', () => ({
 }));
 vi.mock('react-native', () => ({ View: 'View' }));
 vi.mock('@offside/app-core/design-tokens', () => ({ FONT: { label: 1, body2: 1, title1: 1 } }));
+vi.mock('@offside/app-core/i18n/ko/iap', () => ({
+  iapText: { ownedTickets: ({ n }) => String(n) },
+}));
 vi.mock('@offside/app-core/i18n/ko/cup', () => ({
   cupText: { shopOpen: 'open', shopClose: 'close' },
 }));
@@ -42,6 +45,7 @@ vi.mock('../../store', () => ({ prefs: h.prefs }));
 vi.mock('../../theme/type', () => ({ rem: (n) => n }));
 vi.mock('../../ui/scroll', () => ({ scrollToView: h.scrollToView }));
 vi.mock('../../ui', () => ({ Card: 'Card', Press: 'Press', Txt: 'Txt' }));
+vi.mock('./ShopHeading', () => ({ ShopHeading: 'ShopHeading' }));
 vi.mock('./IapPacks', () => ({ IapPacks: 'IapPacks' }));
 vi.mock('./ScoutFunds', () => ({ ScoutFunds: 'ScoutFunds' }));
 vi.mock('./ScoutOdds', () => ({ ScoutOdds: 'ScoutOdds' }));

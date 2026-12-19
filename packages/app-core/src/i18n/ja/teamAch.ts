@@ -14,6 +14,9 @@ export const teamAch: Translation<TeamAchMsgs> = {
   achProgress: (p) => `${p.head} · 実績 ${p.done}/${p.total} 達成`,
   achAbout: (p) =>
     `${p.season}に初めてプレーして引退した自分の選手${p.n}人と、このシーズンのチーム・クラブ活動で積み上げます。シーズンごとにゼロから積み直します。`,
+  gradeRule: '等級と順位',
+  tierRule: '次のシーズンのティア',
+  honorRule: 'シーズン決算バッジ',
   perksTitle: '実績を積むと',
   perkGrade:
     'スコアでオーナーランキングの順位が決まり、オーナーランクがルーキーからレジェンドまで付きます。シーズン2からランクはランキングの上位割合で決まります。',

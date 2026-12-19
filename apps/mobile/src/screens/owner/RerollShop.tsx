@@ -25,6 +25,7 @@ import { useColors } from '../../theme/useColors';
 import { num, rem } from '../../theme/type';
 import { scrollToView } from '../../ui/scroll';
 import { Btn, Card, Press, Txt } from '../../ui';
+import { ShopHeading } from './ShopHeading';
 import { IapPacks } from './IapPacks';
 
 export function RerollShop({
@@ -127,28 +128,21 @@ export function RerollShop({
         <Press
           testID="reroll-shop-toggle"
           accessibilityLabel={`${L.shopTitle} ${open ? L.shopClose : L.shopOpen}`}
+          accessibilityValue={have == null ? undefined : { text: IL.ownedTickets({ n: have }) }}
           accessibilityState={{ expanded: open }}
           hitSlop={{ top: 18, left: 18, right: 18, bottom: open ? 6 : 18 }}
           onPress={toggle}
           scale={1}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 52 }}
         >
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Txt v="eyebrow">Reroll shop</Txt>
-            <Txt v="h2">{L.shopTitle}</Txt>
-            <Txt tone="muted" style={small} testID="reroll-sub">
-              {have === null ? L.shopSub : L.shopSubHave({ n: have })}
-            </Txt>
-          </View>
-          <Txt
-            tone="muted"
-            style={{
-              fontSize: rem(FONT.title1),
-              transform: [{ rotate: open ? '-90deg' : '90deg' }],
-            }}
-          >
-            ›
-          </Txt>
+          <ShopHeading
+            item="reroll"
+            title={L.shopTitle}
+            sub={L.shopSub}
+            have={have}
+            open={open}
+            testID="reroll-sub"
+          />
         </Press>
         {open ? (
           shop && view ? (

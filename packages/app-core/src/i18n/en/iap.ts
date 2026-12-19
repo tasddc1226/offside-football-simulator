@@ -2,6 +2,9 @@ import type { Translation } from '../core';
 import type { IapMsgs } from '../ko/iap';
 
 export const iap: Translation<IapMsgs> = {
+  ownedTickets: ({ n }: { n: number }) => `Owned ${n}`,
+  renameHint: 'Change a player’s name',
+  physiqueHint: 'Edit height and weight on a card',
   physiqueTitle: 'Retired card physique ticket',
   physiqueNote:
     'Edit a card’s displayed height and weight in player management. Match performance stays the same.',

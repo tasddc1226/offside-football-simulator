@@ -2,6 +2,9 @@ import type { Translation } from '../core';
 import type { IapMsgs } from '../ko/iap';
 
 export const iap: Translation<IapMsgs> = {
+  ownedTickets: ({ n }: { n: number }) => `持有 ${n} 張`,
+  renameHint: '更改球員姓名',
+  physiqueHint: '更改卡片上的身高和體重',
   physiqueTitle: '退役球員卡體格變更券',
   physiqueNote: '可在球員管理中變更卡片顯示的身高與體重，球員實力維持不變。',
   physiqueHave: '持有變更券',
