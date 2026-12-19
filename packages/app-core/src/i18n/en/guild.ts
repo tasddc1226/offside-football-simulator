@@ -142,6 +142,9 @@ export const guild: Translation<GuildMsgs> = {
   appliedAt: (p) => `Applied ${p.at}`,
   pendingTitle: (p) => `Applications ${p.n}`,
   accept: 'Accept',
+  rejectConfirm: (p) => `Decline the request from ${p.name}?`,
+  acceptedNotice: (p) => `Approved the request from ${p.name}.`,
+  rejectedNotice: (p) => `Declined the request from ${p.name}.`,
   reject: 'Decline',
   noPending: 'No applications.',
 

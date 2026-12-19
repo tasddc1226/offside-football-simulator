@@ -28,6 +28,7 @@ export function TeamDialog({
   footer,
   overlay,
   pinned,
+  pinTitle = false,
 }: {
   title: string;
   children: ReactNode;
@@ -38,6 +39,7 @@ export function TeamDialog({
   overlay?: ReactNode;
   /** 스크롤과 상관없이 창 위쪽에 붙여 두는 칸(자동 강화 진행처럼 아래를 눌러 놓고 위를 봐야 할 때). */
   pinned?: ReactNode;
+  pinTitle?: boolean;
 }) {
   const c = useColors();
   const side = useSideInsets();
@@ -48,6 +50,23 @@ export function TeamDialog({
     const release = holdAchCheck();
     return () => void setTimeout(release, DISMISS_MS);
   }, []);
+  const header = (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+      }}
+    >
+      <Txt v="h2" style={{ flex: 1 }}>
+        {title}
+      </Txt>
+      <Btn sm onPress={close}>
+        {L.close}
+      </Btn>
+    </View>
+  );
   return (
     <Modal
       visible
@@ -76,6 +95,9 @@ export function TeamDialog({
             borderTopRightRadius: 20,
           }}
         >
+          {pinTitle ? (
+            <View style={{ paddingHorizontal: 18, paddingTop: 12 }}>{header}</View>
+          ) : null}
           {pinned ? <View style={{ paddingHorizontal: 18, paddingTop: 14 }}>{pinned}</View> : null}
           <ScrollView
             keyboardShouldPersistTaps="handled"
@@ -85,21 +107,7 @@ export function TeamDialog({
               gap: 14,
             }}
           >
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-              }}
-            >
-              <Txt v="h2" style={{ flex: 1 }}>
-                {title}
-              </Txt>
-              <Btn sm onPress={close}>
-                {L.close}
-              </Btn>
-            </View>
+            {!pinTitle ? header : null}
             {children}
           </ScrollView>
           {footer ? (

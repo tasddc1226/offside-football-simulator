@@ -138,6 +138,9 @@ export const guild: Translation<GuildMsgs> = {
   appliedAt: (p) => `申請時間 ${p.at}`,
   pendingTitle: (p) => `入會申請 ${p.n}`,
   accept: '核准',
+  rejectConfirm: (p) => `要拒絕${p.name}的加入申請嗎？`,
+  acceptedNotice: (p) => `已核准${p.name}的加入申請。`,
+  rejectedNotice: (p) => `已拒絕${p.name}的加入申請。`,
   reject: '拒絕',
   noPending: '沒有收到申請。',
 

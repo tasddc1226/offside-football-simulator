@@ -34,6 +34,12 @@ test.describe('처음 온 기기', () => {
     await page.locator('[data-cand="0"]').click();
     await expect(bubble).toHaveAttribute('data-coach-step', 'start');
     await expect(page.locator('[data-coach="start"]')).toBeEnabled();
+    await page.locator('[data-coach="start"]').click();
+    await expect(bubble).toHaveAttribute('data-coach-step', 'go');
+    await expect(page.locator('[data-nav-intro="game"]')).toBeAttached();
+    await expect(page.locator('[data-nav-intro="game"]')).toBeHidden();
+    await expect(page.locator('#toast')).not.toHaveText('고교 마지막 시즌이 시작돼요');
+    await expect(page.locator('[data-act="advance"]')).toBeInViewport();
   });
 
   test('T-11-481 동의 창 같은 다른 창이 떠 있으면 그 뒤 자리를 비추지 않고, 닫히면 뜬다', async ({

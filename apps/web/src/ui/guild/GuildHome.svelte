@@ -260,7 +260,7 @@
       <h2 class="guild-h">{L.pendingTitle({ n: me.pending.length })}</h2>
       {#each me.pending as p, index (p.key)}
         <GuildApplicant {p} {index} {busy} onprofile={(profileTeamId) => openClub({profileTeamId})}
-          onreview={(accept) => void run(reviewGuildApplication(g.id, p.key, accept), L.done)}/>
+          onreview={(accept, notice) => void run(reviewGuildApplication(g.id, p.key, accept), notice)}/>
       {:else}
         <p class="muted fs-sm">{L.noPending}</p>
       {/each}

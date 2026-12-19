@@ -481,8 +481,8 @@ export function GuildHome({
                         index={index}
                         busy={busy}
                         onProfile={(profileTeamId) => openClub({ profileTeamId })}
-                        onReview={(accept) =>
-                          void run(reviewGuildApplication(g.id, p.key, accept), L.done)
+                        onReview={(accept, notice) =>
+                          void run(reviewGuildApplication(g.id, p.key, accept), notice)
                         }
                       />
                     ))

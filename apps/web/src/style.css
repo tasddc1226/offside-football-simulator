@@ -2244,7 +2244,7 @@ body:has(.main-nav) .wrap {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 /* 처음 볼 때 말풍선(NavIntro)이 떠 있는 동안 가운데 나가기 버튼이 고리를 그리며 깜빡인다. */
-.tabs:has(.nav-intro) .tab-home .tab-ic {
+.tabs:has([data-nav-intro]) .tab-home .tab-ic {
   animation: tab-ping 1.2s ease-out 3;
 }
 @keyframes tab-ping {
@@ -2287,7 +2287,7 @@ body:has(.main-nav) .wrap {
 @media (prefers-reduced-motion: reduce) {
   .tabs > button,
   .tabs-inner > button,
-  .tabs:has(.nav-intro) .tab-home .tab-ic {
+  .tabs:has([data-nav-intro]) .tab-home .tab-ic {
     animation: none;
   }
 }

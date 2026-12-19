@@ -1178,7 +1178,7 @@ export function createGameActions(host: GameHost) {
     scouting.careerStarted(presetAttrs);
     appState.report = null;
     host.scrollTop(false);
-    host.toast(L.careerStartToast);
+    // The season tutorial already introduces the first action. Keep its controls clear.
   }
 
   return {

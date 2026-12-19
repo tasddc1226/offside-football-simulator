@@ -11,6 +11,15 @@ test('도트 선수를 눌러 꾸미기를 열고, 미리보기 뒤 사서 모�
   });
   await page.locator('[data-act="avatar-look"]').click();
   const dialog = page.getByRole('dialog', { name: '선수 꾸미기' });
+  const close = dialog.getByRole('button', { name: '닫기', exact: true });
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-act="avatar-look"]')).toBeFocused();
+  await page.locator('[data-act="avatar-look"]').click();
   await expect(dialog).toContainText('선수 자금 100억');
   // 머리 모양 '아프로'를 고르면 미리보기만 바뀌고, 사기 버튼이 나온다(연봉 10억 × 0.3 = 3억).
   await dialog.locator('[data-look-item="style"] [data-look-opt="6"]').click();
