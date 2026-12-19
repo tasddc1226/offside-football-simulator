@@ -19,5 +19,5 @@
 <style>
 .scorer{display:flex;gap:12px;align-items:center;background:var(--surface-2);border-radius:var(--radius-md);padding:14px;margin:12px 0;border-left:4px solid var(--accent);overflow-wrap:anywhere}
 .scorer strong{display:block;font-variant-numeric:tabular-nums;font-size:1.12em}
-.scorer b{color:var(--muted);font-size:var(--fs-sm)}
+.scorer b{color:var(--muted);font-size:var(--fs-body2)}
 </style>

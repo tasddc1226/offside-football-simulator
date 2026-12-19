@@ -24,15 +24,16 @@ export function migrateSave(G: GameState): { newCid: boolean } {
   const moves = G.celebrations;
   const move = (n: number) => Number.isInteger(n) && n >= 0 && n < 23;
   if (
-    !moves ||
-    !Array.isArray(moves.counts) ||
-    moves.counts.length > 23 ||
-    !moves.counts.every((n) => Number.isSafeInteger(n) && n >= 0) ||
-    !Array.isArray(moves.last) ||
-    moves.last.length > 3 ||
-    !moves.last.every(move)
+    moves !== undefined &&
+    (!moves ||
+      !Array.isArray(moves.counts) ||
+      moves.counts.length > 23 ||
+      !moves.counts.every((n) => Number.isSafeInteger(n) && n >= 0) ||
+      !Array.isArray(moves.last) ||
+      moves.last.length > 3 ||
+      !moves.last.every(move))
   )
-    G.celebrations = { counts: [], last: [] };
+    delete G.celebrations;
   const p = G.pending;
   if (
     p?.type === 'celebration' &&

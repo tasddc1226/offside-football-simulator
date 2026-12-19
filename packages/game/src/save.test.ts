@@ -43,7 +43,7 @@ describe('migrateSave (T-10-046)', () => {
       next: { type: 'seasonEnd' },
     };
     migrateSave(s);
-    expect(s.celebrations).toEqual({ counts: [], last: [] });
+    expect(s).not.toHaveProperty('celebrations');
     expect(s.pending).toEqual({ type: 'seasonEnd' });
   });
   it('preserves drawn winger offers and leaves older careers outside the playtest', () => {

@@ -158,7 +158,7 @@
     color: inherit;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
-    font-size: var(--fs-sm);
+    font-size: var(--fs-body2);
     font-weight: 600;
   }
   .row button[aria-pressed='true'] {
@@ -169,7 +169,7 @@
     opacity: 0.65;
   }
   small {
-    font-size: var(--fs-sm);
+    font-size: var(--fs-body2);
     line-height: 1.5;
     color: var(--muted);
   }
