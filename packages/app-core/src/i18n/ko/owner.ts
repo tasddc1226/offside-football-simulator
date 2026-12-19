@@ -75,6 +75,9 @@ const ko = {
   accountSection: '계정',
   adminTools: '운영 도구',
   // T-11-567 허브 바로가기 칸(2열)과 상점 화면.
+  squadGroup: '선수단 관리',
+  clubGroup: '구단 활동',
+  tradeGroup: '이적 · 상점',
   shortcutsHeading: '바로가기',
   tilePlayers: '보유 선수 · 육성 기록',
   tileMarket: '선수 사고팔기',

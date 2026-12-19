@@ -112,6 +112,9 @@ export function Sheet() {
                 <SheetBody v={sheetState.view!} />
               </CoachLayer>
             ) : null}
+            {s.view?.kind === 'market' && s.buttons.length > 0 ? (
+              <View style={{ borderTopWidth: 1, borderColor: c.line, marginTop: 4 }} />
+            ) : null}
             {s.buttons.map((b, i) => (
               <Btn
                 key={i}

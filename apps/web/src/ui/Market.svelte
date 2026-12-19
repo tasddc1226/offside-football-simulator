@@ -499,7 +499,12 @@
                 </button>
               </li>
             {:else}
-              <li class="muted">{marketEmptyText(season, marketFiltered(filter))}</li>
+              <li class="market-empty stack">
+                <span class="muted" role="status">{marketEmptyText(season, marketFiltered(filter))}</span>
+                {#if season !== null && marketFiltered(filter)}
+                  <button class="btn btn-block" data-act="market-reset" onclick={() => (filter = {})}>{L.clearSearch}</button>
+                {/if}
+              </li>
             {/each}
           </ul>
           {#if hasMore}<button class="btn btn-block" onclick={() => loadList(page + 1)}>{L.more}</button>{/if}
@@ -660,6 +665,7 @@
 {/if}
 
 <style>
+  .market-empty {text-align:center;padding:20px 12px;border:1px dashed var(--line);border-radius:var(--radius-md);}
   .mk-guest {display:flex;flex-direction:column;gap:10px;}
   .mk-guest p {margin:0;}
   /* 초록 머리 — 구단 자금 · 자금 만들기 · 요약 셋 */

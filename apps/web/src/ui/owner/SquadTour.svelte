@@ -389,7 +389,7 @@
           <div><small>{L.rankingTitle}</small><b class="st-num">{tour.rank ? L.rank({ n: tour.rank }) : L.rankNone}</b></div>
           <div><small>{L.starsOf({ n: totalStars, max: TOUR_MAIN_STAGES * 3 })}</small><b class="st-num st-gold">★ {totalStars}</b></div>
         </div>
-        <span data-tour-tries>{L.triesLeft({ n: tour.triesLeft, max: TOUR_TRIES_PER_DAY })}</span>
+        <span data-tour-tries class="tries">{L.triesLeft({ n: tour.triesLeft, max: TOUR_TRIES_PER_DAY })}</span>
       </div>
       <p class="muted st-lead">{L.lead}</p>
       <ol class="st-map" data-tour-map bind:this={mapEl}>
@@ -636,6 +636,7 @@
   .st-band {gap:10px;padding:16px;border-radius:var(--radius-md);background:var(--pitch);color:var(--on-pitch);}
   .st-band-top {display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;}
   .st-ghost {background:transparent;border-color:var(--chalk);color:var(--on-pitch);min-height:44px;}
+  .tries {align-self:flex-start;padding:6px 10px;border-radius:var(--radius-md);background:rgba(0,0,0,.25);font-weight:700;}
   .st-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
   .st-stats div {display:flex;flex-direction:column;gap:2px;}
   .st-stats small {font-size:11px;opacity:.75;}

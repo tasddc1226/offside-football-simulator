@@ -896,7 +896,19 @@ export default function SquadTour() {
                   gold: true,
                 },
               ])}
-              <Txt v="sm" tone="onPitch" testID="tour-tries">
+              <Txt
+                v="sm"
+                bold
+                tone="onPitch"
+                testID="tour-tries"
+                style={{
+                  alignSelf: 'flex-start',
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 10,
+                  backgroundColor: 'rgba(0,0,0,0.25)',
+                }}
+              >
                 {L.triesLeft({ n: tour.triesLeft, max: TOUR_TRIES_PER_DAY })}
               </Txt>
             </View>

@@ -117,6 +117,7 @@ export const cup: Translation<CupMsgs> = {
   enterAskCancel: '取消',
   toLineup: '前往陣容',
   toMakeTeam: '去建立球隊',
+  readyLineup: (p) => `先發 ${p.filled} 人 · 可參賽`,
   enterLockNote: '報名後，先發球員將無法上架轉會市場或解約。淘汰後即解除。',
   reasonNoTeam: '本賽季沒有球隊就無法報名。',
   reasonNotEnough: (p) => `先發中需要至少 ${p.min} 名自己的球員，目前為 ${p.filled} 名。`,

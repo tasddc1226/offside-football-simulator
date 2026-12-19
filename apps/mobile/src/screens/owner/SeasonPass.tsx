@@ -377,7 +377,12 @@ export function SeasonPass({ onClose }: { onClose: () => void }) {
                     </Txt>
                   </View>
                 ) : null}
-                <Txt style={{ fontSize: rem(0.875) }}>{L.lead}</Txt>
+                <Txt v="sm" bold>
+                  {L.once}
+                </Txt>
+                <Txt v="sm" tone="muted">
+                  {L.lead}
+                </Txt>
                 <Track
                   s={current}
                   busy={busy}
@@ -419,7 +424,7 @@ export function SeasonPass({ onClose }: { onClose: () => void }) {
                   </Txt>
                 ) : null}
                 <Txt tone="muted" style={{ fontSize: rem(0.75) }}>
-                  {`${L.rule(PASS_RULE)} ${L.midSeason} ${L.once}`}
+                  {`${L.rule(PASS_RULE)} ${L.midSeason}`}
                 </Txt>
                 <Txt tone="muted" style={{ fontSize: rem(0.75) }}>
                   {L.total({ reward: passTotalText(current.season) })}

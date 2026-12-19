@@ -143,7 +143,7 @@ describe('T-11-431 되돌릴 수 없는 진로 확인', () => {
     expect(v?.kind === 'notice' && v.title).toBe(L.retireTitle);
     expect(JSON.stringify(h.s)).toBe(before);
     expect(h.host.uploadRetirement).not.toHaveBeenCalled();
-    press(L.retireStay);
+    press(L.returnOffers);
     expect(h.sheet.state.view?.kind).toBe('market');
     expect(JSON.stringify(h.s)).toBe(before);
     press(L.retireBtn);

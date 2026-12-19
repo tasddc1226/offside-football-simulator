@@ -124,6 +124,7 @@ export const cup: Translation<CupMsgs> = {
   enterAskCancel: 'Cancel',
   toLineup: 'Go to lineup',
   toMakeTeam: 'Build a team',
+  readyLineup: (p) => `${p.filled} starters · Eligible`,
   enterLockNote:
     "Once you enter, your starters can't be listed on the market or released. They unlock when you're knocked out.",
   reasonNoTeam: 'You need a team for this season to enter.',

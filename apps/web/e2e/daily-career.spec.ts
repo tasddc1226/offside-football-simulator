@@ -235,6 +235,7 @@ test('오늘의 커리어 결과: 끝낸 판은 결과 화면에서 한 번만 �
   await page.locator('[data-act="daily-back-career"]').click();
   await tile.click();
   await expect(page.locator('[data-daily-rank]')).toHaveText('지금 2위 / 11명');
+  await expect(page.locator('[data-rank-share]')).toHaveText('상위 19%');
   await expect(page.locator('[data-daily-streak]')).toHaveText('3일 연속 참여 · 최고 5일');
   expect(calls.finish).toBe(1);
   expect(calls.me).toBe(1);

@@ -138,6 +138,7 @@ export default function Market() {
     setSort,
     filter,
     pickFilter,
+    resetFilters,
     items,
     page,
     hasMore,
@@ -770,9 +771,24 @@ export default function Market() {
                         );
                       })
                     ) : (
-                      <Txt tone="muted" style={small}>
-                        {marketEmptyText(season, marketFiltered(filter))}
-                      </Txt>
+                      <View
+                        style={{
+                          gap: 12,
+                          padding: 16,
+                          borderRadius: 12,
+                          borderColor: c.line,
+                          borderWidth: 1,
+                        }}
+                      >
+                        <Txt center tone="muted" style={small} accessibilityLiveRegion="polite">
+                          {marketEmptyText(season, marketFiltered(filter))}
+                        </Txt>
+                        {season !== null && marketFiltered(filter) ? (
+                          <Btn block testID="market-reset" onPress={resetFilters}>
+                            {L.clearSearch}
+                          </Btn>
+                        ) : null}
+                      </View>
                     )}
                     {hasMore ? (
                       <Btn block onPress={() => void loadList(page + 1)}>

@@ -119,6 +119,7 @@ export const cup: Translation<CupMsgs> = {
   enterAskCancel: 'キャンセル',
   toLineup: '編成へ',
   toMakeTeam: 'チームを作りに行く',
+  readyLineup: (p) => `先発${p.filled}人 · 参加可能`,
   enterLockNote:
     '申し込むと、先発選手は移籍市場への出品も放出もできなくなります。敗退すると解除されます。',
   reasonNoTeam: '今シーズンのクラブがないと申し込めません。',

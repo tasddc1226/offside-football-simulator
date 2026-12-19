@@ -200,7 +200,7 @@ function EntryCard({
     ]);
   const askEnter = () => {
     const ask = leagueEnterAsk(data, me);
-    Alert.alert(ask.title, ask.lines.join('\n\n'), [
+    Alert.alert(ask.title, [ready?.text, ...ask.lines].filter(Boolean).join('\n\n'), [
       { text: L.askClose, style: 'cancel' },
       { text: L.enter, onPress: () => void run('enter') },
     ]);
@@ -252,6 +252,16 @@ function EntryCard({
           </Txt>
         </FinalBlock>
       ) : null}
+      {ready ? (
+        <Txt v="sm" bold tone={ready.ok ? 'good' : 'warn'} testID="league-ready">
+          {ready.text}
+        </Txt>
+      ) : null}
+      {card.ovr ? (
+        <Txt v="xs" tone="muted">
+          {card.ovr}
+        </Txt>
+      ) : null}
       {card.entered ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View testID="league-entered">
@@ -287,11 +297,6 @@ function EntryCard({
           })}
         </Txt>
       ) : null}
-      {ready ? (
-        <Txt v="sm" tone={ready.ok ? 'muted' : 'warn'} testID="league-ready">
-          {ready.text}
-        </Txt>
-      ) : null}
       {teamAction ? (
         <Btn sm testID="league-team" onPress={openTeam} style={{ alignSelf: 'flex-start' }}>
           {teamAction}
@@ -305,11 +310,6 @@ function EntryCard({
             </Txt>
           ))}
         </View>
-      ) : null}
-      {card.ovr ? (
-        <Txt v="xs" tone="muted">
-          {card.ovr}
-        </Txt>
       ) : null}
       {final ? (
         <FinalBlock

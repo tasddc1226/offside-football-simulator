@@ -70,6 +70,9 @@
         {#if tenure?.next}<span class="fs-sm mb-soft" data-member-next-gift>{tenure.next}</span>{/if}
       </section>
       {/if}
+      {#if canWebBuy && webMember}
+        <div class="mb-period"><b>{L.webPeriod({ price: webMember.amount.toLocaleString('ko-KR'), days: webMember.days })}</b><span>{L.webOnce}</span></div>
+      {/if}
       <details class="mb-hero" name="club-benefits">
         <summary>
           <small>{L.clubBrand}</small>
@@ -124,7 +127,7 @@
       {/each}
       {#if canWebBuy && webMember}
         <button class="btn btn-primary btn-block" data-act="member-web-buy" disabled={webPay.busy} onclick={() => void startWebPay(webMember.productId, 'member')}>{L.webBuy({ price: webMember.amount.toLocaleString('ko-KR'), days: webMember.days })}</button>
-        <p class="fs-xs muted">{L.webOnce}</p>
+
       {:else if m.active}
         <p class="fs-sm muted">{L.manageHint}</p>
       {:else}
@@ -137,6 +140,8 @@
 </PopSheet>
 
 <style>
+  .mb-period {display:grid;gap:4px;font-size:var(--fs-label);line-height:1.55;color:var(--muted);}
+  .mb-period b {color:var(--ink);font-size:var(--fs-body1);}
   .mb {gap:12px;padding:4px 16px 20px;}
   .mb-head {display:flex;align-items:center;gap:8px;}
   .mb-head h2 {flex:1;margin:0;font-size:1.1rem;}

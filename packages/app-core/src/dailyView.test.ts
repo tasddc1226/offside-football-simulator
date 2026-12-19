@@ -1,7 +1,7 @@
 import type { DailyMeResponse } from '@offside/contracts';
 import { describe, expect, it } from 'vitest';
 import { dailyMetaText, dailyTileText } from './dailyClock.js';
-import { dailyBoardView, dailyMeView } from './dailyView.js';
+import { dailyBoardView, dailyMeView, dailyRankShare } from './dailyView.js';
 
 const me = (o: Partial<DailyMeResponse>): DailyMeResponse => ({
   day: '2026-12-01',
@@ -18,6 +18,13 @@ const me = (o: Partial<DailyMeResponse>): DailyMeResponse => ({
 });
 
 describe('오늘의 커리어 결과 · 순위표 화면 모델 (T-11-865c)', () => {
+  it('10명 이상일 때 유효한 내 순위만 올림한 백분율로 보여 준다', () => {
+    expect(dailyRankShare(me({ rank: 2, ranked: 11 }))).toBe('상위 19%');
+    expect(dailyRankShare(me({ ranked: 9 }))).toBeNull();
+    expect(dailyRankShare(me({ rank: null }))).toBeNull();
+    expect(dailyRankShare(me({ status: 'rejected' }))).toBeNull();
+  });
+
   it('확정 전은 지금 순위 · 확정 뒤는 최종 순위와 표식 · 연속 참여', () => {
     expect(dailyMeView(me({}))).toEqual({
       rank: '지금 3위 / 10명',

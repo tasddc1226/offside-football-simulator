@@ -161,6 +161,7 @@
       <div class="sheet-handle" aria-hidden="true"></div>
       {#if view}<SheetBody v={view} />{/if}
       {#each sheetState.buttons as b, i (i)}
+        {#if view?.kind === 'market' && i === 0}<hr style="width:100%;border:0;border-top:1px solid var(--line);margin:4px 0 0" />{/if}
         <button class="btn {b.cls || ''} btn-block" data-sheet={i} onclick={() => clickButton(b)}>{b.label}</button>
       {/each}
     </div>

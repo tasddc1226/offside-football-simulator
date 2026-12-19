@@ -288,6 +288,7 @@
   <!-- T-11-567 바로가기: 한 줄 카드 여섯 장을 2열 칸으로 줄였다. 상점 넷은 상점 화면으로 옮겼다. -->
   {#if linked || !guest || localCount > 0 || guestGuild}
     <nav class="owner-tiles" aria-label={L.shortcutsHeading} data-owner-tiles>
+      {#if linked}<h3>{L.squadGroup}</h3>{/if}
       {#if !guest || localCount > 0}
         <button class="owner-tile" data-act="open-owner-players" data-owner-players-entry aria-label={P.openPlayers} onclick={() => { appState.playersView = linked ? 'manage' : 'records'; go('players'); }}>
           <b>{P.title}</b><span>{L.tilePlayers}</span>
@@ -305,12 +306,17 @@
         </button>
       {/if}
       {#if linked}
+        <h3>{L.tradeGroup}</h3>
         <button class="owner-tile" data-act="market" data-owner-market aria-label={`${L.marketTitle} ${L.open}`} onclick={() => go('market')}>
           <b>{L.marketTitle}</b><span>{L.tileMarket}</span>
         </button>
         <button class="owner-tile" data-act="exchange" data-owner-exchange aria-label={XC.entryAria} onclick={openExchange}>
           <b>{XC.entryTitle}<span class="pill good">{XC.entryNew}</span></b><span>{L.tileExchange}</span>
         </button>
+        <button class="owner-tile" data-act="shop" data-owner-shop aria-label={L.shopTitle} onclick={() => go('shop')}>
+          <b>{L.shopTitle}</b><span>{L.tileShop}</span>
+        </button>
+        <h3>{L.clubGroup}</h3>
         {#if tourOn}
           <button class="owner-tile" data-act="tour" data-owner-tour aria-label={TR.entryAria} onclick={() => go('tour')}>
             <b>{TR.entryTitle}<span class="pill good">{XC.entryNew}</span></b><span>{TR.entrySub}</span>
@@ -326,12 +332,9 @@
         <button class="owner-tile" data-act="manager" data-owner-manager aria-label={MG.entryAria} onclick={() => go('manager')}>
           <b>{MG.entryTitle}<span class="pill good" data-owner-manager-new>{MG.entryNew}</span></b><span>{L.tileManager}</span>
         </button>
-        <button class="owner-tile" data-act="open-owner-hall" data-owner-hall-entry aria-label={`${H.openHall} · ${hallDot ?? H.hallNew}`} onclick={() => void openHall()}>
+        <button class="owner-tile" class:wide={!!tourOn !== !!guildOn} data-act="open-owner-hall" data-owner-hall-entry aria-label={`${H.openHall} · ${hallDot ?? H.hallNew}`} onclick={() => void openHall()}>
           <b>{H.hallTitle}<span class="pill good" data-owner-hall-new>{H.hallNew}</span></b><span>{L.tileHall}</span>
           {#if hallDot}<span class="btn-dot" data-hall-dot></span>{/if}
-        </button>
-        <button class="owner-tile" data-act="shop" data-owner-shop aria-label={L.shopTitle} onclick={() => go('shop')}>
-          <b>{L.shopTitle}</b><span>{L.tileShop}</span>
         </button>
       {/if}
     </nav>
@@ -535,6 +538,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
+  .owner-tiles h3 {grid-column:1/-1;margin:10px 0 0;font-size:var(--fs-body1);color:var(--accent-text);}
+  .owner-tiles [data-owner-shop] {grid-column:1/-1;}
   .owner-tile {
     position: relative;
     display: flex;
@@ -554,7 +559,8 @@
   }
   .owner-tile:hover { background: var(--surface-2); }
   /* 칸 수가 홀수면 마지막 칸을 한 줄로 늘린다. */
-  .owner-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .owner-tile:last-child:nth-child(odd):not([data-owner-hall-entry]),
+  .owner-tile.wide { grid-column: 1 / -1; }
   .owner-tile b {
     display: flex;
     align-items: center;

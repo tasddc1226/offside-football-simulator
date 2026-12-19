@@ -318,6 +318,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   tpCount: (p) => `${p.n}/${p.max}`,
   tpCountWithCup: (p) => `${p.n}/${p.max} incl. cup`,
   tpNeedTeam: 'Save your team once to use presets.',
+  tpNew: 'Save as new preset',
   tpSaveCurrent: 'Save current lineup',
   tpFull: 'You can keep up to 5 presets. Overwrite or delete one first.',
   tpDefaultName: (p) => `Preset ${p.n}`,

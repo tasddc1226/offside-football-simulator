@@ -82,6 +82,20 @@ export function dailyResultView(
   };
 }
 
+// Rounding up prevents claiming a more selective bracket than the ranking warrants.
+export function dailyRankShare(me: DailyMeResponse | null): string | null {
+  if (
+    !me ||
+    me.status === 'rejected' ||
+    me.rank == null ||
+    me.rank < 1 ||
+    me.rank > me.ranked ||
+    me.ranked < 10
+  )
+    return null;
+  return L.topShare({ percent: Math.ceil((me.rank * 100) / me.ranked) });
+}
+
 /** 서버 결과(me)에서 순위 · 표식 · 연속 참여 문구. 그날 확정이 끝났으면(final) 최종 순위로 적는다. */
 export function dailyMeView(
   me: DailyMeResponse | null,

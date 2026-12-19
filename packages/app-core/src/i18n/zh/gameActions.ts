@@ -110,6 +110,8 @@ export const gameActions: Translation<GameActionsMsgs> = {
     `用新球員開球後，${p.name}的生涯就會消失。取消建立的話可以繼續遊玩。名人堂只會留下已退役的球員。`,
   newBtn: '開始新生涯',
   cancel: '取消',
+  retiringPlayer: (p) => `${p.name} · ${p.age}歲`,
+  returnOffers: '返回轉會提案',
   retireTitle: '確定要退役嗎？',
   retireTextHof: '退役後，這名球員的生涯會記錄在名人堂，之後無法再出賽。',
   retireTextShort: (p) => `退役後就無法再出賽。${p.note}`,

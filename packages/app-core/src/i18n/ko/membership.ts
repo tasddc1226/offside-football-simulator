@@ -54,6 +54,7 @@ const ko = {
   restoreBusy: '확인 중…',
   restoreNone: '복원할 멤버십이 없어요.',
   adOwned: '광고 제거를 이미 샀다면 멤버십이 끝나도 그대로 유지돼요.',
+  webPeriod: (p: { days: number; price: string }) => `${p.days}일 이용권 · ${p.price}원`,
   webBuy: (p: { price: string; days: number }) => `웹에서 ${p.days}일 이용권 사기 · ${p.price}원`,
   webOnce:
     '웹에서 산 이용권은 자동으로 다시 결제되지 않아요. 기간이 남았을 때 다시 사면 끝나는 날부터 이어져요.',

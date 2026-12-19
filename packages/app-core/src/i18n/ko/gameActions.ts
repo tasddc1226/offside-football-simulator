@@ -144,6 +144,8 @@ const ko = {
     `새 선수로 킥오프하면 ${p.name} 선수의 커리어는 사라져요. 만들기를 취소하면 이어서 할 수 있어요. 명예의 전당에는 은퇴한 선수만 남아요.`,
   newBtn: '새 커리어 시작',
   cancel: '취소',
+  retiringPlayer: (p: { name: string; age: number }) => `${p.name} · ${p.age}세`,
+  returnOffers: '이적 제안으로 돌아가기',
   retireTitle: '정말 은퇴하시겠어요?',
   retireTextHof: '은퇴하면 이 선수의 커리어는 명예의 전당에 기록되고, 더 이상 플레이할 수 없어요.',
   retireTextShort: (p: { note: string }) => `은퇴하면 더 이상 플레이할 수 없어요. ${p.note}`,

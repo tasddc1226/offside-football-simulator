@@ -729,7 +729,9 @@ export function createGameActions(host: GameHost) {
         }),
       },
       // T-11-118: 25세부터 은퇴할 수 있다. T-11-633 되돌릴 수 없으니 언제나 한 번 더 묻는다.
-      G.age >= MIN_RETIRE_AGE ? [{ label: L.retireBtn, fn: () => retireAsk(nextPending) }] : [],
+      G.age >= MIN_RETIRE_AGE
+        ? [{ label: L.retireBtn, fn: () => retireAsk(nextPending, L.returnOffers) }]
+        : [],
     );
   }
 
@@ -1037,7 +1039,7 @@ export function createGameActions(host: GameHost) {
   }
 
   /** 은퇴 확인. onCancel: '조금 더 뛴다'를 누르면 할 일(기본은 닫기, 이적 시장에선 시장으로 돌아간다). */
-  function retireAsk(onCancel: () => void = sheet.closeSheet) {
+  function retireAsk(onCancel: () => void = sheet.closeSheet, cancelLabel = L.retireStay) {
     if (!appState.G || appState.G.age < MIN_RETIRE_AGE) {
       host.toast(L.retireAgeLimit({ age: MIN_RETIRE_AGE }));
       return;
@@ -1052,10 +1054,16 @@ export function createGameActions(host: GameHost) {
     const legacy = legacyRetireLine(appState.G!);
     const text = legacy ? `${base} ${legacy}` : base;
     sheet.showSheet(
-      { kind: 'notice', eyebrow: 'Retirement', title: L.retireTitle, muted: true, text },
+      {
+        kind: 'notice',
+        eyebrow: L.retiringPlayer({ name: appState.G.name, age: appState.G.age }),
+        title: L.retireTitle,
+        muted: true,
+        text,
+      },
       [
-        { label: L.retireYes, cls: 'btn-primary', fn: doRetire },
-        { label: L.retireStay, fn: onCancel },
+        { label: cancelLabel, cls: 'btn-primary', fn: onCancel },
+        { label: L.retireYes, fn: doRetire },
       ],
     );
   }

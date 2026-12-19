@@ -42,6 +42,7 @@ export const market: Translation<MarketMsgs> = {
   reload: 'Reload',
   more: 'Load more',
   emptyClosed: 'The transfer market is closed during the break between seasons.',
+  clearSearch: 'Clear filters',
   emptyFiltered: 'No players match these filters yet.',
   empty: 'No players on the market yet. Players will appear here when owners list them.',
   sheetBuy: 'Sign player',

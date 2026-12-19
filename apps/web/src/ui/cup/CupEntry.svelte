@@ -108,6 +108,7 @@
     <p class="muted fs-sm">{L.enterLockNote}</p>
     {#if capNote}<p class="muted fs-sm" data-cup-cap-note>{capNote}</p>{/if}
   {:else if me?.eligibility.ok}
+    <b class="fs-sm" data-cup-ready style="color:var(--good)">{L.readyLineup({filled:me.eligibility.filled})}</b>
     {#if asking}
       <div class="ce-ask" role="group" aria-label={L.enterAskTitle} data-cup-enter-ask>
         <b>{L.enterAskTitle}</b>

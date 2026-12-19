@@ -40,6 +40,7 @@ export const market: Translation<MarketMsgs> = {
   reload: '再読み込み',
   more: 'もっと見る',
   emptyClosed: '今はシーズンの合間の休止期間なので、移籍市場は閉まっています。',
+  clearSearch: '絞り込みを解除',
   emptyFiltered: 'この条件に合う選手はまだいません。',
   empty: 'まだ市場に出ている選手はいません。オーナーが選手を出品すると、ここに表示されます。',
   sheetBuy: '選手獲得',

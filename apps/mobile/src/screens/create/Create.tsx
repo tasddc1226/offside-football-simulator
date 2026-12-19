@@ -68,6 +68,7 @@ import {
   candidateEdge,
   createProgressAt,
   detailBlurb,
+  nextStepLabel,
   nextCreateStep,
   positionTendency,
   prevCreateStep,
@@ -946,7 +947,7 @@ export default function Create() {
                 <CoachTarget id="candidates" enabled={!blocker}>
                   <Btn
                     sm
-                    kind="ghost"
+                    style={{ minHeight: 44, paddingHorizontal: 16 }}
                     testID="next-candidates"
                     disabled={!!blocker}
                     onPress={() => setScouting(true)}
@@ -1509,7 +1510,9 @@ export default function Create() {
                 disabled={formStep === 'focus' && focusLeft > 0}
                 onPress={() => goStep(nextCreateStep(formStep)!)}
               >
-                {formStep === 'focus' && focusLeft > 0 ? L.focusMore({ n: focusLeft }) : L.next}
+                {formStep === 'focus' && focusLeft > 0
+                  ? L.focusMore({ n: focusLeft })
+                  : nextStepLabel(formStep)}
               </Btn>
             </View>
           )}

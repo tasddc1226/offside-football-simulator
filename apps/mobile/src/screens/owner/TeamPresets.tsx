@@ -68,6 +68,10 @@ export function TeamPresets({
   const [renaming, setRenaming] = useState<number | null>(null);
   const [nameDraft, setNameDraft] = useState('');
   const [menu, setMenu] = useState<number | null>(null);
+  function describe(p: TeamPreset) {
+    const { shape, starters } = presetSummary(p);
+    return L.tpSummary({ shape, n: starters });
+  }
   const cupIndex = presets.findIndex((p) => p.cup);
 
   async function run(next: TeamPreset[], saved = false) {
@@ -83,20 +87,26 @@ export function TeamPresets({
   function ask(i: number, kind: 'overwrite' | 'delete') {
     const p = presets[i]!;
     setMenu(null);
-    Alert.alert(p.name, kind === 'overwrite' ? L.tpOverwriteAsk : L.tpDeleteAsk, [
-      { text: L.cancel, style: 'cancel' },
-      {
-        text: kind === 'overwrite' ? L.tpOverwrite : L.tpDelete,
-        style: kind === 'delete' ? 'destructive' : 'default',
-        onPress: () =>
-          void run(
-            kind === 'overwrite'
-              ? replacePreset(presets, i, draft(p.name))
-              : removePreset(presets, i),
-            kind === 'overwrite',
-          ),
-      },
-    ]);
+    Alert.alert(
+      p.name,
+      kind === 'overwrite'
+        ? `${L.tpOverwriteAsk}\n\n${describe(p)} → ${describe(draft(p.name))}`
+        : L.tpDeleteAsk,
+      [
+        { text: L.cancel, style: 'cancel' },
+        {
+          text: kind === 'overwrite' ? L.tpOverwrite : L.tpDelete,
+          style: kind === 'delete' ? 'destructive' : 'default',
+          onPress: () =>
+            void run(
+              kind === 'overwrite'
+                ? replacePreset(presets, i, draft(p.name))
+                : removePreset(presets, i),
+              kind === 'overwrite',
+            ),
+        },
+      ],
+    );
   }
   async function newCup() {
     const next = withSeasonCupPreset(
@@ -420,16 +430,22 @@ export function TeamPresets({
                 {L.tpFull}
               </Txt>
             ) : (
-              <Btn
-                block
-                disabled={busy}
-                onPress={() =>
-                  void run([...presets, draft(nextPresetName(presets, L.tpDefaultName))], true)
-                }
-                testID="preset-save"
-              >
-                {L.tpSaveCurrent}
-              </Btn>
+              <>
+                <Txt v="sm" bold>
+                  {describe(draft(''))}
+                </Txt>
+                <Btn
+                  kind="primary"
+                  block
+                  disabled={busy}
+                  onPress={() =>
+                    void run([...presets, draft(nextPresetName(presets, L.tpDefaultName))], true)
+                  }
+                  testID="preset-save"
+                >
+                  {L.tpNew}
+                </Btn>
+              </>
             )}
           </View>
         </>

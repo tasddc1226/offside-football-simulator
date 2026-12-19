@@ -120,6 +120,8 @@ export const gameActions: Translation<GameActionsMsgs> = {
     `Kick off with a new player and ${p.name}'s current career will be lost. Cancel the new player and you can keep playing. Only retired players stay in the Hall of Fame.`,
   newBtn: 'Start a new career',
   cancel: 'Cancel',
+  retiringPlayer: (p) => `${p.name} · Age ${p.age}`,
+  returnOffers: 'Back to offers',
   retireTitle: 'Retire for good?',
   retireTextHof: "Retiring ends this career. It goes into the Hall of Fame and you can't play on.",
   retireTextShort: (p) => `If you retire, you can't play on. ${p.note}`,

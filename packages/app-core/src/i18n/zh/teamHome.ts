@@ -301,6 +301,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   tpCount: (p) => `${p.n}/${p.max}`,
   tpCountWithCup: (p) => `含盃賽 ${p.n}/${p.max}`,
   tpNeedTeam: '先儲存一次球隊，就能使用預設組合。',
+  tpNew: '儲存為新預設',
   tpSaveCurrent: '儲存目前陣容',
   tpFull: '預設組合最多 5 組。請覆蓋或刪除其中一組。',
   tpDefaultName: (p) => `預設組合 ${p.n}`,
