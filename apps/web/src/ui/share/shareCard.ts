@@ -96,6 +96,7 @@ export function drawShareCard(
   canvas: HTMLCanvasElement,
   c: ShareCardData,
   crests: readonly (HTMLImageElement | null)[] = [],
+  photo?: HTMLImageElement,
 ) {
   canvas.width = CARD_W;
   canvas.height = CARD_H;
@@ -139,9 +140,9 @@ export function drawShareCard(
 
   // 배경: 은퇴 크레딧과 같은 밤 경기장 톤 + 위쪽 금빛 조명 + 센터 서클.
   const bg = ctx.createLinearGradient(0, 0, 0, CARD_H);
-  bg.addColorStop(0, C.bg0);
-  bg.addColorStop(0.45, C.bg1);
-  bg.addColorStop(1, C.bg1);
+  bg.addColorStop(0, c.goldEdition ? '#423119' : C.bg0);
+  bg.addColorStop(0.45, c.goldEdition ? '#100f10' : C.bg1);
+  bg.addColorStop(1, c.goldEdition ? '#231b10' : C.bg1);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
   const glow = ctx.createRadialGradient(mid, 0, 0, mid, 0, 760);
@@ -156,6 +157,24 @@ export function drawShareCard(
   ctx.moveTo(0, 430);
   ctx.lineTo(CARD_W, 430);
   ctx.stroke();
+  if (c.goldEdition) {
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(23, 23, CARD_W - 46, CARD_H - 46);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(34, 34, CARD_W - 68, CARD_H - 68);
+  }
+  if (photo && c.withPhoto) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(111, 101, 49, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(photo, 62, 52, 98, 98);
+    ctx.restore();
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
   ctx.textBaseline = 'alphabetic';
 
   // 머리: FULL TIME · 이름 · 포지션/기간

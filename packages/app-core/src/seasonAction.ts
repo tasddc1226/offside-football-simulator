@@ -23,7 +23,7 @@ export function seasonAction(s: GameState): SeasonAction {
       label:
         s.pending.type === 'formerAway'
           ? L.formerAway
-          : s.pending.type === 'event'
+          : s.pending.type === 'event' || s.pending.type === 'celebration'
             ? L.actEvent
             : s.pending.type === 'market' && !s.pending.res
               ? L.actMarket

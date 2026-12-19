@@ -8,7 +8,11 @@
 import { RADIUS } from '@offside/app-core/design-tokens';
 import { retiredTitleOf } from '@offside/app-core/retiredTitle';
 import { useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { View, Switch } from 'react-native';
+import { playerStyleText as P } from '@offside/app-core/i18n/ko/playerStyle';
+import { readPortrait, writePortrait } from '@offside/app-core/playerStyle';
+import { clubMemberNow } from '@offside/app-core/account';
+import { accountCache } from '../../store';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
@@ -40,9 +44,18 @@ export function ShareImageCard({ v }: { v: LegendView }) {
   const rnNow = h.id && h.id in rs ? rs[h.id] : v.rn;
   const titleNow = retiredTitleOf(h.id ?? '', h.title, pk);
   // 결번은 rnOf(host)와 같은 규칙: 이번 접속에서 받은 값이 먼저, 없으면 저장된 값.
+  const [portrait, setPortrait] = useState(() => readPortrait(h.id ?? '').image);
+  const member = clubMemberNow(useSnapshot(accountCache).value);
+  const [include, setInclude] = useState(false);
+  const [gold, setGold] = useState(false);
+  const photoReady = useRef<(() => void) | null>(null);
   const data = useMemo(
-    () => shareCardData({ ...v, rn: rnNow as LegendView['rn'] }, titleNow),
-    [v, rnNow, titleNow],
+    () => ({
+      ...shareCardData({ ...v, rn: rnNow as LegendView['rn'] }, titleNow),
+      goldEdition: gold && member,
+      withPhoto: include && !!portrait,
+    }),
+    [v, rnNow, titleNow, gold, member, include, portrait],
   );
   const stale = !!shot && shot.key !== shareCardKey(data);
   const [busy, setBusy] = useState(false);
@@ -55,15 +68,28 @@ export function ShareImageCard({ v }: { v: LegendView }) {
 
   async function make() {
     if (busy) return;
+    if (data.goldEdition && !clubMemberNow(accountCache.value)) {
+      setGold(false);
+      return;
+    }
     setBusy(true);
     try {
       const ready = Promise.all([
+        data.withPhoto
+          ? new Promise<void>((r) => {
+              photoReady.current = () => {
+                photoReady.current = null;
+                r();
+              };
+            })
+          : null,
         new Promise<void>((r) => (laidOut.current = r)),
         // 결번 유니폼이 있는 카드는 액자 그림까지 기다린다(없으면 액자가 빠진 채 찍힌다).
         data.jersey ? new Promise<void>((r) => (framed.current = r)) : null,
       ]);
       setCard(data);
       await Promise.race([ready, new Promise<void>((r) => setTimeout(r, 3000))]);
+      if (photoReady.current) throw Error();
       // 레이아웃이 끝난 뒤 두 프레임 더 — 글꼴·엠블럼이 그려질 때까지.
       await frame();
       await frame();
@@ -77,6 +103,7 @@ export function ShareImageCard({ v }: { v: LegendView }) {
     } catch {
       toast(L.imageFailed);
     } finally {
+      photoReady.current = null;
       laidOut.current = null;
       framed.current = null;
       setCard(null);
@@ -107,6 +134,48 @@ export function ShareImageCard({ v }: { v: LegendView }) {
           {L.imageTitle}
         </Txt>
       </View>
+      {member ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
+          <Txt style={{ flex: 1 }}>★ {P.premium}</Txt>
+          <Switch
+            accessibilityLabel={P.premium}
+            disabled={busy}
+            value={gold}
+            onValueChange={(v) => {
+              setGold(v);
+              setShot(null);
+            }}
+          />
+        </View>
+      ) : null}
+      {portrait ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
+          <Txt style={{ flex: 1 }}>{P.include}</Txt>
+          <Switch
+            accessibilityLabel={P.include}
+            disabled={busy}
+            value={include}
+            onValueChange={(v) => {
+              setInclude(v);
+              setShot(null);
+            }}
+          />
+        </View>
+      ) : null}
+      {portrait ? (
+        <Btn
+          disabled={busy}
+          onPress={() => {
+            if (h.id && writePortrait(h.id, { ...readPortrait(h.id), image: '' })) {
+              setInclude(false);
+              setPortrait('');
+              setShot(null);
+            } else toast(P.error);
+          }}
+        >
+          {P.remove}
+        </Btn>
+      ) : null}
       {shot ? (
         <>
           <Image
@@ -196,7 +265,12 @@ export function ShareImageCard({ v }: { v: LegendView }) {
                 transform: [{ scale: 0.5 }],
               }}
             >
-              <ShareCardView c={card} onFrameReady={() => framed.current?.()} />
+              <ShareCardView
+                photo={card.withPhoto ? portrait : ''}
+                onPhotoReady={() => photoReady.current?.()}
+                c={card}
+                onFrameReady={() => framed.current?.()}
+              />
             </View>
           </View>
         </View>

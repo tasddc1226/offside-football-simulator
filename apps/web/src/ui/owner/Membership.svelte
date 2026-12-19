@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {playerStyleText as P} from "@offside/app-core/i18n/ko/playerStyle";
   // T-11-512 클럽 멤버십(내 구단 화면 '클럽 멤버십' 칸으로 연다). 열 때 한 번 상태(1분 메모)를 받는다. 혜택과 지금 상태를
   // 보인다. T-11-591부터 웹 결제가 열린 구단주는 자동 갱신 없는
   // 기간권을 웹에서 산다(엑솔라). 앱 구독 중이면 사지 않게 버튼을 숨긴다.
@@ -119,7 +120,7 @@
         </summary>
         <p>{L.perkBadgeSub}</p>
       </details>
-      {#each [[L.perkTenure,L.giftCaption,L.perkTenureSub],[L.perkFast,L.fastCaption,L.perkFastSub]] as row (row[0])}
+      {#each [[L.perkTenure,L.giftCaption,L.perkTenureSub],[L.perkFast,L.fastCaption,L.perkFastSub],[P.perk,P.caption,P.detail]] as row (row[0])}
         <details name="club-benefits">
           <summary><b>{row[0]}</b><span class="muted">{row[1]}</span></summary>
           <p>{row[2]}</p>

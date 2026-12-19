@@ -1,0 +1,163 @@
+import type { GameState, GoalScene } from '@offside/game/types';
+import type { BlockResult } from '@offside/game/match';
+import { clubById } from '@offside/game/clubs';
+import { tn } from '@offside/game/i18n/names';
+import { careerMomentText as CM } from './i18n/ko/careerMoment';
+import { gameActionsText as A } from './i18n/ko/gameActions';
+import { playerStyleText as P } from './i18n/ko/playerStyle';
+import { frequency, signature, moveName } from './playerStyle';
+import type { SheetController } from './sheet-controller';
+
+// IDs 0–14 regular, 15–19 context only, 20–22 member. Never consume match RNG.
+export function options(s: GameState, special: number, member: boolean, random = Math.random) {
+  const last = s.celebrations?.last ?? [];
+  const pool = Array.from({ length: 15 }, (_, i) => i);
+  if (member) pool.push(20, 21, 22);
+  const sig = signature(s.celebrations?.counts);
+  const out = special >= 0 ? [special] : [];
+  if (pool.includes(sig)) out.push(sig);
+  while (out.length < 3) {
+    const choices = pool.filter((i) => !out.includes(i) && !last.includes(i));
+    out.push(choices[Math.floor(random() * choices.length)]!);
+  }
+  return out;
+}
+export function planGoal(s: GameState, b: BlockResult, member: boolean) {
+  const prev = s.pending;
+  if (s.daily || !b.goals || prev?.type === 'market' || prev?.type === 'celebration') return;
+  const visit = prev?.type === 'formerAway' ? prev : null;
+  if (visit && visit.result !== 'goal') return;
+  const mode = frequency();
+  const before = s.season.goals - b.goals;
+  let total = s.career.reduce((sum, r) => sum + (r.lgGoals ?? r.goals), before);
+  const start = total;
+  const last = s.career.at(-1);
+  const transfer = last?.clubId && last.clubId !== s.club.id && before === 0;
+  let best: GoalScene | undefined;
+  let priority = -1;
+  let special = -1;
+  for (const game of b.games) {
+    if (!game.g) continue;
+    const n = total;
+    total += game.g;
+    if (visit && game.rd !== visit.rd) continue;
+    const record = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].some(
+      (v) => n < v && total >= v,
+    );
+    const rank = visit
+      ? 5
+      : n === 0
+        ? 4
+        : record
+          ? 3
+          : game.g >= 3
+            ? 2
+            : transfer && n === start
+              ? 1
+              : 0;
+    if (rank <= priority) continue;
+    priority = rank;
+    special = [-1, 17, 18, 19, 16, 15][rank]!;
+    best = {
+      type: 'celebration',
+      rd: game.rd,
+      gf: game.gf,
+      ga: game.ga,
+      opp: game.opp ?? '',
+      total,
+      picks: [],
+      reason: (['goal', 'newClub', 'hat', 'record', 'first', 'return'] as const)[rank]!,
+      ...(visit ? { reply: visit.reply } : {}),
+      next: prev?.type === 'formerAway' ? prev.next : prev,
+    };
+  }
+  if (!best || (!priority && mode === 'major')) return;
+  best.picks = options(s, special, member);
+  s.pending = best;
+  if (mode === 'auto') finish(s, best, automatic(s, best), false);
+}
+function automatic(s: GameState, p: GoalScene) {
+  const sig = signature(s.celebrations?.counts);
+  return !p.reply && p.picks.includes(sig) ? sig : p.picks[0]!;
+}
+function finish(s: GameState, p: GoalScene, id: number, manual: boolean) {
+  const counts = Array.from({ length: 23 }, (_, i) => s.celebrations?.counts[i] ?? 0);
+  if (manual) counts[id]!++;
+  s.celebrations = { counts, last: p.picks };
+  // Log what the player actually picked, including a quiet return to midfield.
+  if (p.reason !== 'goal' || (manual && counts[id] === 5)) {
+    const label = p.reply ? tn(clubById(p.opp)?.name ?? p.opp) : P.goal;
+    s.miles = [
+      ...(s.miles ?? []),
+      { year: s.year, t: [label, moveName(id), P.record + ' ' + p.total].join(' · ') },
+    ];
+  }
+  s.pending = p.next;
+  return manual && counts[id] === 5;
+}
+export function showGoal(
+  sheet: SheetController,
+  s: GameState,
+  p: GoalScene,
+  member: () => boolean,
+  save: () => void,
+  close: () => void,
+) {
+  const club = tn(clubById(p.opp)?.name ?? p.opp);
+  if (!member() && p.picks.some((i) => i >= 20)) {
+    const used = new Set(p.picks);
+    p.picks = p.picks.map((i) => {
+      if (i < 20) return i;
+      let x = 0;
+      while (used.has(x)) x++;
+      used.add(x);
+      return x;
+    });
+    save();
+  }
+  const title = p.reply
+    ? CM.visitGoal({ club })
+    : p.reason === 'record'
+      ? P.record + ' · ' + p.total
+      : P[p.reason === 'return' ? 'goal' : p.reason];
+  const scorer = {
+    cid: s.cid,
+    name: s.name,
+    score: tn(s.club.name) + '  ' + p.gf + ' – ' + p.ga + '  ' + club,
+  };
+  function pick(i: number, manual: boolean) {
+    if (s.pending !== p) return;
+    if (i >= 20 && !member()) return showGoal(sheet, s, p, member, save, close);
+    const unlocked = finish(s, p, i, manual);
+    save();
+    if (!manual) return close();
+    const quote =
+      p.reply === 'respect' && i !== 15 && i !== 14 ? P.broken : P.replies.split('/')[i];
+    sheet.showSheet(
+      {
+        kind: 'notice',
+        eyebrow: P.fans,
+        scorer,
+        title: moveName(i),
+        text: '“' + quote + '”' + (unlocked ? ' · ' + P.earned : ''),
+      },
+      [{ label: A.ok, fn: close }],
+    );
+  }
+  sheet.showSheet(
+    {
+      kind: 'notice',
+      eyebrow: P.goal,
+      scorer,
+      title,
+      text: p.reply ? CM.visitRecall({ rd: p.rd, reply: p.reply }) : P.choose,
+    },
+    [
+      ...p.picks.map((i) => ({
+        label: (i >= 20 ? '★ ' : '') + moveName(i),
+        fn: () => pick(i, true),
+      })),
+      { label: P.auto, fn: () => pick(automatic(s, p), false) },
+    ],
+  );
+}

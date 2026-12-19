@@ -24,7 +24,7 @@ export function OwnHofCards({ v }: { v: LegendView }) {
     <>
       <TitlePickCard h={h} />
       {eligible ? <PublishCard key={h.id} h={h} /> : null}
-      <ShareImageCard v={v} />
+      <ShareImageCard key={v.own?.id} v={v} />
       <PassNudgeCard />
       {eligible ? <StarterNudge /> : null}
       {eligible ? (

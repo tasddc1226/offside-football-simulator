@@ -7,6 +7,8 @@
   import { createText as L } from '@offside/app-core/i18n/ko/create';
   import { avatarLookText as A } from '@offside/app-core/i18n/ko/avatarLook';
   import { appState, draftCid } from './state.svelte.js';
+  import Portrait from './Portrait.svelte';
+  import StyleEditor from './StyleEditor.svelte';
   import PixelAvatar from './PixelAvatar.svelte';
 
   const C = appState.C;
@@ -19,7 +21,7 @@
 <div class="field create-look" data-create-look>
   <span class="lbl">{L.lookTitle}</span>
   <div class="cl-wrap">
-    <div class="cl-preview" role="img" aria-label={L.lookPreview}><PixelAvatar {spec} /></div>
+    <div class="cl-preview" role="img" aria-label={L.lookPreview}><Portrait {cid}><PixelAvatar {spec} /></Portrait></div>
     <div class="cl-rows">
       {#each rows as r (r.item)}
         <div class="cl-row" data-look-item={r.item}>
@@ -38,6 +40,7 @@
     </div>
   </div>
   <p class="muted fs-sm cl-note">{L.lookNote}</p>
+ <StyleEditor {cid} creating/>
 </div>
 
 <style>

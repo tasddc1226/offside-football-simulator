@@ -1,3 +1,4 @@
+import { playerStyleText as P } from '@offside/app-core/i18n/ko/playerStyle';
 import { useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { membershipText as L } from '@offside/app-core/i18n/ko/membership';
@@ -108,6 +109,7 @@ export function MembershipBenefits() {
       {(
         [
           ['tenure', L.perkTenure, L.giftCaption, L.perkTenureSub, GiftIcon],
+          ['style', P.perk, P.caption, P.detail, GiftIcon],
           ['fast', L.perkFast, L.fastCaption, L.perkFastSub, FastIcon],
         ] as const
       ).map(([key, label, caption, description, Icon]) => (

@@ -32,6 +32,8 @@ import { baseline, candidatePotentialGrades } from '@offside/game/candidates';
 import '@offside/game/premiumScout';
 import { impactOnce } from '@offside/app-core/funnelEvents';
 import { trackFunnel } from '../../analytics';
+import { playerStyleText as StyleText } from '@offside/app-core/i18n/ko/playerStyle';
+import { commitPortrait } from '@offside/app-core/playerStyle';
 import { rememberGoal, draftGoal } from '@offside/app-core/careerGoal';
 import { loadHOF } from '@offside/game/hof-store';
 import { CONFEDS, flagOf } from '@offside/contracts/nations';
@@ -155,7 +157,10 @@ function confirmPick(goal: ReturnType<typeof draftGoal>, record: ReturnType<type
   const cand =
     appState.candidatePick == null ? null : appState.candidates?.[appState.candidatePick];
   if (!cand) return;
+  const prior = appState.G;
+  const replaced = prior && !prior.retired && !prior.daily ? prior.cid : undefined;
   startCareer(appState.C.name, appState.C.number, { ...cand.attrs }, { ...cand.potential });
+  if (appState.G && !commitPortrait(appState.G.cid, replaced)) toast(StyleText.error);
   rememberGoal(appState.G?.cid, goal);
   if (appState.screen === 'game') record.started(goal?.pos === appState.C.pos);
 }

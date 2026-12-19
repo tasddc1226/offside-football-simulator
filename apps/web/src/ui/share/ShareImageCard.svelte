@@ -5,6 +5,10 @@
   // 카드 내용은 위 은퇴 리포트와 같은 LegendView(v)에서 뽑는다 — 영구결번도 리포트처럼 이번 접속의 심사 결과를 먼저 본다.
   // T-11-439 만든 뒤 대표 칭호·결번(이름 공개)이 바뀌면 낡은 이미지라고 알리고 '바뀐 내용 반영하기'를 주 버튼으로 둔다.
   // 그 밖의 다시 만들기는 작은 링크다.
+  import {readPortrait,writePortrait} from '@offside/app-core/playerStyle';
+  import {playerStyleText as P} from '@offside/app-core/i18n/ko/playerStyle';
+  import {clubMemberNow} from '@offside/app-core/account';
+  import {accountCache} from '../account-state.svelte.js';
   import type { LegendView } from '../state.svelte.js';
   import { legendTitleOf } from '../titles/legendTitle.svelte.js';
   import { rnOf } from '../retiredNumber.svelte.js';
@@ -18,7 +22,11 @@
 
   let shot = $state<{ file: File; url: string; canShare: boolean; key: string } | null>(null);
   /** 지금 기록으로 그릴 카드 — 대표 칭호(picked)·결번(rnResults)이 바뀌면 다시 계산된다. */
-  const card = $derived(shareCardData({ ...v, rn: rnOf(h.id!, v.rn) }, legendTitleOf(h.id ?? '', h.title)));
+  let portrait=$derived(readPortrait(h.id??'').image);
+  let include=$state(false),gold=$state(false);
+  const member=$derived(clubMemberNow(accountCache.value));
+  function reset(){if(shot)URL.revokeObjectURL(shot.url);shot=null}
+  const card = $derived({...shareCardData({ ...v, rn: rnOf(h.id!, v.rn) }, legendTitleOf(h.id ?? '', h.title)),goldEdition:gold&&member,withPhoto:include&&!!portrait});
   const stale = $derived(!!shot && shot.key !== shareCardKey(card));
   let busy = $state(false);
   $effect(() => () => {
@@ -29,10 +37,12 @@
     if (busy) return;
     busy = true;
     try {
-      const data = card;
+      const data = {...card,goldEdition:gold&&clubMemberNow(accountCache.value)};
+      let photo:HTMLImageElement|undefined;
+      if(data.withPhoto){photo=new Image();photo.src=portrait;await photo.decode()}
       const [crests] = await Promise.all([loadCardCrests(data), loadCardFonts(data)]);
       const canvas = document.createElement('canvas');
-      drawShareCard(canvas, data, crests);
+      drawShareCard(canvas, data, crests,photo);
       const file = await cardFile(canvas, h.name);
       canvas.width = 0; // 큰 캔버스 메모리를 바로 놓는다(iOS 사파리 캔버스 한도).
       if (shot) URL.revokeObjectURL(shot.url);
@@ -67,6 +77,8 @@
 
 <section class="card stack" data-share-image>
   <div><div class="eyebrow">Share</div><h2>{L.imageTitle}</h2></div>
+  {#if member}<label class="share-option"><input type="checkbox" disabled={busy} bind:checked={gold} onchange={reset}/> ★ {P.premium}</label>{/if}
+  {#if portrait}<label class="share-option"><input type="checkbox" disabled={busy} bind:checked={include} onchange={reset}/> {P.include}</label><button class="link-btn" style="min-height:44px" disabled={busy} onclick={()=>{if(h.id&&writePortrait(h.id,{...readPortrait(h.id),image:''})){include=false;portrait='';reset()}else toast(P.error)}}>{P.remove}</button>{/if}
   {#if shot}
     <img class="share-image" src={shot.url} alt={L.imageAlt({ name: h.name })} width="1080" height="1350" data-share-image-preview />
     {#if stale}
@@ -93,3 +105,4 @@
     </button>
   {/if}
 </section>
+<style>.share-option{display:flex;align-items:center;gap:10px;min-height:44px}.share-option input{width:20px;height:20px;accent-color:var(--accent)}</style>

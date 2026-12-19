@@ -112,6 +112,7 @@ import type { WingerAction } from './funnelEvents.js';
 import { eligibleWinger, wingerSceneDue, wingerGroup } from '@offside/game/winger-path';
 
 export interface GameHost {
+  styleMember?: () => boolean;
   wingerPlaytest?: boolean | 'sample';
   observeWinger?(action: WingerAction): void;
   state: AppState;
@@ -298,6 +299,7 @@ export function createGameActions(host: GameHost) {
             ? { type: 'seasonEnd' }
             : null;
         s.pending = visit && reply && km ? km.afterFormerAway(visit, reply, x.block, next) : next;
+        if (!daily && km && x.block) km.planGoal(s, x.block, host.styleMember?.() ?? false);
         host.save();
         if (daily && s.career.length === 0 && s.phase === 1) host.dailyMilestone?.('phase_one');
         // T-11-438 저장은 중계 전에 끝나므로, 중계 도중 앱을 끄면 리포트도 함께 남겨 다음 실행 때 보여 준다(세이브와 따로 둔다).
@@ -352,7 +354,7 @@ export function createGameActions(host: GameHost) {
       if (!daily) clearPhaseReport();
       appState.tab = 'season';
       host.scrollTop(true);
-      if (s.pending?.type === 'formerAway') nextPending();
+      if (s.pending?.type === 'formerAway' || s.pending?.type === 'celebration') nextPending();
     } finally {
       advancing = false;
     }
@@ -363,6 +365,13 @@ export function createGameActions(host: GameHost) {
     if (!s) return;
     const p = s.pending;
     if (!p) return backToSeason();
+    if (p.type === 'celebration') {
+      void import('./celebrations.js').then(({ showGoal }) => {
+        if (appState.G === s && s.pending === p)
+          showGoal(sheet, s, p, host.styleMember ?? (() => false), host.save, backToSeason);
+      });
+      return;
+    }
     if (p.type === 'formerAway') {
       void import('./former-away.js').then(({ showFormerAway }) => {
         if (appState.G === s && s.pending === p)

@@ -42,6 +42,8 @@ export function lowerBlockY(c: Pick<ShareCardData, 'clubs' | 'style' | 'honours'
 }
 
 export interface ShareCardData {
+  goldEdition?: boolean;
+  withPhoto?: boolean;
   kicker: string;
   name: string;
   /** 국적 국기(이모지). 국적을 모르는 옛 기록은 null. */

@@ -2,7 +2,7 @@
 // 좌표 그대로 RN 뷰로 그린다. ShareImageCard가 이걸 화면 밖에 그려 captureRef로 PNG를 찍는다. 색·글자 크기·자리는 웹
 // 캔버스 값(도안 px)을 그대로 쓴다. 글자 자리는 baseline 대신 위 끝 기준이라 웹과 몇 px 어긋날 수 있다.
 import { RADIUS } from '@offside/app-core/design-tokens';
-import { Text, View, type TextStyle } from 'react-native';
+import { Image, Text, View, type TextStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   CARD_H,
@@ -90,8 +90,12 @@ function T({
 export function ShareCardView({
   c,
   onFrameReady,
+  photo,
+  onPhotoReady,
 }: {
   c: ShareCardData;
+  photo?: string;
+  onPhotoReady?: () => void;
   onFrameReady?: () => void;
 }) {
   const sy = statsTop(c);
@@ -106,7 +110,7 @@ export function ShareCardView({
     <View style={{ width: CARD_W, height: CARD_H, backgroundColor: C.bg1, overflow: 'hidden' }}>
       {/* 배경: 은퇴 크레딧과 같은 밤 경기장 톤 + 위쪽 금빛 조명 + 센터 서클. */}
       <LinearGradient
-        colors={[C.bg0, C.bg1, C.bg1]}
+        colors={c.goldEdition ? ['#423119', '#100f10', '#231b10'] : [C.bg0, C.bg1, C.bg1]}
         locations={[0, 0.45, 1]}
         style={{ position: 'absolute', left: 0, top: 0, width: CARD_W, height: CARD_H }}
       />
@@ -137,6 +141,38 @@ export function ShareCardView({
         }}
       />
 
+      {c.goldEdition
+        ? [23, 34].map((n) => (
+            <View
+              key={n}
+              style={{
+                position: 'absolute',
+                top: n,
+                left: n,
+                right: n,
+                bottom: n,
+                borderWidth: n === 23 ? 6 : 1,
+                borderColor: C.gold,
+              }}
+            />
+          ))
+        : null}
+      {photo && c.withPhoto ? (
+        <Image
+          source={{ uri: photo }}
+          onLoad={onPhotoReady}
+          style={{
+            position: 'absolute',
+            left: 62,
+            top: 52,
+            width: 98,
+            height: 98,
+            borderRadius: 49,
+            borderWidth: 4,
+            borderColor: C.gold,
+          }}
+        />
+      ) : null}
       {/* 머리: FULL TIME · 이름 · 포지션/기간 */}
       <T y={118} size={34} color={C.gold} display={600} gap={7}>
         {c.kicker}

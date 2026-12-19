@@ -29,6 +29,9 @@
   // T-11-196 프리미엄 후보 식을 등록한다(첫 화면 번들에서 떼어 둠).
   import '@offside/game/premiumScout';
   import { appState, detailOpenNow, draftBody, draftDpos, randomName } from './state.svelte.js';
+  import {toast} from './helpers.js';
+  import {playerStyleText as StyleText} from '@offside/app-core/i18n/ko/playerStyle';
+  import {commitPortrait} from '@offside/app-core/playerStyle';
   import { rememberGoal, draftGoal } from '@offside/app-core/careerGoal';
   import { loadHOF } from '@offside/game/hof-store';
   import { CONFEDS, flagOf } from '@offside/contracts/nations';
@@ -244,7 +247,10 @@
   }
   function confirmPick() {
     if (!picked) return;
+    const prior = appState.G;
+    const replaced = prior && !prior.retired && !prior.daily ? prior.cid : undefined;
     startCareer(C.name, C.number, picked.attrs, picked.potential);
+    if (appState.G && !commitPortrait(appState.G.cid, replaced)) toast(StyleText.error);
     rememberGoal(appState.G?.cid,goal);
     if (appState.screen === 'game') { record.started(goal?.pos===C.pos); clearCreateDraft(); }
   }

@@ -14,6 +14,7 @@ import { appState } from '../../store';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
 import { Press, Txt } from '../../ui';
+import { Portrait, StyleEditor } from '../../components/PlayerStyle';
 import { PixelAvatar } from '../../ui/PixelAvatar';
 import { Field } from './parts';
 
@@ -52,7 +53,9 @@ export function CreateLook() {
           style={{ padding: 8, borderRadius: RADIUS.md, backgroundColor: c.pitch }}
         >
           {C.cid ? (
-            <PixelAvatar spec={createAvatarSpec(C.cid, C.look)} width={72} />
+            <Portrait cid={C.cid} size={72}>
+              <PixelAvatar spec={createAvatarSpec(C.cid, C.look)} width={72} />
+            </Portrait>
           ) : (
             <View style={{ width: 72, height: 96 }} />
           )}
@@ -128,6 +131,7 @@ export function CreateLook() {
       <Txt v="sm" tone="muted">
         {L.lookNote}
       </Txt>
+      {C.cid ? <StyleEditor creating cid={C.cid} /> : null}
     </Field>
   );
 }

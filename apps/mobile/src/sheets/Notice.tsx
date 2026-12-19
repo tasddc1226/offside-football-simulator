@@ -1,4 +1,8 @@
 // 안내 시트 본문(웹 sheets/Notice.svelte): 눈썹 · 제목 · 큰 결과 · 단계 목록 · 문단 · 확인 칸.
+import { appState } from '../store';
+import { PixelAvatar } from '../ui/PixelAvatar';
+import { avatarSpec } from '@offside/game/avatar';
+import { Portrait } from '../components/PlayerStyle';
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useSnapshot } from 'valtio';
@@ -9,11 +13,33 @@ import { Txt } from '../ui/Txt';
 
 export function Notice({ v }: { v: Extract<SheetView, { kind: 'notice' }> }) {
   const s = useSnapshot(v);
+  const active = s.scorer && appState.G?.cid === s.scorer.cid ? appState.G : null;
   const c = useColors();
   const [checked, setChecked] = useState(false);
   return (
     <>
       <Txt v="eyebrow">{s.eyebrow}</Txt>
+      {s.scorer ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            backgroundColor: c.surface2,
+            padding: 14,
+            borderLeftWidth: 4,
+            borderLeftColor: c.accent,
+          }}
+        >
+          <Portrait cid={s.scorer.cid} size={48} trophy={!!active?.trophies.length}>
+            {active ? <PixelAvatar spec={avatarSpec(active)} width={48} portrait /> : null}
+          </Portrait>
+          <View style={{ flex: 1 }}>
+            <Txt tone="muted">{s.scorer.name}</Txt>
+            <Txt bold>{s.scorer.score}</Txt>
+          </View>
+        </View>
+      ) : null}
       {s.title ? (
         <Txt v="h2" accessibilityRole="header">
           {s.title}

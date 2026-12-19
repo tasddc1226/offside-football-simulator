@@ -15,6 +15,7 @@ import type { CareerMoment, MomentLog, MomentPicks } from '@offside/game/moments
 import { momentHooks } from '@offside/game/moments';
 import { clamp, createRng, setActiveRng } from '@offside/game/rng';
 import { playPhase } from '@offside/game/turn';
+export { planGoal } from './celebrations.js';
 export { momentHooks };
 import type { CompLine } from '@offside/game/comps';
 import type { PhaseResult } from '@offside/game/turn';

@@ -96,6 +96,7 @@ import { ownerProfile } from './ownerProfile';
 import { partner } from './partner';
 import { playerEdit } from './playerEdit';
 import { playerNudge } from './playerNudge';
+import { playerStyle } from './playerStyle';
 import { publicLegends } from './publicLegends';
 import { push } from './push';
 import { ratingReport } from './ratingReport';
@@ -245,6 +246,7 @@ export const ja = {
   partner,
   playerEdit,
   playerNudge,
+  playerStyle,
   publicLegends,
   push,
   ratingReport,

@@ -20,6 +20,28 @@ export function loadSave(raw: GameState | null): { G: GameState; newCid: boolean
 /** 저장본을 제자리에서 고치고 활성 RNG를 저장된 시드로 되돌린다. newCid: 커리어 ID를 이번에 새로 만들었는지
  * (부른 쪽이 바로 저장해야 한다 — 안 그러면 다음 부팅 때 또 다른 ID가 생겨 서버 기록과 어긋난다). */
 export function migrateSave(G: GameState): { newCid: boolean } {
+  // Old careers have no selections. Never discard the event behind a damaged scene.
+  const moves = G.celebrations;
+  const move = (n: number) => Number.isInteger(n) && n >= 0 && n < 23;
+  if (
+    !moves ||
+    !Array.isArray(moves.counts) ||
+    moves.counts.length > 23 ||
+    !moves.counts.every((n) => Number.isSafeInteger(n) && n >= 0) ||
+    !Array.isArray(moves.last) ||
+    moves.last.length > 3 ||
+    !moves.last.every(move)
+  )
+    G.celebrations = { counts: [], last: [] };
+  const p = G.pending;
+  if (
+    p?.type === 'celebration' &&
+    (!Array.isArray(p.picks) ||
+      p.picks.length !== 3 ||
+      new Set(p.picks).size !== 3 ||
+      !p.picks.every(move))
+  )
+    G.pending = p.next;
   // Legacy careers stay unenrolled. Validate individual choices when the game opens the trial.
   const path = G.wingerPath;
   if (
