@@ -354,7 +354,12 @@ export function createGameActions(host: GameHost) {
       if (!daily) clearPhaseReport();
       appState.tab = 'season';
       host.scrollTop(true);
-      if (s.pending?.type === 'formerAway' || s.pending?.type === 'celebration') nextPending();
+      // Leave the report visible. Regular scoring choices use the same pinned action as events.
+      if (
+        s.pending?.type === 'formerAway' ||
+        (s.pending?.type === 'celebration' && s.pending.reply)
+      )
+        nextPending();
     } finally {
       advancing = false;
     }

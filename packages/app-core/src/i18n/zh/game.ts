@@ -17,6 +17,7 @@ export const game: Translation<GameMsgs> = {
   injury: (p) => `受傷 ${p.n}場`,
   titleOpen: (p) => `代表稱號 ${p.name}，開啟稱號圖鑑`,
   storageFull: '儲存空間不足，無法儲存進度。請到設定中備份。',
+  actGoal: '選擇進球慶祝動作',
   actEvent: '⚡ 查看事件',
   actMarket: '選擇轉會去向',
   actSeasonEnd: '查看賽季總結',

@@ -23,11 +23,13 @@ export function seasonAction(s: GameState): SeasonAction {
       label:
         s.pending.type === 'formerAway'
           ? L.formerAway
-          : s.pending.type === 'event' || s.pending.type === 'celebration'
-            ? L.actEvent
-            : s.pending.type === 'market' && !s.pending.res
-              ? L.actMarket
-              : L.actSeasonEnd,
+          : s.pending.type === 'celebration'
+            ? L.actGoal
+            : s.pending.type === 'event'
+              ? L.actEvent
+              : s.pending.type === 'market' && !s.pending.res
+                ? L.actMarket
+                : L.actSeasonEnd,
     };
   }
   const phase = Math.min(s.phase, LAST_PHASE);
