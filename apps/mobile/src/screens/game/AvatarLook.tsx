@@ -71,7 +71,7 @@ export function AvatarLook({ close }: { close: () => void }) {
   };
 
   return (
-    <TeamDialog title={L.title} close={close}>
+    <TeamDialog pinTitle title={L.title} close={close}>
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }} testID="avatar-look">
         <View style={{ padding: 8, borderRadius: RADIUS.md, backgroundColor: c.pitch }}>
           <PixelAvatar spec={avatarSpec(shown)} width={72} />

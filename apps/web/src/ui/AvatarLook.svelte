@@ -13,6 +13,7 @@
   import { avatarLookText as L } from '@offside/app-core/i18n/ko/avatarLook';
   import { avatarRecordText as R } from '@offside/app-core/i18n/ko/avatarRecord';
   import PixelAvatar from './PixelAvatar.svelte';
+  import { toastState } from './state.svelte.js';
   import { save, toast } from './helpers.js';
 
   const { s, onclose }: { s: GameState; onclose: () => void } = $props();
@@ -32,7 +33,31 @@
   const spec = $derived(avatarSpec(shown));
   const pendingRow = $derived(pending ? rows.find((r) => r.item === pending!.item) : undefined);
 
-  onMount(() => closeButton?.focus({ preventScroll: true }));
+  let dialog = $state<HTMLDialogElement>()!;
+  onMount(() => {
+    const trigger = document.querySelector<HTMLElement>('[data-act="avatar-look"]');
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+    closeButton?.focus({ preventScroll: true });
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+      trigger?.focus({ preventScroll: true });
+    };
+  });
+  function cycleFocus(event: KeyboardEvent) {
+    if (event.key !== 'Tab') return;
+    const buttons = dialog.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([tabindex="-1"])');
+    const first = buttons[0], last = buttons[buttons.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
 
   function pick(item: LookItem, value: number, owned: boolean) {
     if (!editable) return;
@@ -77,14 +102,18 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
-<div class="look" data-avatar-look>
+<svelte:window onkeydown={cycleFocus} />
+<dialog bind:this={dialog} class="look" data-avatar-look aria-modal="true" aria-label={L.title} oncancel={(e) => { e.preventDefault(); onclose(); }}>
   <button class="look-backdrop" tabindex="-1" aria-hidden="true" onclick={onclose}></button>
-  <div class="look-body" role="dialog" aria-modal="true" aria-label={L.title}>
+  <div class="look-body">
+    <div class="look-title">
+      <h2>{L.title}</h2>
+      <button class="btn btn-sm" bind:this={closeButton} onclick={onclose}>{L.close}</button>
+    </div>
+    <div class="look-scroll">
     <header class="look-head">
       <div class="look-preview"><PixelAvatar {spec} /></div>
       <div>
-        <h2>{L.title}</h2>
         <p class="look-money" data-look-money>{L.money({ money: W.won({ v: fmtMoney(s.money) }) })}</p>
         <p class="muted fs-sm">{editable ? L.intro : L.locked}</p>
       </div>
@@ -135,16 +164,21 @@
         {/if}
       {/each}
     </section>
-    <button class="btn btn-block" bind:this={closeButton} onclick={onclose}>{L.close}</button>
+    </div>
   </div>
-</div>
+  {#if toastState.visible}<div class="toast" role="status">{toastState.text}</div>{/if}
+</dialog>
 
 <style>
-  .look {position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;}
+  .look::backdrop {background:transparent;}
+  .look {margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;color:inherit;background:transparent;position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;}
   .look-backdrop {position:absolute;inset:0;border:0;padding:0;background:color-mix(in srgb,#000,transparent 45%);}
-  .look-body {position:relative;width:100%;max-width:480px;max-height:88vh;overflow:auto;background:var(--surface);color:var(--ink);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;}
+  .look-body {position:relative;width:100%;max-width:480px;max-height:88vh;max-height:88dvh;background:var(--surface);color:var(--ink);border-radius:var(--radius-lg) var(--radius-lg) 0 0;display:flex;flex-direction:column;}
+  .look-title {flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);}
+  .look-title button {min-height:44px;flex:none;}
+  .look-scroll {overflow:auto;overscroll-behavior:contain;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;}
   .look-head {display:flex;gap:14px;align-items:center;}
-  .look-head h2 {margin:0 0 2px;font-size:var(--fs-title3);}
+  .look-title h2 {margin:0 0 2px;font-size:var(--fs-title3);}
   .look-head p {margin:2px 0 0;}
   .look-preview {flex:none;padding:8px;border-radius:var(--radius-md);background:var(--pitch);}
   .look-money {font-weight:700;}

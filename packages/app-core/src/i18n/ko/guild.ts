@@ -143,6 +143,9 @@ const ko = {
   appliedAt: (p: { at: string }) => `신청 ${p.at}`,
   pendingTitle: (p: { n: number }) => `가입 신청 ${p.n}`,
   accept: '승인',
+  rejectConfirm: (p: { name: string }) => `${p.name}님의 가입 신청을 거절할까요?`,
+  acceptedNotice: (p: { name: string }) => `${p.name}님의 가입을 승인했어요`,
+  rejectedNotice: (p: { name: string }) => `${p.name}님의 가입 신청을 거절했어요`,
   reject: '거절',
   noPending: '들어온 신청이 없어요.',
 

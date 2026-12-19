@@ -931,3 +931,27 @@ test('길드 가입 심사에서 현재 전력·접속·신청 시각을 구분�
   await club.click();
   await expect(page.locator('[data-guild-pending]')).toHaveCount(0);
 });
+
+test('거절 전 이름을 확인하고 취소하면 요청하지 않는다', async ({ page }) => {
+  await stub(page, { joined: true, role: 'leader', review: true });
+  const decisions: string[] = [];
+  await page.route('**/v1/guilds/*/applications/*/*', (route) => {
+    decisions.push(new URL(route.request().url()).pathname);
+    return route.fulfill(ok({}));
+  });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="guild"]').click();
+  await page.locator('[data-guild-tab="manage"]').click();
+  const row = page.locator('[data-guild-pending-row]').first();
+  await row.locator('[data-act="guild-reject"]').click();
+  await expect(row.getByRole('alert')).toContainText('신청감독');
+  await row.locator('[data-act="guild-reject-cancel"]').click();
+  await expect(row.locator('[data-act="guild-reject"]')).toBeFocused();
+  expect(decisions).toHaveLength(0);
+  await row.locator('[data-act="guild-reject"]').click();
+  await row.locator('[data-act="guild-reject-confirm"]').click();
+  await expect
+    .poll(() => decisions)
+    .toEqual([`/v1/guilds/${GID}/applications/1111111111111111/reject`]);
+});

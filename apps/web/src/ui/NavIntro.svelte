@@ -34,6 +34,9 @@
   onDestroy(close);
 </script>
 
-{#if text}
+{#if text && kind === 'game'}
+  <!-- Keep the home icon pulse without covering the fixed advance button. -->
+  <span hidden data-nav-intro={kind}></span>
+{:else if text}
   <p class="nav-intro" aria-hidden="true" data-nav-intro={kind} transition:fly={{ y: 6, duration: dur(180) }}>{text}</p>
 {/if}

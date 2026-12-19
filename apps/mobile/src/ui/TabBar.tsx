@@ -61,9 +61,14 @@ function NavIntro({ kind, onShow }: { kind: SubNav; onShow: (on: boolean) => voi
     return () => {
       clearTimeout(show);
       clearTimeout(hide);
+      if (hide) {
+        setText(null);
+        onShow(false);
+      }
     };
   }, [open, kind]);
-  if (!text) return null;
+  // Keep the home icon pulse, but never place a bubble over the season action.
+  if (!text || kind === 'game') return null;
   return (
     <View
       pointerEvents="none"

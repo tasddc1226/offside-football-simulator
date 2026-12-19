@@ -1,0 +1,30 @@
+{
+  "id": "first-play-and-guild-review-1219",
+  "title": "첫 시즌 안내와 길드 가입 심사",
+  "items": [
+    "첫 시즌 안내가 훈련 버튼을 가리지 않아요. 선수 꾸미기는 아래로 내려도 위에서 닫을 수 있어요.",
+    "길드 가입 신청을 거절하기 전에 신청자 이름을 한 번 더 확인할 수 있어요."
+  ],
+  "en": {
+    "title": "First season and guild applications",
+    "items": [
+      "The first season tips leave the training button clear. You can close player customization from the top even after scrolling.",
+      "You can check the applicant’s name before declining a guild request."
+    ]
+  },
+  "ja": {
+    "title": "初シーズンの案内とギルド加入審査",
+    "items": [
+      "初シーズンの案内が練習ボタンに重ならなくなりました。選手の着せ替えはスクロールしても上部から閉じられます。",
+      "ギルド加入申請を拒否する前に申請者の名前を確認できます。"
+    ]
+  },
+  "zh": {
+    "title": "首季引導與公會入會審核",
+    "items": [
+      "首季提示不再遮住訓練按鈕。捲動球員造型頁面後，仍可從頂端關閉。",
+      "拒絕公會入會申請前，可以再次確認申請者的名稱。"
+    ]
+  },
+  "availability": "web-app"
+}

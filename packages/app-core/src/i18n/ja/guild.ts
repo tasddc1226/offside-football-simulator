@@ -139,6 +139,9 @@ export const guild: Translation<GuildMsgs> = {
   appliedAt: (p) => `申請日時 ${p.at}`,
   pendingTitle: (p) => `参加申請 ${p.n}`,
   accept: '承認',
+  rejectConfirm: (p) => `${p.name}さんの加入申請を拒否しますか？`,
+  acceptedNotice: (p) => `${p.name}さんの加入を承認しました。`,
+  rejectedNotice: (p) => `${p.name}さんの加入申請を拒否しました。`,
   reject: '拒否',
   noPending: '届いた申請はありません。',
 
