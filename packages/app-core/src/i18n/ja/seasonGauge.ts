@@ -15,6 +15,11 @@ export const seasonGauge: Translation<SeasonGaugeMsgs> = {
   endsBetween: (p) => `早ければ${p.from}、遅くとも${p.to}まで開催`,
   why: (p) => `${p.n}人で一緒に進めています。参加者が増えると目標も大きくなります。`,
   openLabel: (p) => `${p.aria}。シーズン進行度の説明を見る`,
+  carryTitle: '引き継ぐもの',
+  carryBody: '進行中のキャリア、選手カード、クラブ資金、アイテム',
+  resetTitle: '新しく始めるもの',
+  resetBody: 'オーナーチームを作り直します。記録と順位はシーズンごとに集計されます。',
+  lockHint: ({ n }: { n: number }) => `${n}%に達すると終了時刻が決まります。`,
   infoTitle: 'シーズン進行度',
   infoWhatHead: 'サービスシーズン',
   infoWhat:

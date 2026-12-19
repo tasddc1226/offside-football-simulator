@@ -18,6 +18,11 @@ const ko = {
   why: (p: { n: string }) => `${p.n}명이 함께 채우고 있어요. 참여자가 늘면 목표도 같이 커져요.`,
   /** T-11-435 카드를 누르면 여는 설명 창. 수치는 contracts SEASON_GAUGE · 공개 가이드 '서비스 시즌'과 같다. */
   openLabel: (p: { aria: string }) => `${p.aria}. 시즌 진행률 설명 보기`,
+  carryTitle: '그대로 이어져요',
+  carryBody: '진행 중인 커리어, 선수 카드, 구단 자금과 아이템',
+  resetTitle: '새로 시작해요',
+  resetBody: '구단주 팀은 다시 만들고 기록과 순위는 시즌별로 집계해요.',
+  lockHint: ({ n }: { n: number }) => `${n}%에 도달하면 마감 시각이 정해져요.`,
   infoTitle: '시즌 진행률',
   infoWhatHead: '서비스 시즌',
   infoWhat:

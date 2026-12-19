@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  passBuyNowItems,
   passBuyNowText,
   passClaimable,
   passNext,
@@ -56,6 +57,7 @@ describe('T-11-511 시즌 패스 화면', () => {
     const s3 = season({ season: 3, progress: 25, tier: 11, claimed: 0 });
     expect(passTiers(s3)[10]).toMatchObject({
       tier: 11,
+      items: { boost: 10, scout: 4, rename: 1 },
       reward: '잠재력 강화권 10장, 프리미엄 스카우트권 4장, 선수 이름 변경권 1장',
     });
     expect(passTiers(season())[10]!.reward).toContain('프리미엄 스카우트권 3장');
@@ -72,6 +74,13 @@ describe('T-11-511 시즌 패스 화면', () => {
       '리롤권 10장, 잠재력 강화권 10장, 프리미엄 스카우트권 2장',
     );
     // 은퇴 12명 = 1~8단계 합계. 앞으로 열릴 단계(전체 합계)는 섞지 않는다.
+    expect(passBuyNowItems(season({ ...none, progress: 12, tier: 8 }))).toEqual({
+      reroll: 33,
+      boost: 23,
+      scout: 5,
+      rename: 1,
+    });
+    expect(passBuyNowItems(season())).toEqual({});
     const twelve = passBuyNowText(season({ ...none, progress: 12, tier: 8 }));
     expect(twelve).toBe(
       '리롤권 33장, 잠재력 강화권 23장, 프리미엄 스카우트권 5장, 선수 이름 변경권 1장',

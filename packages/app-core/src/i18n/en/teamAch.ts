@@ -14,6 +14,9 @@ export const teamAch: Translation<TeamAchMsgs> = {
   achProgress: (p) => `${p.head} · ${p.done}/${p.total} achievements completed`,
   achAbout: (p) =>
     `Built from your ${p.n} retired players who first played in ${p.season}, plus this season's team and club activity. It starts from zero every season.`,
+  gradeRule: 'Grades and ranks',
+  tierRule: 'Next season’s tier',
+  honorRule: 'Season-end badges',
   perksTitle: 'Why earn achievements',
   perkGrade:
     'Your score sets your place in the owner ranking and your owner grade from Rookie up to Legend. From season 2, grades follow your top percentage in the ranking.',

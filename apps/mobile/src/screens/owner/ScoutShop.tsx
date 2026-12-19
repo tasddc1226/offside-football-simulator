@@ -1,3 +1,4 @@
+import { iapText as IL } from '@offside/app-core/i18n/ko/iap';
 // T-11-196 프리미엄 스카우트권 상점(웹 cup/ScoutShop.svelte) — 구단주 화면 잠재력 강화권 상점 아래. 펼치면 설명 · 스토어
 // 묶음(IapPacks) · T-11-244 구단 자금으로 한 주 1장 · 확률 공개표를 보인다. 쓰는 곳은 선수 만들기 후보 단계다.
 import { FONT } from '@offside/app-core/design-tokens';
@@ -12,6 +13,7 @@ import { prefs } from '../../store';
 import { rem } from '../../theme/type';
 import { scrollToView } from '../../ui/scroll';
 import { Card, Press, Txt } from '../../ui';
+import { ShopHeading } from './ShopHeading';
 import { IapPacks } from './IapPacks';
 import { ScoutFunds } from './ScoutFunds';
 import { ScoutOdds } from './ScoutOdds';
@@ -29,7 +31,7 @@ export function ScoutShop({
   const scrolled = useRef(!focus);
   const iap = useIapItems(true);
   const [funded, setFunded] = useState<number | null>(null);
-  const have = funded ?? iap.items?.scout ?? 0;
+  const have = funded ?? iap.items?.scout;
   const small = { fontSize: rem(FONT.label) };
   return (
     <View
@@ -44,28 +46,21 @@ export function ScoutShop({
         <Press
           testID="scout-shop-toggle"
           accessibilityLabel={`${L.title} ${open ? CL.shopClose : CL.shopOpen}`}
+          accessibilityValue={have == null ? undefined : { text: IL.ownedTickets({ n: have }) }}
           accessibilityState={{ expanded: open }}
           hitSlop={{ top: 18, left: 18, right: 18, bottom: open ? 6 : 18 }}
           onPress={() => setOpen((o) => !o)}
           scale={1}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 52 }}
         >
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Txt v="eyebrow">Premium scout</Txt>
-            <Txt v="h2">{L.title}</Txt>
-            <Txt tone="muted" style={{ fontSize: rem(FONT.body2) }} testID="scout-shop-sub">
-              {have ? L.shopSubHave({ n: have }) : L.shopSub}
-            </Txt>
-          </View>
-          <Txt
-            tone="muted"
-            style={{
-              fontSize: rem(FONT.title1),
-              transform: [{ rotate: open ? '-90deg' : '90deg' }],
-            }}
-          >
-            ›
-          </Txt>
+          <ShopHeading
+            item="scout"
+            title={L.title}
+            sub={L.shopSub}
+            have={have}
+            open={open}
+            testID="scout-shop-sub"
+          />
         </Press>
         {open ? (
           <>

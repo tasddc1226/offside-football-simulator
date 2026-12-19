@@ -15,6 +15,11 @@ export const seasonGauge: Translation<SeasonGaugeMsgs> = {
   endsBetween: (p) => `最快至 ${p.from}，最晚開放至 ${p.to}`,
   why: (p) => `${p.n} 人正在一起推進。參與者增加，目標也會跟著變大。`,
   openLabel: (p) => `${p.aria}。查看賽季進度說明`,
+  carryTitle: '可保留的內容',
+  carryBody: '進行中的生涯、球員卡、球隊資金和道具',
+  resetTitle: '重新開始的內容',
+  resetBody: '重新建立球隊老闆的隊伍。紀錄與排名按賽季分開統計。',
+  lockHint: ({ n }: { n: number }) => `達到 ${n}% 時確定結束時間。`,
   infoTitle: '賽季進度',
   infoWhatHead: '服務賽季',
   infoWhat:

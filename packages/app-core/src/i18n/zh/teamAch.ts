@@ -14,6 +14,9 @@ export const teamAch: Translation<TeamAchMsgs> = {
   achProgress: (p) => `${p.head} · 成就 ${p.done}/${p.total} 達成`,
   achAbout: (p) =>
     `由 ${p.season} 首次出賽並退役的 ${p.n} 名自家球員，以及本賽季的球隊・俱樂部活動累積而成。每個賽季都會從頭開始累積。`,
+  gradeRule: '等級與排名',
+  tierRule: '下個賽季的階級',
+  honorRule: '賽季結算徽章',
   perksTitle: '累積成就可以',
   perkGrade:
     '決定球隊老闆排行榜名次，老闆等級從新秀一路到傳奇。從賽季 2 開始，等級依排行榜前段百分比決定。',

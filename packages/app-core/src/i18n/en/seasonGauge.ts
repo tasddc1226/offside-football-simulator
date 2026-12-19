@@ -16,6 +16,11 @@ export const seasonGauge: Translation<SeasonGaugeMsgs> = {
   endsBetween: (p) => `Open through ${p.from} at the earliest, ${p.to} at the latest`,
   why: (p) => `${p.n} players are filling it together. The goal grows as more players join.`,
   openLabel: (p) => `${p.aria}. Show how season progress works`,
+  carryTitle: 'What carries over',
+  carryBody: 'Active careers, player cards, club funds and items',
+  resetTitle: 'What starts fresh',
+  resetBody: 'Build a new team. Records and rankings are tracked separately each season.',
+  lockHint: ({ n }: { n: number }) => `The closing time is set at ${n}%.`,
   infoTitle: 'Season progress',
   infoWhatHead: 'Service seasons',
   infoWhat:
