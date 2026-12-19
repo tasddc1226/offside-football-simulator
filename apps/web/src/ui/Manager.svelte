@@ -554,8 +554,8 @@
         <div class="mg-row" data-manager-candidate>
           <span class="mg-info">
             <b>{managerName(c, local)}</b>
-            <small>{tn(POS_LABEL[c.pos])} · OVR {c.peak}{#if c.inLineup} · {M.inLineup}{/if}{#if c.listed} · {M.listed}{/if}</small>
-            <small class="muted">{#if c.dpos}{c.dpos} · {/if}{teamSeasonLabel(c.season)}</small>
+            <small>{tn(POS_LABEL[c.pos])} · OVR {c.peak}{c.inLineup ? ' · ' + M.inLineup : ''}{c.listed ? ' · ' + M.listed : ''}</small>
+            <small class="muted">{[c.dpos, teamSeasonLabel(c.season)].filter(Boolean).join(' · ')}</small>
           </span>
           <button class="btn btn-sm" data-act="manager-pick" onclick={() => openConfirm(c)}>{T3.resumeOpen}</button>
         </div>
