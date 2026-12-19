@@ -6,7 +6,7 @@ import {
 } from '@offside/contracts';
 import { INVITE_REROLLS, INVITE_REWARD_MAX, INVITE_SCOUTS } from '@offside/contracts/owner-team';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { notifications, ownerItems, referrals } from '../db/schema.js';
 import { localizeNotification } from '../push/text.js';
 import { createTestD1, type TestD1 } from '../test/d1.js';
@@ -27,8 +27,12 @@ describe('T-11-171 친구 초대', () => {
   let seq = 0;
   beforeEach(async () => {
     ctx = await createTestD1();
+    // 기본 보상은 이벤트 전 날짜로 검증한다. 기간 중 2배 지급은 xmas.test.ts에서 확인한다.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-07T03:00:00.000Z'));
   });
   afterEach(async () => {
+    vi.useRealTimers();
     await ctx.dispose();
   });
 
