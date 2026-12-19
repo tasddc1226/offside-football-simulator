@@ -84,8 +84,6 @@
   {/if}
   <!-- T-11-865 · T-11-970 오늘의 커리어(열려 있을 때만 보인다)는 히어로 바로 아래. 첫 화면 번들 밖 지연 청크, 불러오는 동안 같은 높이의 뼈대를 둔다(CLS, 지난번에 닫혀 있었으면 두지 않는다). -->
   {#await import('./daily/HomeDaily.svelte')}{#if !dailyTileOff()}<div class="sk-block" style="height:80px"></div>{/if}{:then { default: HomeDaily }}<HomeDaily />{/await}
-  <!-- T-11-834 크리스마스 카드: 기간 판정은 작은 입구 청크 안에서 한다(첫 화면 번들 예산). -->
-  {#await import('./HomeXmasGate.svelte') then { default: HomeXmasGate }}<HomeXmasGate />{/await}
   <!-- T-11-435 히어로 아래 블록 순서는 app-core homeOrder 한 곳에서 정한다(앱과 같다). 받을 선물 · 오늘 출석이 있으면 그 블록이
        히어로 바로 아래로 올라온다. 키 있는 each라 순서가 바뀌어도 블록을 다시 만들지 않고 옮기기만 한다. -->
   {#each order as block (block)}
@@ -112,6 +110,9 @@
       <div class="onboard-wrap" class:onboard-slot={onboardHold} class:tall={onboardHold && live}>
         {#await import('./HomeOnboarding.svelte') then { default: HomeOnboarding }}<HomeOnboarding onsettled={() => (onboardHold = false)} />{/await}
       </div>
+      <!-- 진행 중이면 이어 하기 안내 뒤, 새 방문이면 미리 그린 라이브와 안내 뒤에 이벤트를 둔다.
+           늦게 받은 이벤트 카드가 첫 화면을 밀거나 이어 하기 동선을 가리지 않게 한다. -->
+      {#await import('./HomeXmasGate.svelte') then { default: HomeXmasGate }}<HomeXmasGate />{/await}
     {:else if block === 'cup'}
       <!-- T-11-145 · T-11-418 컵 · 리그 소식은 한 줄 두 칸으로(하나만 있으면 한 칸). 신청은 각 대회 화면. 첫 화면 번들 밖 지연 청크. -->
       <div class="home-events">

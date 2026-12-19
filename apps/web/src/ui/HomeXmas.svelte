@@ -170,6 +170,7 @@
 <style>
   .xmas {
     --xm-red: #c8654f;
+    --xm-chip-red: #a73e32;
     --xm-green: #2f6b4f;
     display: flex;
     flex-direction: column;
@@ -192,7 +193,7 @@
     min-width: 0;
   }
   .xm-eyebrow {
-    color: var(--xm-red);
+    color: var(--ink);
   }
   .xm-sub {
     color: var(--muted);
@@ -204,7 +205,7 @@
     font-weight: 700;
     font-size: var(--fs-caption);
     color: #fff;
-    background: var(--xm-red);
+    background: var(--xm-chip-red);
   }
   .xm-socks {
     display: grid;
@@ -250,7 +251,7 @@
   }
   .st-ready .xm-chip {
     color: #fff;
-    background: var(--xm-red);
+    background: var(--xm-chip-red);
     font-weight: 700;
   }
   .st-login .xm-chip {
