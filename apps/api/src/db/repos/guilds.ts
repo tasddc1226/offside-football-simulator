@@ -21,13 +21,14 @@ import {
   type GuildLang,
   type GuildRole,
 } from '@offside/contracts/guild';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, inArray, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../client.js';
 import {
   guildApplications,
   guildBans,
   guildMembers,
   guildTidied,
+  ownerTeams,
   guildWeekMembers,
   guilds,
 } from '../schema.js';
@@ -629,16 +630,60 @@ export async function myApplications(db: Db, profileId: string, now: string) {
   return results;
 }
 
+/** 신청자 전원의 공개 팀 정보만 한 번에 조회한다. owner_teams_profile_season_unique 사용. */
+export async function applicantTeams(db: Db, ids: string[], season: number | null) {
+  const result = new Map<
+    string,
+    {
+      id: string;
+      manager: string;
+      latestName: string;
+      current: { name: string; ovr: number; logoJson: string | null } | null;
+    }
+  >();
+  if (!ids.length) return result;
+  const rows = await db
+    .select({
+      profileId: ownerTeams.profileId,
+      id: ownerTeams.id,
+      season: ownerTeams.season,
+      manager: ownerTeams.manager,
+      name: ownerTeams.name,
+      ovr: ownerTeams.ovr,
+      logoJson: ownerTeams.logoJson,
+    })
+    .from(ownerTeams)
+    .where(inArray(ownerTeams.profileId, ids))
+    .orderBy(desc(ownerTeams.season));
+  for (const row of rows) {
+    const item = result.get(row.profileId) ?? {
+      id: row.id,
+      manager: '',
+      latestName: row.name,
+      current: null,
+    };
+    item.manager ||= row.manager.trim();
+    if (row.season === season) item.current = row;
+    result.set(row.profileId, item);
+  }
+  return result;
+}
+
 /** 길드에 온 살아 있는 신청(닉네임 포함, 오래된 순). */
 export async function pendingOf(db: Db, guildId: string, now: string, limit: number) {
   const { results } = await d1(db)
     .prepare(
-      `SELECT a.profile_id, a.created_at, p.nickname FROM guild_applications a
+      `SELECT a.profile_id, a.created_at, p.nickname, p.last_seen_at FROM guild_applications a
        LEFT JOIN profiles p ON p.id = a.profile_id
        WHERE a.guild_id = ? AND a.expires_at > ? ORDER BY a.created_at LIMIT ?`,
     )
     .bind(guildId, now, limit)
-    .all<{ profile_id: string; created_at: string; nickname: string | null }>();
+    .all<{
+      profile_id: string;
+      created_at: string;
+      nickname: string | null;
+      last_seen_at: string | null;
+    }>();
   return results;
 }
 

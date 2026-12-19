@@ -8,6 +8,7 @@
   // ‹ · 엠블럼 · 이름 · 버튼, 그 아래 탭, 아래 바 없음). 그래서 탭을 바꿔도 탭 줄 자리가 그대로다(T-11-860h). 채팅 아닌 탭은 본문만 스크롤한다.
   // 지난주 미션 보상은 미션 탭 맨 위에만 띠로 두고, 다른 탭에서는 미션 탭 배지로 알린다(미션 탭이 없으면 채팅 아닌 탭 위에 띠). 길드원 카드(공개 길드 페이지, 메모 1분)는
   // 길드원 탭을 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다. 탭 상태는 Guild.svelte가 갖는다(채팅 전체 화면 전환).
+  import GuildApplicant from './GuildApplicant.svelte';
   import TeamLogo from '../team/TeamLogo.svelte';
   import LoadState from '../LoadState.svelte';
   import PopSheet from '../PopSheet.svelte';
@@ -135,7 +136,7 @@
     if (to === 'leader' && !confirm(L.transferConfirm({ name: nameOf(m) }))) return;
     void run(setGuildRole(g.id, m.key, to), L.done);
   }
-  function openClub(m: GuildMember) {
+  function openClub(m: {profileTeamId: string | null}) {
     if (!m.profileTeamId) return;
     appState.hof = { ...hofStart(), tab: 'teams', team: m.profileTeamId, owner: true, squad: false };
     go('hof');
@@ -257,12 +258,9 @@
   {#if guildCan.review(role)}
     <section class="card stack" data-guild-pending>
       <h2 class="guild-h">{L.pendingTitle({ n: me.pending.length })}</h2>
-      {#each me.pending as p (p.key)}
-        <div class="row guild-row" data-guild-pending-row={p.key}>
-          <span class="stack guild-grow guild-pending-who"><b class="guild-pending-name">{nameOf(p)}</b><span class="muted fs-xs">{guildDateTime(p.at)}</span></span>
-          <button class="btn btn-sm btn-primary" data-act="guild-accept" disabled={busy} onclick={() => void run(reviewGuildApplication(g.id, p.key, true), L.done)}>{L.accept}</button>
-          <button class="btn btn-sm" data-act="guild-reject" disabled={busy} onclick={() => void run(reviewGuildApplication(g.id, p.key, false), L.done)}>{L.reject}</button>
-        </div>
+      {#each me.pending as p, index (p.key)}
+        <GuildApplicant {p} {index} {busy} onprofile={(profileTeamId) => openClub({profileTeamId})}
+          onreview={(accept) => void run(reviewGuildApplication(g.id, p.key, accept), L.done)}/>
       {:else}
         <p class="muted fs-sm">{L.noPending}</p>
       {/each}

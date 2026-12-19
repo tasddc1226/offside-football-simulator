@@ -139,6 +139,8 @@ const ko = {
   profile: '구단 보기',
   done: '처리했어요',
 
+  applicant: (p: { n: number }) => `신청자 ${p.n}`,
+  appliedAt: (p: { at: string }) => `신청 ${p.at}`,
   pendingTitle: (p: { n: number }) => `가입 신청 ${p.n}`,
   accept: '승인',
   reject: '거절',

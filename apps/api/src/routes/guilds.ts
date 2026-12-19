@@ -78,6 +78,7 @@ import {
   newGuildCode,
   patchGuild,
   pendingOf,
+  applicantTeams,
   rankingOf,
   setRole,
   settledRankWeek,
@@ -378,7 +379,12 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
     const pending = guildCan.review(member.role)
       ? await pendingOf(db, guild.id, now, GUILD_MAX_PENDING)
       : [];
-    const [mission, lastRank, myKey, ...pendingKeys] = await Promise.all([
+    const [applicants, mission, lastRank, myKey, ...pendingKeys] = await Promise.all([
+      applicantTeams(
+        db,
+        pending.map((p) => p.profile_id),
+        teamSeasonAt(now),
+      ),
       missionView(
         c,
         { member, guild: { id: guild.id, member_count: members.length } },
@@ -406,11 +412,19 @@ export function registerGuildRoutes(app: Hono<AppEnv>): void {
           renameAt: renameAt && renameAt > now ? renameAt : null,
           ...(level ? levelFields(guild, lastRank) : {}),
         },
-        pending: pending.map((p, i) => ({
-          key: pendingKeys[i]!,
-          name: p.nickname,
-          at: p.created_at,
-        })),
+        pending: pending.map((p, i) => {
+          const info = applicants.get(p.profile_id);
+          const team = info?.current;
+          return {
+            key: pendingKeys[i]!,
+            name: p.nickname?.trim() || info?.manager || team?.name || info?.latestName || null,
+            at: p.created_at,
+            // 가입 신청 자체도 활동이다. 프로필 기록이 늦게 갱신되어도 신청 전으로 표시하지 않는다.
+            seenAt: seenHour({ seen_at: p.created_at, last_seen_at: p.last_seen_at }),
+            team: team ? { name: team.name, ovr: team.ovr, logo: logoOf(team) } : null,
+            profileTeamId: info?.id ?? null,
+          };
+        }),
         createBlock: 'joined',
         mission,
         reward,

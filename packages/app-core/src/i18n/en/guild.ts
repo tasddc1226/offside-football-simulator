@@ -138,6 +138,8 @@ export const guild: Translation<GuildMsgs> = {
   profile: 'View club',
   done: 'Done',
 
+  applicant: (p) => `Applicant ${p.n}`,
+  appliedAt: (p) => `Applied ${p.at}`,
   pendingTitle: (p) => `Applications ${p.n}`,
   accept: 'Accept',
   reject: 'Decline',

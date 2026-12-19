@@ -2,6 +2,7 @@ import type { GuildMember } from '@offside/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   guildCreateBlockText,
+  guildApplicant,
   guildDateTime,
   guildLastRankText,
   guildLevelTag,
@@ -122,6 +123,12 @@ describe('길드 주간 미션 문구 (T-11-860e)', () => {
     expect(guildMissionText('legend').name).toBe('레전드 은퇴');
     expect(guildSystemText({ kind: 'mission', stage: 2 })).toContain('2단계');
   });
+});
+
+it('신청자 이름이 없으면 번호로 구분하고 옛 캐시와 팀 없음 상태를 구분한다', () => {
+  const p = { key: '0000000000000001', name: null, at: '2026-12-07T03:00:00.000Z' };
+  expect(guildApplicant(p, 1)).toMatchObject({ name: '신청자 2', club: undefined, seen: null });
+  expect(guildApplicant({ ...p, team: null }, 0).club).toBe('이번 시즌 팀 없음');
 });
 
 describe('guildDateTime', () => {

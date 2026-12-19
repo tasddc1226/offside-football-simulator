@@ -194,7 +194,18 @@ export const GuildMeResponseSchema = z.strictObject({
   ),
   /** 길드장 · 부길드장에게만: 우리 길드에 온 신청. */
   pending: z.array(
-    z.strictObject({ key: GuildMemberKeySchema, name: z.string().nullable(), at: IsoUtcSchema }),
+    z.strictObject({
+      key: GuildMemberKeySchema,
+      name: z.string().nullable(),
+      at: IsoUtcSchema,
+      // 배포 전 캐시에는 없는 심사용 정보. 이번 시즌 팀과 프로필을 열 최근 팀은 다를 수 있다.
+      seenAt: IsoUtcSchema.optional(),
+      team: z
+        .strictObject({ name: z.string(), logo: TeamLogoSchema.nullable(), ovr: z.number().int() })
+        .nullable()
+        .optional(),
+      profileTeamId: z.string().nullable().optional(),
+    }),
   ),
   /** 탈퇴 직후 다른 길드에 못 들어가는 끝 시각. */
   cooldownUntil: IsoUtcSchema.nullable(),
