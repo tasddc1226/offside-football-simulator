@@ -5,6 +5,8 @@ export const dex: Translation<DexMsgs> = {
   title: 'Odds guide',
   intro:
     "Your success chance changes with your player's condition. This shows the possible range and what affects it.",
+  exampleTitle: 'How do I read the odds?',
+  example: 'If a choice shows ▲ OVR, higher OVR improves your odds. ▼ means the opposite.',
   rulesTitle: 'Common rules',
   calculating: 'Calculating odds…',
   events: 'Events',

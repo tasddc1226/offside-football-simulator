@@ -5,6 +5,8 @@ import type { HofMsgs } from '../ko/hof';
 const of = (scope: string) => (scope ? `${scope.trim()}的` : '');
 
 export const hof: Translation<HofMsgs> = {
+  playerRanks: '退役球員排名',
+  myRecords: '我的球員紀錄',
   tabsLabel: '紀錄室',
   tabLegends: '名人堂',
   tabRn: '退休背號',

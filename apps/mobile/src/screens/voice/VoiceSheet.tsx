@@ -76,15 +76,22 @@ export function VoiceSheet({ screen, close }: { screen: VoiceScreen; close: () =
             {VT.close}
           </Btn>
         ) : (
-          <Btn
-            kind="accent"
-            block
-            disabled={busy}
-            testID="voice-submit"
-            onPress={() => void submit()}
-          >
-            {busy ? VT.busy : VT.submit}
-          </Btn>
+          <View style={{ gap: 6 }}>
+            {error ? (
+              <Txt v="sm" tone="bad" accessibilityRole="alert" testID="voice-error">
+                {error}
+              </Txt>
+            ) : null}
+            <Btn
+              kind="accent"
+              block
+              disabled={busy}
+              testID="voice-submit"
+              onPress={() => void submit()}
+            >
+              {busy ? VT.busy : VT.submit}
+            </Btn>
+          </View>
         )
       }
     >
@@ -108,13 +115,21 @@ export function VoiceSheet({ screen, close }: { screen: VoiceScreen; close: () =
                   title={voiceKindLabel(k)}
                   selected={kind === k}
                   testID={`voice-kind-${k}`}
-                  onPress={() => setKind(pickVoiceKind(k))}
+                  onPress={() => {
+                    if (!busy) setKind(pickVoiceKind(k));
+                  }}
                 />
               ))}
             </Seg>
           </View>
           <View style={{ gap: 4 }}>
+            {kind === 'bug' ? (
+              <Txt v="sm" tone="accent">
+                {VT.bugExample}
+              </Txt>
+            ) : null}
             <TextField
+              editable={!busy}
               testID="voice-body"
               accessibilityLabel={VT.bodyLabel}
               multiline
@@ -144,11 +159,6 @@ export function VoiceSheet({ screen, close }: { screen: VoiceScreen; close: () =
               </LinkBtn>
             </View>
           </View>
-          {error ? (
-            <Txt v="sm" tone="bad" accessibilityRole="alert" testID="voice-error">
-              {error}
-            </Txt>
-          ) : null}
         </View>
       )}
     </TeamDialog>

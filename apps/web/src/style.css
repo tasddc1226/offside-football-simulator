@@ -4847,6 +4847,12 @@ th.n {
   flex-direction: column;
   gap: 8px;
 }
+.os-screen .guide-index a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
 .os-panel h2 {
   font-size: var(--fs-title3);
   margin: 10px 0 0;

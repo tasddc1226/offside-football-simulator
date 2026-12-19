@@ -29,10 +29,11 @@ import {
   refreshAccount,
   viewFromGame,
 } from '../../game/host';
-import { go, goHome, goNew, goNextRun } from '../../game/nav';
+import { go, openHof, goNew, goNextRun } from '../../game/nav';
 import { nextRunArm, nextRunExpShare } from '@offside/app-core/retireNext';
 import { ActionBar } from '../../ui/ActionBar';
 import { takeGoalResult, careerGoal, youthRole } from '@offside/app-core/careerGoal';
+import { hofText } from '@offside/app-core/i18n/ko/hof';
 import { loadHOF } from '@offside/game/hof-store';
 import { accountCache, appState } from '../../store';
 import { trackFunnel, retireExp, retireNext } from '../../analytics';
@@ -351,12 +352,26 @@ export default function Retired() {
                 {L.myClub}
               </Btn>
             ) : null}
+            {v.own?.id ? (
+              <Btn
+                block
+                testID="retired-records"
+                onPress={() => {
+                  exp.touched();
+                  appState.playersView = 'records';
+                  appState.playersSeason = null;
+                  go('players');
+                }}
+              >
+                {hofText.myRecords}
+              </Btn>
+            ) : null}
             <Btn
               block
               testID="home"
               onPress={() => {
                 exp.touched();
-                goHome();
+                openHof();
               }}
             >
               {L.seeHof}

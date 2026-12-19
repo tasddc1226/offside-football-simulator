@@ -94,6 +94,7 @@ export const manager: Translation<ManagerMsgs> = {
   historyRow: (p) => `${p.n}シーズン · ${p.club} ${p.teams}チーム中${p.rank}位`,
   historyRest: (p) => `${p.n}シーズン · 休み`,
   myManagers: '自分の監督',
+  compareTip: '履歴書を開いて名声、戦術の傾向、好みのフォーメーションを比べましょう。',
   noManagers: '終えた監督キャリアはまだありません。',
   seasonLog: 'シーズン記録',
   seasonLogNone: 'シーズン記録を残す前に終えた監督なので、表示できません。',

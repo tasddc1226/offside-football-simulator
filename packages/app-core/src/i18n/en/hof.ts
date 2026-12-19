@@ -3,6 +3,8 @@ import type { HofMsgs } from '../ko/hof';
 import { ordinal, plural } from './_util';
 
 export const hof: Translation<HofMsgs> = {
+  playerRanks: 'Retired player rankings',
+  myRecords: 'My player records',
   tabsLabel: 'Records',
   tabLegends: 'Hall of Fame',
   tabRn: 'Retired numbers',

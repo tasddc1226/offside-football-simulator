@@ -83,7 +83,7 @@ const ko = {
   tileMarket: '선수 사고팔기',
   tileExchange: '은퇴 선수를 아이템으로',
   tileManager: '감독으로 이어 가기',
-  tileHall: '시즌 기록 · 칭호',
+  tileHall: '내 구단 전시 · 시즌 기록과 칭호',
   shopTitle: '상점',
   tileShop: '리롤권 · 잠재력 강화권 · 스카우트권',
   enhanceTitle: '카드 강화',

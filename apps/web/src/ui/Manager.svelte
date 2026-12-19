@@ -50,6 +50,7 @@
   } from '@offside/game/manager';
   import { tn } from '@offside/game/i18n/names';
   import { POS_LABEL } from '@offside/game/pos-label';
+  import { teamSeasonLabel } from '@offside/app-core/seasonName';
   import { localCareerNames } from '@offside/game/hof-store';
   import {
     abandonManager,
@@ -553,7 +554,8 @@
         <div class="mg-row" data-manager-candidate>
           <span class="mg-info">
             <b>{managerName(c, local)}</b>
-            <small>{tn(POS_LABEL[c.pos])} · OVR {c.peak}{#if c.inLineup} · {M.inLineup}{/if}{#if c.listed} · {M.listed}{/if}</small>
+            <small>{tn(POS_LABEL[c.pos])} · OVR {c.peak}{c.inLineup ? ' · ' + M.inLineup : ''}{c.listed ? ' · ' + M.listed : ''}</small>
+            <small class="muted">{[c.dpos, teamSeasonLabel(c.season)].filter(Boolean).join(' · ')}</small>
           </span>
           <button class="btn btn-sm" data-act="manager-pick" onclick={() => openConfirm(c)}>{T3.resumeOpen}</button>
         </div>
@@ -615,7 +617,7 @@
           </div>
         </div>
       {:else}
-        <p class="muted fs-sm">{M.noManagers}</p>
+        <p class="muted fs-sm">{!data.active && data.candidates.length ? M.compareTip : M.noManagers}</p>
       {/each}
       {#if released}<p class="muted fs-sm" role="status" data-manager-released>{released}</p>{/if}
       </div>

@@ -172,6 +172,17 @@ describe('T-11-802 의견 보내기', () => {
     expect(voiceDraft.text).toBe('오프라인에서 썼어요');
   });
 
+  it('오류 응답의 안내가 비어 있어도 실패를 알리고 초안을 보존한다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => fail(503, 'SERVICE_UNAVAILABLE', '')),
+    );
+    voiceDraft.kind = 'bug';
+    voiceDraft.text = '전송 오류';
+    expect(await submitVoice(ctx)).toEqual({ ok: false, message: VT.fail });
+    expect(voiceDraft).toEqual({ kind: 'bug', text: '전송 오류' });
+  });
+
   it('세션이 없는 첫 방문자는 익명 세션을 받은 뒤 한 번 더 보낸다', async () => {
     const f = vi
       .fn()

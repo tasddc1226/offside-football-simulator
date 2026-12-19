@@ -11,6 +11,7 @@ export const voice: Translation<VoiceMsgs> = {
   kindBug: 'Bug or issue',
   kindIdea: 'Idea',
   kindOther: 'Other',
+  bugExample: 'For example, “I tapped Forwards in the transfer market and the list went blank.”',
   bodyLabel: 'Your feedback',
   placeholder: 'What would you like to tell us?',
   placeholderBug: 'Which screen were you on, and what did you do when it happened?',

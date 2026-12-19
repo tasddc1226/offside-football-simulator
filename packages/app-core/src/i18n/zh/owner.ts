@@ -76,7 +76,7 @@ export const owner: Translation<OwnerMsgs> = {
   tileMarket: '買賣球員',
   tileExchange: '把退役球員換成道具',
   tileManager: '以總教練身分延續',
-  tileHall: '賽季紀錄・稱號',
+  tileHall: '我的球會展示 · 賽季紀錄與稱號',
   shopTitle: '商店',
   tileShop: '重抽券・潛力強化券・球探券',
   enhanceTitle: '卡牌強化',

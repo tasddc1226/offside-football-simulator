@@ -28,7 +28,7 @@ export function Fold({
         accessibilityState={{ expanded: open }}
         onPress={onToggle}
         scale={0.99}
-        style={{ minHeight: 32, justifyContent: 'center' }}
+        style={{ minHeight: 44, justifyContent: 'center' }}
       >
         <Txt bold>
           <Txt tone="muted" style={{ fontSize: rem(FONT.caption) }}>

@@ -503,6 +503,8 @@ test('T-11-648 이력서를 보고 감독 키우기를 시작해 5시즌 뒤 은
   await page.locator('[data-act="manager"]').click();
   await expect(page.locator('[data-manager-start]')).toContainText('감독실');
 
+  await expect(page.locator('[data-manager-candidate]').first()).toContainText('CM · 프리시즌');
+
   // 이력서는 확인 창을 열 때만 부른다. 같은 카드를 다시 열면 메모에서 읽는다.
   expect(s.previews).toBe(0);
   const pick = page

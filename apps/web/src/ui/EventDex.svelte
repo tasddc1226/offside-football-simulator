@@ -48,6 +48,10 @@
       </p>
     </div>
 
+    <aside class="odds-example">
+      <b>{L.exampleTitle}</b>
+      <p>{L.example}</p>
+    </aside>
     <Fairness open={focusFair} />
     <!-- T-11-355 선수 유형 도감(선수 생성 · 시즌 탭과 같은 내용). 진행 중인 커리어가 있으면 그 포지션부터. -->
     <PositionGuide pos={appState.G?.pos ?? 'FW'} open={focusTypes} />
@@ -58,8 +62,7 @@
       <summary><b>{L.rulesTitle}</b></summary>
       <dl>
         {#each RULES as [term, desc] (term)}
-          <dt>{term}</dt>
-          <dd>{desc}</dd>
+          <div><dt>{term}</dt><dd>{desc}</dd></div>
         {/each}
       </dl>
     </details>
@@ -125,3 +128,10 @@
   </section>
 
 </div>
+
+<style>
+  .odds-example {background:var(--pitch);color:var(--on-pitch,white);border-radius:var(--radius-md);padding:14px;font-size:var(--fs-label);}
+  .odds-example p {margin:6px 0 0;line-height:1.55;}
+  .dex-rules summary {padding:12px 0;}
+  .dex-rules dl div {padding:6px 0 10px;border-top:1px solid var(--line);}
+</style>

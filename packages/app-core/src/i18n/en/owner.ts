@@ -81,7 +81,7 @@ export const owner: Translation<OwnerMsgs> = {
   tileMarket: 'Buy and sell players',
   tileExchange: 'Turn retired players into items',
   tileManager: 'Carry on as a manager',
-  tileHall: 'Season records · titles',
+  tileHall: 'Club showcase · Seasons and titles',
   shopTitle: 'Shop',
   tileShop: 'Rerolls · potential boosts · scout tickets',
   enhanceTitle: 'Card enhance',
