@@ -134,10 +134,13 @@ test('보내지 못하면 글을 그대로 두고 시트 안에서 알린다(503
   await page.goto('/');
   const sheet = await openFromSettings(page);
   const body = sheet.locator('[data-voice-body]');
+  await sheet.locator('[data-voice-kind="bug"]').click();
+  await expect(sheet.locator('#bug-example')).toBeVisible();
   await body.fill('경기 결과 화면이 멈춰요');
   await sheet.locator('[data-act="voice-submit"]').click();
   await expect(sheet.getByRole('alert')).toHaveText('잠시 후 다시 시도해 주세요.');
   await expect(body).toHaveValue('경기 결과 화면이 멈춰요');
+  await expect(sheet.locator('[data-voice-kind="bug"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(sheet.locator('[data-act="voice-submit"]')).toBeEnabled();
 
   api.reply((r) =>

@@ -1,0 +1,30 @@
+{
+  "id": "records-and-guides-1219",
+  "title": "내 선수 기록과 감독 후보 비교",
+  "items": [
+    "기록실에서 내 선수 기록과 서버 최초 업적을 바로 열 수 있어요. 은퇴 후 명예의 전당을 누르면 선수 순위로 이동해요.",
+    "감독 후보의 세부 포지션과 시즌을 함께 볼 수 있어요. 확률 도감과 버그 제보에는 예시를 넣었어요."
+  ],
+  "en": {
+    "title": "Player records and manager candidates",
+    "items": [
+      "Open your player records and server firsts from Records. Hall of Fame now opens player rankings after retirement.",
+      "Compare manager candidates by detailed position and season. The odds guide and bug reports now include examples."
+    ]
+  },
+  "ja": {
+    "title": "選手記録と監督候補の比較",
+    "items": [
+      "記録室から自分の選手記録とサーバー初の実績を開けます。引退後に殿堂を押すと選手ランキングに移動します。",
+      "監督候補の詳細ポジションとシーズンを比較できます。確率図鑑と不具合報告に例を追加しました。"
+    ]
+  },
+  "zh": {
+    "title": "球員紀錄與教練候選人比較",
+    "items": [
+      "可從紀錄室直接查看自己的球員紀錄及伺服器首次成就。退役後點選名人堂即可查看球員排名。",
+      "可比較教練候選人的細分位置與賽季。機率圖鑑和錯誤回報也加入了範例。"
+    ]
+  },
+  "availability": "web-app"
+}

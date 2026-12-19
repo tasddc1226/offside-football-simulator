@@ -23,6 +23,7 @@ import { tn } from '@offside/game/i18n/names';
 import { Fairness } from './Fairness';
 import { PositionGuide } from '../game/PositionGuide';
 import { Glossary } from './Glossary';
+import { PitchCard } from '../../ui/Card';
 import { Fold, Terms } from './Fold';
 
 /** 이벤트 한 칸 — 눌러서 선택지별 확률을 펼친다(웹 <details>). */
@@ -217,6 +218,14 @@ export default function Dex() {
           </Txt>
         </View>
 
+        <PitchCard gap={6}>
+          <Txt bold tone="onPitch">
+            {L.exampleTitle}
+          </Txt>
+          <Txt v="sm" tone="onPitch">
+            {L.example}
+          </Txt>
+        </PitchCard>
         <Fairness initialOpen={focusFair} />
         {/* T-11-355 선수 유형 도감(선수 생성 · 시즌 탭과 같은 내용). 진행 중인 커리어가 있으면 그 포지션부터. */}
         <PositionGuide pos={appState.G?.pos ?? 'FW'} initialOpen={focusTypes} />

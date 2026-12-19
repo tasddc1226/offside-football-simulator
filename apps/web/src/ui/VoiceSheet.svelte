@@ -88,12 +88,15 @@
           <small class="fs-sm vs-kind" id="vs-kind">{VT.kindLabel}</small>
           <div class="seg three" role="group" aria-labelledby="vs-kind">
             {#each VOICE_KINDS as k (k)}
-              <button type="button" class="opt" aria-pressed={kind === k} data-voice-kind={k} onclick={() => pick(k)}><b>{voiceKindLabel(k)}</b></button>
+              <button type="button" class="opt" aria-pressed={kind === k} data-voice-kind={k} disabled={busy} onclick={() => pick(k)}><b>{voiceKindLabel(k)}</b></button>
             {/each}
           </div>
         </div>
         <div class="vs-field">
+          {#if kind === 'bug'}<p id="bug-example" class="bug-example fs-sm">{VT.bugExample}</p>{/if}
           <textarea
+            aria-describedby={kind === 'bug' ? 'bug-example' : undefined}
+            readonly={busy}
             rows="5"
             maxlength={VOICE_BODY_MAX}
             aria-label={VT.bodyLabel}
@@ -108,8 +111,10 @@
           <p>{VT.noteReply}</p>
           <p>{VT.noteContext} <a href="/legal/privacy/" target="_blank" rel="noopener">{VT.privacy}</a></p>
         </div>
-        {#if message}<p class="vs-msg fs-sm" role="alert" data-voice-error>{message}</p>{/if}
-        <button type="submit" class="btn btn-accent btn-block" disabled={busy} data-act="voice-submit">{busy ? VT.busy : VT.submit}</button>
+        <div class="vs-actions">
+          {#if message}<p class="vs-msg fs-sm" role="alert" data-voice-error>{message}</p>{/if}
+          <button type="submit" class="btn btn-accent btn-block" disabled={busy} data-act="voice-submit">{busy ? VT.busy : VT.submit}</button>
+        </div>
       </form>
     {/if}
   </div>
@@ -190,6 +195,11 @@
     color: inherit;
     text-decoration: underline;
   }
+  .bug-example {color:var(--accent-text);padding:6px 0;line-height:1.5;}
+  .vs-head,.vs-actions {position:sticky;z-index:1;background:var(--surface);padding:6px 0;}
+  .vs-head {top:0;}
+  .vs-actions {bottom:0;display:grid;gap:6px;}
+  .vs-form :is(button,textarea,a) {scroll-margin-block:72px 100px;}
   .vs-msg {
     color: var(--bad);
   }

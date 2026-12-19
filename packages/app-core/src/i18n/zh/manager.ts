@@ -91,6 +91,7 @@ export const manager: Translation<ManagerMsgs> = {
   historyRow: (p) => `第${p.n}賽季 · ${p.club} ${p.teams}隊中第${p.rank}名`,
   historyRest: (p) => `第${p.n}賽季 · 休息`,
   myManagers: '我的總教練',
+  compareTip: '打開履歷，比較聲望、戰術風格和偏好陣型。',
   noManagers: '還沒有完成的總教練生涯。',
   seasonLog: '賽季紀錄',
   seasonLogNone: '這位總教練在保存賽季紀錄之前就已結束生涯，無法顯示。',

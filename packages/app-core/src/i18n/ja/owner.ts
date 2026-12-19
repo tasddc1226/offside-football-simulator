@@ -79,7 +79,7 @@ export const owner: Translation<OwnerMsgs> = {
   tileMarket: '選手の売り買い',
   tileExchange: '引退選手をアイテムに',
   tileManager: '監督として続ける',
-  tileHall: 'シーズン記録・称号',
+  tileHall: '自クラブの展示 · シーズン記録と称号',
   shopTitle: 'ショップ',
   tileShop: 'リロール券・潜在能力強化券・スカウト券',
   enhanceTitle: 'カード強化',

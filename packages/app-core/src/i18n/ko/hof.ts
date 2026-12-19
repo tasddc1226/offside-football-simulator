@@ -5,6 +5,8 @@ import { ns } from '../core';
 
 const ko = {
   // 기록실 탭
+  playerRanks: '은퇴 선수 순위',
+  myRecords: '내 선수 기록',
   tabsLabel: '기록실',
   tabLegends: '명예의 전당',
   tabRn: '영구결번',

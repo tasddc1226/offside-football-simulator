@@ -11,6 +11,7 @@ export const voice: Translation<VoiceMsgs> = {
   kindBug: '錯誤・不便',
   kindIdea: '建議',
   kindOther: '其他',
+  bugExample: '例如「我在轉會市場點選前鋒，清單就變成空白了。」',
   bodyLabel: '意見內容',
   placeholder: '請寫下想說的話。',
   placeholderBug: '請寫下在哪個畫面、做了什麼時發生。',

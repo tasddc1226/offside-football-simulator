@@ -107,6 +107,7 @@ const ko = {
   historyRest: (p: { n: number }) => `${p.n}시즌 · 쉼`,
   // 감독 카드
   myManagers: '내 감독',
+  compareTip: '이력서를 열어 명성과 전술 성향, 선호 포메이션을 비교해 보세요.',
   noManagers: '아직 끝낸 감독 커리어가 없어요.',
   seasonLog: '시즌 기록',
   seasonLogNone: '시즌 기록을 남기기 전에 끝낸 감독이라 볼 수 없어요.',

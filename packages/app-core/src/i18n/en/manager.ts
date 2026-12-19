@@ -93,6 +93,7 @@ export const manager: Translation<ManagerMsgs> = {
   historyRow: (p) => `Season ${p.n} · ${p.club} ${p.rank} of ${p.teams}`,
   historyRest: (p) => `Season ${p.n} · Off`,
   myManagers: 'My managers',
+  compareTip: 'Open a résumé to compare reputation, style and preferred formation.',
   noManagers: 'You have no finished manager careers yet.',
   seasonLog: 'Season log',
   seasonLogNone: 'This manager finished before season logs were saved, so there is none to show.',

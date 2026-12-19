@@ -4,6 +4,8 @@ import { ns } from '../core';
 const ko = {
   title: '확률 도감',
   intro: '선수 상태에 따라 성공 확률이 달라져요. 가능한 범위와 영향 요인을 보여 줘요.',
+  exampleTitle: '확률은 어떻게 읽나요?',
+  example: '선택지에 ▲ OVR이 있다면 OVR이 높을수록 성공하기 쉬워요. ▼는 반대예요.',
   rulesTitle: '공통 규칙',
   calculating: '확률을 계산하는 중…',
   events: '이벤트',

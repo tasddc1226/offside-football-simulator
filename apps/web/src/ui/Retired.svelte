@@ -2,8 +2,9 @@
   // ui.ts renderRetired() 포트 (398~414줄). 리포트 본문은 LegendReport(T-10-005)로 옮겼다.
   import { onMount, tick, type Component } from 'svelte';
   import { appState } from './state.svelte.js';
-  import { go, goHome, goNew, goNextRun } from './nav.js';
+  import { go, openHof, goNew, goNextRun } from './nav.js';
   import { takeGoalResult, careerGoal, youthRole } from '@offside/app-core/careerGoal';
+  import {hofText} from '@offside/app-core/i18n/ko/hof';
   import { loadHOF } from '@offside/game/hof-store';
   import { latestBalance } from '@offside/game/balance';
   import { viewFromGame } from './legend.js';
@@ -235,7 +236,10 @@
       <button class="btn btn-primary btn-block" data-act="new" onclick={goNew}>{L.newCareer}</button>
       <!-- T-11-669 실험군은 맨 위 다음 행동이 내 구단 길을 맡으므로 같은 버튼을 두 번 두지 않는다. -->
       {#if firstRetire && arm !== 'treatment'}<button class="btn btn-block" data-act="my-club" onclick={onMyClub}>{L.myClub}</button>{/if}
-      <button class="btn btn-block" data-act="home" onclick={goHome}>{L.seeHof}</button>
+      {#if v.own?.id}
+        <button class="btn btn-block" data-act="retired-records" onclick={() => { appState.playersView = 'records'; appState.playersSeason = null; go('players'); }}>{hofText.myRecords}</button>
+      {/if}
+      <button class="btn btn-block" data-act="home" onclick={openHof}>{L.seeHof}</button>
     {/snippet}
   </LegendReport>
   <!-- T-11-856 실험군은 아래 고정 줄에 '다음 선수'. 공유 바가 있으면 홈 버튼 자리에 넣고(공유 버튼은 그대로), 없으면 이 버튼만. -->

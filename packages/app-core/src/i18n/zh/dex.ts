@@ -4,6 +4,8 @@ import type { DexMsgs } from '../ko/dex';
 export const dex: Translation<DexMsgs> = {
   title: '機率圖鑑',
   intro: '成功機率會依球員狀態而變化。這裡顯示可能的範圍與影響因素。',
+  exampleTitle: '怎麼看機率？',
+  example: '選項標示「▲ OVR」時，OVR越高越容易成功。▼ 則相反。',
   rulesTitle: '共通規則',
   calculating: '正在計算機率…',
   events: '事件',

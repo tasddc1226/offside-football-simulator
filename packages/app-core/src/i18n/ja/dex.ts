@@ -4,6 +4,8 @@ import type { DexMsgs } from '../ko/dex';
 export const dex: Translation<DexMsgs> = {
   title: '確率図鑑',
   intro: '選手の状態によって成功確率が変わります。ありうる範囲と影響する要因を表示します。',
+  exampleTitle: '確率の見方は？',
+  example: '選択肢に「▲ OVR」とあれば、OVRが高いほど成功しやすくなります。▼は逆です。',
   rulesTitle: '共通ルール',
   calculating: '確率を計算中…',
   events: 'イベント',

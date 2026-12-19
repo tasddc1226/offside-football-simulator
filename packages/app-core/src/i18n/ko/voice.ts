@@ -13,6 +13,7 @@ const ko = {
   kindIdea: '건의',
   kindOther: '기타',
   /** 스크린 리더용 입력 칸 이름. */
+  bugExample: '예를 들어 “이적시장에서 공격수를 눌렀는데 목록이 비었어요.”',
   bodyLabel: '의견 내용',
   placeholder: '하고 싶은 말을 적어 주세요.',
   placeholderBug: '어느 화면에서 무엇을 했을 때 생기는지 적어 주세요.',

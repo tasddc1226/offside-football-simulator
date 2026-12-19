@@ -11,6 +11,7 @@ export const voice: Translation<VoiceMsgs> = {
   kindBug: '不具合・不便',
   kindIdea: '要望',
   kindOther: 'その他',
+  bugExample: '例「移籍市場でフォワードを押すと一覧が空になりました」',
   bodyLabel: 'ご意見の内容',
   placeholder: '伝えたいことを書いてください。',
   placeholderBug: 'どの画面で何をしたときに起きるかを書いてください。',

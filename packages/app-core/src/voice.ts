@@ -76,7 +76,7 @@ export async function submitVoice(
     return { ok: true };
   }
   const offline = r.error.code === 'NETWORK_ERROR' || r.error.code === 'INVALID_RESPONSE';
-  return { ok: false, message: offline ? VT.fail : r.error.message };
+  return { ok: false, message: offline || !r.error.message.trim() ? VT.fail : r.error.message };
 }
 
 /** 버전: 앞뒤 공백을 빼고 60자로. 비면 'unknown'(서버와 같은 규칙). */

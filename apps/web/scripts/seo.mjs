@@ -320,15 +320,15 @@ function articleList(lang, except) {
     .join('');
   return `<section class="os-panel"><h2>${except ? page.ui.otherArticles : page.ui.topicArticles}</h2><ul>${items}</ul></section>`;
 }
-const sectionsHtml = (sections, numbered) =>
+const sectionsHtml = (sections, numbered, linked = false) =>
   sections
     .map(
       ([h, ps], i) =>
-        `<section class="os-panel"><h2>${numbered ? `${i + 1}. ` : ''}${h}</h2>${ps.map((t) => `<p>${t}</p>`).join('')}</section>`,
+        `<section class="os-panel"${linked ? ` id="part-${i + 1}" tabindex="-1"` : ''}><h2>${numbered ? `${i + 1}. ` : ''}${h}</h2>${ps.map((t) => `<p>${t}</p>`).join('')}</section>`,
     )
     .join('');
 const articleBody = (lang, a) =>
-  `<div class="os-screen"><header><p class="os-eyebrow">GUIDE</p><h1>${a.title}</h1><p>${a.lead}</p></header>${sectionsHtml(a.sections, false)}${articleList(lang, a.slug)}<p><a href="/">${GUIDE_LOCALES[lang].page.ui.start}</a></p>${guideNav(lang, ['home', 'app', 'guide', 'faq', 'fairness', 'legends'])}</div>`;
+  `<div class="os-screen"><header><p class="os-eyebrow">GUIDE</p><h1>${a.title}</h1><p>${a.lead}</p></header>${a.questions ? `<nav class="os-panel guide-index">${a.questions.map((q, i) => `<a href="#part-${i + 1}">${q}</a>`).join('')}<p>${a.example}</p></nav>` : ''}${sectionsHtml(a.sections, false, !!a.questions)}${articleList(lang, a.slug)}<p><a href="/">${GUIDE_LOCALES[lang].page.ui.start}</a></p>${guideNav(lang, ['home', 'app', 'guide', 'faq', 'fairness', 'legends'])}</div>`;
 function guideBody(lang) {
   const { page } = GUIDE_LOCALES[lang];
   const copy = { ko: guideCopy, en: enGuide, ja: jaGuide, zh: zhGuide }[lang];

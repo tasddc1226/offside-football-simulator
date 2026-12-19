@@ -7,6 +7,13 @@ export default [
     description:
       'How to choose a position, focus attributes and growth trait when you create your first player in OFFSIDE, and how to pick among the three candidates.',
     lead: 'Your first player stays with you for more than 20 seasons until retirement. A few choices on the player creation screen set the direction of the whole career, so it helps to know what the information on screen means before you start.',
+    questions: [
+      'How do I choose a position?',
+      'What do focus attributes change?',
+      'Which candidate should I pick?',
+    ],
+    example:
+      'To play as a striker, choose forward (FW), then ST. Compare the three candidates on the key attributes listed for ST.',
     sections: [
       [
         'Position and detailed position',

@@ -44,6 +44,7 @@ import {
 } from '@offside/game/manager';
 import { tn } from '@offside/game/i18n/names';
 import { POS_LABEL } from '@offside/game/pos-label';
+import { teamSeasonLabel } from '@offside/app-core/seasonName';
 import { localCareerNames } from '@offside/game/hof-store';
 import {
   abandonManager,
@@ -1101,10 +1102,10 @@ export default function Manager() {
                     title={managerName(cand, local)}
                     sub={`${tn(POS_LABEL[cand.pos])} · OVR ${cand.peak}${
                       cand.inLineup ? ` · ${M.inLineup}` : ''
-                    }${cand.listed ? ` · ${M.listed}` : ''}`}
+                    }${cand.listed ? ` · ${M.listed}` : ''}\n${cand.dpos ? cand.dpos + ' · ' : ''}${teamSeasonLabel(cand.season)}`}
                     action={
                       <Btn sm testID="manager-pick" disabled={busy} onPress={() => askStart(cand)}>
-                        {M.pick}
+                        {T3.resumeOpen}
                       </Btn>
                     }
                   />
@@ -1247,7 +1248,7 @@ export default function Manager() {
                   })
                 ) : (
                   <Txt tone="muted" style={small}>
-                    {M.noManagers}
+                    {!data.active && data.candidates.length ? M.compareTip : M.noManagers}
                   </Txt>
                 )}
                 {released ? (
