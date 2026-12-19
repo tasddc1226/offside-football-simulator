@@ -3,6 +3,7 @@
 // GA4는 하루 넘게 값이 바뀌므로 어제와 그제를 함께 다시 보낸다(서버는 그 날 · 원천 · 지표를 통째로 바꾼다).
 import type { Env } from './env.ts';
 import { logCounts } from './tools/digest.ts';
+import { collectFirstCareer } from './firstCareer.ts';
 import { ga4Ready } from './ga4.ts';
 import { serviceAccountToken } from './google.ts';
 import {
@@ -145,7 +146,12 @@ async function ingest(env: Env, day: string, source: string, rows: Row[], fetche
  * 원천마다 어제 · 그제를 넣는다. 결과는 원천 · 날짜별 성공 행 수 또는 오류.
  * 서버는 보낸 지표를 그 날 통째로 바꾸므로(나눔 포함) 한 지표의 나눔은 한 번에 보낸다(예: 설치 iOS · 안드로이드).
  */
-export async function runKpiIngest(env: Env, at: number, fetcher: Fetch = fetch) {
+export async function runKpiIngest(
+  env: Env,
+  at: number,
+  fetcher: Fetch = fetch,
+  firstOnly = false,
+) {
   if (!kpiReady(env)) return [];
   const yesterday = kstDayAgo(at, 1);
   const tasks: [string, (day: string) => Promise<Batch[]>][] = [];
@@ -242,6 +248,11 @@ export async function runKpiIngest(env: Env, at: number, fetcher: Fetch = fetch)
     tasks.push(['support', one((d) => supportRows(env, d, fetcher))]);
   if (env.EXPO_TOKEN)
     tasks.push(['eas', async (d) => (d === yesterday ? easBatches(env, [d], fetcher) : [])]);
+  if (firstOnly) tasks.length = 0;
+  if (ga4Ready(env)) {
+    for (const path of ['first_run', 'first_build'] as const)
+      tasks.push(['ga4', one((day) => collectFirstCareer(env, day, path, fetcher))]);
+  }
   const out: { source: string; day: string; rows?: number; error?: string }[] = [];
   for (const day of [yesterday, kstDayAgo(at, 2)])
     for (const [source, collect] of tasks) {

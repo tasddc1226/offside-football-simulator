@@ -1,4 +1,5 @@
 <script lang="ts">
+ import FirstCareer from '../ui/FirstCareer.svelte';
  import type { ImpactReport,KpiReport } from '@offside/contracts';
  import { loader } from '../load.svelte.ts';
  import Load from '../ui/Load.svelte';
@@ -60,6 +61,7 @@
  {#snippet children(rep)}
  {@const m=daily(rep,at)}
  {@const detail=engagement(rep,now)}
+ <FirstCareer report={rep}/>
  <div class="cols">
  <section class="panel"><h2>재방문과 행동 · 일별</h2>
  {@render table([m('d1_retained','D1','retention_cohort'),m('d7_retained','D7','retention_cohort'),m('impact_goal_view','은퇴 목표 노출'),m('impact_goal_met','목표 달성','impact_goal_checked'),m('impact_goal_pick','목표 선택','impact_goal_offer'),m('impact_academy_pick','유스 선택','impact_academy_offer'),m('impact_reward_ad_earned','광고 보상','impact_reward_ad_press')])}
