@@ -131,6 +131,7 @@ const ko = {
   enterAskCancel: '취소',
   toLineup: '편성으로 가기',
   toMakeTeam: '팀 만들러 가기',
+  readyLineup: (p: { filled: number }) => `선발 ${p.filled}명 · 참가 가능`,
   enterLockNote: '신청하면 선발 선수는 이적시장에 올리거나 방출할 수 없어요. 탈락하면 풀려요.',
   reasonNoTeam: '이번 시즌 구단이 있어야 신청할 수 있어요.',
   reasonNotEnough: (p: { filled: number; min: number }) =>

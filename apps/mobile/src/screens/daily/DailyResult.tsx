@@ -8,12 +8,18 @@ import { fetchDailyMe } from '@offside/app-core/api/daily';
 import { trackFunnel } from '../../analytics';
 import { uploadDailyResult } from '@offside/app-core/dailyRun';
 import { loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
-import { dailyDateLabel, dailyMeView, dailyResultView } from '@offside/app-core/dailyView';
+import { hasKey } from '@offside/game/storage';
+import {
+  dailyDateLabel,
+  dailyMeView,
+  dailyRankShare,
+  dailyResultView,
+} from '@offside/app-core/dailyView';
 import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
 import { openDailyBoard } from '../../game/daily';
 import { goHome } from '../../game/nav';
 import { rem } from '../../theme/type';
-import { ActionBar, Btn, Card, Screen, Topbar, Txt } from '../../ui';
+import { ActionBar, Btn, Card, PitchCard, Screen, Topbar, Txt } from '../../ui';
 import { Skeleton } from '../../ui/Skeleton';
 import { DailyShare } from './DailyShare';
 
@@ -61,6 +67,7 @@ export default function DailyResult() {
     : me?.score != null
       ? { score: me.score.toLocaleString(), ...dailyMeView(me), stats: [] }
       : null;
+  const share = dailyRankShare(me);
   const day = saved?.challenge.day ?? me?.day ?? null;
 
   return (
@@ -68,7 +75,7 @@ export default function DailyResult() {
       footer={
         <ActionBar>
           <Btn kind="accent" block testID="daily-back-career" onPress={goHome}>
-            {L.back}
+            {hasKey('ft_save') ? L.back : L.homeOnly}
           </Btn>
         </ActionBar>
       }
@@ -82,23 +89,32 @@ export default function DailyResult() {
           </Txt>
           {view ? (
             <>
-              <View style={{ gap: 2 }}>
-                <Txt v="sm" tone="muted">
+              <PitchCard gap={2}>
+                <Txt v="sm" tone="onPitch">
                   {L.score}
                 </Txt>
-                <Txt bold num testID="daily-score" style={{ fontSize: rem(2) }}>
+                <Txt bold num tone="onPitch" testID="daily-score" style={{ fontSize: rem(2) }}>
                   {view.score}
                 </Txt>
-              </View>
+              </PitchCard>
               {view.mark ? (
                 <Txt bold tone="accent" testID="daily-mark">
                   {view.mark}
                 </Txt>
               ) : null}
               {view.rank ? (
-                <Txt num testID="daily-rank">
-                  {view.rank}
-                </Txt>
+                <View
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}
+                >
+                  <Txt bold num testID="daily-rank">
+                    {view.rank}
+                  </Txt>
+                  {share ? (
+                    <Txt bold tone="good" testID="rank-share">
+                      {share}
+                    </Txt>
+                  ) : null}
+                </View>
               ) : null}
               {view.rankNote ? (
                 <Txt v="sm" tone="muted">

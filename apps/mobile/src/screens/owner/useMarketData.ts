@@ -137,6 +137,7 @@ export function useMarketData(
     setSort,
     filter,
     pickFilter,
+    resetFilters: () => setFilter({}),
     items,
     page,
     hasMore,

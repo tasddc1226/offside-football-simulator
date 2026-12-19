@@ -40,6 +40,7 @@ export const market: Translation<MarketMsgs> = {
   reload: '重新載入',
   more: '查看更多',
   emptyClosed: '目前是賽季間的休息期，轉會市場暫停開放。',
+  clearSearch: '清除篩選條件',
   emptyFiltered: '目前還沒有符合條件的球員。',
   empty: '市場上還沒有球員。球隊老闆上架球員後會顯示在這裡。',
   sheetBuy: '簽下球員',

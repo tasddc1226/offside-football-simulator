@@ -18,7 +18,7 @@ test('25세부터 은퇴할 수 있다 — 짧은 커리어는 한 번 더 묻�
   await expect(sheet).toContainText('정말 은퇴하시겠어요?');
   // T-10-032: 만 30세 전 은퇴는 짧은 커리어라 전체 명예의 전당에 오르지 않는다고 미리 알린다.
   await expect(sheet).toContainText('짧은 커리어는 전체 명예의 전당과 공유 링크에 오르지 않고');
-  await sheet.getByRole('button', { name: '조금 더 뛴다' }).click();
+  await sheet.getByRole('button', { name: '이적 제안으로 돌아가기' }).click();
   await expect(sheet.locator('h2')).toHaveText('다음 시즌, 어디서 뛸까요?');
 
   await retire.click();

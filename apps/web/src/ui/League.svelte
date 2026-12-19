@@ -200,6 +200,8 @@
               <p class="muted fs-sm">{lastFinal.next}</p>
             </div>
           {/if}
+          {#if ready}<p class="fs-sm readiness" class:muted={ready.ok} class:league-warn={!ready.ok} data-league-ready={ready.ok ? 'ok' : 'short'}>{ready.text}</p>{/if}
+          {#if card.ovr}<p class="muted fs-sm" data-league-ovr>{card.ovr}</p>{/if}
           {#if card.entered}
             <div class="league-row" data-league-entered>
               <span class="pill good">{L.entered}</span>
@@ -210,14 +212,12 @@
           {/if}
           {#if card.note}<p class="muted fs-sm" data-league-note>{card.note}</p>{/if}
           {#if presign}<p class="muted fs-sm" data-league-presign>{L.presignNote({ season: data.league.teamSeason ?? data.league.season, at: leagueWhen(data.league.startsAt) })}</p>{/if}
-          {#if ready}<p class="fs-sm" class:muted={ready.ok} class:league-warn={!ready.ok} data-league-ready={ready.ok ? 'ok' : 'short'}>{ready.text}</p>{/if}
           {#if teamAction}<button class="btn btn-sm league-team-btn" data-act="league-team" onclick={openTeam}>{teamAction}</button>{/if}
           {#if entryRules.length}
             <ul class="league-entry-rules muted fs-sm" data-league-entry-rules>
               {#each entryRules as rule (rule)}<li>{rule}</li>{/each}
             </ul>
           {/if}
-          {#if card.ovr}<p class="muted fs-sm" data-league-ovr>{card.ovr}</p>{/if}
           {#if final}
             <div class="league-final" data-league-final={final.outcome}>
               <div class="league-row"><b>{L.finalTitle}</b><span class="pill {leagueOutcomeTone(final.outcome) ?? ''}">{final.label}</span></div>
@@ -268,6 +268,7 @@
     <div class="league-ask" data-league-ask={ask}>
       {#if ask === 'enter' && enterAsk}
         <h2>{enterAsk.title}</h2>
+        {#if ready}<b class="fs-sm">{ready.text}</b>{/if}
         <ul class="league-entry-rules fs-sm">
           {#each enterAsk.lines as line (line)}<li>{line}</li>{/each}
         </ul>
@@ -296,6 +297,8 @@
   .league-warn {
     color: var(--warn);
   }
+  .readiness {border-inline-start:3px solid var(--good);padding:6px 10px;}
+  .readiness.league-warn {border-color:var(--accent);}
   .league-row {
     display: flex;
     align-items: center;

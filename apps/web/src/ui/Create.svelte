@@ -16,7 +16,7 @@
   // T-11-605 입력을 포지션 → 주력 → 특성 → 정보(선택: 더 꾸미기)로 나눠 한 화면에 한 가지만 고른다. 어느 단계에서든 기본값으로 후보를 볼 수 있다.
   // appState.candidates가 있으면 후보 카드 비교·선택.
   import { onDestroy, onMount, tick, untrack } from 'svelte';
-  import { CREATE_PROGRESS, candidateEdge, createProgressAt, detailBlurb, nextCreateStep, numberInvalid, positionTendency, prevCreateStep, type CreateStep } from '@offside/app-core/create-steps';
+  import { CREATE_PROGRESS, candidateEdge, createProgressAt, detailBlurb, nextStepLabel, nextCreateStep, numberInvalid, positionTendency, prevCreateStep, type CreateStep } from '@offside/app-core/create-steps';
   import { COACH_STEPS } from '@offside/app-core/tutorial';
   import { coach } from './coach.svelte.js';
   import { clearCreateDraft, restoreCreateDraft, saveCreateDraft } from './createDraft.js';
@@ -483,7 +483,7 @@
           <button class="btn btn-primary" data-act="next-candidates" data-coach="candidates" disabled={!!blocker} onclick={() => (scouting = true)}>{blocker ?? L.seeCandidates}</button>
         {:else}
           <button class="btn btn-primary" data-act="step-next" disabled={appState.createStep === 'focus' && focusLeft > 0} onclick={() => goStep(nextCreateStep(appState.createStep)!)}>
-            {appState.createStep === 'focus' && focusLeft > 0 ? L.focusMore({ n: focusLeft }) : L.next}
+            {appState.createStep === 'focus' && focusLeft > 0 ? L.focusMore({ n: focusLeft }) : nextStepLabel(appState.createStep)}
           </button>
         {/if}
       </div>
@@ -711,7 +711,7 @@
 .ovr-more p { margin: 0; }
 .trait-list { gap: 8px; }
 .cw-quick { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.cw-quick .link-btn { min-height: 32px; }
+.cw-quick .link-btn { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
 .create-wizard .name-input input { padding-right: 74px; }
 .create-wizard .name-input .dice { display: flex; align-items: center; justify-content: center; gap: 2px; width: auto; padding: 0 6px; font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; }
 .cand-card.compact { gap: 2px; padding: 8px 14px; }

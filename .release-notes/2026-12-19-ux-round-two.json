@@ -1,0 +1,30 @@
+{
+  "id": "ux-round-two-1219",
+  "title": "명단 비교와 이적시장 검색",
+  "items": [
+    "프리셋을 덮어쓰기 전에 기존 명단과 지금 편성의 포메이션과 선발 인원을 비교할 수 있어요.",
+    "이적시장에 조건에 맞는 선수가 없으면 검색 조건을 한 번에 지울 수 있어요. 오늘의 커리어는 순위에 오른 선수가 10명 이상이면 내 순위가 상위 몇 %인지 보여 줘요."
+  ],
+  "en": {
+    "title": "Lineup comparison and market filters",
+    "items": [
+      "Compare formations and starter counts before replacing a preset.",
+      "Clear all filters when the market has no matches. Daily Career shows your top percentage with at least 10 ranked players."
+    ]
+  },
+  "ja": {
+    "title": "編成の比較と移籍市場の検索",
+    "items": [
+      "プリセットの上書き前に、保存済みの編成と現在の編成のフォーメーションと先発人数を比較できます。",
+      "移籍市場で該当する選手がいないとき、検索条件を一括解除できます。今日のキャリアでは順位が付いた人が10人以上になると、上位何％かが表示されます。"
+    ]
+  },
+  "zh": {
+    "title": "陣容比較與轉會市場搜尋",
+    "items": [
+      "覆寫預設陣容前，可以比較原有與目前的陣型及先發人數。",
+      "轉會市場找不到符合條件的球員時，可一次清除篩選條件。今日生涯有至少 10 人上榜時，會顯示你的排名在前百分之幾。"
+    ]
+  },
+  "availability": "web-app"
+}

@@ -316,6 +316,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   tpCount: (p) => `${p.n}/${p.max}`,
   tpCountWithCup: (p) => `カップ含む ${p.n}/${p.max}`,
   tpNeedTeam: 'チームを一度保存するとプリセットを使えます。',
+  tpNew: '新規プリセットとして保存',
   tpSaveCurrent: '今の編成を保存',
   tpFull: 'プリセットは5つまでです。上書きするか削除してください。',
   tpDefaultName: (p) => `プリセット ${p.n}`,

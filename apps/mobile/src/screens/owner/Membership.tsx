@@ -73,15 +73,6 @@ export function Membership({ onClose }: { onClose: () => void }) {
         </View>
       ) : s.price ? (
         <View style={{ gap: 6 }}>
-          <Btn
-            kind="accent"
-            block
-            testID="member-join"
-            disabled={s.busy}
-            onPress={() => void joinMembership()}
-          >
-            {s.busy ? L.joinBusy : s.intro ? L.joinIntro(s.intro) : L.join({ price: s.price })}
-          </Btn>
           {s.intro ? (
             <Txt
               center
@@ -95,6 +86,15 @@ export function Membership({ onClose }: { onClose: () => void }) {
               {L.renewNote}
             </Txt>
           )}
+          <Btn
+            kind="accent"
+            block
+            testID="member-join"
+            disabled={s.busy}
+            onPress={() => void joinMembership()}
+          >
+            {s.busy ? L.joinBusy : s.intro ? L.joinIntro(s.intro) : L.join({ price: s.price })}
+          </Btn>
         </View>
       ) : m.stores.length === 0 ? (
         <Txt tone="muted" style={{ fontSize: rem(0.875) }}>

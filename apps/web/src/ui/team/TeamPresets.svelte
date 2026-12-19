@@ -54,6 +54,10 @@
   let asking = $state<{ i: number; kind: 'overwrite' | 'delete' } | null>(null);
   /** 관리 메뉴를 펼친 카드. */
   let menu = $state<number | null>(null);
+  function describe(p: TeamPreset) {
+    const { shape, starters } = presetSummary(p);
+    return L.tpSummary({ shape, n: starters });
+  }
   const cupIndex = $derived(presets.findIndex((p) => p.cup));
   const extras = $derived(presets.map((p, i) => ({ p, i })).filter(({ p }) => !p.cup));
   $effect(() => {
@@ -130,6 +134,9 @@
       {@const kind = asking.kind}
       <div class="ask" role="group" aria-label={kind === 'overwrite' ? L.tpOverwriteAsk : L.tpDeleteAsk} data-preset-ask={kind}>
         <p class="fs-sm">{kind === 'overwrite' ? L.tpOverwriteAsk : L.tpDeleteAsk}</p>
+        {#if kind === 'overwrite'}
+          <p class="fs-sm" data-preset-change>{describe(p)} → <strong>{describe(draft(p.name))}</strong></p>
+        {/if}
         <div class="acts">
           <button class="btn btn-sm" class:btn-primary={kind === 'overwrite'} class:danger={kind === 'delete'} disabled={busy} onclick={confirmAsk} data-act="preset-ask-ok">{kind === 'overwrite' ? L.tpOverwrite : L.tpDelete}</button>
           <button class="btn btn-sm" disabled={busy} onclick={() => (asking = null)} data-act="preset-ask-cancel">{L.cancel}</button>
@@ -191,7 +198,8 @@
       {#if presetsFull(presets)}
         <p class="muted fs-sm" data-preset-full>{L.tpFull}</p>
       {:else}
-        <button class="btn btn-block" disabled={busy} onclick={saveCurrent} data-act="preset-save">{L.tpSaveCurrent}</button>
+        {#if open}<b class="fs-sm" data-draft-summary>{describe(draft(''))}</b>{/if}
+        <button class="btn btn-primary btn-block" disabled={busy} onclick={saveCurrent} data-act="preset-save">{L.tpNew}</button>
       {/if}
     </section>
   {/if}

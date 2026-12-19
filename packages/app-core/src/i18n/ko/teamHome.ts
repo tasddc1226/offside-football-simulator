@@ -341,6 +341,7 @@ const ko = {
   tpCount: (p: { n: number; max: number }) => `${p.n}/${p.max}`,
   tpCountWithCup: (p: { n: number; max: number }) => `컵 명단 포함 ${p.n}/${p.max}`,
   tpNeedTeam: '팀을 한 번 저장하면 프리셋을 쓸 수 있어요.',
+  tpNew: '새 프리셋으로 저장',
   tpSaveCurrent: '지금 편성 저장',
   tpFull: '프리셋은 5개까지예요. 하나를 덮어쓰거나 지워 주세요.',
   tpDefaultName: (p: { n: number }) => `프리셋 ${p.n}`,

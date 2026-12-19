@@ -7,7 +7,8 @@
   import {trackFunnel} from '../../analytics/index.js';
   import { uploadDailyResult } from '@offside/app-core/dailyRun';
   import { loadDaily, type DailySaved } from '@offside/app-core/dailyStore';
-  import { dailyDateLabel, dailyMeView, dailyResultView } from '@offside/app-core/dailyView';
+  import { hasKey } from '@offside/game/storage';
+  import { dailyDateLabel, dailyMeView, dailyRankShare, dailyResultView } from '@offside/app-core/dailyView';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import Topbar from '../Topbar.svelte';
   import Skeleton from '../Skeleton.svelte';
@@ -50,6 +51,7 @@
   const view = $derived(
     saved?.result ? dailyResultView(saved.result, me) : me?.score != null ? { score: me.score.toLocaleString(), ...dailyMeView(me), stats: [] } : null,
   );
+  const share = $derived(dailyRankShare(me));
   const day = $derived(saved?.challenge.day ?? me?.day ?? null);
 </script>
 
@@ -60,11 +62,13 @@
     <h1 class="daily-title">{L.resultTitle}</h1>
     {#if view}
       <div class="daily-score">
-        <span class="muted fs-sm">{L.score}</span>
+        <span class="fs-sm">{L.score}</span>
         <b class="num" data-daily-score>{view.score}</b>
       </div>
       {#if view.mark}<p class="daily-mark" data-daily-mark>{view.mark}</p>{/if}
-      {#if view.rank}<p class="num" data-daily-rank>{view.rank}</p>{/if}
+      {#if view.rank}
+        <div class="rank-line"><b class="num" data-daily-rank>{view.rank}</b>{#if share}<strong class="pill good" data-rank-share>{share}</strong>{/if}</div>
+      {/if}
       {#if view.rankNote}<p class="muted fs-sm">{view.rankNote}</p>{/if}
       {#if view.streak}<p class="muted fs-sm num" data-daily-streak>{view.streak}</p>{/if}
       {#if view.stats.length}
@@ -89,7 +93,7 @@
     {#if day && me}<button class="btn btn-block" data-act="daily-board" onclick={openDailyBoard}>{L.boardOpen}</button>{/if}
     {#if saved?.result}<DailyShare challenge={saved.challenge} result={saved.result} {me} />{/if}
     <p class="muted fs-sm">{L.tomorrow}</p>
-    <button class="btn btn-accent btn-block" data-act="daily-back-career" onclick={goHome}>{L.back}</button>
+    <button class="btn btn-accent btn-block" data-act="daily-back-career" onclick={goHome}>{hasKey('ft_save') ? L.back : L.homeOnly}</button>
   </section>
 </div>
 
@@ -97,7 +101,12 @@
   .daily-title {
     margin: 0;
   }
+  .rank-line {display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
   .daily-score {
+    background:var(--pitch);
+    color:var(--on-pitch,white);
+    border-radius:var(--radius-md);
+    padding:16px;
     display: grid;
     gap: 2px;
   }

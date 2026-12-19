@@ -116,6 +116,8 @@ export const gameActions: Translation<GameActionsMsgs> = {
     `新しい選手でキックオフすると、${p.name}選手のキャリアは消えます。作成をキャンセルすれば続きから遊べます。殿堂には引退した選手だけが残ります。`,
   newBtn: '新しいキャリアを始める',
   cancel: 'キャンセル',
+  retiringPlayer: (p) => `${p.name} · ${p.age}歳`,
+  returnOffers: 'オファーに戻る',
   retireTitle: '本当に引退しますか？',
   retireTextHof: '引退するとこの選手のキャリアは殿堂に記録され、これ以上プレーできません。',
   retireTextShort: (p) => `引退するとこれ以上プレーできません。${p.note}`,

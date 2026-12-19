@@ -298,6 +298,9 @@ function CupEntry({ state }: { state: CupState }) {
     );
   return (
     <View style={{ gap: 6 }}>
+      <Txt v="sm" bold tone="good" testID="cup-ready">
+        {L.readyLineup({ filled: me.eligibility.filled })}
+      </Txt>
       <Btn kind="primary" testID="cup-enter" disabled={busy !== null} onPress={askEnter}>
         {busy === 'enter' ? L.entering : L.enter}
       </Btn>

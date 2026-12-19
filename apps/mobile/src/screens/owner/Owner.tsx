@@ -134,6 +134,14 @@ function LockedPitch() {
   );
 }
 
+function GroupTitle({ title }: { title: string }) {
+  return (
+    <Txt bold tone="accent" accessibilityRole="header" style={{ width: '100%', marginTop: 10 }}>
+      {title}
+    </Txt>
+  );
+}
+
 /** T-11-567 바로가기 2열 칸 하나(웹 .owner-tile): 제목 · 새 표시 · 두 줄까지의 설명. */
 function Tile({
   testID,
@@ -599,6 +607,7 @@ export default function Owner() {
           accessibilityLabel={L.shortcutsHeading}
           style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
         >
+          {linked ? <GroupTitle title={L.squadGroup} /> : null}
           {playersTile ? (
             <Tile
               testID="open-owner-players"
@@ -634,6 +643,7 @@ export default function Owner() {
                   openTeam('team');
                 }}
               />
+              <GroupTitle title={L.tradeGroup} />
               <Tile
                 testID="market"
                 label={`${L.marketTitle} ${L.open}`}
@@ -649,6 +659,14 @@ export default function Owner() {
                 fresh={XC.entryNew}
                 onPress={() => setExchangeOpen(true)}
               />
+              <Tile
+                testID="shop"
+                label={L.shopTitle}
+                title={L.shopTitle}
+                sub={L.tileShop}
+                onPress={() => go('shop')}
+              />
+              <GroupTitle title={L.clubGroup} />
               {tourOn ? (
                 <Tile
                   testID="tour"
@@ -690,13 +708,6 @@ export default function Owner() {
                 fresh={H.hallNew}
                 dot={!!hallDot}
                 onPress={() => void openHall()}
-              />
-              <Tile
-                testID="shop"
-                label={L.shopTitle}
-                title={L.shopTitle}
-                sub={L.tileShop}
-                onPress={() => go('shop')}
               />
             </>
           ) : null}

@@ -74,7 +74,7 @@ test('T-11-633 시장이 은퇴를 권해도 은퇴하기는 확인 시트를 �
   const sheet = page.locator('#sheet');
   await sheet.getByRole('button', { name: '은퇴하기' }).click();
   await expect(sheet).toContainText('정말 은퇴하시겠어요?');
-  await sheet.getByRole('button', { name: '조금 더 뛴다' }).click();
+  await sheet.getByRole('button', { name: '이적 제안으로 돌아가기' }).click();
   await expect(sheet.getByRole('button', { name: '은퇴하기' })).toBeVisible();
   await expect(page.locator('[data-credit="player"]')).toBeHidden();
   await sheet.getByRole('button', { name: '은퇴하기' }).click();

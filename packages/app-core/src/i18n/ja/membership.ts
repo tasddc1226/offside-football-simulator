@@ -52,6 +52,7 @@ export const membership: Translation<MembershipMsgs> = {
   restoreBusy: '確認中…',
   restoreNone: '復元できるメンバーシップがありません。',
   adOwned: '広告削除をすでに購入している場合、メンバーシップが終わってもそのまま残ります。',
+  webPeriod: (p) => `${p.days}日利用券 · ${p.price}ウォン`,
   webBuy: (p: { price: string; days: number }) =>
     `ウェブで${p.days}日間利用券を買う · ${p.price}ウォン`,
   webOnce:

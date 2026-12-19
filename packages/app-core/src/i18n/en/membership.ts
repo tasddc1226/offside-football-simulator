@@ -55,6 +55,7 @@ export const membership: Translation<MembershipMsgs> = {
   restoreBusy: 'Checking…',
   restoreNone: 'No membership to restore.',
   adOwned: 'If you already bought Remove ads, it stays even after the membership ends.',
+  webPeriod: (p) => `${p.days}-day pass · ₩${p.price}`,
   webBuy: (p: { price: string; days: number }) => `Buy ${p.days} days on the web · ₩${p.price}`,
   webOnce:
     'A web pass does not renew on its own. Buy again before it ends and the new days start when the current ones run out.',

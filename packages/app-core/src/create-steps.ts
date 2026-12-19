@@ -30,6 +30,14 @@ export function nextCreateStep(step: CreateStep): CreateStep | null {
   return i < 0 ? null : (FORM_ORDER[i + 1] ?? null);
 }
 
+export function nextStepLabel(step: CreateStep): string {
+  const next = nextCreateStep(step);
+  if (next === 'focus') return L.navFocus + ' →';
+  if (next === 'trait') return L.navTrait + ' →';
+  if (next === 'info') return L.navInfo + ' →';
+  return L.next;
+}
+
 /** 이전 입력 단계. 첫 단계면 null(화면에서 나간다). */
 export function prevCreateStep(step: CreateStep): CreateStep | null {
   if (step === 'extra') return 'info';
