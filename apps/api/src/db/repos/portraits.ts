@@ -34,7 +34,7 @@ export async function library(db: D1Database, id: string, offset: number) {
     db
       .prepare(
         `SELECT id,image,kind='paid' AND NOT EXISTS(SELECT 1 FROM portrait_renders t WHERE t.profile_id=?1 AND t.retry_of=r.id) AS canRetry
-      FROM portrait_renders r WHERE profile_id=?1 AND image IS NOT NULL ORDER BY created DESC,id DESC LIMIT 7 OFFSET ?2`,
+      FROM portrait_renders r WHERE profile_id=?1 AND image IS NOT NULL AND image<>'' ORDER BY created DESC,id DESC LIMIT 7 OFFSET ?2`,
       )
       .bind(id, offset),
   ]);
@@ -67,7 +67,7 @@ export async function reservePortrait(
       `INSERT OR IGNORE INTO portrait_renders(profile_id,id,created,kind,source,retry_of)
  SELECT ?1,?2,?3,?4,?5,?6 FROM (${balances}) WHERE NOT busy AND version=?7 AND (
  (?4='gift' AND gift>0) OR (?4='paid' AND paid>0 AND gift<=0) OR
- (?4='retry' AND EXISTS(SELECT 1 FROM portrait_renders WHERE profile_id=?1 AND id=?6 AND source=?5 AND kind='paid' AND image IS NOT NULL)))`,
+ (?4='retry' AND EXISTS(SELECT 1 FROM portrait_renders WHERE profile_id=?1 AND id=?6 AND source=?5 AND kind='paid' AND image IS NOT NULL AND image<>'')))`,
     )
     .bind(id, key, now, kind, source, retryOf ?? null, version)
     .run();

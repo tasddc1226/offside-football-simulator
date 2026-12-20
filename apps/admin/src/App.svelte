@@ -14,6 +14,7 @@
   import Game from './pages/Game.svelte';
   import Items from './pages/Items.svelte';
   import Season from './pages/Season.svelte';
+  import Portraits from './pages/Portraits.svelte';
   import Reports from './pages/Reports.svelte';
   import Push from './pages/Push.svelte';
   import Data from './pages/Data.svelte';
@@ -37,6 +38,7 @@
     { id: 'items', label: '아이템', icon: 'ticket', desc: '남은 장수 · 하루 사용 · 구단 자금 흐름', page: Items },
     { id: 'season', label: '시즌 · 대회', icon: 'trophy', desc: '오프사이드 리그 · 컵 · 시즌 패스', page: Season },
     { id: 'push', label: '푸시', icon: 'bell', desc: '보낸 알림의 도달 · 클릭 · 복귀', page: Push },
+    { id: 'portraits', label: 'AI 초상화', icon: 'flag', desc: '생성 · 비용 · 신고 관리', page: Portraits },
     { id: 'reports', label: '신고 · 이상', icon: 'flag', desc: '채팅 · 이름 신고와 비정상 커리어', page: Reports },
     { id: 'service', label: '서비스 상태', icon: 'pulse', desc: 'API 요청 · 오류 · DB 크기 · OTA', page: Service },
     { id: 'schedules', label: '주기 작업', icon: 'pulse', desc: '예약 일정과 최근 실행 결과 · 한국시간', page: Schedules },

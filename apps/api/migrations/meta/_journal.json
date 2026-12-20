@@ -1359,6 +1359,13 @@
       "when": 1797733851763,
       "tag": "0197_portrait_vault",
       "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "6",
+      "when": 1797741570731,
+      "tag": "0198_portrait_safety",
+      "breakpoints": true
     }
   ]
 }

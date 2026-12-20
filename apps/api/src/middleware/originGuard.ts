@@ -39,7 +39,7 @@ export const originGuard = createMiddleware<AppEnv>(async (c, next) => {
     const origin = c.req.header('Origin');
     const dashboardControl =
       c.req.method === 'POST' &&
-      c.req.path === BACKUP_CONTROL_PATH &&
+      (c.req.path === BACKUP_CONTROL_PATH || c.req.path === '/v1/admin/portraits') &&
       c.env.ENVIRONMENT === 'production' &&
       origin &&
       resolveRequestHostPair(c.req.url, c.env)?.adminOrigin === origin;

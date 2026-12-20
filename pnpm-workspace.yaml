@@ -19,4 +19,5 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@sveltejs/vite-plugin-svelte@7.3.1'
 patchedDependencies:
+  jpeg-js@0.4.4: patches/jpeg-js@0.4.4.patch
   react-native-reanimated@4.5.1: patches/react-native-reanimated@4.5.1.patch

@@ -5,6 +5,7 @@
  import WebPayPacks from './cup/WebPayPacks.svelte';
  const {image,apply}:{image:string;apply:(url:string)=>void}=$props();
  const vault=createVault();
+ let deleting=$state('');
  let opened=$state(false);
  const page=$derived($vault.page);
  function toggle(){opened=!opened;if(opened&&!page&&!$vault.busy)void vault.refresh()}
@@ -45,6 +46,12 @@
         {#if e.canRetry && page.enabled && !page.busy && image && image!==e.image}
          <button class="btn" type="button" onclick={()=>vault.prepare(image,e.id)}>{L.retry}</button>
         {/if}
+        {#if deleting===e.id}
+          <small role="status">{L.eraseHint}</small>
+          <button type="button" class="btn" onclick={()=>{deleting='';void vault.erase(e.id)}}>{L.eraseConfirm}</button>
+          <button type="button" class="btn" onclick={()=>deleting=''}>{L.cancel}</button>
+        {:else}
+        <button type="button" class="btn" disabled={$vault.flag?.state==='sending'} onclick={()=>deleting=e.id}>{L.erase}</button>
         {#if $vault.flag?.id===e.id}
           {@const state=$vault.flag.state}
           <small role="status">{state==='flagDone'||state==='flagFailed'?L[state]:L.flagHint}</small>
@@ -54,6 +61,7 @@
           {/if}
         {:else}
           <button type="button" class="btn" onclick={()=>vault.flag(e.id)}>{L.flag}</button>
+        {/if}
         {/if}
        </div>
       </div>

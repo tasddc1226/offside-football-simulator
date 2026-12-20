@@ -1,0 +1,21 @@
+{
+  "id": "portrait-safety-1220",
+  "title": "AI 초상화 안전 검사와 삭제",
+  "items": ["생성 전 얼굴 수와 민감한 내용을 확인해요. 보관함에서 초상화를 영구 삭제할 수 있어요."],
+  "en": {
+    "title": "AI portrait checks and deletion",
+    "items": [
+      "We check face count and sensitive content before generation. You can permanently delete portraits from your vault."
+    ]
+  },
+  "ja": {
+    "title": "AI肖像の安全確認と削除",
+    "items": ["生成前に顔の数と機密情報などを確認します。保管庫から肖像を完全に削除できます。"]
+  },
+  "zh": {
+    "title": "AI 肖像安全檢查與刪除",
+    "items": ["生成前會檢查人臉數量及敏感內容。你可以從收藏庫永久刪除肖像。"]
+  },
+  "availability": "web-app-pending",
+  "appVersion": "1.1.13"
+}

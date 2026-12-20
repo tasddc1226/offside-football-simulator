@@ -1,3 +1,4 @@
+import { switches } from '../db/repos/portraitOps.js';
 import { physiqueOpen, physiqueTickets } from '../db/repos/cardPhysique.js';
 import {
   CupMatchResponseSchema,
@@ -785,7 +786,8 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
         ...(c.env.PORTRAITS_ENABLED === '1' &&
         c.env.PORTRAIT_API_KEY &&
         c.env.PORTRAIT_SALES === '1' &&
-        c.req.query('portrait') === '1'
+        c.req.query('portrait') === '1' &&
+        (await switches(c.env, me.id, nowIso())).sales
           ? { portraitSales: true }
           : {}),
         ...(c.req.query('physique') === '1' && (await physiqueOpen(getDb(c)))

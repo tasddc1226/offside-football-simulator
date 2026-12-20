@@ -46,6 +46,15 @@ export function registerVoiceRoutes(app: Hono<AppEnv>): void {
     await enforceLimit(db, 'VOICE', session.profileId, VOICE_LIMIT, now, TOO_OFTEN);
     await enforceLimit(db, 'VOICE_IP', clientIp(c), VOICE_IP_LIMIT, now, TOO_OFTEN);
     const body = cleanVoiceBody(input.body);
+    if (input.screen === 'portrait') {
+      const report = /^Inappropriate AI portrait \/ ([0-9a-f-]{36})$/i.exec(input.body);
+      if (report)
+        await c.env.DB.prepare(
+          "UPDATE portrait_renders SET reported=? WHERE profile_id=? AND id=? AND image<>'' AND reported IS NULL",
+        )
+          .bind(now, session.profileId, report[1])
+          .run();
+    }
     await insertVoice(db, {
       profileId: session.profileId,
       ...cleanVoiceContext(input, session.channel),
