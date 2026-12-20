@@ -1,19 +1,26 @@
-import { useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { View, Image } from 'react-native';
 import { createVault } from '@offside/app-core/portraitVault';
 import { playerStyleText as L } from '@offside/app-core/i18n/ko/playerStyle';
 import { Btn, Txt } from '../ui';
 import { IapPacks } from '../screens/owner/IapPacks';
 
+const PortraitProgress = lazy(() => import('./PortraitProgress'));
+
 export function PortraitVault({ image, apply }: { image: string; apply: (url: string) => void }) {
   const [vault] = useState(createVault);
   const [opened, setOpen] = useState(false);
-  const { page, status, confirmation, busy, offset } = useSyncExternalStore(
+  const { preview, page, status, confirmation, busy, offset } = useSyncExternalStore(
     vault.subscribe,
     vault.snapshot,
   );
   return (
     <>
+      {preview && (
+        <Suspense fallback={<Txt>{L.drawing}</Txt>}>
+          <PortraitProgress preview={preview} apply={apply} close={vault.dismissPreview} />
+        </Suspense>
+      )}
       <Btn
         block
         onPress={() => {
@@ -25,7 +32,7 @@ export function PortraitVault({ image, apply }: { image: string; apply: (url: st
       </Btn>
       {opened && (
         <View style={{ gap: 10 }}>
-          {status !== 'ready' && (
+          {status !== 'ready' && !preview && (
             <Txt accessibilityLiveRegion="polite" bold>
               {L[status]}
             </Txt>

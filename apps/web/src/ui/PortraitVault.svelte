@@ -1,6 +1,7 @@
 <script lang="ts">
  import {createVault} from '@offside/app-core/portraitVault';
  import {playerStyleText as L} from '@offside/app-core/i18n/ko/playerStyle';
+ import PortraitProgress from './PortraitProgress.svelte';
  import WebPayPacks from './cup/WebPayPacks.svelte';
  const {image,apply}:{image:string;apply:(url:string)=>void}=$props();
  const vault=createVault();
@@ -8,10 +9,13 @@
  const page=$derived($vault.page);
  function toggle(){opened=!opened;if(opened&&!page&&!$vault.busy)void vault.refresh()}
 </script>
-<button type="button" class="btn btn-block" aria-expanded={opened} onclick={toggle}>{L.vault} {opened?'−':'+'}</button>
+{#if $vault.preview}
+ <PortraitProgress preview={$vault.preview} close={vault.dismissPreview} {apply}/>
+{/if}
+<button type="button" class="btn btn-block"  aria-expanded={opened} onclick={toggle}>{L.vault} {opened?'−':'+'}</button>
 {#if opened}
  <section aria-label={L.vault} class="vault">
-  {#if $vault.status!=='ready'}<b role="status">{L[$vault.status]}</b>{/if}
+  {#if $vault.status!=='ready' && !$vault.preview}<b role="status">{L[$vault.status]}</b>{/if}
   {#if page}
    <strong>{L.balance({g:page.gift,p:Math.max(0,page.paid)})}</strong>
    {#if $vault.confirmation && $vault.confirmation.image===image}

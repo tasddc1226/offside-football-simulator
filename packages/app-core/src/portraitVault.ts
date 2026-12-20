@@ -1,8 +1,11 @@
+import { IDEMPOTENCY_KEY_HEADER } from '@offside/contracts/headers';
 import type { PortraitInput, PortraitPageData } from '@offside/contracts';
 import { apiFetch, ownerCachedGet, invalidateApiCache } from './api/client.js';
 
 const path = '/v1/portraits';
+export type PortraitPreview = { source: string; id: string; result?: string };
 export type VaultState = {
+  preview?: PortraitPreview;
   page?: PortraitPageData;
   offset: number;
   busy: boolean;
@@ -18,19 +21,23 @@ export function createVault() {
   }
   async function refresh(offset = 0, result?: 'saved' | 'failed') {
     if (state.busy && !result) return;
-    set({ busy: true, offset, status: 'ready' });
+    if (!result) set({ busy: true, offset, status: 'ready' });
     const r = offset
       ? await ownerCachedGet<PortraitPageData>(path + '?offset=' + offset, 15000)
       : await apiFetch<PortraitPageData>(path + '/open', { method: 'POST', keepCache: true });
     if (!offset) invalidateApiCache(path + '?');
-    if (r.ok)
+    if (r.ok) {
+      const preview = state.preview;
+      const output =
+        result === 'saved' && preview && r.data.entries.find((e) => e.id === preview.id);
       set({
+        ...(output && preview ? { preview: { ...preview, result: output.image } } : {}),
         busy: false,
         page: r.data,
         offset,
         status: r.data.busy ? 'rendering' : (result ?? 'ready'),
       });
-    else
+    } else
       set({
         busy: false,
         offset,
@@ -54,9 +61,11 @@ export function createVault() {
   async function confirm(current: string) {
     const input = state.confirmation;
     if (!input || state.busy || input.image !== current) return;
-    set({ busy: true, status: 'rendering', offset: 0 });
+    const id = crypto.randomUUID();
+    set({ busy: true, status: 'rendering', offset: 0, preview: { id, source: current } });
     const r = await apiFetch<void>(path + '/generate', {
       method: 'POST',
+      headers: { [IDEMPOTENCY_KEY_HEADER]: id },
       timeoutMs: 135000,
       keepCache: true,
       body: JSON.stringify({ ...input, consent: true }),
@@ -75,9 +84,32 @@ export function createVault() {
     refresh,
     prepare,
     confirm,
+    dismissPreview() {
+      const { preview, ...next } = state;
+      if (preview) set(next);
+    },
     cancel() {
       const { page, offset } = state;
       if (page && !state.busy) set({ page, offset, busy: false, status: 'ready' });
     },
   };
+}
+
+// Local preview only. Sweep down through progressively finer mosaics, then
+// keep the last grid while the server finishes. Never infer server progress.
+export const portraitGrids = [16, 24, 40] as const;
+export function portraitSweep(elapsed: number) {
+  const pass = Math.floor(elapsed / 1920);
+  const fraction = (elapsed % 1920) / 1920;
+  return {
+    before: Math.min(pass - 1, 2),
+    after: Math.min(pass, 2),
+    line: pass % 2 ? 1 - fraction : fraction,
+    upward: pass % 2 === 1,
+  };
+}
+export function watchPortraitSweep(draw: (frame: ReturnType<typeof portraitSweep>) => void) {
+  const start = performance.now();
+  const timer = setInterval(() => draw(portraitSweep(performance.now() - start)), 60);
+  return () => clearInterval(timer);
 }
