@@ -4,11 +4,8 @@
   import WebPayPacks from './WebPayPacks.svelte';
   const { have }: { have: number } = $props();
 </script>
-<details class="card" data-physique-shop>
-  <summary class="disc-row">
-    <ShopHeading item="physique" title={L.physiqueTitle} {have}/>
-    <span class="disc-chev" aria-hidden="true"></span>
-  </summary>
+<section class="card" aria-label={L.physiqueTitle} data-physique-shop>
+  <h2><ShopHeading item="physique" title={L.physiqueTitle} {have}/></h2>
   <p class="muted fs-sm">{L.physiqueNote}</p>
-  <WebPayPacks item="physique"/>
-</details>
+  <WebPayPacks catalog item="physique"/>
+</section>

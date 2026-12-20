@@ -5,6 +5,9 @@
   import AppConversion from './AppConversion.svelte';
   import LoginButtons from './LoginButtons.svelte';
   import ResultState from './ResultState.svelte';
+  import PortraitShop from './cup/PortraitShop.svelte';
+  import { webPay } from './cup/webPay.svelte.js';
+  import { webPayText as W } from '@offside/app-core/i18n/ko/webPay';
   import BoostShop from './cup/BoostShop.svelte';
   import RenameShop from './cup/RenameShop.svelte';
   import ScoutShop from './cup/ScoutShop.svelte';
@@ -54,10 +57,20 @@
       <b data-shop-funds>{market ? fundsText(market.balance) : '–'}</b>
       <i aria-hidden="true">›</i>
     </button>
-    <RerollShop focus={shopFocus} onbought={bought} />
-    <BoostShop />
-    <RenameShop />
-    <ScoutShop onbought={bought} />
+    <div class="catalog">
+      <PortraitShop />
+      <RerollShop focus={shopFocus} onbought={bought} />
+      <BoostShop />
+      <RenameShop />
+      <ScoutShop onbought={bought} />
+    </div>
+    {#if webPay.config?.enabled}
+      <section class="card terms">
+        <h2>{W.title}</h2>
+        <p>{W.sub} {W.priceNote}</p>
+        <p>{W.refund}</p>
+      </section>
+    {/if}
     <details class="card" data-app-shop-guide>
       <summary class="disc-row">{Install.conversionShopTitle}<span class="disc-chev" aria-hidden="true"></span></summary>
       <p class="muted fs-sm">{Install.conversionShopBody}</p>
@@ -73,13 +86,25 @@
 </div>
 
 <style>
+  .catalog {display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+  .catalog :global(section.card) {display:flex;flex-direction:column;gap:10px;padding:16px;margin:0;min-width:0;overflow-wrap:anywhere}
+  .catalog :global(h2),.catalog :global(p),.terms h2,.terms p {margin:0}
+  .catalog :global([data-act="reroll-shop"]),.catalog :global([data-act="scout-funds"]),.catalog :global([data-act="scout-odds"]) {width:100%;min-height:44px;white-space:normal}
+  .catalog :global([data-act="reroll-shop"]),.catalog :global([data-act="scout-funds"]) {background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .terms {display:grid;gap:8px;font-size:var(--fs-body2);color:var(--muted);overflow-wrap:anywhere}
+  .terms h2 {font-size:var(--fs-body1);color:var(--ink)}
+  .shop-funds {position:relative;overflow:hidden;background:linear-gradient(105deg,#154b37,#14342a);color:#fff}
+  .shop-funds::before {content:'';position:absolute;right:-36px;width:116px;height:116px;border:2px solid #ffffff29;border-radius:50%}
+  .shop-funds span,.shop-funds i {color:#d0e7d8}
+  .shop-funds b {text-align:right;color:#ffda76}
+
   .shop-funds {
     display: flex;
     align-items: center;
     gap: 10px;
     width: 100%;
     border: 0;
-    color: var(--ink);
+
     font: inherit;
     text-align: left;
     cursor: pointer;
@@ -91,7 +116,7 @@
     font-variant-numeric: tabular-nums;
   }
   .shop-funds i {
-    color: var(--muted);
+
     font-style: normal;
   }
 </style>

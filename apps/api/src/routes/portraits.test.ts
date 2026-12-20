@@ -208,6 +208,9 @@ it('blocks sensitive inputs, enforces pauses, restricts review to reports and pr
     expect((await pause(scope, false)).status).toBe(200);
   }
   const input = { kind: 'gift', version: 0 };
+  const inventory = async () =>
+    (await callJson(ctx.env, 'GET', '/v1/items?physique=1&portraitCount=1', { cookie })).json();
+  expect(await inventory()).toMatchObject({ data: { portrait: 1 } });
   const legacy = await callJson(ctx.env, 'POST', '/v1/portraits/open', { cookie });
   expect(await legacy.json()).toMatchObject({ data: { enabled: false, sales: false } });
   expect((await generate(cookie, { ...input, consent: true })).ok).toBe(false);
@@ -226,6 +229,7 @@ it('blocks sensitive inputs, enforces pauses, restricts review to reports and pr
   providerMock(good);
   const id = crypto.randomUUID();
   expect((await generate(cookie, input, id)).status).toBe(204);
+  expect(await inventory()).toMatchObject({ data: { portrait: 0 } });
   const review = { action: 'review', profile: profileId, id, decision: 'view' };
   expect((await send(review)).status).toBe(404);
   const report = await callJson(ctx.env, 'POST', '/v1/voices', {

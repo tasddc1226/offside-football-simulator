@@ -2,6 +2,13 @@ import type { Translation } from '../core';
 import type { WebPayMsgs } from '../ko/webPay';
 
 export const webPay: Translation<WebPayMsgs> = {
+  portraitTitle: 'AIポートレート作成券',
+  portraitNote:
+    '選手写真のAI保管庫で写真をドット絵にします。購入した券1枚につき同じ写真で1回再試行できます。',
+  rerollTitle: 'リロール券',
+  boostTitle: 'ポテンシャル強化券',
+  rerollNote: '選手候補を引き直せます。',
+  quantity: (p) => `${p.n}枚`,
   title: 'ウェブで購入',
   sub: 'カード・PayPal・各国の決済手段で購入できます。このオーナーアカウントにすぐ入ります。',
   pack: (p) =>

@@ -6,6 +6,8 @@ import { resumeFixture } from './fixtures/career-save.js';
 // 결제창에서 돌아오면(`/?webpay=<주문>`) 주문 상태를 물어 결과를 알린다. 엑솔라 결제창은 가짜 페이지로 바꾼다.
 // T-11-471 앱 스토어 묶음과 같은 자리(아이템별 상점 카드 · 선수 탭 강화 · 이름 변경 창)에 보이고, 결제를 시작한 화면으로 돌아온다.
 
+const PORTRAIT_1 = 'com.offsidelab.app.portrait_1';
+const PORTRAIT_3 = 'com.offsidelab.app.portrait_3';
 const REROLL_15 = 'com.offsidelab.app.reroll_15';
 const BOOST_3 = 'com.offsidelab.app.boost_3';
 const BOOST_100 = 'com.offsidelab.app.boost_100';
@@ -16,6 +18,8 @@ const config = {
   enabled: true,
   products: [
     { productId: 'com.offsidelab.app.reroll_5', item: 'reroll', qty: 5, amount: 1100 },
+    { productId: PORTRAIT_1, item: 'portrait', qty: 1, amount: 1100 },
+    { productId: PORTRAIT_3, item: 'portrait', qty: 3, amount: 2200 },
     { productId: REROLL_15, item: 'reroll', qty: 15, amount: 2200 },
     { productId: BOOST_3, item: 'boost', qty: 3, amount: 1100 },
     { productId: BOOST_100, item: 'boost', qty: 100, amount: 19800 },
@@ -42,6 +46,9 @@ async function setup(page: Page, cfg: unknown) {
   );
   await page.route(`${API}/v1/items`, (r) =>
     r.fulfill(ok({ reroll: 0, boost: 0, scout: 0, rename: 0 })),
+  );
+  await page.route(`${API}/v1/items?physique=1&portraitCount=1`, (r) =>
+    r.fulfill(ok({ reroll: 0, boost: 0, scout: 0, rename: 0, portrait: 2 })),
   );
   let configCalls = 0;
   await page.route(
@@ -86,22 +93,58 @@ test('상점 화면: 아이템마다 앱과 같은 가격의 묶음을 보이고
   await page.locator('[data-act="owner"]').click();
   await page.locator('[data-act="shop"]').click();
   const boost = page.locator('[data-boost-shop]');
-  await expect(boost.locator('[data-web-pay-packs="boost"]')).toContainText(
+  await expect(boost.locator(`[data-web-pay-product="${BOOST_3}"]`)).toHaveAccessibleName(
     '잠재력 강화권 3장 · 1,100원',
   );
-  await expect(page.locator('[data-scout-shop] [data-web-pay-packs="scout"]')).toContainText(
-    '프리미엄 스카우트권 1장 · 1,100원',
-  );
-  await expect(page.locator('[data-rename-shop] [data-web-pay-packs="rename"]')).toContainText(
-    '선수 이름 변경권 5장 · 1,100원',
-  );
+  await expect(
+    page.locator('[data-scout-shop] [data-web-pay-packs="scout"] button'),
+  ).toHaveAccessibleName('프리미엄 스카우트권 1장 · 1,100원');
+  await expect(
+    page.locator('[data-rename-shop] [data-web-pay-packs="rename"] button'),
+  ).toHaveAccessibleName('선수 이름 변경권 5장 · 1,100원');
   // 다른 아이템 상품은 섞이지 않는다.
   await expect(boost.locator('[data-web-pay-product]')).toHaveCount(2);
   await expect(page.locator('[data-scout-shop]')).not.toContainText('앱에서 살 수 있어요');
   expect(calls()).toBe(1);
 });
 
+test('portrait sales pause hides the card but leaves other offers available', async ({ page }) => {
+  await setup(page, { ...config, products: config.products.filter((p) => p.item !== 'portrait') });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="shop"]').click();
+  await expect(page.locator('[data-boost-shop]')).toBeVisible();
+  await expect(page.locator('[data-portrait-shop]')).toHaveCount(0);
+});
 for (const width of [320, 390]) {
+  test(`portrait shop shows both quantities and confirms before checkout at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await setup(page, config);
+    const orderBody = await fakePayStation(page);
+    await page.goto('/');
+    await page.locator('[data-act="owner"]').click();
+    await page.locator('[data-act="shop"]').click();
+    const card = page.locator('[data-portrait-shop]');
+    await expect(card).toContainText('보유 2장');
+    const one = card.locator(`[data-web-pay-product="${PORTRAIT_1}"]`);
+    const three = card.locator(`[data-web-pay-product="${PORTRAIT_3}"]`);
+    await expect(one).toHaveAccessibleName('AI 초상화 생성권 1장 · 1,100원');
+    await expect(three).toHaveAccessibleName('AI 초상화 생성권 3장 · 2,200원');
+    await one.click();
+    await card.locator('[data-act="web-pay-cancel"]').click();
+    await three.click();
+    await expect(card.locator('[data-web-pay-confirm]')).toContainText(
+      'AI 초상화 생성권 3장 · 2,200원',
+    );
+    expect(orderBody()).toBeNull();
+    await expect(page.locator('body')).toHaveJSProperty('scrollWidth', width);
+    await card.locator('[data-act="web-pay-other"]').click();
+    await page.waitForURL(/sandbox-secure\.xsolla\.com/);
+    expect(orderBody()).toEqual({ productId: PORTRAIT_3 });
+  });
+
   test(`100-ticket pack shows its price and opens the correct order at ${width}px`, async ({
     page,
   }, testInfo) => {
@@ -112,7 +155,9 @@ for (const width of [320, 390]) {
     await page.locator('[data-act="owner"]').click();
     await page.locator('[data-act="shop"]').click();
     const button = page.locator(`[data-web-pay-product="${BOOST_100}"]`);
-    await expect(button).toHaveText('잠재력 강화권 100장 · 19,800원');
+    await expect(button).toHaveAccessibleName('잠재력 강화권 100장 · 19,800원');
+    await expect(button).toContainText('100장');
+    await expect(button).toContainText('19,800원');
     await button.scrollIntoViewIfNeeded();
     const box = await button.boundingBox();
     expect(box).not.toBeNull();

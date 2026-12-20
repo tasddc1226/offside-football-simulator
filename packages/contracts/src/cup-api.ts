@@ -250,6 +250,7 @@ export const OwnerItemsResponseSchema = z.strictObject({
   scout: z.number().int().min(0),
   /** T-11-377 선수 이름 변경권. 옛 서버 응답에는 없다. */
   rename: z.number().int().min(0).optional(),
+  portrait: z.number().int().nonnegative().optional(),
   portraitSales: z.boolean().optional(),
   physique: z.number().int().nonnegative().optional(),
   iap: z.strictObject({ account: z.uuid(), stores: z.array(IapStoreSchema) }).optional(),
