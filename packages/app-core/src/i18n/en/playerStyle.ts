@@ -34,7 +34,15 @@ export const playerStyle: Translation<typeof playerStyleText> = {
   add: 'Add photo',
   change: 'Change photo',
   remove: 'Remove photo',
-  local: 'Only visible on this device. Rankings and guilds show your pixel player.',
+  transfer:
+    'Only AI generation sends the cropped image to OpenAI in the US. Abuse logs are normally kept up to 30 days. You can still use a regular photo without agreeing.',
+  flag: 'Report inappropriate portrait',
+  flagHint: 'Send the portrait ID to support without resending the photo?',
+  flagSend: 'Send report',
+  flagDone: 'Report received.',
+  flagFailed: 'Could not send the report. Please try again.',
+  local:
+    'Regular photos stay on this device. AI portraits are also saved to your account. Rankings and guilds show your pixel player.',
   error: 'Couldn’t save. Try a smaller photo.',
   frame: 'Profile frame',
   plain: 'Classic',

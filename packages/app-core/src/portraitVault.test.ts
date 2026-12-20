@@ -45,3 +45,28 @@ it.each(['success', 'dismiss', 'failure', 'stale'])(
     expect(api).toHaveBeenCalledTimes(3);
   },
 );
+const sendVoice = vi.hoisted(() => vi.fn());
+vi.mock('./api/voices.js', () => ({ sendVoice }));
+it('reports only the selected output ID after confirmation, without photos', async () => {
+  const v = createVault();
+  api
+    .mockReset()
+    .mockResolvedValueOnce({ ok: true, data: { entries: [{ id: 'mine', image: 'private' }] } });
+  await v.refresh();
+  v.flag('foreign');
+  await v.sendFlag();
+  v.flag('mine');
+  v.cancelFlag();
+  await v.sendFlag();
+  expect(sendVoice).not.toHaveBeenCalled();
+  v.flag('mine');
+  sendVoice.mockResolvedValueOnce({ ok: true });
+  await Promise.all([v.sendFlag(), v.sendFlag()]);
+  expect(sendVoice).toHaveBeenCalledTimes(1);
+  expect(sendVoice).toHaveBeenCalledWith({
+    kind: 'other',
+    screen: 'portrait',
+    body: 'Inappropriate AI portrait / mine',
+  });
+  expect(v.snapshot().flag?.state).toBe('flagDone');
+});

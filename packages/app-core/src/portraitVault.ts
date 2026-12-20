@@ -6,6 +6,7 @@ const path = '/v1/portraits';
 export type PortraitPreview = { source: string; id: string; result?: string };
 export type VaultState = {
   preview?: PortraitPreview;
+  flag?: { id: string; state: 'confirm' | 'sending' | 'flagDone' | 'flagFailed' };
   page?: PortraitPageData;
   offset: number;
   busy: boolean;
@@ -84,6 +85,32 @@ export function createVault() {
     refresh,
     prepare,
     confirm,
+    flag(id: string) {
+      if (!state.page?.entries.some((e) => e.id === id) || state.flag?.state === 'sending') return;
+      set({ ...state, flag: { id, state: 'confirm' } });
+    },
+    cancelFlag() {
+      const { flag, ...next } = state;
+      if (flag && flag.state !== 'sending') set(next);
+    },
+    async sendFlag() {
+      const flag = state.flag;
+      if (!flag || !['confirm', 'flagFailed'].includes(flag.state)) return;
+      const { id } = flag;
+      set({ ...state, flag: { id, state: 'sending' } });
+      try {
+        const { sendVoice } = await import('./api/voices.js');
+        const r = await sendVoice({
+          kind: 'other',
+          screen: 'portrait',
+          body: 'Inappropriate AI portrait / ' + id,
+        });
+        if (state.flag?.id === id)
+          set({ ...state, flag: { id, state: r.ok ? 'flagDone' : 'flagFailed' } });
+      } catch {
+        if (state.flag?.id === id) set({ ...state, flag: { id, state: 'flagFailed' } });
+      }
+    },
     dismissPreview() {
       const { preview, ...next } = state;
       if (preview) set(next);

@@ -10,7 +10,7 @@ const PortraitProgress = lazy(() => import('./PortraitProgress'));
 export function PortraitVault({ image, apply }: { image: string; apply: (url: string) => void }) {
   const [vault] = useState(createVault);
   const [opened, setOpen] = useState(false);
-  const { preview, page, status, confirmation, busy, offset } = useSyncExternalStore(
+  const { flag, preview, page, status, confirmation, busy, offset } = useSyncExternalStore(
     vault.subscribe,
     vault.snapshot,
   );
@@ -47,6 +47,7 @@ export function PortraitVault({ image, apply }: { image: string; apply: (url: st
                     style={{ alignSelf: 'center', width: 104, height: 104, borderRadius: 12 }}
                   />
                   <Txt bold>{L[confirmation.kind]}</Txt>
+                  <Txt v="sm">{L.transfer}</Txt>
                   <Txt v="sm">{L.consent}</Txt>
                   <Btn kind="primary" onPress={() => void vault.confirm(image)}>
                     {L.agree}
@@ -93,6 +94,32 @@ export function PortraitVault({ image, apply }: { image: string; apply: (url: st
                           image !== e.image && (
                             <Btn onPress={() => vault.prepare(image, e.id)}>{L.retry}</Btn>
                           )}
+                        {flag?.id === e.id ? (
+                          <>
+                            <Txt accessibilityLiveRegion="polite" v="sm">
+                              {flag.state === 'flagDone' || flag.state === 'flagFailed'
+                                ? L[flag.state]
+                                : L.flagHint}
+                            </Txt>
+                            {flag.state !== 'flagDone' && (
+                              <>
+                                <Btn
+                                  disabled={flag.state === 'sending'}
+                                  onPress={() => void vault.sendFlag()}
+                                >
+                                  {L.flagSend}
+                                </Btn>
+                                <Btn disabled={flag.state === 'sending'} onPress={vault.cancelFlag}>
+                                  {L.cancel}
+                                </Btn>
+                              </>
+                            )}
+                          </>
+                        ) : (
+                          <Btn sm onPress={() => vault.flag(e.id)}>
+                            {L.flag}
+                          </Btn>
+                        )}
                       </View>
                     </View>
                   ))}

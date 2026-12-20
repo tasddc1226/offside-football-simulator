@@ -2,23 +2,29 @@
   "id": "player-style-1220",
   "title": "선수 사진과 골 세리머니",
   "items": [
-    "이 기기에 선수 사진을 넣고 골 세리머니를 골라요. 멤버십에는 전용 테두리와 동작, 은퇴 카드가 추가돼요."
+    "이 기기에 선수 사진을 넣고 골 세리머니를 골라요. 멤버십에는 전용 테두리와 동작, 은퇴 카드가 추가돼요.",
+    "AI 초상화 보관함을 지원하는 버전에서는 사진을 도트 초상화로 만들고 다른 커리어에서도 꺼내 쓸 수 있어요."
   ],
   "en": {
     "title": "Photos and celebrations",
     "items": [
-      "Add a local player photo and choose goal celebrations. Members get extra frames, moves and a retirement card style."
+      "Add a local player photo and choose goal celebrations. Members get extra frames, moves and a retirement card style.",
+      "On supported versions, turn photos into pixel portraits and reuse them across careers."
     ]
   },
   "ja": {
     "title": "選手写真とゴール演出",
     "items": [
-      "端末の写真とゴール後の動作を選べます。会員限定の枠・動作・引退カードも追加しました。"
+      "端末の写真とゴール後の動作を選べます。会員限定の枠・動作・引退カードも追加しました。",
+      "対応バージョンでは写真をドット絵にし、別のキャリアでも使えます。"
     ]
   },
   "zh": {
     "title": "照片與進球慶祝",
-    "items": ["可選本機照片和進球慶祝動作。會員另享專屬外框、動作與退役卡。"]
+    "items": [
+      "可選本機照片和進球慶祝動作。會員另享專屬外框、動作與退役卡。",
+      "支援此功能的版本可將照片製成像素肖像，在其他生涯中也能使用。"
+    ]
   },
   "availability": "web-app"
 }

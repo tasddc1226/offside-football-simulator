@@ -595,6 +595,8 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'last_test_sent_at',
     'permission',
   ],
+  portrait_grants: ['profile_id', 'period', 'qty'],
+  portrait_renders: ['profile_id', 'id', 'created', 'kind', 'source', 'retry_of', 'image'],
   profiles: [
     'avatar_id',
     // T-11-616 새 이름 점검 기준 시각.

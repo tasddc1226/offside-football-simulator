@@ -22,6 +22,7 @@
     <div class="confirm">
      <img src={image} alt={L.photo}/>
      <b>{L[$vault.confirmation.kind]}</b>
+     <small>{L.transfer}</small>
      <small>{L.consent}</small>
      <button class="btn btn-primary" type="button" onclick={()=>vault.confirm(image)}>{L.agree}</button>
      <button class="btn" type="button" onclick={vault.cancel}>{L.cancel}</button>
@@ -43,6 +44,16 @@
         <button type="button" class="btn" aria-pressed={image===e.image} onclick={()=>apply(e.image)}>{image===e.image?'✓ ':''}{L.apply}</button>
         {#if e.canRetry && page.enabled && !page.busy && image && image!==e.image}
          <button class="btn" type="button" onclick={()=>vault.prepare(image,e.id)}>{L.retry}</button>
+        {/if}
+        {#if $vault.flag?.id===e.id}
+          {@const state=$vault.flag.state}
+          <small role="status">{state==='flagDone'||state==='flagFailed'?L[state]:L.flagHint}</small>
+          {#if state!=='flagDone'}
+            <button class="btn" type="button" disabled={state==='sending'} onclick={()=>vault.sendFlag()}>{L.flagSend}</button>
+            <button class="btn" type="button" disabled={state==='sending'} onclick={vault.cancelFlag}>{L.cancel}</button>
+          {/if}
+        {:else}
+          <button type="button" class="btn" onclick={()=>vault.flag(e.id)}>{L.flag}</button>
         {/if}
        </div>
       </div>
