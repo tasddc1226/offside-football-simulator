@@ -12,6 +12,8 @@
   import { appFormatText as W } from '@offside/app-core/i18n/ko/appFormat';
   import { avatarLookText as L } from '@offside/app-core/i18n/ko/avatarLook';
   import { avatarRecordText as R } from '@offside/app-core/i18n/ko/avatarRecord';
+  import Portrait from './Portrait.svelte';
+  import StyleEditor from './StyleEditor.svelte';
   import PixelAvatar from './PixelAvatar.svelte';
   import { toastState } from './state.svelte.js';
   import { save, toast } from './helpers.js';
@@ -112,12 +114,13 @@
     </div>
     <div class="look-scroll">
     <header class="look-head">
-      <div class="look-preview"><PixelAvatar {spec} /></div>
+      <div class="look-preview"><Portrait cid={s.cid} trophy={s.trophies.length>0}><PixelAvatar {spec} /></Portrait></div>
       <div>
         <p class="look-money" data-look-money>{L.money({ money: W.won({ v: fmtMoney(s.money) }) })}</p>
         <p class="muted fs-sm">{editable ? L.intro : L.locked}</p>
       </div>
     </header>
+    {#if !s.daily}<StyleEditor cid={s.cid} trophy={s.trophies.length>0} counts={s.celebrations?.counts??[]}/>{/if}
     <div class="look-rows">
       {#each rows as r (r.item)}
         <section class="look-row" data-look-item={r.item}>

@@ -35,6 +35,7 @@ import { DISPLAY, rem } from '../../theme/type';
 import { ActionBar } from '../../ui/ActionBar';
 import { Btn } from '../../ui/Btn';
 import { PitchCard } from '../../ui/Card';
+import { Portrait } from '../../components/PlayerStyle';
 import { PixelAvatar } from '../../ui/PixelAvatar';
 import { ClubBadge } from '../../ui/ClubBadge';
 import { Press } from '../../ui/Press';
@@ -387,7 +388,9 @@ export default function Game() {
                 accessibilityLabel={LK.open}
                 onPress={openLook}
               >
-                <PixelAvatar spec={avatar} width={avatarW} />
+                <Portrait cid={s.cid} trophy={s.trophies.length > 0} size={avatarW}>
+                  <PixelAvatar spec={avatar} width={avatarW} />
+                </Portrait>
                 <AvatarHint fresh={!lookSeenNow} />
               </Press>
               <View style={{ flex: 1 }}>

@@ -22,6 +22,8 @@ export const IAP_PRICE_KRW: Record<IapProductId | typeof REMOVE_ADS_PRODUCT, num
   'com.offsidelab.app.scout_50': 39500,
   'com.offsidelab.app.rename_5': 1100,
   'com.offsidelab.app.physique_1': 1100,
+  'com.offsidelab.app.portrait_1': 1100,
+  'com.offsidelab.app.portrait_3': 2200,
   [REMOVE_ADS_PRODUCT]: 6600,
 };
 

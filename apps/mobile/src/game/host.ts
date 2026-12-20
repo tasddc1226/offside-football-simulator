@@ -6,6 +6,8 @@ import '../platform/gameCenter';
 import { analytics, trackPage, trackFunnel } from '../analytics';
 import * as Haptics from 'expo-haptics';
 import { createSheetController } from '@offside/app-core/sheet-controller';
+import { accountCache } from '../store';
+import { clubMemberNow } from '@offside/app-core/account';
 import { createGameActions } from '@offside/app-core/game-actions';
 import { createUploader } from '@offside/app-core/upload';
 import { takeAdUsage } from '../platform/adUsage';
@@ -109,6 +111,7 @@ export const {
   planPremiumScout,
   revealCandidatePotential,
 } = createGameActions({
+  styleMember: () => clubMemberNow(accountCache.value),
   wingerPlaytest:
     process.env.EXPO_PUBLIC_WINGER_PLAYTEST === 'sample'
       ? 'sample'

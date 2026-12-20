@@ -2687,6 +2687,7 @@ export const memberships = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.store, table.chainId] }),
+    index('memberships_until_idx').on(table.until, table.profileId),
     index('memberships_profile_idx').on(table.profileId, table.until),
   ],
 );
@@ -3037,4 +3038,41 @@ export const guildWeekMembers = sqliteTable(
     claimedAt: text('claimed_at'),
   },
   (t) => [primaryKey({ columns: [t.week, t.profileId] })],
+);
+
+// Source photographs never enter D1. A successful render is both an ownership record and a debit.
+export const portraitGrants = sqliteTable(
+  'portrait_grants',
+  {
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    period: text('period').notNull(),
+    qty: integer('qty').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.profileId, t.period] })],
+);
+
+export const portraitRenders = sqliteTable(
+  'portrait_renders',
+  {
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    id: text('id').notNull(),
+    created: text('created').notNull(),
+    kind: text('kind', { enum: ['paid', 'gift', 'retry'] }).notNull(),
+    source: text('source').notNull(),
+    retryOf: text('retry_of'),
+    image: text('image'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.profileId, t.id] }),
+    uniqueIndex('portrait_retry').on(t.profileId, t.retryOf),
+    index('portrait_library').on(t.profileId, t.created, t.id),
+    index('portrait_debits').on(t.profileId, t.kind),
+    index('portrait_pending')
+      .on(t.profileId, t.created)
+      .where(sql`image IS NULL`),
+  ],
 );

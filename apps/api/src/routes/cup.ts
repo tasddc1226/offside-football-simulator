@@ -782,6 +782,12 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
       {
         ...items,
         iap,
+        ...(c.env.PORTRAITS_ENABLED === '1' &&
+        c.env.PORTRAIT_API_KEY &&
+        c.env.PORTRAIT_SALES === '1' &&
+        c.req.query('portrait') === '1'
+          ? { portraitSales: true }
+          : {}),
         ...(c.req.query('physique') === '1' && (await physiqueOpen(getDb(c)))
           ? { physique: await physiqueTickets(getDb(c), me.id) }
           : {}),

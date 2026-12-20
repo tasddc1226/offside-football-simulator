@@ -129,15 +129,17 @@ async function claim(
   await finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
   const { item } = IAP_PRODUCTS[productId];
   toast(
-    item === 'physique'
-      ? L.physiqueDone
-      : item === 'boost'
-        ? L.boostDone({ n: r.data.boost })
-        : item === 'scout'
-          ? SL.got({ n: r.data.scout })
-          : item === 'rename'
-            ? L.renameDone({ n: r.data.rename ?? 0 })
-            : L.rerollDone({ n: r.data.reroll }),
+    item === 'portrait'
+      ? L.portraitDone
+      : item === 'physique'
+        ? L.physiqueDone
+        : item === 'boost'
+          ? L.boostDone({ n: r.data.boost })
+          : item === 'scout'
+            ? SL.got({ n: r.data.scout })
+            : item === 'rename'
+              ? L.renameDone({ n: r.data.rename ?? 0 })
+              : L.rerollDone({ n: r.data.reroll }),
   );
   return true;
 }
@@ -209,7 +211,11 @@ export async function syncIapItems(): Promise<boolean> {
   try {
     const [products, pending] = await Promise.all([
       fetchProducts({
-        skus: IAP_PRODUCT_IDS.filter((id) => id !== PHYSIQUE_SKU || r.data.physique !== undefined),
+        skus: IAP_PRODUCT_IDS.filter((id) =>
+          IAP_PRODUCTS[id].item === 'portrait'
+            ? process.env.EXPO_PUBLIC_PORTRAITS === '1' && !!r.data.portraitSales
+            : id !== PHYSIQUE_SKU || r.data.physique !== undefined,
+        ),
         type: 'in-app',
       }),
       getAvailablePurchases(),
@@ -243,11 +249,13 @@ export async function syncIapItems(): Promise<boolean> {
 /** 상품 하나 사기(entry: 누른 자리, 계측에만 쓴다). 결과는 구매 이벤트로 온다. */
 export async function buyIapItem(productId: IapProductId, entry: CommerceEntry = 'shop') {
   if (!STORE_SUPPORTED || iapItems.busy || !account) return;
-  if (productId === PHYSIQUE_SKU) {
+  const portrait = IAP_PRODUCTS[productId].item === 'portrait';
+  if (portrait && process.env.EXPO_PUBLIC_PORTRAITS !== '1') return;
+  if (productId === PHYSIQUE_SKU || portrait) {
     const current = await readPhysiqueAvailability();
     if (
       !current.ok ||
-      current.data.physique === undefined ||
+      (portrait ? !current.data.portraitSales : current.data.physique === undefined) ||
       !current.data.iap?.stores.includes(STORE) ||
       current.data.iap.account !== account ||
       iapItems.busy ||

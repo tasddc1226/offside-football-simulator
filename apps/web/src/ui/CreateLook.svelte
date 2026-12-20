@@ -7,8 +7,13 @@
   import { createText as L } from '@offside/app-core/i18n/ko/create';
   import { avatarLookText as A } from '@offside/app-core/i18n/ko/avatarLook';
   import { appState, draftCid } from './state.svelte.js';
+  import Portrait from './Portrait.svelte';
+  import StyleEditor from './StyleEditor.svelte';
   import PixelAvatar from './PixelAvatar.svelte';
 
+  import {playerStyleText as P} from '@offside/app-core/i18n/ko/playerStyle';
+  let editor: HTMLDialogElement;
+  let opened = $state(false);
   const C = appState.C;
   const cid = draftCid(C);
   const spec = $derived(createAvatarSpec(cid, C.look));
@@ -19,7 +24,11 @@
 <div class="field create-look" data-create-look>
   <span class="lbl">{L.lookTitle}</span>
   <div class="cl-wrap">
-    <div class="cl-preview" role="img" aria-label={L.lookPreview}><PixelAvatar {spec} /></div>
+    <button type="button" class="cl-preview" data-act="create-photo" aria-label={P.photo} aria-haspopup="dialog"
+      onclick={()=>{opened = true; editor.showModal();}}>
+      <Portrait {cid}><PixelAvatar {spec} /></Portrait>
+      <span>{P.photo}</span>
+    </button>
     <div class="cl-rows">
       {#each rows as r (r.item)}
         <div class="cl-row" data-look-item={r.item}>
@@ -38,9 +47,22 @@
     </div>
   </div>
   <p class="muted fs-sm cl-note">{L.lookNote}</p>
+  <dialog bind:this={editor} aria-label={P.photo} onclose={()=>opened=false}>
+    <header><b>{P.photo}</b><button type="button" class="btn" onclick={()=>editor.close()}>{A.close}</button></header>
+    {#if opened}
+      <div class="selected"><Portrait {cid}><PixelAvatar {spec} /></Portrait></div>
+      <StyleEditor {cid} creating/>
+    {/if}
+  </dialog>
 </div>
 
 <style>
+  dialog {width:min(94vw,440px);max-height:88dvh;background:var(--surface);color:var(--ink);padding:0 14px;border:0;border-radius:var(--radius-lg);overscroll-behavior:contain;margin:auto}
+  dialog::backdrop {background:rgb(0 0 0 / 62%)}
+  header {display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;background:var(--surface);padding:12px 0}
+  .selected {text-align:center;padding-top:10px}
+  .cl-preview {border:0;cursor:pointer;width:88px;display:grid;justify-items:center;gap:6px}
+  .cl-preview span {display:block;color:var(--on-pitch);font-weight:700;font-size:var(--fs-label);line-height:1.2}
   .cl-wrap {display:flex;gap:12px;align-items:flex-start;}
   .cl-preview {flex:none;padding:8px;border-radius:var(--radius-md);background:var(--pitch);position:sticky;top:8px;}
   .cl-rows {flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}

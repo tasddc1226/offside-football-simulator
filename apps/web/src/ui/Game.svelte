@@ -10,7 +10,11 @@
   import { appState, type Tab } from './state.svelte.js';
   import { goHome } from './nav.js';
   import { rootHere } from './history.svelte.js';
-  import { advance, nextPending } from './actions.js';
+  import {onMount} from 'svelte';
+  import {accountCache,ensureAccount} from './account-state.svelte.js';
+  import {clubMemberNow} from '@offside/app-core/account';
+  import {hasSessionHint} from '@offside/app-core/api/client';
+  import { careerStyle,advance, nextPending } from './actions.js';
   import { loadGameSheets } from './sheets/gameSheets.svelte.js';
   import { buzz, dur } from './motion.js';
   import ClubBadge from './ClubBadge.svelte';
@@ -35,6 +39,7 @@
   import { avatarSpec } from '@offside/game/avatar';
   import { avatarLookText as LK } from '@offside/app-core/i18n/ko/avatarLook';
   import { lookSeen, markLookSeen } from '@offside/app-core/lookSeen';
+  import Portrait from './Portrait.svelte';
   import PixelAvatar from './PixelAvatar.svelte';
   import { renameText as RN } from '@offside/app-core/i18n/ko/rename';
   import { playerEditText as PE } from '@offside/app-core/i18n/ko/playerEdit';
@@ -58,6 +63,11 @@
   // T-10-104: 이벤트·결산·이적시장 시트 본문도 게임 청크다 — 첫 시트가 뜨기 전에 미리 받아 둔다.
   void loadGameSheets().catch(() => {});
 
+  onMount(()=>{
+    careerStyle.member=()=>clubMemberNow(accountCache.value);
+    if(hasSessionHint())ensureAccount();
+    return ()=>{careerStyle.member=()=>false};
+  });
   const s = $derived(appState.G!);
   // OVR 숫자 트윈(T-10-003 goal 3): 훈련·이벤트 결과로 능력치가 바뀔 때마다 즉시 점프하는 대신
   // 짧게 카운트업/다운한다. 감속 모션이면 duration 0으로 즉시 반영(기존 동작과 동일).
@@ -150,7 +160,7 @@
   {#if s.daily}<div class="daily-band fs-sm" style="text-align:center;font-weight:700;padding:8px 4px;line-height:1.5" data-daily-band role="status">{dailyBand(s.daily.day, now, s.career.length)}</div>{/if}
   <section class="player">
     <div class="chalk"></div>
-    <button class="avatar-btn" class:fresh={!lookSeenNow} data-act="avatar-look" aria-label={LK.open} onclick={openLook}><PixelAvatar spec={avatar} /><span class="avatar-chip" aria-hidden="true">✎ {LK.chip}</span></button>
+    <button class="avatar-btn" class:fresh={!lookSeenNow} data-act="avatar-look" aria-label={LK.open} onclick={openLook}><Portrait cid={s.cid} trophy={s.trophies.length>0}><PixelAvatar spec={avatar} /></Portrait><span class="avatar-chip" aria-hidden="true">✎ {LK.chip}</span></button>
     <div>
       <div class="shirt">No.{s.number} · {posLabel(s)}</div>
       {#if title}<button class="card-title r{title.rarity}" data-act="titles" aria-label={T.titleOpen({ name: tn(title.name) })} onclick={openTitles}>{tn(title.name)}</button>{/if}

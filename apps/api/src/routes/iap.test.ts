@@ -102,6 +102,32 @@ describe('T-11-174 인앱 상품 구매 확인', () => {
     expect(res.data.iap?.stores).toEqual(['apple', 'google']);
   });
 
+  it('advertises portrait packs only when enabled and settles an already verified receipt once', async () => {
+    const me = await issueGoogleCookie(ctx);
+    const path = '/v1/items?portrait=1';
+    const catalogue = async () =>
+      ItemsRes.parse(await (await call('GET', path, { cookie: me.cookie })).json()).data;
+    expect((await catalogue()).portraitSales).toBeUndefined();
+    Object.assign(ctx.env, {
+      PORTRAITS_ENABLED: '1',
+      PORTRAIT_SALES: '1',
+      PORTRAIT_API_KEY: 'test',
+    });
+    expect((await catalogue()).portraitSales).toBe(true);
+    const productId = 'com.offsidelab.app.portrait_1';
+    appleTx.current = appleFor(me.profileId, { productId });
+    ctx.env.PORTRAIT_SALES = '0';
+    for (let i = 0; i < 2; i++)
+      expect((await claim(me.cookie, { store: 'apple', productId, token: 'jws' })).status).toBe(
+        200,
+      );
+    expect(
+      await ctx.env.DB.prepare("SELECT qty FROM owner_items WHERE item='portrait' AND profile_id=?")
+        .bind(me.profileId)
+        .first('qty'),
+    ).toBe(1);
+  });
+
   it('gates physique receipts before verification and retries an enabled verified purchase exactly once', async () => {
     const me = await issueGoogleCookie(ctx);
     const productId = 'com.offsidelab.app.physique_1';

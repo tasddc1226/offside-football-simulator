@@ -165,7 +165,7 @@ export async function grantIapPurchase(
     transactionId: string;
     profileId: string;
     productId: string;
-    item: OwnerItem | 'physique';
+    item: OwnerItem | 'physique' | 'portrait';
     qty: number;
     test: boolean;
     now: string;
@@ -335,9 +335,16 @@ export async function reinstateIapPurchase(
       .bind(store, transactionId, row.refundedAt, row.revoked, ...g.params),
     ...(back > 0
       ? [
-          grantItemStatement(d1, row.profileId, row.item as OwnerItem | 'physique', back, now, {
-            sql: 'changes() = 1',
-          }),
+          grantItemStatement(
+            d1,
+            row.profileId,
+            row.item as OwnerItem | 'physique' | 'portrait',
+            back,
+            now,
+            {
+              sql: 'changes() = 1',
+            },
+          ),
         ]
       : []),
   ]);

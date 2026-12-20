@@ -28,6 +28,24 @@ function legacy(edit: (g: Record<string, unknown>) => void = () => {}): GameStat
 }
 
 describe('migrateSave (T-10-046)', () => {
+  it('migrates pre-celebration saves and rescues the next event behind an invalid choice', () => {
+    const s = current();
+    delete s.celebrations;
+    s.pending = {
+      type: 'celebration',
+      picks: [1, 1, 42],
+      total: 1,
+      rd: 1,
+      gf: 1,
+      ga: 0,
+      opp: 'pl-3',
+      reason: 'first',
+      next: { type: 'seasonEnd' },
+    };
+    migrateSave(s);
+    expect(s).not.toHaveProperty('celebrations');
+    expect(s.pending).toEqual({ type: 'seasonEnd' });
+  });
   it('preserves drawn winger offers and leaves older careers outside the playtest', () => {
     const s = current();
     expect(loadSave(s)!.G.wingerPath).toBeUndefined();

@@ -25,6 +25,7 @@ import { appState } from '../../store';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
 import { Btn, Press, Txt } from '../../ui';
+import { Portrait, StyleEditor } from '../../components/PlayerStyle';
 import { PixelAvatar } from '../../ui/PixelAvatar';
 
 export function AvatarLook({ close }: { close: () => void }) {
@@ -74,7 +75,9 @@ export function AvatarLook({ close }: { close: () => void }) {
     <TeamDialog pinTitle title={L.title} close={close}>
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }} testID="avatar-look">
         <View style={{ padding: 8, borderRadius: RADIUS.md, backgroundColor: c.pitch }}>
-          <PixelAvatar spec={avatarSpec(shown)} width={72} />
+          <Portrait cid={s.cid} trophy={s.trophies.length > 0} size={72}>
+            <PixelAvatar spec={avatarSpec(shown)} width={72} />
+          </Portrait>
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Txt bold testID="look-money">
@@ -85,6 +88,13 @@ export function AvatarLook({ close }: { close: () => void }) {
           </Txt>
         </View>
       </View>
+      {!s.daily ? (
+        <StyleEditor
+          cid={s.cid}
+          trophy={s.trophies.length > 0}
+          counts={s.celebrations?.counts ?? []}
+        />
+      ) : null}
       {rows.map((r) => (
         <View
           key={r.item}

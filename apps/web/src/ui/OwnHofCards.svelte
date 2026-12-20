@@ -17,7 +17,7 @@
      그다음 이미지를 만들게 칭호 → 이름 공개 → 공유 이미지 순서로 둔다. -->
 {#await import('./titles/TitlePickCard.svelte') then { default: TitlePickCard }}<TitlePickCard {h} />{/await}
 {#if isHofEligible(h.age)}<PublishCard {h} />{/if}
-{#await import('./share/ShareImageCard.svelte') then { default: ShareImageCard }}<ShareImageCard {v} />{/await}
+{#await import('./share/ShareImageCard.svelte') then { default: ShareImageCard }}{#key v.own?.id}<ShareImageCard {v} />{/key}{/await}
 <PassNudgeCard />
 {#if isHofEligible(h.age)}
   <KeepLoginCard id={h.id!} />

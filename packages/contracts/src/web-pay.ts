@@ -48,7 +48,7 @@ export const WebPayConfigResponseSchema = z.strictObject({
     .array(
       z.strictObject({
         productId: z.enum(IAP_PRODUCT_IDS),
-        item: z.enum([...OWNER_ITEMS, 'physique']),
+        item: z.enum([...OWNER_ITEMS, 'physique', 'portrait']),
         qty: z.number().int().min(1),
         amount: z.number().int().min(100),
       }),

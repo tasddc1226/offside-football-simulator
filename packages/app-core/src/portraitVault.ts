@@ -1,0 +1,142 @@
+import { IDEMPOTENCY_KEY_HEADER } from '@offside/contracts/headers';
+import type { PortraitInput, PortraitPageData } from '@offside/contracts';
+import { apiFetch, ownerCachedGet, invalidateApiCache } from './api/client.js';
+
+const path = '/v1/portraits';
+export type PortraitPreview = { source: string; id: string; result?: string };
+export type VaultState = {
+  preview?: PortraitPreview;
+  flag?: { id: string; state: 'confirm' | 'sending' | 'flagDone' | 'flagFailed' };
+  page?: PortraitPageData;
+  offset: number;
+  busy: boolean;
+  status: 'ready' | 'login' | 'failed' | 'rendering' | 'saved';
+  confirmation?: Omit<PortraitInput, 'consent'>;
+};
+export function createVault() {
+  let state: VaultState = { busy: false, offset: 0, status: 'ready' };
+  const subs = new Set<(s: VaultState) => void>();
+  function set(s: VaultState) {
+    state = s;
+    for (const sub of subs) sub(s);
+  }
+  async function refresh(offset = 0, result?: 'saved' | 'failed') {
+    if (state.busy && !result) return;
+    if (!result) set({ busy: true, offset, status: 'ready' });
+    const r = offset
+      ? await ownerCachedGet<PortraitPageData>(path + '?offset=' + offset, 15000)
+      : await apiFetch<PortraitPageData>(path + '/open', { method: 'POST', keepCache: true });
+    if (!offset) invalidateApiCache(path + '?');
+    if (r.ok) {
+      const preview = state.preview;
+      const output =
+        result === 'saved' && preview && r.data.entries.find((e) => e.id === preview.id);
+      set({
+        ...(output && preview ? { preview: { ...preview, result: output.image } } : {}),
+        busy: false,
+        page: r.data,
+        offset,
+        status: r.data.busy ? 'rendering' : (result ?? 'ready'),
+      });
+    } else
+      set({
+        busy: false,
+        offset,
+        status:
+          r.error.reason === 'GOOGLE_LOGIN_REQUIRED' || r.error.code === 'PROFILE_REQUIRED'
+            ? 'login'
+            : 'failed',
+      });
+  }
+  function prepare(image: string, retryOf?: string) {
+    const page = state.page;
+    if (!page?.enabled || page.busy || state.busy || !image) return;
+    const kind = retryOf ? 'retry' : page.gift > 0 ? 'gift' : 'paid';
+    if (kind === 'paid' && page.paid <= 0) return;
+    set({
+      ...state,
+      status: 'ready',
+      confirmation: { image, kind, version: page.version, ...(retryOf ? { retryOf } : {}) },
+    });
+  }
+  async function confirm(current: string) {
+    const input = state.confirmation;
+    if (!input || state.busy || input.image !== current) return;
+    const id = crypto.randomUUID();
+    set({ busy: true, status: 'rendering', offset: 0, preview: { id, source: current } });
+    const r = await apiFetch<void>(path + '/generate', {
+      method: 'POST',
+      headers: { [IDEMPOTENCY_KEY_HEADER]: id },
+      timeoutMs: 135000,
+      keepCache: true,
+      body: JSON.stringify({ ...input, consent: true }),
+    });
+    await refresh(0, r.ok ? 'saved' : 'failed');
+  }
+  return {
+    subscribe(fn: (s: VaultState) => void) {
+      subs.add(fn);
+      fn(state);
+      return () => {
+        subs.delete(fn);
+      };
+    },
+    snapshot: () => state,
+    refresh,
+    prepare,
+    confirm,
+    flag(id: string) {
+      if (!state.page?.entries.some((e) => e.id === id) || state.flag?.state === 'sending') return;
+      set({ ...state, flag: { id, state: 'confirm' } });
+    },
+    cancelFlag() {
+      const { flag, ...next } = state;
+      if (flag && flag.state !== 'sending') set(next);
+    },
+    async sendFlag() {
+      const flag = state.flag;
+      if (!flag || !['confirm', 'flagFailed'].includes(flag.state)) return;
+      const { id } = flag;
+      set({ ...state, flag: { id, state: 'sending' } });
+      try {
+        const { sendVoice } = await import('./api/voices.js');
+        const r = await sendVoice({
+          kind: 'other',
+          screen: 'portrait',
+          body: 'Inappropriate AI portrait / ' + id,
+        });
+        if (state.flag?.id === id)
+          set({ ...state, flag: { id, state: r.ok ? 'flagDone' : 'flagFailed' } });
+      } catch {
+        if (state.flag?.id === id) set({ ...state, flag: { id, state: 'flagFailed' } });
+      }
+    },
+    dismissPreview() {
+      const { preview, ...next } = state;
+      if (preview) set(next);
+    },
+    cancel() {
+      const { page, offset } = state;
+      if (page && !state.busy) set({ page, offset, busy: false, status: 'ready' });
+    },
+  };
+}
+
+// Local preview only. Sweep down through progressively finer mosaics, then
+// keep the last grid while the server finishes. Never infer server progress.
+export const portraitGrids = [16, 24, 40] as const;
+export function portraitSweep(elapsed: number) {
+  const pass = Math.floor(elapsed / 1920);
+  const fraction = (elapsed % 1920) / 1920;
+  return {
+    before: Math.min(pass - 1, 2),
+    after: Math.min(pass, 2),
+    line: pass % 2 ? 1 - fraction : fraction,
+    upward: pass % 2 === 1,
+  };
+}
+export function watchPortraitSweep(draw: (frame: ReturnType<typeof portraitSweep>) => void) {
+  const start = performance.now();
+  const timer = setInterval(() => draw(portraitSweep(performance.now() - start)), 60);
+  return () => clearInterval(timer);
+}

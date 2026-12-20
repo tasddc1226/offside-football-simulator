@@ -1,3 +1,4 @@
+import { memberPortraits } from '../db/repos/portraits.js';
 import { sweepAutomation } from '../db/repos/automationEnforcement.js';
 // T-10-070 매일 KST 04:00(UTC 19:00) cron. 한 단계가 실패해도 나머지는 돈다. 결과는 요청 로그처럼
 // JSON 한 줄로 남긴다(middleware/logger.ts와 같은 모양 — Workers Logs에서 job으로 찾는다).
@@ -36,6 +37,11 @@ export const DAILY_META_KEY = 'cron:daily:last';
 export async function runDaily(env: Bindings, now: number): Promise<DailyResult> {
   const startedAt = Date.now();
   // 정리 먼저 — 그날 백업에 지울 행을 싣지 않는다.
+  if (env.PORTRAITS_ENABLED === '1' && env.PORTRAIT_API_KEY) {
+    await memberPortraits(env.DB, new Date(now).toISOString())
+      .run()
+      .catch(() => console.error('portrait grants failed'));
+  }
   const cleanup = await cleanupExpired(env.DB, now, {}, opsD1(env)).catch(errorOf);
   // 숨기는 쪽이 정리 다음에 돈다. 실패해도 뒤 단계는 돈다.
   const automation =

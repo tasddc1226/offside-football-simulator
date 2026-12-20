@@ -197,7 +197,11 @@ export async function fetchWithTimeout(
 /** keepCache: 조회수 같은 카운터 쓰기 — 메모해 둔 목록을 비울 만큼의 변화가 아니다. */
 export async function apiFetch<T>(
   path: string,
-  { keepCache = false, ...init }: RequestInit & { keepCache?: boolean } = {},
+  {
+    keepCache = false,
+    timeoutMs,
+    ...init
+  }: RequestInit & { keepCache?: boolean; timeoutMs?: number } = {},
 ): Promise<ApiResult<T>> {
   const method = (init.method ?? 'GET').toUpperCase();
   const isMutation =
@@ -216,13 +220,17 @@ export async function apiFetch<T>(
 
   let response: Response;
   try {
-    response = await fetchWithTimeout(`${host.baseUrl}${withLang(path)}`, {
-      ...init,
-      method,
-      headers,
-      ...(body !== undefined ? { body } : {}),
-      ...auth,
-    });
+    response = await fetchWithTimeout(
+      `${host.baseUrl}${withLang(path)}`,
+      {
+        ...init,
+        method,
+        headers,
+        ...(body !== undefined ? { body } : {}),
+        ...auth,
+      },
+      timeoutMs,
+    );
   } catch {
     return failure('NETWORK_ERROR', L.network, true);
   }

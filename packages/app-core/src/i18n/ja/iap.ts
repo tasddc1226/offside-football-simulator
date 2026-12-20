@@ -5,6 +5,8 @@ export const iap: Translation<IapMsgs> = {
   ownedTickets: ({ n }: { n: number }) => `所持 ${n}枚`,
   renameHint: '選手名を変更できます',
   physiqueHint: 'カードの身長と体重を変更できます',
+  portraitPack: (p) => `AIポートレート作成券 ${p.n}枚`,
+  portraitDone: '作成券を受け取りました。保管庫を更新してください。',
   physiqueTitle: '引退カード体格変更券',
   physiqueNote: '所有選手の管理でカードの表示身長と体重を変更できます。試合の能力は変わりません。',
   physiqueHave: '所持変更券',

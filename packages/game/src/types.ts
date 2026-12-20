@@ -366,7 +366,20 @@ export type AfterPhase =
 export type ReturnReply = 'respect' | 'fans' | 'later';
 export type ReturnResult = 'goal' | 'assist' | 'played' | 'bench' | 'unused' | 'injured';
 
+export interface GoalScene {
+  type: 'celebration';
+  rd: number;
+  gf: number;
+  ga: number;
+  opp: string;
+  reason: 'first' | 'newClub' | 'hat' | 'record' | 'goal' | 'return';
+  total: number;
+  picks: number[];
+  reply?: ReturnReply;
+  next: AfterPhase | null;
+}
 export type Pending =
+  | GoalScene
   | {
       type: 'formerAway';
       clubId: string;
@@ -523,6 +536,8 @@ export interface GameState {
   chains: ChainEvent[];
   story: Record<string, StoryState>;
   storyLog: { year: number; key: string; name: string; ending: string }[];
+  /** Stable move IDs. Cosmetic only, never used by the match simulator. */
+  celebrations?: { counts: number[]; last: number[] };
   miles?: { year: number; t: string }[];
   /** T-10-026. 획득한 칭호(획득 순). 칭호 도입 전 저장엔 없다 — 불러올 때 titles.ensureTitles()가 채운다. */
   titles?: { id: string; year: number }[] | undefined;

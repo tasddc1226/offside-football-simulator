@@ -7,18 +7,22 @@ import { createText as L } from '@offside/app-core/i18n/ko/create';
 import { draftCid } from '@offside/app-core/state';
 import { createAvatarSpec } from '@offside/game/avatar';
 import type { CreateLookItem } from '@offside/game/look';
-import { useEffect } from 'react';
+import { playerStyleText as P } from '@offside/app-core/i18n/ko/playerStyle';
+import { TeamDialog } from '../../components/TeamDialog';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSnapshot } from 'valtio';
 import { appState } from '../../store';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
 import { Press, Txt } from '../../ui';
+import { Portrait, StyleEditor } from '../../components/PlayerStyle';
 import { PixelAvatar } from '../../ui/PixelAvatar';
 import { Field } from './parts';
 
 export function CreateLook() {
   const c = useColors();
+  const [opened, setOpened] = useState(false);
   const C = useSnapshot(appState).C;
   // 그리는 중에 상태를 바꾸지 않게, 만들 커리어 ID는 화면이 뜬 뒤 정한다.
   useEffect(() => {
@@ -45,18 +49,22 @@ export function CreateLook() {
         testID="create-look"
         style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}
       >
-        <View
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={L.lookPreview}
+        <Press
+          onPress={() => setOpened(true)}
+          accessibilityLabel={P.photo}
           style={{ padding: 8, borderRadius: RADIUS.md, backgroundColor: c.pitch }}
         >
           {C.cid ? (
-            <PixelAvatar spec={createAvatarSpec(C.cid, C.look)} width={72} />
+            <Portrait cid={C.cid} size={72}>
+              <PixelAvatar spec={createAvatarSpec(C.cid, C.look)} width={72} />
+            </Portrait>
           ) : (
             <View style={{ width: 72, height: 96 }} />
           )}
-        </View>
+          <Txt bold v="sm" style={{ color: c.onPitch, textAlign: 'center', width: 72 }}>
+            {P.photo}
+          </Txt>
+        </Press>
         <View style={{ flex: 1, gap: 10 }}>
           {rows.map((r) => (
             <View key={r.item} style={{ gap: 6 }} testID={`create-look-${r.item}`}>
@@ -128,6 +136,16 @@ export function CreateLook() {
       <Txt v="sm" tone="muted">
         {L.lookNote}
       </Txt>
+      {opened && C.cid ? (
+        <TeamDialog pinTitle title={P.photo} close={() => setOpened(false)}>
+          <View style={{ alignItems: 'center', paddingVertical: 10 }}>
+            <Portrait cid={C.cid} size={72}>
+              <PixelAvatar spec={createAvatarSpec(C.cid, C.look)} width={72} />
+            </Portrait>
+          </View>
+          <StyleEditor creating cid={C.cid} />
+        </TeamDialog>
+      ) : null}
     </Field>
   );
 }

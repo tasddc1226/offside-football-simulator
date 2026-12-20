@@ -17,6 +17,7 @@ export const game: Translation<GameMsgs> = {
   injury: (p) => `Injured · ${p.n} match${p.n === 1 ? '' : 'es'}`,
   titleOpen: (p) => `Main title ${p.name}, open titles`,
   storageFull: "Storage is full, so your progress couldn't be saved. Back it up in Settings.",
+  actGoal: 'Choose a celebration',
   actEvent: '⚡ View event',
   actMarket: 'Choose your next club',
   actSeasonEnd: 'View season review',

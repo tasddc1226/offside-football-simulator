@@ -9,6 +9,8 @@ import { uploadSeason, uploadRetirement } from './uploads.js';
 import { motionOK } from './motion.js';
 import { sheet } from './sheetState.svelte.js';
 
+// The account cache is loaded with the game screen, outside the landing bundle.
+export const careerStyle = { member: (): boolean => false };
 export const {
   advance,
   nextPending,
@@ -28,6 +30,7 @@ export const {
   planPremiumScout,
   revealCandidatePotential,
 } = createGameActions({
+  styleMember: () => careerStyle.member(),
   wingerPlaytest:
     import.meta.env.VITE_WINGER_PLAYTEST === 'sample'
       ? 'sample'

@@ -260,3 +260,4 @@ export * from './admin-schedules.js';
 export * from './squad-tour-api.js';
 export * from './daily-challenge-api.js';
 export * from './guild-api.js';
+export * from './portrait.js';

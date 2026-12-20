@@ -93,6 +93,40 @@ describe('T-11-454 웹 결제(엑솔라)', () => {
   const items = async (cookie: string) =>
     ItemsRes.parse(await (await call('GET', '/v1/items', { cookie })).json()).data;
 
+  it('hides new portraits from legacy clients and settles the authorized bundle after sales close', async () => {
+    const me = await issueGoogleCookie(ctx);
+    stubXsolla();
+    const catalog = async (suffix: string) =>
+      ConfigRes.parse(
+        await (await call('GET', '/v1/web-pay/config' + suffix, { cookie: me.cookie })).json(),
+      ).data.products?.filter((p) => p.item === 'portrait');
+    const productId = 'com.offsidelab.app.portrait_3';
+    expect(await catalog('?portrait=1')).toEqual([]);
+    expect(
+      (await call('POST', '/v1/web-pay/orders', { cookie: me.cookie, body: { productId } })).status,
+    ).toBe(503);
+    Object.assign(ctx.env, {
+      PORTRAITS_ENABLED: '1',
+      PORTRAIT_SALES: '1',
+      WEB_PAY_PORTRAIT_ENABLED: '1',
+      PORTRAIT_API_KEY: 'test',
+    });
+    expect(await catalog('')).toEqual([]);
+    expect(await catalog('?portrait=1')).toMatchObject([
+      { qty: 1, amount: 1100 },
+      { qty: 3, amount: 2200 },
+    ]);
+    await order(me.cookie, productId);
+    ctx.env.PORTRAIT_SALES = '0';
+    const event = paid(1001, me.profileId, {
+      items: [{ sku: productId, type: 'virtual_good', quantity: 1 }],
+    });
+    for (let i = 0; i < 2; i++) expect((await hook(ctx, event)).status).toBe(204);
+    expect(await ctx.db.select().from(iapPurchases)).toMatchObject([{ qty: 3, productId }]);
+    expect((await hook(ctx, { ...event, notification_type: 'order_canceled' })).status).toBe(204);
+    expect((await ctx.db.select().from(iapPurchases))[0]?.revokedQty).toBe(3);
+  });
+
   it('authorizes physique checkout only while open, then delivers and refunds its existing order', async () => {
     const me = await issueGoogleCookie(ctx);
     const productId = 'com.offsidelab.app.physique_1';

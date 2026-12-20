@@ -309,6 +309,7 @@ export type SheetView =
     }
   | {
       kind: 'notice';
+      scorer?: { cid: string; name: string; score: string };
       eyebrow: string;
       title?: string;
       big?: { text: string; ok: boolean };

@@ -1,0 +1,75 @@
+import type { PortraitInput } from '@offside/contracts';
+
+const month = (now: string) => new Date(Date.parse(now) + 9 * 3600000).toISOString().slice(0, 7);
+export const memberPortraits = (db: D1Database, now: string, owner?: string) =>
+  db
+    .prepare(
+      `INSERT OR IGNORE INTO portrait_grants(profile_id,period,qty)
+    SELECT profile_id,?,2 FROM memberships WHERE until>? ${owner ? 'AND profile_id=?' : ''}
+    AND EXISTS(SELECT 1 FROM profiles WHERE id=memberships.profile_id AND deleted_at IS NULL)`,
+    )
+    .bind(month(now), now, ...(owner ? [owner] : []));
+
+export const firstPortrait = (db: D1Database, id: string) =>
+  db
+    .prepare(
+      `INSERT OR IGNORE INTO portrait_grants(profile_id,period,qty)
+  SELECT ?1,'first',1 WHERE EXISTS(SELECT 1 FROM careers c WHERE c.profile_id=?1
+  AND EXISTS(SELECT 1 FROM career_seasons s WHERE s.career_id=c.id))`,
+    )
+    .bind(id);
+
+// A pending reservation counts until completion or timeout. Refunds reduce the paid ledger,
+// never the gift balance. DELETE is restricted to jobs with no output.
+const balances = `SELECT
+  coalesce((SELECT qty FROM owner_items WHERE profile_id=?1 AND item='portrait'),0)
+    -(SELECT count(*) FROM portrait_renders WHERE profile_id=?1 AND kind='paid') paid,
+  coalesce((SELECT sum(qty) FROM portrait_grants WHERE profile_id=?1),0)
+    -(SELECT count(*) FROM portrait_renders WHERE profile_id=?1 AND kind='gift') gift,
+  (SELECT count(*) FROM portrait_renders WHERE profile_id=?1) version,
+  EXISTS(SELECT 1 FROM portrait_renders WHERE profile_id=?1 AND image IS NULL) busy`;
+export async function library(db: D1Database, id: string, offset: number) {
+  const [balance, rows] = await db.batch([
+    db.prepare(balances).bind(id),
+    db
+      .prepare(
+        `SELECT id,image,kind='paid' AND NOT EXISTS(SELECT 1 FROM portrait_renders t WHERE t.profile_id=?1 AND t.retry_of=r.id) AS canRetry
+      FROM portrait_renders r WHERE profile_id=?1 AND image IS NOT NULL ORDER BY created DESC,id DESC LIMIT 7 OFFSET ?2`,
+      )
+      .bind(id, offset),
+  ]);
+  const b = balance!.results[0] as { paid: number; gift: number; version: number; busy: number };
+  const entries = rows!.results as { id: string; image: string; canRetry: number }[];
+  return {
+    ...b,
+    busy: !!b.busy,
+    more: entries.length > 6,
+    entries: entries.slice(0, 6).map((e) => ({ ...e, canRetry: !!e.canRetry })),
+  };
+}
+export function expirePortraits(db: D1Database, id: string, now: string) {
+  return db
+    .prepare('DELETE FROM portrait_renders WHERE profile_id=? AND image IS NULL AND created<?')
+    .bind(id, new Date(Date.parse(now) - 180000).toISOString());
+}
+export async function reservePortrait(
+  db: D1Database,
+  id: string,
+  key: string,
+  now: string,
+  source: string,
+  input: PortraitInput,
+) {
+  const { kind, retryOf, version } = input;
+  if ((kind === 'retry') !== Boolean(retryOf)) return false;
+  const result = await db
+    .prepare(
+      `INSERT OR IGNORE INTO portrait_renders(profile_id,id,created,kind,source,retry_of)
+ SELECT ?1,?2,?3,?4,?5,?6 FROM (${balances}) WHERE NOT busy AND version=?7 AND (
+ (?4='gift' AND gift>0) OR (?4='paid' AND paid>0 AND gift<=0) OR
+ (?4='retry' AND EXISTS(SELECT 1 FROM portrait_renders WHERE profile_id=?1 AND id=?6 AND source=?5 AND kind='paid' AND image IS NOT NULL)))`,
+    )
+    .bind(id, key, now, kind, source, retryOf ?? null, version)
+    .run();
+  return result.meta.changes === 1;
+}

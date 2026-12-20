@@ -1352,6 +1352,13 @@
       "when": 1797470817262,
       "tag": "0196_daily_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "6",
+      "when": 1797733851763,
+      "tag": "0197_portrait_vault",
+      "breakpoints": true
     }
   ]
 }
