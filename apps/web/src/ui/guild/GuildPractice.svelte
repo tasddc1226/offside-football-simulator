@@ -42,5 +42,5 @@
 button,select{min-height:44px;max-width:100%;white-space:normal}
 select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px}
 small{line-height:1.5}
-strong{text-align:center;background:var(--surface2);padding:10px;border-radius:10px}
+strong{text-align:center;background:var(--surface-2);padding:10px;border-radius:10px}
 </style>
