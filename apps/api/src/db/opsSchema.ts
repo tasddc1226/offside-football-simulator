@@ -28,6 +28,7 @@ export const authAttempts = sqliteTable(
         'APPLE_SIGNIN',
         'PROFILE_CREATE',
         'PROFILE_AVATAR',
+        'PORTRAIT_RENDER',
         'CAREER_SEASON',
         'CAREER_RETIRE',
         'CAREER_LOOK',

@@ -5,6 +5,10 @@ import type { ChatRoom } from './chat/room.js';
 import type { LiveHub } from './live/hub.js';
 
 export type Bindings = {
+  PORTRAITS_ENABLED?: string;
+  PORTRAIT_API_KEY?: string;
+  PORTRAIT_SALES?: string;
+  WEB_PAY_PORTRAIT_ENABLED?: string;
   SCHEDULE_DASHBOARD?: { snapshot(): Promise<unknown> };
   CLIENT_ERROR_LIMITER: RateLimit;
   /** 프로필당 분당 시즌 업로드 한도(D1을 쓰지 않는다). 로컬·테스트엔 없을 수 있다 — 없으면 시간당 한도만 본다. */

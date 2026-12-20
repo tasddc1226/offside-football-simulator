@@ -64,6 +64,13 @@ const WEB_GATED: Readonly<Record<string, keyof Bindings>> = {
   'com.offsidelab.app.scout_20': 'WEB_PAY_SCOUT_20_ENABLED',
 };
 const itemOnSale = (env: Bindings, productId: string) => {
+  if (productId.startsWith('com.offsidelab.app.portrait_'))
+    return (
+      env.WEB_PAY_PORTRAIT_ENABLED === '1' &&
+      env.PORTRAIT_SALES === '1' &&
+      env.PORTRAITS_ENABLED === '1' &&
+      !!env.PORTRAIT_API_KEY
+    );
   const gate = WEB_GATED[productId];
   return !gate || env[gate] === '1';
 };
@@ -121,7 +128,10 @@ export function registerWebPayRoutes(app: Hono<AppEnv>) {
         ? {
             enabled,
             products: WEB_PAY_PRODUCTS.filter(
-              (p) => itemOnSale(c.env, p.productId) && (p.productId !== PHYSIQUE_SKU || physique),
+              (p) =>
+                (p.item !== 'portrait' || c.req.query('portrait') === '1') &&
+                itemOnSale(c.env, p.productId) &&
+                (p.productId !== PHYSIQUE_SKU || physique),
             ),
             ...(passOnSale(c.env, now) ? { pass: WEB_PAY_PASS } : {}),
             ...(memberOnSale(c.env) ? { membership: WEB_PAY_MEMBERSHIP } : {}),
@@ -314,7 +324,8 @@ export function registerWebPayRoutes(app: Hono<AppEnv>) {
       return hookError(c, 'INVALID_USER');
     const order = await webPayOrderByXsollaId(db, xsollaOrderId);
     // This product is authorized by a gated checkout. A webhook can race its order insert.
-    if (sku === PHYSIQUE_SKU && !order) return c.body(null, 503);
+    if ((sku === PHYSIQUE_SKU || sku.startsWith('com.offsidelab.app.portrait_')) && !order)
+      return c.body(null, 503);
     if (order && (order.profileId !== profileId || order.productId !== sku))
       return hookError(c, 'INVALID_PARAMETER');
     const test = hook.order?.mode === 'sandbox' || Number(hook.billing?.transaction?.dry_run) === 1;

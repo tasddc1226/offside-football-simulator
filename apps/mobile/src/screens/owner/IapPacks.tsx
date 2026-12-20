@@ -28,6 +28,7 @@ const PACK = {
   boost: L.boostPack,
   scout: SL.pack,
   rename: L.renamePack,
+  portrait: L.portraitPack,
   physique: () => L.physiqueTitle,
 } as const;
 

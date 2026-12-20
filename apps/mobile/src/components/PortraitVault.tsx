@@ -1,0 +1,108 @@
+import { useState, useSyncExternalStore } from 'react';
+import { View, Image } from 'react-native';
+import { createVault } from '@offside/app-core/portraitVault';
+import { playerStyleText as L } from '@offside/app-core/i18n/ko/playerStyle';
+import { Btn, Txt } from '../ui';
+import { IapPacks } from '../screens/owner/IapPacks';
+
+export function PortraitVault({ image, apply }: { image: string; apply: (url: string) => void }) {
+  const [vault] = useState(createVault);
+  const [opened, setOpen] = useState(false);
+  const { page, status, confirmation, busy, offset } = useSyncExternalStore(
+    vault.subscribe,
+    vault.snapshot,
+  );
+  return (
+    <>
+      <Btn
+        block
+        onPress={() => {
+          setOpen(!opened);
+          if (!opened && !page && !busy) void vault.refresh();
+        }}
+      >
+        {L.vault + (opened ? ' −' : ' +')}
+      </Btn>
+      {opened && (
+        <View style={{ gap: 10 }}>
+          {status !== 'ready' && (
+            <Txt accessibilityLiveRegion="polite" bold>
+              {L[status]}
+            </Txt>
+          )}
+          {page && (
+            <>
+              <Txt bold>{L.balance({ g: page.gift, p: Math.max(0, page.paid) })}</Txt>
+              {confirmation && confirmation.image === image ? (
+                <>
+                  <Image
+                    source={{ uri: image }}
+                    style={{ alignSelf: 'center', width: 104, height: 104, borderRadius: 12 }}
+                  />
+                  <Txt bold>{L[confirmation.kind]}</Txt>
+                  <Txt v="sm">{L.consent}</Txt>
+                  <Btn kind="primary" onPress={() => void vault.confirm(image)}>
+                    {L.agree}
+                  </Btn>
+                  <Btn onPress={vault.cancel}>{L.cancel}</Btn>
+                </>
+              ) : (
+                <>
+                  <Txt v="sm">{L.grants}</Txt>
+                  {!page.enabled ? (
+                    <Txt>{L.paused}</Txt>
+                  ) : (
+                    !page.busy && (
+                      <>
+                        <Txt v="sm">{image ? L.cost : L.addFirst}</Txt>
+                        {image !== '' && (page.gift > 0 || page.paid > 0) && (
+                          <Btn kind="primary" onPress={() => vault.prepare(image)}>
+                            {page.gift ? L.gift : L.paid}
+                          </Btn>
+                        )}
+                      </>
+                    )
+                  )}
+                  {(page.sales || page.entries.some((e) => e.canRetry)) && (
+                    <Txt v="sm">{L.retryNote}</Txt>
+                  )}
+                  {page.entries.map((e) => (
+                    <View
+                      key={e.id}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+                    >
+                      <Image
+                        source={{ uri: e.image }}
+                        style={{ width: 64, height: 64, borderRadius: 12 }}
+                      />
+                      <View style={{ flex: 1, gap: 8 }}>
+                        <Btn onPress={() => apply(e.image)}>
+                          {(image === e.image ? '✓ ' : '') + L.apply}
+                        </Btn>
+                        {e.canRetry &&
+                          page.enabled &&
+                          !page.busy &&
+                          !!image &&
+                          image !== e.image && (
+                            <Btn onPress={() => vault.prepare(image, e.id)}>{L.retry}</Btn>
+                          )}
+                      </View>
+                    </View>
+                  ))}
+                  {offset > 0 && <Btn onPress={() => void vault.refresh(offset - 6)}>{L.prev}</Btn>}
+                  {page.more && <Btn onPress={() => void vault.refresh(offset + 6)}>{L.next}</Btn>}
+                  {page.sales && !page.busy && <IapPacks item="portrait" login={false} />}
+                </>
+              )}
+            </>
+          )}
+          {!confirmation && (
+            <Btn disabled={busy} onPress={() => void vault.refresh()}>
+              {busy ? '…' : L.refresh}
+            </Btn>
+          )}
+        </View>
+      )}
+    </>
+  );
+}

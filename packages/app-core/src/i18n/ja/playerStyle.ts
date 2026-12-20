@@ -1,6 +1,29 @@
 import type { Translation } from '@offside/contracts/i18n';
 import type { playerStyleText } from '../ko/playerStyle';
 export const playerStyle: Translation<typeof playerStyleText> = {
+  vault: 'AIポートレート保管庫',
+  addFirst: '先に選手の写真を追加してください。',
+  grants:
+    '初シーズンの同期後に1アカウント1枚、会員には毎月2枚。保存した画像は別のキャリアでも無料で使えます。',
+  balance: (p) => `無料 ${p.g}枚 · 購入 ${p.p}枚`,
+  gift: '無料券を1枚使う',
+  paid: '購入券を1枚使う',
+  retry: '同じ写真でもう一度',
+  consent:
+    'この写真を使う権限があり、AI変換のためOpenAIに送信することに同意します。完成した画像はアカウントに保存されます。',
+  agree: '同意して作成',
+  retryNote: '購入券1枚につき同じ写真で1回無料で再作成できます。',
+  generate: '画像を作成',
+  apply: 'この画像を使う',
+  refresh: '更新',
+  prev: '前へ',
+  next: '次へ',
+  login: 'ログインして保管庫を開いてください。',
+  failed: '保管庫を再確認してください。無料の再作成には元の写真が必要です。',
+  rendering: '作成中です。後で保管庫で確認できます。',
+  saved: '保存しました。画像を選んでください。',
+  paused: '現在、新規作成はできません。',
+  cost: '写真の変更は無料です。新規作成時のみ券を使います。',
   photo: '選手の写真',
   add: '写真を追加',
   change: '写真を変更',

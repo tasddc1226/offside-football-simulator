@@ -46,7 +46,7 @@ let loading: Promise<void> | null = null;
 /** 여러 묶음이 같이 불러도 설정 · 미확인 주문은 한 번만 묻는다(실패하면 다음에 다시). */
 export function loadWebPay() {
   if (!loading) {
-    loading = fetchWebPayConfig().then((r) => {
+    loading = fetchWebPayConfig(import.meta.env.VITE_PORTRAITS === '1').then((r) => {
       if (r.ok) webPay.config = r.data;
       else loading = null;
     });

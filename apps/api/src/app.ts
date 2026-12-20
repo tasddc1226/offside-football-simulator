@@ -1,3 +1,4 @@
+import { registerPortraitRoutes } from './routes/portraits.js';
 import { registerAcquisitionRoutes } from './routes/acquisition.js';
 import { HealthDataSchema } from '@offside/contracts';
 import { Hono } from 'hono';
@@ -128,6 +129,7 @@ export function createApp(options: { testRoutes?: boolean } = {}): Hono<AppEnv> 
   registerLeagueRoutes(app);
   registerIapRoutes(app);
   registerPhysiqueRoutes(app);
+  registerPortraitRoutes(app);
   registerWebPayRoutes(app);
   registerAcquisitionRoutes(app);
   registerAttendanceRoutes(app);

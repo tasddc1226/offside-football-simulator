@@ -5,6 +5,8 @@ const ko = {
   ownedTickets: ({ n }: { n: number }) => `보유 ${n}장`,
   renameHint: '선수 이름을 바꿔요',
   physiqueHint: '카드의 키와 몸무게를 바꿔요',
+  portraitPack: (p: { n: number }) => `AI 초상화 생성권 ${p.n}장`,
+  portraitDone: '초상화 생성권을 받았어요. 보관함에서 다시 확인해 주세요.',
   physiqueTitle: '은퇴 카드 체격 변경권',
   physiqueNote: '보유 선수 관리에서 카드에 표시할 키와 몸무게를 바꿔요. 경기력은 그대로예요.',
   physiqueHave: '보유 변경권',

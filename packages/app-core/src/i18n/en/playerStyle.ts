@@ -1,6 +1,29 @@
 import type { Translation } from '@offside/contracts/i18n';
 import type { playerStyleText } from '../ko/playerStyle';
 export const playerStyle: Translation<typeof playerStyleText> = {
+  vault: 'AI portrait library',
+  addFirst: 'Add a player photo first.',
+  grants:
+    'Get one ticket per account after your first season syncs and two per month as a member. Reuse saved portraits across careers for free.',
+  balance: (p) => `Free ${p.g} · Purchased ${p.p}`,
+  gift: 'Use 1 free ticket',
+  paid: 'Use 1 purchased ticket',
+  retry: 'Retry with the same photo',
+  consent:
+    'I have permission to use this photo and agree to send it to OpenAI for processing. The portrait will be saved to my account.',
+  agree: 'Agree and create',
+  retryNote: 'Each purchased ticket includes one free retry with the same photo.',
+  generate: 'Create portrait',
+  apply: 'Use portrait',
+  refresh: 'Refresh',
+  prev: 'Previous',
+  next: 'Next',
+  login: 'Sign in to open your library.',
+  failed: 'Check the library again. A free retry requires the original photo.',
+  rendering: 'Creating your portrait. You can check your library later.',
+  saved: 'Saved. Choose a portrait to use.',
+  paused: 'New portraits are unavailable right now.',
+  cost: 'Changing photos is free. Only generating a new portrait uses a ticket.',
   photo: 'Player photo',
   add: 'Add photo',
   change: 'Change photo',

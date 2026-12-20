@@ -1,3 +1,4 @@
+import { PortraitVault } from './PortraitVault';
 import { useEffect, useState, type ReactNode } from 'react';
 import { View, Image } from 'react-native';
 import { useSnapshot } from 'valtio';
@@ -169,6 +170,13 @@ export function StyleEditor({
       <Txt tone="muted" v="sm">
         {L.local}
       </Txt>
+      {process.env.EXPO_PUBLIC_PORTRAITS === '1' && (
+        <PortraitVault
+          key={cid + ':' + p.image.slice(-64)}
+          image={p.image}
+          apply={(image) => save({ ...p, image })}
+        />
+      )}
       {error ? <Txt accessibilityRole="alert">{L.error}</Txt> : null}
       <Txt bold>{L.frame}</Txt>
       <View style={row}>

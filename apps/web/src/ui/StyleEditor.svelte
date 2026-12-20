@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PortraitVault from './PortraitVault.svelte';
   import { onMount } from 'svelte';
   import { clubMemberNow } from '@offside/app-core/account';
   import { playerStyleText as L } from '@offside/app-core/i18n/ko/playerStyle';
@@ -104,6 +105,11 @@
   {#if p.image}<button type="button" class="link-btn" onclick={()=>update({...p,image:''})}>{L.remove}</button>{/if}
  </div>
  <small>{L.local}</small>
+ {#if import.meta.env.VITE_PORTRAITS==='1' && !source}
+   {#key cid+':'+p.image.slice(-64)}
+    <PortraitVault image={p.image} apply={image=>update({...p,image})}/>
+   {/key}
+ {/if}
  {#if error}<small role="alert">{L.error}</small>{/if}
  {#if source}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (arrow keys move the crop) -->

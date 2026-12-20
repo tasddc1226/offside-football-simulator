@@ -1,5 +1,28 @@
 import { ns } from '@offside/contracts/i18n';
 export const playerStyleText = ns('playerStyle', {
+  vault: 'AI 초상화 보관함',
+  addFirst: '선수 사진을 먼저 넣어 주세요.',
+  grants:
+    '첫 시즌 기록이 동기화되면 계정당 1장, 멤버십은 매월 2장을 받아요. 보관한 초상화는 다른 커리어에서도 무료로 꺼내 써요.',
+  balance: (p: { g: number; p: number }) => `무료 ${p.g}장 · 구매 ${p.p}장`,
+  gift: '무료 1장으로 만들기',
+  paid: '구매 1장으로 만들기',
+  retry: '같은 사진으로 한 번 더',
+  consent:
+    '이 사진을 사용할 권한이 있고 AI 변환을 위해 OpenAI에 보내는 데 동의해요. 완성된 초상화는 계정에 저장돼요.',
+  agree: '동의하고 만들기',
+  retryNote: '구매 생성권 1장마다 같은 사진으로 한 번 더 무료로 만들 수 있어요.',
+  generate: '초상화 만들기',
+  apply: '꺼내 쓰기',
+  refresh: '다시 확인',
+  prev: '이전',
+  next: '다음',
+  login: '로그인 후 보관함을 열어 주세요.',
+  failed: '보관함을 다시 확인해 주세요. 무료 재시도는 처음에 사용한 사진만 가능해요.',
+  rendering: '만드는 중이에요. 창을 닫아도 나중에 보관함에서 확인할 수 있어요.',
+  saved: '보관함에 저장했어요. 마음에 드는 초상화를 골라 주세요.',
+  paused: '지금은 새 초상화를 만들 수 없어요.',
+  cost: '사진 변경은 무료예요. 생성할 때만 1장을 써요.',
   photo: '선수 사진',
   add: '사진 넣기',
   change: '사진 바꾸기',

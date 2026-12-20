@@ -31,6 +31,7 @@ export const billing: typeof ko = {
     reroll: 'Reroll tickets',
     boost: 'Potential boost tickets',
     scout: 'Premium scout tickets',
+    portrait: 'AI portrait tickets',
     physique: 'Physique ticket',
     rename: 'Player rename tickets',
   },

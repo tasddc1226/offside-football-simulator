@@ -1,6 +1,28 @@
 import type { Translation } from '@offside/contracts/i18n';
 import type { playerStyleText } from '../ko/playerStyle';
 export const playerStyle: Translation<typeof playerStyleText> = {
+  vault: 'AI 肖像收藏',
+  addFirst: '請先加入球員照片。',
+  grants:
+    '首次同步完整賽季後每個帳號可領 1 張，會員每月另得 2 張。收藏的肖像可在其他生涯免費使用。',
+  balance: (p) => `免費 ${p.g} 張 · 購買 ${p.p} 張`,
+  gift: '使用 1 張免費券',
+  paid: '使用 1 張購買券',
+  retry: '用同一張照片再試一次',
+  consent: '我有權使用此照片，並同意將照片傳送給 OpenAI 進行 AI 轉換。完成的肖像將儲存在我的帳號。',
+  agree: '同意並生成',
+  retryNote: '每張購買券可用同一張照片免費再試一次。',
+  generate: '生成肖像',
+  apply: '使用肖像',
+  refresh: '重新整理',
+  prev: '上一頁',
+  next: '下一頁',
+  login: '請登入後開啟收藏。',
+  failed: '請重新查看收藏。免費重試需使用原來的照片。',
+  rendering: '生成中，稍後可在收藏中查看。',
+  saved: '已儲存，請選擇肖像。',
+  paused: '目前無法生成新肖像。',
+  cost: '更換照片免費，只有生成新肖像才會消耗券。',
   photo: '球員照片',
   add: '新增照片',
   change: '更換照片',
