@@ -12,9 +12,6 @@ import type { NameOf } from './teamMoments.js';
 export type GroundSide = 'home' | 'away';
 export type Pt = readonly [number, number];
 
-/** 그라운드 너비 : 높이(105m × 68m). */
-export const GROUND_RATIO = 105 / 68;
-
 export type GroundPlayer = {
   key: string;
   side: GroundSide;

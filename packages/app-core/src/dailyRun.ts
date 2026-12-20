@@ -63,9 +63,6 @@ export const dailySpecOf = (c: DailyChallenge, rev: number): DailySpec =>
 /** 이 기기 엔진으로 그 판을 할 수 있나(다르면 업데이트 안내). */
 export const dailyRevOk = (rev: number): boolean => rev === ENGINE_REV;
 
-/** 화면이 들고 있는 데일리 판이 열려 있나. */
-export const dailyLive = (): boolean => live !== null;
-
 function open(run: DailyRun, saved: DailySaved, restore: () => void): void {
   const disarm = armDailyFence(() => {
     saved.stray = (saved.stray ?? 0) + 1;

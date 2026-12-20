@@ -30,7 +30,7 @@ import { membershipOf } from '../db/repos/guilds.js';
 import { ownerTierOfProfile } from '../db/repos/ownerTiers.js';
 import type { Db } from '../db/client.js';
 import { waitUntil } from '../edgeCache.js';
-import { getDb, type AppEnv, type Bindings } from '../env.js';
+import { getDb, type AppEnv } from '../env.js';
 import { AppError, parseWithAppError } from '../errors.js';
 import { guildText as en } from '../i18n/en/guild.js';
 import { guildText as ja } from '../i18n/ja/guild.js';
@@ -138,12 +138,6 @@ export function postGuildSystem(
       await room.postSystem(system);
     })().catch(() => undefined),
   );
-}
-
-/** cron · 큐처럼 요청 밖에서 알림 줄을 올릴 때. */
-export async function postGuildSystemEnv(env: Bindings, guildId: string, system: ChatSystem) {
-  if (!env.CHAT) return;
-  await guildRoom(env.CHAT, guildId).postSystem(system);
 }
 
 export function registerGuildChatRoutes(app: Hono<AppEnv>): void {

@@ -24,8 +24,6 @@ import { AUCTION_ICON } from './auction-icons';
 import { gameAuctionText as L } from './i18n/ko/gameAuction';
 import { appFormatText as L2 } from './i18n/ko/appFormat.js';
 
-export const auctionKindName = (k: AuctionKind): string => G[k];
-export const auctionGradeName = (g: AuctionGrade): string => G[`g${g}`];
 const won = (v: number) => L2.won({ v: fmtMoney(v) });
 
 export interface AuctionLotView {

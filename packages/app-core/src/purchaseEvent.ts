@@ -142,4 +142,3 @@ export function createPurchaseReporter(
     },
   };
 }
-export type PurchaseReporter = ReturnType<typeof createPurchaseReporter>;

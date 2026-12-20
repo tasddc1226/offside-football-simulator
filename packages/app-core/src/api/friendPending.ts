@@ -79,9 +79,6 @@ export async function pendingCounts(fresh = false): Promise<PendingCounts> {
     firstTeamAt: r.ok ? r.data.firstTeamAt : undefined,
   };
 }
-/** 받은 신청 수만(옛 호출부). */
-export const pendingFriendRequests = async (fresh = false): Promise<number> =>
-  (await pendingCounts(fresh)).friendReq;
 /** T-11-944 길드 채팅을 열었다 — 다음 확인이 메모가 아니라 서버의 새 수를 받게 한다(점은 부르는 쪽이 바로 끈다). */
 export const guildChatSeen = (): void => invalidateApiCache(PATH);
 

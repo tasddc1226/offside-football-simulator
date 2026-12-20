@@ -315,7 +315,6 @@ export function leagueFinalView(me: LeagueMeResponse | null, season: number) {
     title: f.outcome === 'champion' ? L.finalChampionTitle({ season }) : null,
   };
 }
-export type LeagueFinalView = NonNullable<ReturnType<typeof leagueFinalView>>;
 
 export type LeaguePick = { tier: number; league: number };
 
@@ -364,10 +363,6 @@ export function leagueRound(table: LeagueTableResponse, round: number) {
   const playing = new Set(matches.flatMap((m) => [m.homeTeamId, m.awayTeamId]));
   return { matches, resting: table.teams.filter((t) => !playing.has(t.teamId)) };
 }
-
-/** 경기 줄의 가운데: 끝났으면 스코어, 아니면 시각(KST HH:MM). */
-export const leagueMatchMid = (m: LeagueMatch) =>
-  m.played ? `${m.homeGoals ?? 0} : ${m.awayGoals ?? 0}` : kst(m.at).time;
 
 // ───────── T-11-418d 확정 배지 · 리그 기록 · 마지막 라운드 동시 중계 ─────────
 
