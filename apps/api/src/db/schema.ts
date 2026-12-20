@@ -2940,6 +2940,7 @@ export const guildMembers = sqliteTable(
     guildId: text('guild_id')
       .notNull()
       .references(() => guilds.id, { onDelete: 'cascade' }),
+    practiceOff: integer('practice_off').notNull().default(0),
     role: text('role', { enum: GUILD_ROLES }).notNull(),
     joinedAt: text('joined_at').notNull(),
     seenAt: text('seen_at').notNull(),
@@ -3106,4 +3107,46 @@ export const portraitStops = sqliteTable(
     actor: text('actor').notNull(),
   },
   (t) => [index('portrait_stop_time').on(t.updated)],
+);
+
+export const featureMilestones = sqliteTable(
+  'feature_milestones',
+  {
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    day: text('day').notNull(),
+    step: text('step').notNull(),
+    created: text('created').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.profileId, t.day, t.step] }),
+    index('feature_milestones_time').on(t.created, t.step, t.profileId),
+  ],
+);
+
+export const guildPractice = sqliteTable(
+  'guild_practice',
+  {
+    id: text('id').primaryKey(),
+    guildId: text('guild_id')
+      .notNull()
+      .references(() => guilds.id, { onDelete: 'cascade' }),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    opponent: text('opponent')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    created: text('created').notNull(),
+    score: text('score').notNull(),
+    shared: text('shared'),
+  },
+  (t) => [
+    index('practice_profile').on(t.profileId, t.created),
+    index('practice_shared').on(t.profileId, t.shared),
+    index('practice_time').on(t.created),
+    index('practice_opponent').on(t.opponent),
+    index('practice_guild').on(t.guildId),
+  ],
 );

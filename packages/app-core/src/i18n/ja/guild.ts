@@ -2,6 +2,23 @@ import type { Translation } from '../core';
 import type { GuildMsgs } from '../ko/guild';
 
 export const guild: Translation<GuildMsgs> = {
+  practice: 'ギルド練習試合',
+  practiceHint: 'OVRが近い順です。親善試合と合わせて1日10試合まで。順位や報酬には影響しません。',
+  practiceNoTeam: '今季のチームに先発選手を入れてください。',
+  practiceEmpty: '対戦相手がいません。チームを持つ仲間を招待しましょう。',
+  practicePlay: '試合する',
+  practiceShare: '結果と自分のクラブをチャットで共有',
+  practiceShared: '共有しました',
+  practiceAllow: '対戦を受け付ける',
+  practiceStop: '対戦を受け付けない',
+  practiceError: '対戦相手、残り回数、チャット制限を確認してください。',
+  practiceWar: '対抗戦の準備状況',
+  practiceRules: '加入14日以上で先発8人以上の代表候補5人と、直近7日に活動した5人が必要です。',
+  practiceAge: '設立から14日必要です。',
+  practiceEligible: '条件を満たしました。対抗戦は準備中です。',
+  practicePending: '対抗戦は準備中です。',
+  practiceQuota: '今日の残り試合',
+  practiceCounts: '代表候補・活動人数',
   entryTitle: 'ギルド',
   entrySub: 'オーナー同士で集まって話し、一緒に成長します',
   entryAria: 'ギルドを開く',

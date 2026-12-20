@@ -1,0 +1,30 @@
+{
+  "id": "portrait-guild-practice-1221",
+  "title": "내 사진으로 도트 선수 만들기와 길드 연습경기",
+  "items": [
+    "선수 만들기 첫 화면에서 AI 초상화 예시와 무료 조건을 볼 수 있어요.",
+    "길드원 탭에서 연습경기를 하고 결과를 채팅에 공유할 수 있어요. 친구 친선전과 하루 10회를 함께 써요."
+  ],
+  "en": {
+    "title": "Pixel portraits and guild practice",
+    "items": [
+      "Preview AI portraits and the free offer when creating a player.",
+      "Play guild members and share results in chat. Practice and friendlies share a daily limit of 10."
+    ]
+  },
+  "ja": {
+    "title": "ドット絵の選手とギルド練習試合",
+    "items": [
+      "選手作成画面でAI似顔絵の例と無料条件を確認できます。",
+      "ギルドメンバーと練習試合をして結果を共有できます。親善試合と合わせて1日10試合までです。"
+    ]
+  },
+  "zh": {
+    "title": "像素球員與公會練習賽",
+    "items": [
+      "建立球員時可查看 AI 肖像範例與免費條件。",
+      "可與公會成員練習並分享結果，與友誼賽合計每日 10 場。"
+    ]
+  },
+  "availability": "web-app"
+}

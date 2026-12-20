@@ -10,6 +10,7 @@ import { isMember } from '@offside/app-core/account';
 import { ownerText as L } from '@offside/app-core/i18n/ko/owner';
 import { fundsHistoryText as F } from '@offside/app-core/i18n/ko/fundsHistory';
 import { ensureAccount } from '../../game/host';
+import { PortraitShop } from './PortraitShop';
 import { accountCache } from '../../store';
 import { go, takeFocus } from '../../game/nav';
 import { DISPLAY, rem } from '../../theme/type';
@@ -91,6 +92,7 @@ export default function Shop() {
           <BoostShop />
           <RenameShop />
           <PhysiqueShop />
+          {process.env.EXPO_PUBLIC_PORTRAITS === '1' ? <PortraitShop /> : null}
           <ScoutShop focus={scoutFocus} onBought={bought} />
         </>
       ) : guest ? (

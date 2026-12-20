@@ -326,3 +326,21 @@ export const AdminGuildDetailSchema = z.strictObject({
 export type AdminGuildDetail = z.infer<typeof AdminGuildDetailSchema>;
 /** `POST /v1/admin/guilds/:id/leader` 길드장 교체(지금 길드장은 길드원이 된다). */
 export const AdminGuildLeaderBodySchema = z.strictObject({ profileId: z.string().min(1).max(64) });
+
+export const PracticeAction = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('play'), key: GuildMemberKeySchema }),
+  z.strictObject({ action: z.literal('share'), id: z.string().regex(/^[a-f0-9]{64}$/) }),
+  z.strictObject({ action: z.literal('allow'), value: z.boolean() }),
+]);
+export type PracticeInput = z.infer<typeof PracticeAction>;
+export type PracticeInfo = {
+  left: number;
+  allow: boolean;
+  ready: number;
+  active: number;
+  age: boolean;
+  mine: boolean;
+  eligible: boolean;
+  players: string[];
+};
+export type PracticeResult = { id: string; score: string; left: number };

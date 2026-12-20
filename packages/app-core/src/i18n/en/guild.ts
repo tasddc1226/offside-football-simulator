@@ -2,6 +2,25 @@ import type { Translation } from '../core';
 import type { GuildMsgs } from '../ko/guild';
 
 export const guild: Translation<GuildMsgs> = {
+  practice: 'Guild practice',
+  practiceHint:
+    'Closest OVR first. Share 10 daily games with friendlies. No ranking or reward changes.',
+  practiceNoTeam: 'Add a starter to your current squad first.',
+  practiceEmpty: 'No available opponent. Invite a member with a team.',
+  practicePlay: 'Play match',
+  practiceShare: 'Share result and my club in guild chat',
+  practiceShared: 'Shared',
+  practiceAllow: 'Allow challenges',
+  practiceStop: 'Stop receiving challenges',
+  practiceError: 'Check your opponent, daily limit and chat permissions.',
+  practiceWar: 'Guild competition readiness',
+  practiceRules:
+    'You need five members with 14 days in the guild and 8 starters each, plus five members active in the last 7 days.',
+  practiceAge: 'The guild must be 14 days old.',
+  practiceEligible: 'You meet the conditions. Competition is in development.',
+  practicePending: 'Competition is in development.',
+  practiceQuota: 'Games left today',
+  practiceCounts: 'Candidates · Active',
   entryTitle: 'Guild',
   entrySub: 'Team up with other owners to chat and grow together',
   entryAria: 'Open guilds',

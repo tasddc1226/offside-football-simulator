@@ -2343,6 +2343,59 @@ describe('/v1/owner-team (T-10-092 구단주 팀)', () => {
       },
     );
 
+    it('guild practice verifies membership, opt-out, replay and shared friendly quota', async () => {
+      const a = await ownerWithTeam(1),
+        b = await ownerWithTeam(1);
+      const now = new Date().toISOString();
+      await ctx.db.insert(balanceVersions).values({
+        version: 1,
+        status: 'active',
+        note: '',
+        valuesJson: JSON.stringify({ guildOpen: 1 }),
+        createdBy: 'test',
+        createdAt: now,
+        updatedAt: now,
+        activatedAt: now,
+      });
+      await ctx.env.DB.prepare(
+        "INSERT INTO guilds(id,name,name_key,code,emblem_json,lang,join_mode,created_at,last_active_at) VALUES ('g','test','test','ABCDEF','{}','ko','open',?,?)",
+      )
+        .bind(now, now)
+        .run();
+      const path = '/v1/guild-practice';
+      const post = (cookie: string, body: object, key: string = crypto.randomUUID()) =>
+        call('POST', path, { cookie, body, headers: { 'Idempotency-Key': key } });
+      expect((await call('GET', path, { cookie: a.cookie })).status).toBe(409);
+      for (const user of [a, b])
+        await ctx.env.DB.prepare(
+          "INSERT INTO guild_members(profile_id,guild_id,role,joined_at,seen_at) VALUES (?,'g','member',?,?)",
+        )
+          .bind(user.profileId, now, now)
+          .run();
+      const response = await call('GET', path, { cookie: a.cookie });
+      expect(response.status).toBe(200);
+      const info = (await response.json()) as { data: { players: string[] } };
+      expect(info.data.players).toHaveLength(1);
+      const body = { action: 'play', key: info.data.players[0] };
+      const key = crypto.randomUUID();
+      const played = await post(a.cookie, body, key);
+      expect(played.status).toBe(201);
+      const match = (await played.json()) as { data: { id: string; score: string } };
+      const { fakeRoom } = await import('../test/chatRoom.js');
+      const room = fakeRoom();
+      ctx.env.CHAT = room.ns;
+      const share = { action: 'share', id: match.data.id };
+      expect((await post(b.cookie, share)).status).toBe(409);
+      expect((await post(a.cookie, { ...share, score: '9:0' })).status).toBe(400);
+      expect((await post(a.cookie, share)).status).toBe(200);
+      expect((await post(a.cookie, share)).status).toBe(409);
+      expect((await post(a.cookie, body, key)).status).toBe(201);
+      expect((await friendsOf(a.cookie)).matchesLeft).toBe(FRIENDLY_MATCHES_PER_DAY - 1);
+      expect((await friendsOf(b.cookie)).matchesLeft).toBe(FRIENDLY_MATCHES_PER_DAY);
+      expect((await post(b.cookie, { action: 'allow', value: false })).status).toBe(200);
+      expect((await post(a.cookie, body)).status).toBe(409);
+    });
+
     it('친구가 아니거나 친구 팀이 없으면 친선전을 걸 수 없고, 하루 수를 넘으면 429', async () => {
       const a = await ownerWithTeam(1);
       const b = await ownerWithTeam(1);

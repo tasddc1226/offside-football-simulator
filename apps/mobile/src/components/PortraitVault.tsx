@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
+import { milestone } from '@offside/app-core/featureMilestones';
+import { useEffect, lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { View, Image } from 'react-native';
 import { createVault } from '@offside/app-core/portraitVault';
 import { playerStyleText as L } from '@offside/app-core/i18n/ko/playerStyle';
@@ -7,10 +8,24 @@ import { IapPacks } from '../screens/owner/IapPacks';
 
 const PortraitProgress = lazy(() => import('./PortraitProgress'));
 
-export function PortraitVault({ image, apply }: { image: string; apply: (url: string) => void }) {
+export function PortraitVault({
+  image,
+  apply,
+  expanded = false,
+}: {
+  expanded?: boolean;
+  image: string;
+  apply: (url: string) => void;
+}) {
   const [vault] = useState(createVault);
   const [deleting, setDeleting] = useState('');
-  const [opened, setOpen] = useState(false);
+  const [opened, setOpen] = useState(expanded);
+  useEffect(() => {
+    if (expanded) {
+      milestone('portrait_open');
+      void vault.refresh();
+    }
+  }, [expanded, vault]);
   const { flag, preview, page, status, confirmation, busy, offset } = useSyncExternalStore(
     vault.subscribe,
     vault.snapshot,
@@ -25,11 +40,12 @@ export function PortraitVault({ image, apply }: { image: string; apply: (url: st
       <Btn
         block
         onPress={() => {
+          if (!opened) milestone('portrait_open');
           setOpen(!opened);
           if (!opened && !page && !busy) void vault.refresh();
         }}
       >
-        {L.vault + (opened ? ' −' : ' +')}
+        {L.createPortrait + (opened ? ' −' : ' +')}
       </Btn>
       {opened && (
         <View style={{ gap: 10 }}>

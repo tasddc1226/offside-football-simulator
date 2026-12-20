@@ -1,5 +1,7 @@
 // T-11-860 길드 오류 안내.
 export const guildText = {
+  practice: '길드 연습경기',
+  practiceError: '선발과 길드원 상태, 오늘 남은 경기 수를 확인해 주세요.',
   closed: '길드는 아직 열리지 않았어요.',
   login: '로그인하면 길드에 들어갈 수 있어요.',
   notFound: '길드를 찾을 수 없어요.',

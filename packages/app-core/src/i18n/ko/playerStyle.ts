@@ -1,5 +1,8 @@
 import { ns } from '@offside/contracts/i18n';
 export const playerStyleText = ns('playerStyle', {
+  discover: '내 사진으로 도트 선수 만들기',
+  discoverHint: '첫 시즌 기록을 동기화하면 계정당 1회 무료',
+  createPortrait: 'AI 초상화 만들기 · 보관함',
   vault: 'AI 초상화 보관함',
   addFirst: '선수 사진을 먼저 넣어 주세요.',
   grants:

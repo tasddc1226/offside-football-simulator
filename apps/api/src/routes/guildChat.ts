@@ -140,6 +140,19 @@ export function postGuildSystem(
   );
 }
 
+export async function sharePractice(c: Context<AppEnv>, db: Db, profileId: string, score: string) {
+  const w = await writerOf(c, db, profileId);
+  if (!w.writer) throw cannotWrite(c, w.reason);
+  const built = await buildChatShare(db, profileId, { kind: 'team' }, reqLang(c), nowIso());
+  if (!built) throw notFoundError('share target not found', 'CHAT_SHARE_NOT_FOUND');
+  return async (guildId: string) =>
+    guildRoom(chatNs(c), guildId).postShare(
+      w.writer!,
+      '⚽ ' + T(c).practice + ' · ' + score,
+      built.share,
+    );
+}
+
 export function registerGuildChatRoutes(app: Hono<AppEnv>): void {
   // 입장권. 길드원이면 늘 받는다 — 쓰지 못하면(로그인 · 닉네임 · 정지) 읽기 전용 입장권과 reason.
   app.post('/v1/guilds/chat/ticket', requireProfile, async (c) => {

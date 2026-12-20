@@ -2,6 +2,8 @@ import type { guildText as ko } from '../ko/guild.js';
 
 // T-11-860 Guild error messages.
 export const guildText: typeof ko = {
+  practice: 'Guild practice',
+  practiceError: 'Check lineups, guild membership and daily matches left.',
   closed: "Guilds aren't open yet.",
   login: 'Sign in to join a guild.',
   notFound: "We couldn't find that guild.",

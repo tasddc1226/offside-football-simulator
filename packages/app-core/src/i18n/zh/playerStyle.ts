@@ -1,6 +1,9 @@
 import type { Translation } from '@offside/contracts/i18n';
 import type { playerStyleText } from '../ko/playerStyle';
 export const playerStyle: Translation<typeof playerStyleText> = {
+  discover: '用照片製作像素球員',
+  discoverHint: '同步首季紀錄後，每個帳號可免費製作一次',
+  createPortrait: '製作 AI 肖像・收藏庫',
   vault: 'AI 肖像收藏',
   addFirst: '請先加入球員照片。',
   grants:

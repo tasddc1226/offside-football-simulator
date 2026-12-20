@@ -580,6 +580,7 @@ export default function Create() {
             <Card gap={10} style={{ padding: 12 }}>
               {formStep === 'pos' ? (
                 <>
+                  {process.env.EXPO_PUBLIC_PORTRAITS === '1' && <CreateLook compact />}
                   <CoachTarget id="pos">
                     <Field label={L.position} help={<TermHelp of="createPos" more={false} />}>
                       <View style={{ flexDirection: 'row', gap: 6 }}>

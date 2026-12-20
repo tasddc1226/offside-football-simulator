@@ -3,6 +3,7 @@ import type { Progress } from '@offside/app-core/player-metrics';
 import { enabled } from './config.js';
 import type { Career } from '@offside/app-core/analytics-model';
 import type { AppStoreOs } from '@offside/app-core/appPromo';
+import { configureMilestones } from '@offside/app-core/featureMilestones';
 import { onClubSignal, setClubAccountKey } from '@offside/app-core/clubSignals';
 import type { AccountKey } from '@offside/app-core/retireExpMetrics';
 import type { ShareOutcome } from '@offside/app-core/shareMeasurement';
@@ -161,6 +162,7 @@ function needRetireAccount() {
   void import('../ui/account-state.svelte.js').then((m) => m.ensureAccount()).catch(() => {});
 }
 setClubAccountKey(accountKeyNow);
+configureMilestones(() => enabled() && adapter?.getConsent() === 'granted', accountKeyNow);
 function attachRetireExp(m: typeof import('./browser.js')) {
   if (nextView) m.retireNext.view(nextView);
   m.setRetireAccountKey(accountKeyNow, needRetireAccount);

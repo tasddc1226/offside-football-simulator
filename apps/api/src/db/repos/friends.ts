@@ -216,7 +216,9 @@ export async function latestManagersOf(db: Db, profileIds: readonly string[]) {
 /** 오늘(sinceIso 이후) 내가 건 친선전 수. */
 export const countFriendliesSince = (db: Db, profileId: string, sinceIso: string) =>
   db
-    .select({ n: sql<number>`count(*)` })
+    .select({
+      n: sql<number>`count(*) + (select count(*) from guild_practice where profile_id=${profileId} and created>=${sinceIso})`,
+    })
     .from(friendMatches)
     .where(and(eq(friendMatches.profileId, profileId), gte(friendMatches.createdAt, sinceIso)));
 

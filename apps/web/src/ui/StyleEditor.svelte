@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {milestone} from '@offside/app-core/featureMilestones';
   import PortraitVault from './PortraitVault.svelte';
   import { onMount } from 'svelte';
   import { clubMemberNow } from '@offside/app-core/account';
@@ -20,10 +21,11 @@
   import { hasSessionHint } from '@offside/app-core/api/client';
   let {
     cid,
+    expanded = false,
     creating = false,
     trophy = false,
     counts = [],
-  }: { cid: string; creating?: boolean; trophy?: boolean; counts?: number[] } = $props();
+  }: { cid: string; expanded?:boolean; creating?: boolean; trophy?: boolean; counts?: number[] } = $props();
   let p = $derived(readPortrait(cid));
   const sig = $derived(signature(counts));
   let mode = $state(frequency());
@@ -59,6 +61,7 @@
       await img.decode();
       zoom = 1;
       x = y = 0;
+      milestone('portrait_pick');
       source = img;
     } catch {
       error = true;
@@ -95,6 +98,7 @@
       if (image.length <= 210000) break;
     }
     update({ ...p, image });
+    if(!error)milestone('portrait_crop');
   }
 </script>
 <div class="custom">
@@ -107,7 +111,7 @@
  <small>{L.local}</small>
  {#if import.meta.env.VITE_PORTRAITS==='1' && !source}
    {#key cid+':'+p.image.slice(-64)}
-    <PortraitVault image={p.image} apply={image=>update({...p,image})}/>
+    <PortraitVault expanded={expanded || !!p.image} image={p.image} apply={image=>{update({...p,image});if(!error)milestone('portrait_apply')}}/>
    {/key}
  {/if}
  {#if error}<small role="alert">{L.error}</small>{/if}

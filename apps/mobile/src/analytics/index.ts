@@ -8,6 +8,7 @@ import {
   parseLedger,
 } from '@offside/app-core/analytics-model';
 import { subscribe } from 'valtio';
+import { configureMilestones } from '@offside/app-core/featureMilestones';
 import { onClubSignal, setClubAccountKey } from '@offside/app-core/clubSignals';
 import { profileKey } from '@offside/app-core/retireExperiment';
 import { RETIRE_EXP_STORE } from '@offside/app-core/retireExpMetrics';
@@ -87,6 +88,7 @@ export const { retireExp } = nativeAnalytics;
 /** T-11-856 은퇴 화면 '다음 판' 실험 계측(웹 analytics retireNext와 같은 이벤트). */
 export const { retireNext } = nativeAnalytics;
 setClubAccountKey(accountKeyNow);
+configureMilestones(() => enabled() && nativeAnalytics.getConsent() === 'granted', accountKeyNow);
 // 서버가 팀 저장 · 구단 경기 결과를 돌려준 순간(api/team). 요청 당시 계정 키와 함께 넘긴다.
 onClubSignal((sig, requestKey) => retireExp.club(sig, requestKey));
 // 계정 확인 결과가 바뀌면(로그인 · 로그아웃 · 삭제 · 다른 계정) 이전 노출 귀속을 지운다.

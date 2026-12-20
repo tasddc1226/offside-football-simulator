@@ -57,6 +57,13 @@ const generate = (cookie: string, body: object, key = crypto.randomUUID()) =>
 const good = () => new Response(JSON.stringify({ data: [{ b64_json: '/9j/4QAB/9k=' }] }));
 it('requires an uploaded season, grants once, restores on failure and never duplicates an accepted request', async () => {
   const { cookie } = await issueGoogleCookie(ctx);
+  const intro = async () =>
+    (
+      (await (await callJson(ctx.env, 'GET', '/v1/portraits/intro', { cookie })).json()) as {
+        data: boolean;
+      }
+    ).data;
+  expect(await intro()).toBe(false);
   expect((await open(cookie)).gift).toBe(0);
   expect(
     (
@@ -68,6 +75,7 @@ it('requires an uploaded season, grants once, restores on failure and never dupl
       )
     ).status,
   ).toBe(200);
+  expect(await intro()).toBe(true);
   expect((await open(cookie)).gift).toBe(1);
   expect((await open(cookie)).gift).toBe(1);
   const provider = vi
@@ -81,6 +89,7 @@ it('requires an uploaded season, grants once, restores on failure and never dupl
   const key = crypto.randomUUID();
   const pair = await Promise.all([generate(cookie, input, key), generate(cookie, input, key)]);
   expect(pair.map((r) => r.status).sort()).toEqual([204, 409]);
+  expect(await intro()).toBe(false);
   expect(provider).toHaveBeenCalledTimes(2);
   expect((await open(cookie)).gift).toBe(0);
   expect((await open((await issueGoogleCookie(ctx)).cookie)).entries).toHaveLength(0);
@@ -248,4 +257,27 @@ it('blocks sensitive inputs, enforces pauses, restricts review to reports and pr
   expect(await open(cookie)).toMatchObject({ gift: 0, entries: [] });
   await ctx.env.DB.prepare('UPDATE portrait_events SET mills=25000').run();
   expect(await open(cookie)).toMatchObject({ enabled: false, sales: false });
+});
+
+it('deduplicates milestones by account and rejects arbitrary photo metadata', async () => {
+  const { cookie } = await issueGoogleCookie(ctx);
+  const send = (body: object) =>
+    callJson(ctx.env, 'POST', '/v1/feature-milestones', { cookie, body });
+  for (let i = 0; i < 2; i++)
+    expect((await send({ steps: ['portrait_view', 'portrait_open'] })).status).toBe(204);
+  expect((await send({ steps: ['portrait_view'], image: 'private' })).status).toBe(400);
+  expect((await send({ steps: ['not-a-stage'] })).status).toBe(400);
+  expect(
+    await ctx.env.DB.prepare('SELECT count(*) FROM feature_milestones').first('count(*)'),
+  ).toBe(2);
+  ctx.env.ADMIN_EMAILS = ADMIN_EMAIL;
+  const admin = await issueAdminCookie(ctx);
+  const res = await callJson(ctx.env, 'GET', '/v1/admin/portraits', { cookie: admin.cookie });
+  expect(await res.json()).toMatchObject({
+    data: { steps: { portrait_view: 1, portrait_open: 1 }, purchases: 0 },
+  });
+  const guildPath = '/v1/admin/guild-practice';
+  expect((await callJson(ctx.env, 'GET', guildPath, { cookie })).status).toBe(403);
+  const stats = await callJson(ctx.env, 'GET', guildPath, { cookie: admin.cookie });
+  expect(await stats.json()).toMatchObject({ data: { games: 0, eligible: 0 } });
 });

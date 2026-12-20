@@ -10,6 +10,7 @@ import type { CreateLookItem } from '@offside/game/look';
 import { playerStyleText as P } from '@offside/app-core/i18n/ko/playerStyle';
 import { TeamDialog } from '../../components/TeamDialog';
 import { useEffect, useState } from 'react';
+import { PortraitExample } from '../../components/PortraitIntro';
 import { ScrollView, View } from 'react-native';
 import { useSnapshot } from 'valtio';
 import { appState } from '../../store';
@@ -20,7 +21,7 @@ import { Portrait, StyleEditor } from '../../components/PlayerStyle';
 import { PixelAvatar } from '../../ui/PixelAvatar';
 import { Field } from './parts';
 
-export function CreateLook() {
+export function CreateLook({ compact = false }: { compact?: boolean }) {
   const c = useColors();
   const [opened, setOpened] = useState(false);
   const C = useSnapshot(appState).C;
@@ -43,6 +44,24 @@ export function CreateLook() {
     justifyContent: 'center' as const,
   });
 
+  const editor =
+    opened && C.cid ? (
+      <TeamDialog pinTitle title={P.photo} close={() => setOpened(false)}>
+        <View style={{ alignItems: 'center', paddingVertical: 10 }}>
+          <Portrait cid={C.cid} size={72}>
+            <PixelAvatar spec={createAvatarSpec(C.cid, C.look)} width={72} />
+          </Portrait>
+        </View>
+        <StyleEditor expanded={compact} creating cid={C.cid} />
+      </TeamDialog>
+    ) : null;
+  if (compact)
+    return (
+      <>
+        <PortraitExample onPress={() => setOpened(true)} />
+        {editor}
+      </>
+    );
   return (
     <Field label={L.lookTitle}>
       <View
@@ -136,16 +155,7 @@ export function CreateLook() {
       <Txt v="sm" tone="muted">
         {L.lookNote}
       </Txt>
-      {opened && C.cid ? (
-        <TeamDialog pinTitle title={P.photo} close={() => setOpened(false)}>
-          <View style={{ alignItems: 'center', paddingVertical: 10 }}>
-            <Portrait cid={C.cid} size={72}>
-              <PixelAvatar spec={createAvatarSpec(C.cid, C.look)} width={72} />
-            </Portrait>
-          </View>
-          <StyleEditor creating cid={C.cid} />
-        </TeamDialog>
-      ) : null}
+      {editor}
     </Field>
   );
 }

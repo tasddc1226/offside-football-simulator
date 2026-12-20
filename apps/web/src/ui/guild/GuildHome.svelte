@@ -8,6 +8,7 @@
   // ‹ · 엠블럼 · 이름 · 버튼, 그 아래 탭, 아래 바 없음). 그래서 탭을 바꿔도 탭 줄 자리가 그대로다(T-11-860h). 채팅 아닌 탭은 본문만 스크롤한다.
   // 지난주 미션 보상은 미션 탭 맨 위에만 띠로 두고, 다른 탭에서는 미션 탭 배지로 알린다(미션 탭이 없으면 채팅 아닌 탭 위에 띠). 길드원 카드(공개 길드 페이지, 메모 1분)는
   // 길드원 탭을 열 때만, 채팅 소켓은 채팅 탭이 열려 있는 동안만 쓴다. 탭 상태는 Guild.svelte가 갖는다(채팅 전체 화면 전환).
+  import GuildPractice from './GuildPractice.svelte';
   import GuildApplicant from './GuildApplicant.svelte';
   import TeamLogo from '../team/TeamLogo.svelte';
   import LoadState from '../LoadState.svelte';
@@ -205,6 +206,7 @@
   <GuildRank mine={g.id} />
 {:else if shown === 'members'}
   <section class="card stack" data-guild-members>
+    {#if page}<GuildPractice members={page.members} mine={g.key}/>{/if}
     <div class="hof-sorts" role="group" aria-label={L.sortLabel}>
       {#each GUILD_SORTS as s (s)}<button class="hof-sort" aria-pressed={sort === s} data-guild-sort={s} onclick={() => (sort = s)}>{guildSortLabel(s)}</button>{/each}
     </div>

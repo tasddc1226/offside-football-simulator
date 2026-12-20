@@ -38,6 +38,7 @@ import {
   guildTidyTargets,
   type GuildSort,
 } from '@offside/app-core/guildView';
+import { GuildPractice } from './GuildPractice';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 import { hofStart } from '@offside/app-core/state';
 import { GUILD_IDLE_DAYS, guildCan, type GuildRole } from '@offside/contracts/guild';
@@ -309,6 +310,7 @@ export function GuildHome({
             <GuildRank mine={g.id} />
           ) : shown === 'members' ? (
             <Card testID="guild-members">
+              {page ? <GuildPractice members={page.members} mine={g.key} /> : null}
               <Row gap={6}>
                 {GUILD_SORTS.map((s) => (
                   <TabOpt
