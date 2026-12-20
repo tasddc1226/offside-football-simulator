@@ -1,3 +1,4 @@
+import { portraitTickets } from '../db/repos/portraits.js';
 import { switches } from '../db/repos/portraitOps.js';
 import { physiqueOpen, physiqueTickets } from '../db/repos/cardPhysique.js';
 import {
@@ -783,6 +784,9 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
       {
         ...items,
         iap,
+        ...(c.req.query('portraitCount') === '1' && c.env.PORTRAITS_ENABLED === '1'
+          ? { portrait: await portraitTickets(c.env.DB, me.id) }
+          : {}),
         ...(c.env.PORTRAITS_ENABLED === '1' &&
         c.env.PORTRAIT_API_KEY &&
         c.env.PORTRAIT_SALES === '1' &&

@@ -2,6 +2,12 @@ import type { Translation } from '../core';
 import type { WebPayMsgs } from '../ko/webPay';
 
 export const webPay: Translation<WebPayMsgs> = {
+  portraitTitle: 'AI 肖像生成券',
+  portraitNote: '在球員照片的 AI 肖像收藏庫中將照片轉成像素畫。每張付費券可用同一張照片再試一次。',
+  rerollTitle: '重抽券',
+  boostTitle: '潛力強化券',
+  rerollNote: '重新抽取候選球員。',
+  quantity: (p) => `${p.n}張`,
   title: '在網頁購買',
   sub: '可使用信用卡・PayPal・各國付款方式購買，會立即存入這個球隊老闆帳號。',
   pack: (p) =>

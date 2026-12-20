@@ -28,6 +28,11 @@ const balances = `SELECT
     -(SELECT count(*) FROM portrait_renders WHERE profile_id=?1 AND kind='gift') gift,
   (SELECT count(*) FROM portrait_renders WHERE profile_id=?1) version,
   EXISTS(SELECT 1 FROM portrait_renders WHERE profile_id=?1 AND image IS NULL) busy`;
+// Shop counts only. The vault remains the only route that returns a player's renders.
+export async function portraitTickets(db: D1Database, id: string) {
+  const b = await db.prepare(balances).bind(id).first<{ paid: number; gift: number }>();
+  return Math.max(0, b?.paid ?? 0) + Math.max(0, b?.gift ?? 0);
+}
 export async function library(db: D1Database, id: string, offset: number) {
   const [balance, rows] = await db.batch([
     db.prepare(balances).bind(id),

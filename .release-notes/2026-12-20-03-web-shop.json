@@ -1,0 +1,26 @@
+{
+  "id": "web-shop-portrait-1220",
+  "availability": "web",
+  "title": "웹 상점에서 AI 초상화 생성권을 만나요",
+  "items": [
+    "내 구단 상점에서 AI 초상화 생성권 1장과 3장을 살 수 있어요. 상품마다 보유량과 묶음 가격을 한눈에 비교해 보세요."
+  ],
+  "en": {
+    "title": "AI portrait tickets in the web shop",
+    "items": [
+      "Buy one or three AI portrait tickets in My Club. Compare pack prices and check your ticket balances in one place."
+    ]
+  },
+  "ja": {
+    "title": "ウェブショップにAIポートレート作成券が登場",
+    "items": [
+      "マイクラブのショップで1枚と3枚のセットを購入できます。券の所持数とセット価格も一覧で確認できます。"
+    ]
+  },
+  "zh": {
+    "title": "網頁商店新增 AI 肖像生成券",
+    "items": [
+      "在我的球隊商店可購買 1 張或 3 張 AI 肖像生成券，並比較各種票券的持有數量與組合價格。"
+    ]
+  }
+}

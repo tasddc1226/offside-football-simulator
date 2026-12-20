@@ -2,6 +2,13 @@ import type { Translation } from '../core';
 import type { WebPayMsgs } from '../ko/webPay';
 
 export const webPay: Translation<WebPayMsgs> = {
+  portraitTitle: 'AI portrait tickets',
+  portraitNote:
+    'Turn a player photo into pixel art in the AI portrait vault. Each paid ticket includes one retry with the same photo.',
+  rerollTitle: 'Reroll tickets',
+  boostTitle: 'Boost tickets',
+  rerollNote: 'Draw a new set of player candidates.',
+  quantity: (p) => `×${p.n}`,
   title: 'Buy on the web',
   sub: 'Pay by card, PayPal, or a local payment method. Items go straight to this owner account.',
   pack: (p) =>

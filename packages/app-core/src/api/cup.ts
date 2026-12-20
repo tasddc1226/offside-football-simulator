@@ -51,6 +51,8 @@ export const withdrawCup = (cupId: string) =>
 const ITEMS_MEMO_MS = 5 * 60_000;
 // 후보 화면에 들어올 때마다 묻지 않게 메모한다. 리롤권을 쓰면(쓰기 성공) apiFetch가 메모를 비운다.
 export const fetchItems = () => ownerCachedGet<OwnerItemsResponse>('/v1/items', ITEMS_MEMO_MS);
+export const fetchShopItems = () =>
+  ownerCachedGet<OwnerItemsResponse>('/v1/items?physique=1&portraitCount=1', ITEMS_MEMO_MS);
 export const fetchPhysiqueItems = () =>
   ownerCachedGet<OwnerItemsResponse>('/v1/items?physique=1&portrait=1', ITEMS_MEMO_MS);
 export const readPhysiqueAvailability = () =>

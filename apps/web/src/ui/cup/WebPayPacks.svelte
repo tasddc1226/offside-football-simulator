@@ -16,7 +16,7 @@
   import { packUnits } from '@offside/app-core/packCompare';
   import { scoutText as SL } from '@offside/app-core/i18n/ko/scout';
 
-  let { item, note, back = 'owner' }: { item: StoreItem; note?: string; back?: WebPayBack } = $props();
+  let { item, note, catalog=false, back = 'owner' }: { item: StoreItem; catalog?:boolean; note?: string; back?: WebPayBack } = $props();
 
   const packs = $derived(
     webPay.config?.enabled ? (webPay.config.products ?? []).filter((p) => p.item === item) : [],
@@ -64,29 +64,12 @@
   }
 </script>
 
-{#if packs.length}
-  <div class="wpp" data-web-pay-packs={item} use:offerView>
-    <small class="eyebrow">{L.title}</small>
-    {#each packs as p, i (p.productId)}
-      {@const u = units[i]}
-      <button
-        class="btn btn-block"
-        disabled={webPay.busy}
-        aria-expanded={chosen === p.productId}
-        onclick={() => choose(p.productId)}
-        data-web-pay-product={p.productId}
-      >
-        {L.pack({ item: p.item, n: p.qty })} · {L.price({ won: won(p.amount) })}
-      </button>
-      {#if u?.value != null}
-        <p class="muted fs-xs wpp-unit" data-web-pay-unit={p.productId}>
-          {SL.unit({ price: L.price({ won: won(u.value) }) })}{#if u.lowest} · {SL.unitLowest}{/if}
-        </p>
-      {/if}
-      {#if pick?.productId === p.productId}
-        <div class="wpp-confirm" data-web-pay-confirm={p.productId}>
-          <p class="wpp-sum">{L.confirmSum({ pack: L.pack({ item: p.item, n: p.qty }), price: L.price({ won: won(p.amount) }) })}</p>
+{#snippet confirmation()}
+    {#if pick}
+        <div class="wpp-confirm" data-web-pay-confirm={pick.productId}>
+          <p class="wpp-sum">{L.confirmSum({ pack: L.pack({ item: pick.item, n: pick.qty }), price: L.price({ won: won(pick.amount) }) })}</p>
           <p class="muted fs-sm">{L.confirmLead}</p>
+          {#if catalog}<p class="muted fs-xs">{L.priceNote} {L.refund}</p>{/if}
           {#if kakao}
             <button class="btn btn-primary btn-block" disabled={webPay.busy} onclick={() => pay('kakaopay')} data-act="web-pay-kakao">{L.payKakao}</button>
             <button class="btn btn-block" disabled={webPay.busy} onclick={() => pay()} data-act="web-pay-other">{L.payOther}</button>
@@ -96,10 +79,43 @@
           <button class="btn btn-sm wpp-cancel" disabled={webPay.busy} onclick={() => (chosen = null)} data-act="web-pay-cancel">{L.payCancel}</button>
         </div>
       {/if}
+{/snippet}
+
+{#if packs.length}
+  <div class="wpp" class:catalog data-count={packs.length} data-web-pay-packs={item} use:offerView>
+    {#if !catalog}<small class="eyebrow">{L.title}</small>{/if}
+    {#each packs as p, i (p.productId)}
+      {@const u = units[i]}
+      {@const label = L.confirmSum({ pack:L.pack({item:p.item,n:p.qty}), price:L.price({won:won(p.amount)}) })}
+      <button
+        aria-label={label}
+        class="btn btn-block"
+        disabled={webPay.busy}
+        aria-expanded={chosen === p.productId}
+        onclick={() => choose(p.productId)}
+        data-web-pay-product={p.productId}
+      >
+        {#if catalog}
+          <span>{L.quantity({n:p.qty})}</span>
+          <b>{L.price({won:won(p.amount)})}</b>
+          {#if u?.value != null}
+            <small data-web-pay-unit={p.productId} class:best={u.lowest}>{SL.unit({price:L.price({won:won(u.value)})})}{u.lowest?' ✓':''}</small>
+          {/if}
+        {:else}
+          {label}
+        {/if}
+      </button>
+      {#if !catalog && u?.value != null}
+        <p class="muted fs-xs wpp-unit" data-web-pay-unit={p.productId}>
+          {SL.unit({ price: L.price({ won: won(u.value) }) })}{#if u.lowest} · {SL.unitLowest}{/if}
+        </p>
+      {/if}
+      {#if !catalog && pick?.productId===p.productId}{@render confirmation()}{/if}
     {/each}
+    {#if catalog}{@render confirmation()}{/if}
     {#if note}<p class="muted fs-sm">{note}</p>{/if}
-    <p class="muted fs-xs">{L.sub} {L.priceNote}</p>
-    <p class="muted fs-xs">{L.refund}</p>
+    {#if !catalog}<p class="muted fs-xs">{L.sub} {L.priceNote}</p>
+    <p class="muted fs-xs">{L.refund}</p>{/if}
   </div>
 {/if}
 
@@ -109,6 +125,37 @@
     flex-direction: column;
     gap: 8px;
   }
+  .wpp.catalog {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,80px),1fr));
+    gap:8px;
+  }
+  .catalog[data-count="1"] {grid-template-columns:minmax(0,1fr)}
+  .catalog[data-count="2"],.catalog[data-count="4"] {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .catalog[data-count="3"] {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .catalog > button {
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    min-height:62px;
+    min-width:0;
+    padding:10px 3px;
+    border:1px solid var(--line);
+    border-radius:var(--radius-sm);
+    white-space:normal;
+    font-variant-numeric:tabular-nums;
+    line-height:1.25;overflow-wrap:anywhere;
+    scroll-margin-bottom:100px;
+  }
+  .catalog > button[aria-expanded="true"] {
+    background:color-mix(in srgb, var(--accent) 10%, var(--surface));
+    border-color:var(--accent-text);
+  }
+  .catalog > button b {color:var(--accent-text); font-size:var(--fs-body2)}
+  .catalog > button small {font-size:var(--fs-label);color:var(--muted);font-weight:500}
+  .catalog > button .best {color:var(--ink)}
+  .catalog > .wpp-confirm {grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+  .catalog .wpp-confirm button {min-height:44px;white-space:normal}
   .wpp p {
     margin: 0;
   }

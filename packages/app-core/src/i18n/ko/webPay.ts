@@ -2,6 +2,13 @@
 import { ns } from '../core';
 
 const ko = {
+  portraitTitle: 'AI 초상화 생성권',
+  portraitNote:
+    '선수 사진의 AI 초상화 보관함에서 사진을 도트로 바꿔요. 구매한 1장마다 같은 사진으로 한 번 더 만들 수 있어요.',
+  rerollTitle: '리롤권',
+  boostTitle: '잠재력 강화권',
+  rerollNote: '선수 후보를 다시 뽑을 때 써요',
+  quantity: (p: { n: number }) => `${p.n}장`,
   title: '웹에서 사기',
   sub: '카드 · PayPal · 나라별 결제 수단으로 사요. 이 구단주 계정에 바로 들어와요.',
   pack: (p: { item: string; n: number }) =>
