@@ -112,3 +112,42 @@ it('issues two tickets per active account per Korean calendar month across devic
       .first('n'),
   ).toBe(4);
 });
+
+it('keeps the photo first and the sprite second, restoring credit on rejection or invalid output', async () => {
+  const { cookie, profileId } = await issueGoogleCookie(ctx);
+  const productId = 'com.offsidelab.app.portrait_1';
+  await grantIapPurchase(createDb(ctx.env.DB), {
+    profileId,
+    store: 'apple',
+    productId,
+    transactionId: 'portrait-rejected',
+    ...IAP_PRODUCTS[productId],
+    test: true,
+    now: new Date().toISOString(),
+  });
+  const provider = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 400 }))
+    .mockResolvedValueOnce(Response.json({ data: [{ b64_json: 'invalid' }] }))
+    .mockImplementation(good);
+  vi.stubGlobal('fetch', provider);
+  const input = { kind: 'paid', version: 0 };
+  for (let i = 0; i < 2; i++) {
+    expect((await generate(cookie, input)).status).toBe(409);
+    expect(await open(cookie)).toMatchObject({ paid: 1, busy: false, entries: [] });
+  }
+  expect((await generate(cookie, input)).status).toBe(204);
+  expect((await open(cookie)).paid).toBe(0);
+  expect(provider).toHaveBeenCalledTimes(3);
+  for (const [, options] of provider.mock.calls) {
+    const form = options.body as FormData;
+    const files = form.getAll('image[]') as File[];
+    expect(files.map((f) => [f.name, f.type])).toEqual([
+      ['portrait.jpg', 'image/jpeg'],
+      ['style.png', 'image/png'],
+    ]);
+    expect(files[1]!.size).toBeGreaterThan(1000);
+    expect(form.get('prompt')).toContain('64x64 pixel grid');
+    expect(form.get('output_format')).toBe('jpeg');
+  }
+});
