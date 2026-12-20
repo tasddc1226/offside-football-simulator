@@ -59,16 +59,7 @@ import { EDGE } from '../edgeKeys.js';
 import type { Context, Hono } from 'hono';
 import type { Db } from '../db/client.js';
 import { cupEntries, cupMatches } from '../db/schema.js';
-import {
-  cupTeamOf,
-  myTeamIn,
-  publicNamesOf,
-  slotIdsOf,
-  liveTeamsByIds,
-  logoOf,
-  teamLogosByIds,
-  type MatchDetail,
-} from '../db/repos/ownerTeams.js';
+import { cupTeamOf, myTeamIn, slotIdsOf, liveTeamsByIds, logoOf } from '../db/repos/ownerTeams.js';
 import {
   buyReroll,
   buyRewardWithFunds,
@@ -106,7 +97,7 @@ import {
   type CupStateRow,
 } from '../team/cup.js';
 import { cupSchedule } from '../team/cupSchedule.js';
-import { lineupsOf, toMatch } from '../team/match.js';
+import { lineupsOf, publicMatch } from '../team/match.js';
 import { cupTeamsOf, matchOddsOf, mineOdds, oddsOfLineups, parseOdds } from '../team/cupOdds.js';
 import { filledCount } from '../team/sim.js';
 import { cupAtkKOf } from '../db/repos/balance.js';
@@ -729,30 +720,7 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
       .where(and(eq(cupMatches.cupId, cup.id), eq(cupMatches.id, c.req.param('matchId'))));
     if (!m || !m.playedAt || !m.detailJson)
       throw notFoundError(cupKo('matchNotFound'), 'CUP_MATCH_NOT_FOUND');
-    const d = JSON.parse(m.detailJson) as MatchDetail;
-    const ids = d.events
-      .flatMap((e) => [e.scorer.careerId, e.assist?.careerId])
-      .filter((x): x is string => !!x);
-    const [names, logos] = await Promise.all([
-      publicNamesOf(db, [...new Set(ids)]),
-      teamLogosByIds(db, [d.home.teamId, d.away.teamId]),
-    ]);
-    const match = toMatch(
-      {
-        id: m.id,
-        homeTeamId: d.home.teamId,
-        homeGoals: m.homeGoals ?? 0,
-        awayGoals: m.awayGoals ?? 0,
-        createdAt: m.playedAt,
-      },
-      d,
-      d.home.teamId,
-      names,
-      logos,
-      reqLang(c),
-    );
-    // 공개 화면이라 '내 쪽' 선수 id를 보내지 않는다.
-    match.events = match.events.map((e) => ({ ...e, scorerId: null, assistId: null }));
+    const match = await publicMatch(db, m, m.playedAt, m.detailJson, reqLang(c));
     return ok(
       c,
       CupMatchResponseSchema,

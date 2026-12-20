@@ -1,6 +1,7 @@
 // ───────── 화면 전환 ─────────
 // 화면(appState.screen)을 바꾸는 곳. go·openHof·openBoard는 맨 위로 올리고, goHome·goNew·goContinue는
 // 스크롤을 그대로 둔다(원래 동작).
+import { createNavFocus } from '@offside/app-core/navFocus';
 import { setStartVia } from '@offside/app-core/startVia';
 import type { BoardKey } from '@offside/contracts/board-limits';
 import { loadGameSheets } from './sheets/gameSheets.svelte.js';
@@ -13,7 +14,7 @@ export function go(screen: Screen) {
     screen = 'honors';
     appState.honorsView = 'records';
   }
-  pending = null;
+  focus.clear();
   appState.honorsVisit = null;
   appState.screen = screen;
   window.scrollTo(0, 0);
@@ -24,27 +25,18 @@ export function openOwnerHallVisit(teamId: string) {
   appState.honorsVisit = teamId;
 }
 
-// 다른 화면에서 들어올 때 한 칸을 펼쳐 둔다(한 번만 읽힌다). T-11-141 설정 '확률과 공정성' → 확률 도감의 그 칸,
-// T-11-152 후보 화면 '리롤권 상점 가기' → 상점 화면의 리롤권 상점(T-11-567).
-type Focus =
-  'fairness' | 'glossary' | 'rerollShop' | 'types' | 'backup' | 'marketRelease' | 'seasonPass';
-let pending: Focus | null = null;
-function goFocus(screen: Screen, focus: Focus) {
-  go(screen);
-  pending = focus;
-}
-export const goFairness = () => goFocus('dex', 'fairness');
-export const goRerollShop = () => goFocus('shop', 'rerollShop');
-// T-11-770c 은퇴 화면의 시즌 패스 안내 → 내 구단 화면의 시즌 패스 창.
-export const goSeasonPass = () => goFocus('owner', 'seasonPass');
-// T-11-442 상점에서 자금이 모자랄 때 '방출하러 가기' → 이적시장의 방출 화면.
-export const goMarketRelease = () => goFocus('market', 'marketRelease');
-// T-11-355 처음 안내 카드 · 설정 → 확률 도감의 선수 유형 도감을 펼친 채로.
-export const goTypeDex = () => goFocus('dex', 'types');
-// T-11-732 설정 · "?" 설명 창 → 확률 도감의 용어 사전을 펼친 채로.
-export const goGlossary = () => goFocus('dex', 'glossary');
-// T-11-437 게임 화면 저장 위치 안내 → 설정의 백업 코드 카드로.
-export const goBackup = () => goFocus('settings', 'backup');
+const focus = createNavFocus(go);
+export const {
+  goFairness,
+  goRerollShop,
+  goSeasonPass,
+  goMarketRelease,
+  goTypeDex,
+  goGlossary,
+  goBackup,
+  takeFocus,
+} = focus;
+
 // 라운지 공유 카드 → 그 선수의 구매창.
 let pendingListing: string | null = null;
 export function goMarketListing(id: string) {
@@ -55,11 +47,6 @@ export function takeMarketListing(): string | null {
   const id = pendingListing;
   pendingListing = null;
   return id;
-}
-export function takeFocus(focus: Focus): boolean {
-  const hit = pending === focus;
-  if (hit) pending = null;
-  return hit;
 }
 
 // T-10-104: 게임 화면·액션(게임 엔진 포함)·게임 시트 본문은 홈에서 바로 쓰지 않아 첫 화면 번들에서 뗐다. 누르는 순간

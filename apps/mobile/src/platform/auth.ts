@@ -8,14 +8,12 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import type { BoardKey } from '@offside/contracts/board-limits';
+import { restoreLoginReturn, type LoginReturn } from '@offside/app-core/loginReturn';
 import { apiFetch, clearApiCache } from '@offside/app-core/api/client';
 import { flushOutbox } from '@offside/app-core/outbox';
 import { noLocalCareer, showLostSaveNotice } from '@offside/app-core/lostSave';
 import { googleFailText, loginDoneText, loginOfflineText } from '@offside/app-core/loginText';
 import type { LoginOutcome, LoginPlace, LoginProvider } from '@offside/app-core/funnelEvents';
-import { loadHOF } from '@offside/game/hof-store';
-import { hofStart } from '@offside/app-core/state';
 import { trackFunnel } from '../analytics';
 import { appState } from '../store';
 import {
@@ -31,25 +29,7 @@ import { ensureSession, setSessionToken } from './session';
 import { onAuthReturn } from './authReturn';
 import { accountText as L } from '@offside/app-core/i18n/ko/account';
 
-/** 로그인을 마치고 돌아가 다시 열 곳. 소식 글(댓글) · 내 은퇴 선수(공유). */
-export type LoginReturn =
-  | { board: BoardKey; postId: string | null }
-  | { career: string }
-  /** T-11-015 채팅 화면에서 로그인했으면 채팅으로 돌아온다. */
-  | { chat: true }
-  /** 이적시장 매물을 보다 로그인했으면 이적시장으로 돌아온다. */
-  | { market: true }
-  /** T-11-860 길드 화면에서 로그인했으면 길드로 돌아온다. */
-  | { guild: true }
-  | { cup: true }
-  /** T-11-418 리그 화면에서 로그인했으면 리그로 돌아온다. */
-  | { league: true }
-  /** T-11-290 팀 프로필(스쿼드 댓글)에서 로그인했으면 그 팀 프로필로 돌아온다. */
-  | { team: string }
-  /** T-11-360 홈 출석 체크에서 로그인했으면 홈으로 돌아와 바로 출석한다. */
-  | { home: true }
-  /** T-11-898 은퇴 화면 '이 선수로 내 팀 만들기'에서 로그인했으면 내 팀 만들기 화면으로 간다. */
-  | { myTeam: true };
+export type { LoginReturn };
 
 /** API가 구글 로그인을 마치고 돌려보내는 주소(contracts APP_AUTH_REDIRECT_URL). */
 const REDIRECT_URL = 'offside://auth';
@@ -267,24 +247,6 @@ async function finishLogin(r: AuthResult, back: LoginReturn | null, via: string)
   // T-11-889 이 기기에 진행 중 세이브가 없는데 서버엔 최근 진행 중 커리어가 있으면 '진행은 기기에 저장돼요'를 한 번 알린다.
   if (noLocalCareer(appState.G))
     void showLostSaveNotice(appState.G, sheet, goBackup, 'app').catch(() => {});
-  if (back) {
-    if ('board' in back) return openBoard(back.board, back.postId);
-    if ('chat' in back) return void (appState.screen = 'chat');
-    if ('market' in back) return void (appState.screen = 'market');
-    if ('guild' in back) return void (appState.screen = 'guild');
-    if ('cup' in back) return void (appState.screen = 'cup');
-    if ('league' in back) return void (appState.screen = 'league');
-    if ('home' in back) return void (appState.screen = 'home');
-    if ('myTeam' in back) {
-      appState.teamView = 'team';
-      return void (appState.screen = 'team');
-    }
-    if ('team' in back) {
-      appState.hof = { ...hofStart(), tab: 'teams', team: back.team };
-      return void (appState.screen = 'hof');
-    }
-    const h = loadHOF().find((x) => x.id === back.career);
-    if (h) return openLocalLegend(h);
-  }
+  if (back && restoreLoginReturn(back, appState, openBoard, openLocalLegend)) return;
   appState.screen = 'owner';
 }

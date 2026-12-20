@@ -297,3 +297,38 @@ export const matchNotice = (
     target: { type: 'screen' as const, screen: 'team' as const },
   },
 });
+
+/** 리그와 컵의 공개 경기. 득점 및 도움 선수의 내부 ID는 공개하지 않는다. */
+export async function publicMatch(
+  db: Db,
+  m: { id: string; homeGoals: number | null; awayGoals: number | null },
+  playedAt: string,
+  detailJson: string,
+  lang: Lang,
+): Promise<TeamMatch> {
+  const d = JSON.parse(detailJson) as MatchDetail;
+  const ids = d.events
+    .flatMap((e) => [e.scorer.careerId, e.assist?.careerId])
+    .filter((x): x is string => !!x);
+  const [names, logos] = await Promise.all([
+    publicNamesOf(db, [...new Set(ids)]),
+    teamLogosByIds(db, [d.home.teamId, d.away.teamId]),
+  ]);
+  const match = toMatch(
+    {
+      id: m.id,
+      homeTeamId: d.home.teamId,
+      homeGoals: m.homeGoals ?? 0,
+      awayGoals: m.awayGoals ?? 0,
+      createdAt: playedAt,
+    },
+    d,
+    d.home.teamId,
+    names,
+    logos,
+    lang,
+  );
+  // 공개 화면이라 '내 쪽' 선수 id를 보내지 않는다.
+  match.events = match.events.map((e) => ({ ...e, scorerId: null, assistId: null }));
+  return match;
+}

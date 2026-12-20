@@ -14,6 +14,7 @@ import {
   dailyStateFor,
   DAILY_SAVE_KEY,
   openDailyRun,
+  playDailyRun,
   enterDaily,
   leaveDaily,
   loadDaily,
@@ -250,6 +251,32 @@ describe('오늘의 커리어 판 (T-11-865b)', () => {
       runId: 'dly_test',
       status: 'playing',
     });
+  });
+
+  it('opens a new daily run, then resumes without spending a second ticket', async () => {
+    const today = {
+      day: DAY,
+      open: true,
+      endsAt: '2026-12-01T15:00:00.000Z',
+      challenge: start().challenge,
+      players: 1,
+    };
+    const state = initialAppState();
+    const save = vi.fn();
+    const track = vi.fn();
+    const scroll = vi.fn();
+    const play = () => playDailyRun(today, state, save, track, scroll, vi.fn());
+    vi.mocked(startDailyRun).mockClear().mockResolvedValueOnce({ ok: true, data: start() });
+    expect(await play()).toBeNull();
+    expect(state.screen).toBe('game');
+    expect(state.tab).toBe('season');
+    expect(track).toHaveBeenCalledWith({ kind: 'daily', action: 'start' });
+    leaveDaily();
+    expect(await play()).toBeNull();
+    expect(track).toHaveBeenLastCalledWith({ kind: 'daily', action: 'resume' });
+    expect(startDailyRun).toHaveBeenCalledTimes(1);
+    expect(scroll).toHaveBeenCalledTimes(2);
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('이미 시작한 도전권인데 이 기기에 저널이 없으면 새로 시작하지 않는다(하루 한 번)', async () => {

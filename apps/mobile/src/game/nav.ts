@@ -1,5 +1,6 @@
 // ───────── 화면 전환 (웹 ui/nav.ts와 같은 동작) ─────────
 // go·openHof·openBoard는 맨 위로 올리고, goHome·goNew·goContinue는 스크롤을 그대로 둔다.
+import { createNavFocus } from '@offside/app-core/navFocus';
 import { setStartVia } from '@offside/app-core/startVia';
 import type { BoardKey } from '@offside/contracts/board-limits';
 import { hofStart, type Screen } from '@offside/app-core/state';
@@ -13,7 +14,7 @@ export function go(screen: Screen) {
     screen = 'honors';
     appState.honorsView = 'records';
   }
-  pending = null;
+  focus.clear();
   appState.honorsVisit = null;
   appState.screen = screen;
   scrollTo(0);
@@ -24,38 +25,20 @@ export function openOwnerHallVisit(teamId: string) {
   appState.honorsVisit = teamId;
 }
 
-// 다른 화면에서 들어올 때 한 칸을 펼쳐 둔다(한 번만 읽힌다). T-11-141 설정 '확률과 공정성' → 확률 도감의 그 칸,
-// T-11-152 후보 화면 '리롤권 상점 가기' → 상점 화면의 리롤권 상점(T-11-567), '프리미엄 스카우트권 보기' → 스카우트권 상점.
-type Focus =
-  | 'fairness'
-  | 'glossary'
-  | 'rerollShop'
-  | 'scoutShop'
-  | 'types'
-  | 'backup'
-  | 'marketRelease'
-  | 'membership'
-  | 'seasonPass';
-let pending: Focus | null = null;
-function goFocus(screen: Screen, focus: Focus) {
-  go(screen);
-  pending = focus;
-}
-export const goFairness = () => goFocus('dex', 'fairness');
-export const goRerollShop = () => goFocus('shop', 'rerollShop');
-export const goScoutShop = () => goFocus('shop', 'scoutShop');
-// T-11-770b 광고를 고르는 자리의 멤버십 안내 → 내 구단 화면의 클럽 멤버십 창.
-export const goMembership = () => goFocus('owner', 'membership');
-// T-11-770c 은퇴 화면의 시즌 패스 안내 → 내 구단 화면의 시즌 패스 창.
-export const goSeasonPass = () => goFocus('owner', 'seasonPass');
-// T-11-442 상점에서 자금이 모자랄 때 '방출하러 가기' → 이적시장의 방출 화면.
-export const goMarketRelease = () => goFocus('market', 'marketRelease');
-// T-11-355 처음 안내 카드 · 설정 → 확률 도감의 선수 유형 도감을 펼친 채로.
-export const goTypeDex = () => goFocus('dex', 'types');
-// T-11-732 설정 · "?" 설명 창 → 확률 도감의 용어 사전을 펼친 채로.
-export const goGlossary = () => goFocus('dex', 'glossary');
-// T-11-437 게임 화면 저장 위치 안내 → 설정의 백업 코드 카드로.
-export const goBackup = () => goFocus('settings', 'backup');
+const focus = createNavFocus(go);
+export const {
+  goFairness,
+  goRerollShop,
+  goScoutShop,
+  goMembership,
+  goSeasonPass,
+  goMarketRelease,
+  goTypeDex,
+  goGlossary,
+  goBackup,
+  takeFocus,
+} = focus;
+
 // 라운지 공유 카드 → 그 선수의 구매창.
 let pendingListing: string | null = null;
 export function goMarketListing(id: string) {
@@ -66,11 +49,6 @@ export function takeMarketListing(): string | null {
   const id = pendingListing;
   pendingListing = null;
   return id;
-}
-export function takeFocus(focus: Focus): boolean {
-  const hit = pending === focus;
-  if (hit) pending = null;
-  return hit;
 }
 export function goNew() {
   // T-11-856 어디서 새 커리어를 시작하러 왔는지(career_start start_via). 시작할 때 한 번 읽고 지운다.
