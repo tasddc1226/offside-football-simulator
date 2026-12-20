@@ -30,8 +30,8 @@ At that historical baseline stage no official reference population was published
 The final v5 publication is recorded below. Interim smoke or parity output is not
 substituted for that release evidence.
 
-The complete v2 run finished in 3,261,059 ms. Retained evidence and its exact frozen
-generator are compressed under `evidence/phase5-baseline-v2/`, with checksums and
+The complete v2 run finished in 3,261,059 ms. The [raw evidence](https://github.com/tasddc1226/offside-football-simulator/blob/2b558f51fb3043700070fb1c27d39e13d7733e23/docs/archive/offside/tracking/evidence/phase5-baseline-v2/evidence.json.gz) is archived in Git. The frozen generator remains under
+`evidence/phase5-baseline-v2/`, with checksums and
 band counts in [manifest.json](evidence/phase5-baseline-v2/manifest.json). Across
 40,000 runs there were two ICON results, zero LEGEND, and 7,687 REMEMBERED.
 These files are deliberately outside the runtime content registry.

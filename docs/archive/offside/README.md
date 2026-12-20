@@ -54,3 +54,17 @@ git push origin offside-final
   참고한다.
 - 여기 담긴 규칙(예: 콘텐츠 팩 불변성, ruleset 고정, Web Worker 결정론)은 새 게임에는
   적용되지 않는다. 새 게임의 규칙은 루트 `CLAUDE.md`/`AGENTS.md`와 `docs/adr/ADR-013-fulltime-replacement.md`를 따른다.
+
+## 2026년 9월 실험 원자료 복원
+
+원작의 대규모 모의 경기와 훈련 진단 결과 두 파일은 릴리스 태그 `v2026.12.20.5`에서 복원할 수 있다.
+현재 게임의 실행과 테스트는 이 파일을 읽지 않는다. 요약과 생성기는 이 폴더에 남아 있다.
+저장소 루트에서 다음 명령을 실행하면 별도 임시 폴더에 원본을 꺼낸다.
+
+```sh
+out=$(mktemp -d)
+git archive v2026.12.20.5 -- \
+  docs/archive/offside/tracking/evidence/phase5-baseline-v2/evidence.json.gz \
+  docs/archive/offside/tracking/evidence/phase5-training-81cb696/diagnostics.json.gz | tar -x -C "$out"
+echo "$out"
+```

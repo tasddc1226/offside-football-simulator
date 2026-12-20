@@ -14,7 +14,7 @@
   두 focus를 모든 연령에 적용하므로 30세부터 MENTAL로 전환하는 기본 opportunity와는 다르다.
 - 공개 선택 이후 경로가 갈라질 수 있다. 같은 seed라도 이후 RNG 소비가 같다는 주장은 아니다.
 - 기본 생성기 회귀: 보관된 random GK seed 1 행 전체와 archive/result hash 일치.
-- [전체 원본 JSON(gzip)](diagnostics.json.gz)은 시즌별 OVR, 성장 원인, 출전, 시즌말 선발 요약,
+- [전체 원본 JSON(gzip)](https://github.com/tasddc1226/offside-football-simulator/blob/2b558f51fb3043700070fb1c27d39e13d7733e23/docs/archive/offside/tracking/evidence/phase5-training-81cb696/diagnostics.json.gz)은 시즌별 OVR, 성장 원인, 출전, 시즌말 선발 요약,
   포지션 통계/per90, 원시 5축, archive/result hash를 포함한다. 개인정보·실서버 커리어는 없다.
 - 압축 해제 원본: 11,001,941 bytes,
   SHA-256 `48ba9990b1181bae0e67aebf7f60d4dcc42cd7707419673ad171f3d7ca9cd069`.
