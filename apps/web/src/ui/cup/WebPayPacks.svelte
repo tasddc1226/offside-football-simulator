@@ -76,7 +76,9 @@
           {:else}
             <button class="btn btn-primary btn-block" disabled={webPay.busy} onclick={() => pay()} data-act="web-pay-go">{L.payGo}</button>
           {/if}
-          <button class="btn btn-sm wpp-cancel" disabled={webPay.busy} onclick={() => (chosen = null)} data-act="web-pay-cancel">{L.payCancel}</button>
+          {#if !catalog}
+            <button class="btn btn-sm wpp-cancel" disabled={webPay.busy} onclick={() => (chosen = null)} data-act="web-pay-cancel">{L.payCancel}</button>
+          {/if}
         </div>
       {/if}
 {/snippet}
