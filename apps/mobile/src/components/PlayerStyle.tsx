@@ -1,3 +1,4 @@
+import { milestone } from '@offside/app-core/featureMilestones';
 import { PortraitVault } from './PortraitVault';
 import { useEffect, useState, type ReactNode } from 'react';
 import { View, Image } from 'react-native';
@@ -70,10 +71,11 @@ export function Portrait({
 }
 export function StyleEditor({
   cid,
+  expanded = false,
   creating = false,
   trophy = false,
   counts = [],
-}: Props & { counts?: number[]; creating?: boolean }) {
+}: Props & { counts?: number[]; expanded?: boolean; creating?: boolean }) {
   const c = useColors();
   const { p, member } = useStyle(cid);
   const [busy, setBusy] = useState(false);
@@ -81,7 +83,9 @@ export function StyleEditor({
   const [mode, setMode] = useState(frequency);
   const sig = signature(counts);
   function save(next: Data) {
-    setError(!writePortrait(cid, next, creating));
+    const ok = writePortrait(cid, next, creating);
+    setError(!ok);
+    return ok;
   }
   async function choose() {
     if (busy) return;
@@ -95,6 +99,7 @@ export function StyleEditor({
         quality: 1,
       });
       if (result.canceled) return;
+      milestone('portrait_pick');
       const a = result.assets[0]!;
       const side = Math.min(a.width, a.height);
       const ctx = ImageManipulator.manipulate(a.uri)
@@ -111,7 +116,8 @@ export function StyleEditor({
           for (const compress of [0.86, 0.68, 0.48, 0.32]) {
             const data = await img.saveAsync({ format: SaveFormat.JPEG, compress, base64: true });
             if (data.base64 && data.base64.length < 209960) {
-              save({ ...p, image: 'data:image/jpeg;base64,' + data.base64 });
+              if (save({ ...p, image: 'data:image/jpeg;base64,' + data.base64 }))
+                milestone('portrait_crop');
               return;
             }
           }
@@ -174,7 +180,10 @@ export function StyleEditor({
         <PortraitVault
           key={cid + ':' + p.image.slice(-64)}
           image={p.image}
-          apply={(image) => save({ ...p, image })}
+          expanded={expanded || !!p.image}
+          apply={(image) => {
+            if (save({ ...p, image })) milestone('portrait_apply');
+          }}
         />
       )}
       {error ? <Txt accessibilityRole="alert">{L.error}</Txt> : null}

@@ -2,6 +2,7 @@ import { IDEMPOTENCY_KEY_HEADER } from '@offside/contracts/headers';
 import type { PortraitInput, PortraitPageData } from '@offside/contracts';
 import { apiFetch, ownerCachedGet, invalidateApiCache } from './api/client.js';
 
+import { milestone } from './featureMilestones.js';
 const path = '/v1/portraits';
 export type PortraitPreview = { source: string; id: string; result?: string };
 type Result = 'saved' | 'failed' | 'erased' | 'blocked' | 'limited' | 'eraseFailed';
@@ -66,7 +67,9 @@ export function createVault() {
   async function confirm(current: string) {
     const input = state.confirmation;
     if (!input || state.busy || input.image !== current) return;
+    milestone('portrait_consent');
     const id = crypto.randomUUID();
+    milestone('portrait_request');
     set({ busy: true, status: 'rendering', offset: 0, preview: { id, source: current } });
     const r = await apiFetch<void>(path + '/generate', {
       method: 'POST',
@@ -75,6 +78,7 @@ export function createVault() {
       keepCache: true,
       body: JSON.stringify({ ...input, consent: 'screen-and-generate' }),
     });
+    milestone(r.ok ? 'portrait_success' : 'portrait_failure');
     const reason = r.ok ? '' : (r.error.reason ?? '');
     await refresh(
       0,

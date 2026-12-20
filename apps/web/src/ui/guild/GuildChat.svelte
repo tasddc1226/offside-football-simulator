@@ -175,6 +175,7 @@
                   </button>
                 {/if}
               </div>
+              {#if m.share?.kind==='team' && m.body.startsWith('⚽ ')}<strong class="fs-sm">{m.body}</strong>{/if}
               <div class="chat-body-row">
                 {#if m.share}
                   <ChatShareCard share={m.share} label={m.body} onteam={openTeam} onlisting={goMarketListing} />

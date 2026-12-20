@@ -36,6 +36,14 @@ export const DAILY_META_KEY = 'cron:daily:last';
 
 export async function runDaily(env: Bindings, now: number): Promise<DailyResult> {
   const startedAt = Date.now();
+  await env.DB.prepare('DELETE FROM guild_practice WHERE created<?')
+    .bind(new Date(now - 91 * 86400000).toISOString())
+    .run()
+    .catch(() => console.error('practice cleanup failed'));
+  await env.DB.prepare('DELETE FROM feature_milestones WHERE created<?')
+    .bind(new Date(now - 91 * 86400000).toISOString())
+    .run()
+    .catch(() => console.error('milestone cleanup failed'));
   // 정리 먼저 — 그날 백업에 지울 행을 싣지 않는다.
   await env.DB.batch([
     env.DB.prepare(

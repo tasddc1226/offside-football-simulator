@@ -1,6 +1,9 @@
 import type { Translation } from '@offside/contracts/i18n';
 import type { playerStyleText } from '../ko/playerStyle';
 export const playerStyle: Translation<typeof playerStyleText> = {
+  discover: '写真からドット絵の選手を作る',
+  discoverHint: '初シーズンの記録を同期すると1アカウントにつき1回無料',
+  createPortrait: 'AI似顔絵を作る・保存一覧',
   vault: 'AIポートレート保管庫',
   addFirst: '先に選手の写真を追加してください。',
   grants:

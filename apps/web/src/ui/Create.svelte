@@ -319,6 +319,7 @@
 
     <section class="card stack create-form">
       {#if appState.createStep === 'pos'}
+        {#if import.meta.env.VITE_PORTRAITS==='1'}<CreateLook compact/>{/if}
         <div class="field" data-coach="pos">
           <span class="lbl">{L.position}<TermHelp of="createPos" more={false} /></span>
           <div class="seg pos-grid">

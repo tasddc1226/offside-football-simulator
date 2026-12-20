@@ -2,6 +2,23 @@ import type { Translation } from '../core';
 import type { GuildMsgs } from '../ko/guild';
 
 export const guild: Translation<GuildMsgs> = {
+  practice: '公會練習賽',
+  practiceHint: '依 OVR 接近程度排序。每日與友誼賽合計 10 場，不影響名次或獎勵。',
+  practiceNoTeam: '請先在本季球隊安排先發球員。',
+  practiceEmpty: '目前沒有對手，邀請有球隊的成員吧。',
+  practicePlay: '開始比賽',
+  practiceShare: '在公會聊天室分享結果和我的球隊',
+  practiceShared: '已分享',
+  practiceAllow: '接受挑戰',
+  practiceStop: '停止接受挑戰',
+  practiceError: '請確認對手、剩餘次數及聊天限制。',
+  practiceWar: '公會賽準備進度',
+  practiceRules: '需要 5 名加入滿 14 天且有 8 名先發的代表候選人，以及 5 名最近 7 天活躍的成員。',
+  practiceAge: '公會成立須滿 14 天。',
+  practiceEligible: '已符合資格，公會賽籌備中。',
+  practicePending: '公會賽籌備中。',
+  practiceQuota: '今日剩餘場次',
+  practiceCounts: '候選人・活躍人數',
   entryTitle: '公會',
   entrySub: '和其他老闆聚在一起聊天、一起成長',
   entryAria: '開啟公會',

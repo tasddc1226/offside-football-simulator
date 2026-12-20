@@ -3,7 +3,8 @@
  import Load from '../ui/Load.svelte';
  import {post,clearApiCache} from '../api.ts';
  type Report={profile:string;id:string;reported:string};
- type Data={daily:{day:string;total:number;generated:number;failed:number;blocked:number;invalid:number;sensitive:number;unsafe:number;face:number;limited:number;mills:number}[];reports:Report[];actors:{profile:string;attempts:number;blocked:number}[];stops:string[];spent:number;limit:number;configured:boolean;sales:boolean;web:boolean};
+ const labels={view:'소개 노출',open:'만들기 열기',pick:'사진 선택',crop:'사진 편집 완료',consent:'전송 동의',request:'생성 요청',success:'생성 성공',failure:'생성 실패·거절',apply:'선수에 적용'};
+ type Data={steps?:Record<string,number>;purchases?:number;daily:{day:string;total:number;generated:number;failed:number;blocked:number;invalid:number;sensitive:number;unsafe:number;face:number;limited:number;mills:number}[];reports:Report[];actors:{profile:string;attempts:number;blocked:number}[];stops:string[];spent:number;limit:number;configured:boolean;sales:boolean;web:boolean};
  let {days,tick}:{days:number;tick:number}=$props();
  let revision=$state(0), busy=$state(false), message=$state(''), preview=$state<{id:string;image:string}>();
  const path='/v1/admin/portraits';
@@ -31,6 +32,16 @@
  {@const full=d.spent+56>d.limit}
  {@const active=d.configured&&!full&&!d.stops.includes('generation')}
  {@const selling=active&&d.sales&&!d.stops.includes('sales')}
+ {#if d.steps}
+ <section>
+ <h2>AI 초상화 이용 · 최근 {days}일</h2>
+ <small>분석에 동의한 이용자의 단계별 고유 계정 수입니다. 기존 사진과 보관함을 통해 중간 단계부터 시작할 수 있어요.</small>
+ {#each Object.entries(labels) as [key,label] (key)}
+ <div class="row"><span>{label}</span><b>{d.steps['portrait_'+key]??0}명</b></div>
+ {/each}
+ <div class="row"><span>전체 구매 · 테스트 및 환불 제외</span><b>{d.purchases??0}건</b></div>
+ </section>
+ {/if}
  <section>
  <h2>이번 달 예상 비용 · UTC</h2>
  <b>{usd(d.spent)} / ${d.limit/1000}</b>

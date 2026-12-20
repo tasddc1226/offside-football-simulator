@@ -2,6 +2,8 @@ import type { guildText as ko } from '../ko/guild.js';
 
 // T-11-860 ギルドのエラー案内。
 export const guildText: typeof ko = {
+  practice: 'ギルド練習試合',
+  practiceError: '先発、メンバー、残り試合数を確認してください。',
   closed: 'ギルドはまだ開いていません。',
   login: 'ログインするとギルドに参加できます。',
   notFound: 'ギルドが見つかりません。',

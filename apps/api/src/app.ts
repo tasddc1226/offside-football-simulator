@@ -48,6 +48,7 @@ import { registerSeasonGaugeRoutes } from './routes/seasonGauge.js';
 import { registerServerStatusRoutes } from './routes/serverStatus.js';
 import { registerClientErrorRoutes } from './routes/clientErrors.js';
 import { registerFriendRoutes } from './routes/friends.js';
+import { registerPractice } from './routes/guildPractice.js';
 import { registerGuildChatRoutes } from './routes/guildChat.js';
 import { registerGuildMissionRoutes } from './routes/guildMission.js';
 import { registerAdminGuildRoutes } from './routes/adminGuilds.js';
@@ -116,6 +117,7 @@ export function createApp(options: { testRoutes?: boolean } = {}): Hono<AppEnv> 
   registerOwnerSummaryRoutes(app);
   registerOwnerProfileRoutes(app);
   registerFriendRoutes(app);
+  registerPractice(app);
   registerGuildChatRoutes(app);
   registerGuildMissionRoutes(app);
   registerAdminGuildRoutes(app);

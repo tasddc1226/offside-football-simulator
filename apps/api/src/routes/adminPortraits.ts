@@ -15,7 +15,7 @@ export function registerAdminPortraits(app: Hono<AppEnv>) {
     const start = new Date(
       Date.parse(now) - ([7, 30, 90].includes(days) ? days : 7) * 86400000,
     ).toISOString();
-    const [usage, daily, reports, stops, actors] = await db.batch([
+    const [usage, daily, reports, stops, actors, steps, salesCount] = await db.batch([
       db
         .prepare('SELECT coalesce(sum(mills),0) spent FROM portrait_events WHERE created>=?')
         .bind(monthStart(now)),
@@ -36,10 +36,24 @@ export function registerAdminPortraits(app: Hono<AppEnv>) {
           `SELECT profile_id profile,count(*) attempts,sum(state IN ('unsafe','face','invalid','private','limited')) blocked FROM portrait_events WHERE created>=? AND profile_id IS NOT NULL GROUP BY profile_id ORDER BY blocked DESC,attempts DESC LIMIT 30`,
         )
         .bind(start),
+      db
+        .prepare(
+          "SELECT step,count(distinct profile_id) n FROM feature_milestones WHERE created>=? AND step LIKE 'portrait_%' GROUP BY step",
+        )
+        .bind(start),
+      db
+        .prepare(
+          "SELECT count(*) n FROM iap_purchases WHERE created_at>=? AND item='portrait' AND test=0 AND refunded_at IS NULL AND qty>revoked_qty",
+        )
+        .bind(start),
     ]);
     c.header('Cache-Control', NO_STORE);
     return c.json({
       data: {
+        steps: Object.fromEntries(
+          (steps!.results as { step: string; n: number }[]).map((r) => [r.step, r.n]),
+        ),
+        purchases: (salesCount!.results[0] as { n: number }).n,
         daily: daily!.results,
         reports: reports!.results,
         actors: actors!.results,

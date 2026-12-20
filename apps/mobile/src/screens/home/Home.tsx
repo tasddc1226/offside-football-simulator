@@ -25,6 +25,7 @@ import { ClubBadge } from '../../ui/ClubBadge';
 import { HeroFigure } from './HeroFigure';
 import { CupChampionPopup } from './CupChampionPopup';
 import { PartnerPopup } from './PartnerPopup';
+import { PortraitIntro } from '../../components/PortraitIntro';
 import { HomeGuildPromo } from '../guild/HomeGuildPromo';
 import { HomeFirsts } from './HomeFirsts';
 import { HomeGift } from './HomeGift';
@@ -289,6 +290,9 @@ export default function Home() {
           <Fragment key={b}>{blocks[b]}</Fragment>
         ))}
         {/* T-11-860f 길드 추천 카드 노출 실험(기본 꺼짐, 신규 로그인 구단주 반씩). */}
+        {process.env.EXPO_PUBLIC_PORTRAITS === '1' && G && !G.daily && !s.ownerConflict ? (
+          <PortraitIntro cid={G.cid} trophy={G.trophies.length > 0} />
+        ) : null}
         <HomeGuildPromo />
         {/* T-11-290 오프사이드 컵 우승 팝업 — 앱을 켜 홈에 왔을 때 한 번(결승 뒤 일주일, 기기마다 '다시 보지 않기'). 배너와 같은 응답. */}
         <CupChampionPopup />

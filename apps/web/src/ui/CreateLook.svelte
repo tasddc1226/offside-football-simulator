@@ -12,6 +12,9 @@
   import PixelAvatar from './PixelAvatar.svelte';
 
   import {playerStyleText as P} from '@offside/app-core/i18n/ko/playerStyle';
+  import PortraitExample from './PortraitExample.svelte';
+  let {compact=false}:{compact?:boolean}=$props();
+  function show(){opened=true;editor.showModal()}
   let editor: HTMLDialogElement;
   let opened = $state(false);
   const C = appState.C;
@@ -21,11 +24,14 @@
   const set = (item: CreateLookItem, value: number | null) => (C.look = withCreateLook(C.look, item, value));
 </script>
 
+{#if compact}
+ <PortraitExample open={show}/>
+{:else}
 <div class="field create-look" data-create-look>
   <span class="lbl">{L.lookTitle}</span>
   <div class="cl-wrap">
     <button type="button" class="cl-preview" data-act="create-photo" aria-label={P.photo} aria-haspopup="dialog"
-      onclick={()=>{opened = true; editor.showModal();}}>
+      onclick={show}>
       <Portrait {cid}><PixelAvatar {spec} /></Portrait>
       <span>{P.photo}</span>
     </button>
@@ -47,14 +53,15 @@
     </div>
   </div>
   <p class="muted fs-sm cl-note">{L.lookNote}</p>
+</div>
+{/if}
   <dialog bind:this={editor} aria-label={P.photo} onclose={()=>opened=false}>
     <header><b>{P.photo}</b><button type="button" class="btn" onclick={()=>editor.close()}>{A.close}</button></header>
     {#if opened}
       <div class="selected"><Portrait {cid}><PixelAvatar {spec} /></Portrait></div>
-      <StyleEditor {cid} creating/>
+      <StyleEditor {cid} creating expanded={compact}/>
     {/if}
   </dialog>
-</div>
 
 <style>
   dialog {width:min(94vw,440px);max-height:88dvh;background:var(--surface);color:var(--ink);padding:0 14px;border:0;border-radius:var(--radius-lg);overscroll-behavior:contain;margin:auto}

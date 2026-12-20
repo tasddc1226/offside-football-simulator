@@ -1,19 +1,22 @@
 <script lang="ts">
+ import {milestone} from '@offside/app-core/featureMilestones';
+ import {onMount} from 'svelte';
  import {createVault} from '@offside/app-core/portraitVault';
  import {playerStyleText as L} from '@offside/app-core/i18n/ko/playerStyle';
  import PortraitProgress from './PortraitProgress.svelte';
  import WebPayPacks from './cup/WebPayPacks.svelte';
- const {image,apply}:{image:string;apply:(url:string)=>void}=$props();
+ const {image,apply,expanded=false}:{expanded?:boolean;image:string;apply:(url:string)=>void}=$props();
  const vault=createVault();
  let deleting=$state('');
  let opened=$state(false);
+ onMount(()=>{if(expanded)toggle()});
  const page=$derived($vault.page);
- function toggle(){opened=!opened;if(opened&&!page&&!$vault.busy)void vault.refresh()}
+ function toggle(){opened=!opened;if(opened)milestone('portrait_open');if(opened&&!page&&!$vault.busy)void vault.refresh()}
 </script>
 {#if $vault.preview}
  <PortraitProgress preview={$vault.preview} close={vault.dismissPreview} {apply}/>
 {/if}
-<button type="button" class="btn btn-block"  aria-expanded={opened} onclick={toggle}>{L.vault} {opened?'−':'+'}</button>
+<button type="button" class="btn btn-block"  aria-expanded={opened} onclick={toggle}>{L.createPortrait} {opened?'−':'+'}</button>
 {#if opened}
  <section aria-label={L.vault} class="vault">
   {#if $vault.status!=='ready' && !$vault.preview}<b role="status">{L[$vault.status]}</b>{/if}

@@ -278,6 +278,9 @@ export function GuildChat({
                           />
                         ) : null}
                       </Row>
+                      {m.share?.kind === 'team' && m.body.startsWith('⚽ ') ? (
+                        <Txt bold>{m.body}</Txt>
+                      ) : null}
                       {m.share ? (
                         <ChatShareCard
                           share={m.share}

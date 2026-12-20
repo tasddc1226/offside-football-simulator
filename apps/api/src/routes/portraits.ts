@@ -1,13 +1,13 @@
 import { cleanPhoto, reviewPhoto } from '../profile/portraitSafety.js';
 import { switches, beginScreen, finishScreen, budgetNotice } from '../db/repos/portraitOps.js';
 import { waitUntil } from '../edgeCache.js';
-import { PortraitId } from '@offside/contracts';
+import { FeatureMilestones, PortraitId } from '@offside/contracts';
 import { clientIp } from './shared.js';
 import { portraitStyle } from '../profile/portraitStyle.js';
 import type { Hono } from 'hono';
 import { PortraitPage, PortraitRequest, IDEMPOTENCY_KEY_HEADER } from '@offside/contracts';
 import { getDb, type AppEnv, type Bindings } from '../env.js';
-import { requireProfile } from '../middleware/requireProfile.js';
+import { requireProfile, getSessionOrThrow } from '../middleware/requireProfile.js';
 import { requireOwner } from '../middleware/requireOwner.js';
 import { sha256Hex } from '../db/hash.js';
 import {
@@ -70,7 +70,34 @@ async function render(key: string, image: string) {
   return PortraitRequest.shape.image.parse('data:image/jpeg;base64,' + raw);
 }
 export function registerPortraitRoutes(app: Hono<AppEnv>) {
+  app.post('/v1/feature-milestones', requireProfile, async (c) => {
+    const { profileId } = getSessionOrThrow(c);
+    const { steps } = readBody(c, FeatureMilestones);
+    const now = nowIso();
+    const day = new Date(Date.parse(now) + 9 * 3600000).toISOString().slice(0, 10);
+    await c.env.DB.prepare(
+      `INSERT OR IGNORE INTO feature_milestones(profile_id,day,step,created)
+      SELECT ?,?,value,? FROM json_each(?)`,
+    )
+      .bind(profileId, day, now, JSON.stringify(steps))
+      .run();
+    return c.body(null, 204);
+  });
   const path = '/v1/portraits';
+  app.get(path + '/intro', requireProfile, async (c) => {
+    const { id } = await requireOwner(c);
+    c.header('Cache-Control', NO_STORE);
+    if (!active(c.env)) return c.json({ data: false });
+    const eligible = await c.env.DB.prepare(
+      `SELECT 1 WHERE
+      NOT EXISTS(SELECT 1 FROM portrait_renders WHERE profile_id=?1)
+      AND EXISTS(SELECT 1 FROM careers c WHERE c.profile_id=?1
+        AND EXISTS(SELECT 1 FROM career_seasons s WHERE s.career_id=c.id))`,
+    )
+      .bind(id)
+      .first();
+    return c.json({ data: !!eligible && (await switches(c.env, id, nowIso())).enabled });
+  });
   app.post(path + '/open', requireProfile, async (c) => {
     const { id } = await requireOwner(c);
     const db = c.env.DB,

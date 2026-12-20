@@ -2,6 +2,8 @@ import type { guildText as ko } from '../ko/guild.js';
 
 // T-11-860 公會錯誤提示。
 export const guildText: typeof ko = {
+  practice: '公會練習賽',
+  practiceError: '請確認先發陣容、公會成員與剩餘場次。',
   closed: '公會尚未開放。',
   login: '登入後即可加入公會。',
   notFound: '找不到這個公會。',

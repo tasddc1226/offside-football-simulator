@@ -1,6 +1,9 @@
 import type { Translation } from '@offside/contracts/i18n';
 import type { playerStyleText } from '../ko/playerStyle';
 export const playerStyle: Translation<typeof playerStyleText> = {
+  discover: 'Turn a photo into a pixel player',
+  discoverHint: 'One free portrait per account after your first season syncs',
+  createPortrait: 'Create AI portrait · Library',
   vault: 'AI portrait library',
   addFirst: 'Add a player photo first.',
   grants:

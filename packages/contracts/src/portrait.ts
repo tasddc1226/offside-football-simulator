@@ -38,3 +38,30 @@ export const PortraitControl = z.discriminatedUnion('action', [
     decision: z.enum(['view', 'dismiss', 'delete']),
   }),
 ]);
+
+// Only explicit UI milestones. Never accept image data, file names or arbitrary metadata.
+export const FeatureMilestones = z
+  .object({
+    steps: z
+      .array(
+        z.enum([
+          'portrait_view',
+          'portrait_open',
+          'portrait_pick',
+          'portrait_crop',
+          'portrait_consent',
+          'portrait_request',
+          'portrait_success',
+          'portrait_failure',
+          'portrait_apply',
+          'guild_view',
+          'guild_play',
+          'guild_share',
+          'guild_war',
+        ]),
+      )
+      .min(1)
+      .max(13),
+  })
+  .strict();
+export type FeatureStep = z.infer<typeof FeatureMilestones>['steps'][number];

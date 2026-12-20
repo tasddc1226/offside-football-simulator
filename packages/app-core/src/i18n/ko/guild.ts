@@ -2,6 +2,25 @@
 import { ns } from '../core';
 
 const ko = {
+  practice: '길드 연습경기',
+  practiceHint:
+    '가까운 OVR 순이에요. 친구 친선전과 하루 10회를 함께 쓰며 순위와 보상은 그대로예요.',
+  practiceNoTeam: '이번 시즌 구단에 선발 선수를 먼저 넣어 주세요.',
+  practiceEmpty: '지금 연습할 상대가 없어요. 구단을 꾸린 길드원을 초대해 보세요.',
+  practicePlay: '경기하기',
+  practiceShare: '결과와 내 구단을 길드 채팅에 공유',
+  practiceShared: '공유했어요',
+  practiceAllow: '연습 상대 허용하기',
+  practiceStop: '연습 상대에서 빠지기',
+  practiceError: '처리하지 못했어요. 상대와 남은 횟수, 채팅 제한을 확인해 주세요.',
+  practiceWar: '대항전 준비 현황',
+  practiceRules:
+    '가입한 지 14일이 지나고 선발이 8명 이상인 대표 후보와 최근 7일 활동한 길드원이 각각 5명 필요해요.',
+  practiceAge: '길드를 만든 지 14일이 지나야 해요.',
+  practiceEligible: '현재 참가 조건을 채웠어요. 대항전은 준비 중이에요.',
+  practicePending: '대항전은 아직 준비 중이에요.',
+  practiceQuota: '오늘 남은 경기',
+  practiceCounts: '대표 후보 · 활동 인원',
   entryTitle: '길드',
   entrySub: '구단주끼리 모여 이야기하고 함께 커요',
   entryAria: '길드 열기',
