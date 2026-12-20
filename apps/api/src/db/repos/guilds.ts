@@ -609,8 +609,6 @@ export async function patchGuild(
 
 // ── 가입 신청 ──
 
-export type ApplicationRow = { guild_id: string; profile_id: string; created_at: string };
-
 /** 내 살아 있는 신청(길드 이름 · 엠블럼 포함). */
 export async function myApplications(db: Db, profileId: string, now: string) {
   const { results } = await d1(db)

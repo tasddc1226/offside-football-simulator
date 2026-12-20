@@ -28,7 +28,6 @@ import {
 
 /** 늦게 들어오는 기록(환불 · 스토어 알림)을 반영하려고 매일 최근 며칠을 다시 쓴다. */
 export const KPI_REWRITE_DAYS = 3;
-export const KPI_MAX_DAYS = 400;
 
 const PRICE_SQL = `CASE product_id ${Object.entries(IAP_PRICE_KRW)
   .map(([id, krw]) => `WHEN '${id}' THEN ${Math.trunc(krw)}`)
