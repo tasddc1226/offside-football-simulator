@@ -1,6 +1,6 @@
 // T-11-878 결번 액자를 그림 한 장으로 굽는 계산. SVG로 그릴 때와 같은 색 · 같은 가장자리가 나와야 하고 캐시는 상한을 지킨다.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { unzlibSync } from '../vendor/fflate';
+import { unzlibSync } from 'fflate/browser';
 import { RN_FRAME_H, RN_FRAME_W, rnFrameGrid, rnFramePaths } from '@offside/game/rnFrame';
 import {
   RN_FRAME_CACHE_CHARS,

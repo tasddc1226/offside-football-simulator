@@ -14,7 +14,6 @@ import type { GameState, LegacyKind, LegacyTier } from '@offside/game/types';
 import { gameLegacyText as L } from './i18n/ko/gameLegacy';
 import { appFormatText as L2 } from './i18n/ko/appFormat.js';
 
-export const legacyKindName = (k: LegacyKind): string => G[k];
 export const legacyTierName = (t: LegacyTier): string => G[`tier${t}`];
 const won = (v: number) => L2.won({ v: fmtMoney(v) });
 

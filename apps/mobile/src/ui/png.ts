@@ -1,5 +1,5 @@
 // RGBA 8비트 PNG를 JS에서 만든다(선수 그림 avatarCompose · 결번 액자 rnFrameImage가 같이 쓴다). 화면 스레드를 쓰지 않는다.
-import { zlibSync } from '../vendor/fflate';
+import { zlibSync } from 'fflate/browser';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 export function toBase64(b: Uint8Array): string {

@@ -14,10 +14,6 @@ export const rankGroupsOpen = (values = latestBalance().values): boolean =>
 /** 탭 글자(짧게). */
 export const rankGroupTab = (g: TeamRankGroup): string => L[g];
 
-/** 문장 안 구간 이름. */
-export const rankGroupName = (g: TeamRankGroup): string =>
-  g === 'rookie' ? L.rookieName : L.ovrName({ band: L[g] });
-
 /** 빈 탭 문구. */
 export const rankGroupEmpty = (g: TeamRankGroup): string =>
   g === 'rookie' ? L.emptyRookie : L.emptyGroup;

@@ -2,8 +2,6 @@
 // 길드 입장 · 신고 · 차단 코드를 여기 따로 둔다. 소켓 · 재접속은 openChat(api/chat.ts)에 joinGuildChat을 넘겨 같이 쓴다.
 import type {
   ChatBlockResponse,
-  ChatShareInput,
-  ChatShareResponse,
   CommentReportInput,
   GuildChatTicketResponse,
 } from '@offside/contracts';
@@ -16,15 +14,6 @@ const GUILD_CHAT = '/v1/guilds/chat';
 export const guildChatTicket = () =>
   withProfile(() =>
     apiFetch<GuildChatTicketResponse>(`${GUILD_CHAT}/ticket`, { method: 'POST', keepCache: true }),
-  );
-/** 내 팀 · 선수를 길드 방에 올린다. */
-export const shareToGuildChat = (input: ChatShareInput) =>
-  withProfile(() =>
-    apiFetch<ChatShareResponse>(`${GUILD_CHAT}/share`, {
-      method: 'POST',
-      body: JSON.stringify(input),
-      keepCache: true,
-    }),
   );
 /** 길드 방 줄 신고(운영 신고 목록에 함께 올라간다). */
 export const reportGuildChat = (id: string, input: CommentReportInput) =>

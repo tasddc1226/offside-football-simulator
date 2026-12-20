@@ -128,7 +128,6 @@ export const noteOnboardView = (v: OnboardView | null): void => {
     // 저장소가 막혔으면 하루 팝업 하나 규칙 없이 원래대로(방문마다 하나) 띄운다.
   }
 };
-export const onboardActive = (): boolean => lastView !== null;
 /** 아직 첫 팀을 만들지 않은 새 사용자(안내 중이고 팀 단계 전). 제휴 팝업을 띄우지 않는다. */
 export const onboardBeforeTeam = (): boolean =>
   !!lastView && !lastView.steps.some((s) => s.id === 'team' && s.done);

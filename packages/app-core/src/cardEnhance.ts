@@ -30,9 +30,6 @@ import type { EnhanceTryMetric } from './enhanceMetrics.js';
 import { titleLabel } from './ownerTitle.js';
 import { cardEnhanceText as L } from './i18n/ko/cardEnhance.js';
 
-/** 카드 배지 — 강화 전이면 null. */
-export const enhanceBadge = (level: number | null | undefined) => (level ? `+${level}` : null);
-
 /** T-11-728 라커룸 강화 버튼 글자. 강화한 뒤에도 '강화'를 남겨 배지가 아니라 버튼으로 읽히게 한다. */
 export const enhanceButtonText = (level: number | null | undefined) =>
   level ? L.openLv({ lv: level }) : L.open;

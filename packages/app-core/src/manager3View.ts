@@ -5,7 +5,6 @@ import {
   M3_BLOCKS,
   M3_MIN_SEASONS,
   M3_ROLES,
-  attrCap,
   storyOf,
   renewalEventWage,
   squadDisplayName,
@@ -171,9 +170,6 @@ export const playerLine = (p: M3Player) =>
 export function retireInfo(s: M3State) {
   return s.season >= M3_MIN_SEASONS ? null : T.retireMinNote({ n: M3_MIN_SEASONS });
 }
-
-/** 성장 점수를 줄 수 있는 능력치(상한 아래). */
-export const attrRoom = (s: M3State, k: keyof M3State['attrs']) => s.attrs[k] < attrCap(s.license);
 
 /** T-11-885 빠른 진행 뒤 알림 한 줄: 치른 구간 수 · 전적과 멈춘 까닭. 아무 구간도 치르지 않았으면 까닭만. */
 export function fastSummary(r: M3FastResult): string {

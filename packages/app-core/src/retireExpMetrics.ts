@@ -239,4 +239,3 @@ export function createRetireExpMetrics(io: {
     },
   };
 }
-export type RetireExpMetrics = ReturnType<typeof createRetireExpMetrics>;

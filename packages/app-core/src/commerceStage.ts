@@ -203,4 +203,3 @@ export function createCheckoutFunnel(
     },
   };
 }
-export type CheckoutFunnel = ReturnType<typeof createCheckoutFunnel>;
