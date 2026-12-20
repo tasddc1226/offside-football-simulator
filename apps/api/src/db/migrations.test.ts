@@ -268,7 +268,9 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'disbanded_at',
     'xp',
   ],
-  guild_members: ['profile_id', 'guild_id', 'role', 'joined_at', 'seen_at'],
+  guild_members: ['profile_id', 'guild_id', 'role', 'joined_at', 'seen_at', 'practice_off'],
+  guild_practice: ['id', 'guild_id', 'profile_id', 'opponent', 'created', 'score', 'shared'],
+  feature_milestones: ['profile_id', 'day', 'step', 'created'],
   guild_applications: ['guild_id', 'profile_id', 'created_at', 'expires_at'],
   guild_bans: ['profile_id', 'guild_id', 'until'],
   guild_weeks: [
