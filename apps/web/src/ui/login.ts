@@ -1,6 +1,6 @@
 // ───────── 구글 · Apple 로그인 ─────────
 // 시작(startGoogleLogin · startAppleLogin), 로그인 뒤 돌아올 곳 기억, OAuth 콜백(/settings?google|apple=linked|switched|error) 처리.
-import type { BoardKey } from '@offside/contracts/board-limits';
+import { restoreLoginReturn, type LoginReturn } from '@offside/app-core/loginReturn';
 import { appleStartUrl, getProfile, googleStartUrl } from '@offside/app-core/api/client';
 import { noteOwner } from '@offside/app-core/api/friendPending';
 import {
@@ -15,35 +15,18 @@ import {
   type LoginPlace,
   type LoginProvider,
 } from '@offside/app-core/funnelEvents';
-import { loadHOF } from '@offside/game/hof-store';
 import { toast } from './helpers.js';
 import { currentInApp, showInAppLoginNotice } from './inapp-open.js';
 import { openFriends, pendingInvite } from './friendInvite.svelte.js';
 import { openLocalLegend } from './legend.js';
 import { goBackup, openBoard } from './nav.js';
 import { sheet } from './sheetState.svelte.js';
-import { appState, hofStart } from './state.svelte.js';
+import { appState } from './state.svelte.js';
 import { prepareAcquisitionOAuth } from '../analytics/acquisition.js';
 import { clearOAuthCampaign } from '../analytics/oauth-campaign.js';
 import { trackFunnel } from '../analytics/index.js';
 
-/** 로그인을 마치고 돌아와 다시 열 곳. T-10-028 소식 글(댓글), T-10-029 내 은퇴 선수(공유), T-11-015 채팅. */
-export type LoginReturn =
-  | { board: BoardKey; postId: string | null }
-  | { career: string }
-  | { chat: true }
-  | { market: true }
-  /** T-11-860 길드 화면에서 로그인했으면 길드로 돌아온다. */
-  | { guild: true }
-  | { cup: true }
-  /** T-11-418 리그 화면에서 로그인했으면 리그 화면으로 돌아온다. */
-  | { league: true }
-  /** T-11-290 팀 프로필(스쿼드 댓글)에서 로그인했으면 그 팀 프로필로 돌아온다. */
-  | { team: string }
-  /** T-11-360 홈 출석 체크에서 로그인했으면 홈으로 돌아와 바로 출석한다. */
-  | { home: true }
-  /** T-11-898 은퇴 화면 '이 선수로 내 팀 만들기'에서 로그인했으면 내 팀 만들기 화면으로 간다. */
-  | { myTeam: true };
+export type { LoginReturn };
 const LOGIN_RETURN_KEY = 'ft_board_return';
 /** null이면 기록을 지운다(설정에서 로그인할 때). */
 function rememberLoginReturn(to: LoginReturn | null) {
@@ -196,26 +179,8 @@ export function handleOAuthReturn() {
       .then((m) => m.showLostSaveNotice(appState.G, sheet, goBackup, 'web'))
       .catch(() => {});
   const back = takeLoginReturn();
-  if (back && google !== 'error') {
-    if ('board' in back) return openBoard(back.board, back.postId);
-    if ('chat' in back) return void (appState.screen = 'chat');
-    if ('market' in back) return void (appState.screen = 'market');
-    if ('guild' in back) return void (appState.screen = 'guild');
-    if ('cup' in back) return void (appState.screen = 'cup');
-    if ('league' in back) return void (appState.screen = 'league');
-    if ('home' in back) return void (appState.screen = 'home');
-    if ('myTeam' in back) {
-      appState.teamView = 'team';
-      return void (appState.screen = 'team');
-    }
-    if ('team' in back) {
-      appState.hof = { ...hofStart(), tab: 'teams', team: back.team };
-      return void (appState.screen = 'hof');
-    }
-    // 은퇴 화면에서 로그인했으면 그 선수의 상세로 돌아온다.
-    const h = loadHOF().find((x) => x.id === back.career);
-    if (h) return openLocalLegend(h);
-  }
+  if (back && google !== 'error' && restoreLoginReturn(back, appState, openBoard, openLocalLegend))
+    return;
   // T-11-098 친구 초대 링크로 들어와 로그인했으면 친구 화면으로 돌아가 신청을 마저 보낸다.
   if (google !== 'error' && pendingInvite()) return openFriends();
   // 로그인하면 내 팀 · 이적시장이 열리는 구단주 화면으로 돌아온다(계정 패널은 T-11-567부터 설정 화면).

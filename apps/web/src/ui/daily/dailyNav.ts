@@ -10,28 +10,18 @@ import { go } from '../nav.js';
 
 /** 오늘 판을 열고 게임 화면으로 간다. 열 수 없으면 안내 문구, 이미 끝냈으면 결과 화면으로 가고 null. */
 export async function playDaily(t: DailyTodayResponse): Promise<string | null> {
-  const [{ openDailyRun }] = await Promise.all([
+  const [{ playDailyRun }] = await Promise.all([
     import('@offside/app-core/dailyRun'),
     loadGameSheets(),
   ]);
-  // 진행 중인 일반 커리어를 먼저 저장한다(판에 들어가면 화면 상태가 데일리 판으로 바뀐다).
-  if (appState.G && !appState.G.daily) save();
-  const r = await openDailyRun(t);
-  if (!r.ok) {
-    if (r.result) {
-      appState.screen = 'dailyResult';
-      return null;
-    }
-    return r.text;
-  }
-  trackFunnel({ kind: 'daily', action: r.fresh ? 'start' : 'resume' });
-  appState.G = r.s;
-  appState.report = null;
-  appState.tab = 'season';
-  appState.screen = 'game';
-  window.scrollTo(0, 0);
-  if (r.s.pending) void import('../actions.js').then((a) => a.nextPending());
-  return null;
+  return playDailyRun(
+    t,
+    appState,
+    save,
+    trackFunnel,
+    () => window.scrollTo(0, 0),
+    () => void import('../actions.js').then((a) => a.nextPending()),
+  );
 }
 
 /** T-11-970 홈 칸을 눌렀다: 진행 중이면 바로 그 판으로, 끝냈으면 결과로, 아니면 소개로. 이어 하지 못하면 까닭과 함께 소개를 연다. */

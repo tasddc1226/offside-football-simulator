@@ -1,3 +1,5 @@
+import type { AppState } from './state.js';
+import type { FunnelEvent } from './funnelEvents.js';
 // ───────── 오늘의 커리어 판 (웹 · 앱 공용, T-11-865b) ─────────
 // 데일리 판은 일반 커리어 세이브(ft_save)와 따로 저장한다(ft_daily). 저장하는 것은 그날 조건 · 도전권 · 입력 저널뿐이고, 이어 할 때는
 // 저널을 처음부터 다시 돌려 상태를 만든다(엔진 replay와 같은 길이라 기기 상태와 서버 재현이 어긋나지 않는다).
@@ -291,4 +293,33 @@ export async function openDailyRun(t: DailyTodayResponse): Promise<DailyOpen> {
   if (!dailyRevOk(r.data.rev)) return { ok: false, text: L.update };
   const who = savedDraftIdentity() ?? { name: randomName(), number: randomNumber() };
   return { ok: true, s: enterDaily(r.data, who), fresh: true };
+}
+
+/** 플랫폼이 게임 화면을 준비한 다음 일반 커리어를 보호하고 데일리 판으로 전환한다. */
+export async function playDailyRun(
+  t: DailyTodayResponse,
+  appState: Pick<AppState, 'G' | 'report' | 'tab' | 'screen'>,
+  save: () => void,
+  trackFunnel: (event: FunnelEvent) => void,
+  scrollTop: () => void,
+  nextPending: () => void,
+): Promise<string | null> {
+  // 진행 중인 일반 커리어를 먼저 저장한다(판에 들어가면 화면 상태가 데일리 판으로 바뀐다).
+  if (appState.G && !appState.G.daily) save();
+  const r = await openDailyRun(t);
+  if (!r.ok) {
+    if (r.result) {
+      appState.screen = 'dailyResult';
+      return null;
+    }
+    return r.text;
+  }
+  trackFunnel({ kind: 'daily', action: r.fresh ? 'start' : 'resume' });
+  appState.G = r.s;
+  appState.report = null;
+  appState.tab = 'season';
+  appState.screen = 'game';
+  scrollTop();
+  if (r.s.pending) nextPending();
+  return null;
 }

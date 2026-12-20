@@ -27,13 +27,7 @@ import { and, count, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { Context, Hono } from 'hono';
 import { cupKo } from '../cupText.js';
 import type { Db } from '../db/client.js';
-import {
-  logoOf,
-  myTeamIn,
-  publicNamesOf,
-  teamLogosByIds,
-  type MatchDetail,
-} from '../db/repos/ownerTeams.js';
+import { logoOf, myTeamIn } from '../db/repos/ownerTeams.js';
 import { leagueEntries, leagueMatches, ownerTeams } from '../db/schema.js';
 import { edgeCached, purgeEdge } from '../edgeCache.js';
 import { EDGE } from '../edgeKeys.js';
@@ -55,7 +49,7 @@ import { currentLeague } from '../team/leagueSchedule.js';
 import { buildLeagueNews } from '../team/leagueNews.js';
 import { leagueNewsAiOf } from '../team/leagueNewsAi.js';
 import { matchOddsOf } from '../team/cupOdds.js';
-import { lineupsOf, toMatch } from '../team/match.js';
+import { lineupsOf, publicMatch } from '../team/match.js';
 import { reqLang } from '../lang.js';
 import { filledCount } from '../team/sim.js';
 import { requireOwner } from '../middleware/requireOwner.js';
@@ -606,30 +600,7 @@ export function registerLeagueRoutes(app: Hono<AppEnv>): void {
       : [];
     if (!m || !m.playedAt || !m.detailJson)
       throw notFoundError(cupKo('matchNotFound'), 'LEAGUE_MATCH_NOT_FOUND');
-    const d = JSON.parse(m.detailJson) as MatchDetail;
-    const ids = d.events
-      .flatMap((e) => [e.scorer.careerId, e.assist?.careerId])
-      .filter((x): x is string => !!x);
-    const [names, logos] = await Promise.all([
-      publicNamesOf(db, [...new Set(ids)]),
-      teamLogosByIds(db, [d.home.teamId, d.away.teamId]),
-    ]);
-    const match = toMatch(
-      {
-        id: m.id,
-        homeTeamId: d.home.teamId,
-        homeGoals: m.homeGoals ?? 0,
-        awayGoals: m.awayGoals ?? 0,
-        createdAt: m.playedAt,
-      },
-      d,
-      d.home.teamId,
-      names,
-      logos,
-      reqLang(c),
-    );
-    // 공개 화면이라 '내 쪽' 선수 id를 보내지 않는다.
-    match.events = match.events.map((e) => ({ ...e, scorerId: null, assistId: null }));
+    const match = await publicMatch(db, m, m.playedAt, m.detailJson, reqLang(c));
     return ok(
       c,
       LeagueMatchResponseSchema,

@@ -17,36 +17,33 @@ function namesIn(pkg) {
     .sort();
 }
 
-function render(lang, pkg, { imports = [], spread = [], extra = [] }) {
-  const names = namesIn(pkg);
-  const lines = [...imports, ...names.map((n) => `import { ${n} } from './${n}';`)];
-  const keys = [...spread.map((x) => `...${x}`), ...extra, ...names];
-  return `${head(lang)}${lines.join('\n')}\n\nexport const ${lang} = {\n${keys.map((k) => `  ${k},`).join('\n')}\n};\n`;
-}
+// 네임스페이스마다 한 번만 내보낸다. 다른 언어를 함께 불러오지 않도록 언어별 진입점을 유지한다.
+const targets = {};
+for (const lang of Object.keys(NAME)) {
+  for (const pkg of ['game', 'app-core']) {
+    const dir = `${pkg}/src/i18n/${lang}`;
+    const messages = namesIn(pkg).map((n) => `export { ${n} } from './${n}';`);
+    targets[`${dir}/_messages.ts`] = head(lang) + messages.join('\n') + '\n';
+    const imports =
+      pkg === 'game'
+        ? `import { events } from './_events';
+import { names } from './_names';
+import { roman } from './_roman';`
+        : `import { ${lang} as gameEngine } from '@offside/game/i18n/${lang}/index';`;
+    const extra =
+      pkg === 'game'
+        ? '  __events: events,\n  __names: names,\n  __roman: roman,'
+        : '  ...gameEngine,';
+    targets[`${dir}/index.ts`] = `${head(lang)}${imports}
+import * as messages from './_messages';
 
-// T-11-140 일본어 · T-11-553 번체 중국어 묶음도 같은 모양으로 만든다(ja/<이름>.ts, export ja).
-const targets = Object.fromEntries(
-  ['en', 'ja', 'zh'].flatMap((lang) => [
-    [
-      `game/src/i18n/${lang}/index.ts`,
-      render(lang, 'game', {
-        imports: [
-          `import { events } from './_events';`,
-          `import { names } from './_names';`,
-          `import { roman } from './_roman';`,
-        ],
-        extra: ['__events: events', '__names: names', '__roman: roman'],
-      }),
-    ],
-    [
-      `app-core/src/i18n/${lang}/index.ts`,
-      render(lang, 'app-core', {
-        imports: [`import { ${lang} as gameEngine } from '@offside/game/i18n/${lang}/index';`],
-        spread: ['gameEngine'],
-      }),
-    ],
-  ]),
-);
+export const ${lang} = {
+${extra}
+  ...messages,
+};
+`;
+  }
+}
 
 const check = process.argv.includes('--check');
 let stale = false;
