@@ -133,7 +133,15 @@ for (const width of [320, 390]) {
     await expect(one).toHaveAccessibleName('AI 초상화 생성권 1장 · 1,100원');
     await expect(three).toHaveAccessibleName('AI 초상화 생성권 3장 · 2,200원');
     await one.click();
-    await card.locator('[data-act="web-pay-cancel"]').click();
+    await expect(card.locator('[data-act="web-pay-cancel"]')).toHaveCount(0);
+    await expect(one).toHaveAttribute('aria-expanded', 'true');
+    await three.click();
+    await expect(card.locator('[data-web-pay-confirm]')).toHaveCount(1);
+    await expect(card.locator('[data-web-pay-confirm]')).toContainText('3장 · 2,200원');
+    await three.click();
+    await expect(three).toHaveAttribute('aria-expanded', 'false');
+    await expect(card.locator('[data-web-pay-confirm]')).toHaveCount(0);
+    expect(orderBody()).toBeNull();
     await three.click();
     await expect(card.locator('[data-web-pay-confirm]')).toContainText(
       'AI 초상화 생성권 3장 · 2,200원',
@@ -205,7 +213,8 @@ test('상품을 누르면 서버 주문의 결제창으로 가고, 돌아오면 
   const product = shop.locator(`[data-web-pay-product="${BOOST_3}"]`);
   // T-11-736 취소하면 주문을 만들지 않고 확인 단계만 닫는다.
   await product.click();
-  await shop.locator('[data-act="web-pay-cancel"]').click();
+  await expect(shop.locator('[data-web-pay-confirm]')).toBeVisible();
+  await product.click();
   await expect(shop.locator('[data-web-pay-confirm]')).toHaveCount(0);
   expect(orderBody()).toBeNull();
   // 한국어 화면은 카카오페이를 고르면 그 수단으로 바로 여는 주문을 만든다.
