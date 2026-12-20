@@ -26,5 +26,6 @@
       "支援此功能的版本可將照片製成像素肖像，在其他生涯中也能使用。"
     ]
   },
-  "availability": "web-app"
+  "availability": "web-app-pending",
+  "appVersion": "1.1.13"
 }
