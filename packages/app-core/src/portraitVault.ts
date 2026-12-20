@@ -4,13 +4,14 @@ import { apiFetch, ownerCachedGet, invalidateApiCache } from './api/client.js';
 
 const path = '/v1/portraits';
 export type PortraitPreview = { source: string; id: string; result?: string };
+type Result = 'saved' | 'failed' | 'erased' | 'blocked' | 'limited' | 'eraseFailed';
 export type VaultState = {
   preview?: PortraitPreview;
   flag?: { id: string; state: 'confirm' | 'sending' | 'flagDone' | 'flagFailed' };
   page?: PortraitPageData;
   offset: number;
   busy: boolean;
-  status: 'ready' | 'login' | 'failed' | 'rendering' | 'saved';
+  status: 'ready' | 'login' | 'failed' | 'rendering' | Result;
   confirmation?: Omit<PortraitInput, 'consent'>;
 };
 export function createVault() {
@@ -20,12 +21,15 @@ export function createVault() {
     state = s;
     for (const sub of subs) sub(s);
   }
-  async function refresh(offset = 0, result?: 'saved' | 'failed') {
+  async function refresh(offset = 0, result?: Result) {
     if (state.busy && !result) return;
     if (!result) set({ busy: true, offset, status: 'ready' });
     const r = offset
-      ? await ownerCachedGet<PortraitPageData>(path + '?offset=' + offset, 15000)
-      : await apiFetch<PortraitPageData>(path + '/open', { method: 'POST', keepCache: true });
+      ? await ownerCachedGet<PortraitPageData>(path + '?screen=1&offset=' + offset, 15000)
+      : await apiFetch<PortraitPageData>(path + '/open?screen=1', {
+          method: 'POST',
+          keepCache: true,
+        });
     if (!offset) invalidateApiCache(path + '?');
     if (r.ok) {
       const preview = state.preview;
@@ -67,11 +71,21 @@ export function createVault() {
     const r = await apiFetch<void>(path + '/generate', {
       method: 'POST',
       headers: { [IDEMPOTENCY_KEY_HEADER]: id },
-      timeoutMs: 135000,
+      timeoutMs: 150000,
       keepCache: true,
-      body: JSON.stringify({ ...input, consent: true }),
+      body: JSON.stringify({ ...input, consent: 'screen-and-generate' }),
     });
-    await refresh(0, r.ok ? 'saved' : 'failed');
+    const reason = r.ok ? '' : (r.error.reason ?? '');
+    await refresh(
+      0,
+      r.ok
+        ? 'saved'
+        : reason === 'PORTRAIT_LIMITED'
+          ? 'limited'
+          : /^PORTRAIT_(FACE|UNSAFE|PRIVATE|INVALID)$/.test(reason)
+            ? 'blocked'
+            : 'failed',
+    );
   }
   return {
     subscribe(fn: (s: VaultState) => void) {
@@ -85,6 +99,16 @@ export function createVault() {
     refresh,
     prepare,
     confirm,
+    async erase(id: string) {
+      if (state.busy || !state.page?.entries.some((e) => e.id === id)) return;
+      set({ busy: true, status: 'ready', offset: 0 });
+      const r = await apiFetch<void>(path + '/erase', {
+        method: 'POST',
+        body: JSON.stringify({ id }),
+      });
+      invalidateApiCache(path);
+      await refresh(0, r.ok ? 'erased' : 'eraseFailed');
+    },
     flag(id: string) {
       if (!state.page?.entries.some((e) => e.id === id) || state.flag?.state === 'sending') return;
       set({ ...state, flag: { id, state: 'confirm' } });

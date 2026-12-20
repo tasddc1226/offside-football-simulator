@@ -22,7 +22,7 @@ it.each(['success', 'dismiss', 'failure', 'stale'])(
     api.mockReset().mockResolvedValueOnce({ ok: true, data });
     await vault.refresh();
     vault.prepare('source');
-    api.mockResolvedValueOnce({ ok: mode !== 'failure' });
+    api.mockResolvedValueOnce({ ok: mode !== 'failure', error: { reason: 'PORTRAIT_PRIVATE' } });
     const work = vault.confirm('source');
     const id = api.mock.calls[1]![1].headers['Idempotency-Key'];
     expect(vault.snapshot().preview).toEqual({ source: 'source', id });
@@ -38,6 +38,8 @@ it.each(['success', 'dismiss', 'failure', 'stale'])(
       },
     });
     await work;
+    expect(JSON.parse(api.mock.calls[1]![1].body).consent).toBe('screen-and-generate');
+    if (mode === 'failure') expect(vault.snapshot().status).toBe('blocked');
     expect(vault.snapshot().busy).toBe(false);
     expect(vault.snapshot().preview).toEqual(
       mode === 'success' ? { source: 'source', id, result: 'generated' } : undefined,

@@ -11,6 +11,7 @@ overrides:
   brace-expansion@>=5.0.0 <5.0.12: 5.0.12
 
 patchedDependencies:
+  jpeg-js@0.4.4: aedb4bc5016770d259f1823076e65bbac602541e27cb3f82ec34480530a59738
   react-native-reanimated@4.5.1: ac6e5916acfc650cbf92a476a042472af5cca39dda27318b07068f334d699884
 
 importers:
@@ -102,6 +103,9 @@ importers:
       hono:
         specifier: 4.13.23
         version: 4.13.23
+      jpeg-js:
+        specifier: 0.4.4
+        version: 0.4.4(patch_hash=aedb4bc5016770d259f1823076e65bbac602541e27cb3f82ec34480530a59738)
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 5.20260831.1
@@ -3950,6 +3954,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   globals@16.5.0:
     resolution: {integrity: sha512-c/c15i26VrJ4IRt5Z89DnIzCGDn9EcebibhAOjw5ibqEHsE1wLUgkPn9RDmNcUKyU87GeaL633nyJ+pplFR2ZQ==}
@@ -4115,6 +4120,9 @@ packages:
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
+
+  jpeg-js@0.4.4:
+    resolution: {integrity: sha512-WZzeDOEtTOBK4Mdsar0IqEU5sMr3vSV2RqkAIzUEV2BHnUfKGyswWFPFwK5EeDo93K3FohSHbLAjj0s1Wzd+dg==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -9554,6 +9562,8 @@ snapshots:
 
   jiti@2.7.0:
     optional: true
+
+  jpeg-js@0.4.4(patch_hash=aedb4bc5016770d259f1823076e65bbac602541e27cb3f82ec34480530a59738): {}
 
   js-tokens@4.0.0: {}
 

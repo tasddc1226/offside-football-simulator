@@ -3064,15 +3064,46 @@ export const portraitRenders = sqliteTable(
     kind: text('kind', { enum: ['paid', 'gift', 'retry'] }).notNull(),
     source: text('source').notNull(),
     retryOf: text('retry_of'),
+    reported: text('reported'),
     image: text('image'),
   },
   (t) => [
     primaryKey({ columns: [t.profileId, t.id] }),
     uniqueIndex('portrait_retry').on(t.profileId, t.retryOf),
+    index('portrait_reported')
+      .on(t.reported)
+      .where(sql`reported IS NOT NULL`),
     index('portrait_library').on(t.profileId, t.created, t.id),
     index('portrait_debits').on(t.profileId, t.kind),
     index('portrait_pending')
       .on(t.profileId, t.created)
       .where(sql`image IS NULL`),
   ],
+);
+
+export const portraitEvents = sqliteTable(
+  'portrait_events',
+  {
+    id: text('id').primaryKey(),
+    created: text('created').notNull(),
+    profileId: text('profile_id').references(() => profiles.id, { onDelete: 'set null' }),
+    network: text('network'),
+    kind: text('kind').notNull(),
+    state: text('state').notNull(),
+    mills: integer('mills').notNull(),
+  },
+  (t) => [
+    index('portrait_time').on(t.created, t.mills),
+    index('portrait_network').on(t.network, t.created),
+    index('portrait_actor').on(t.profileId, t.created),
+  ],
+);
+export const portraitStops = sqliteTable(
+  'portrait_stops',
+  {
+    scope: text('scope').primaryKey(),
+    updated: text('updated').notNull(),
+    actor: text('actor').notNull(),
+  },
+  (t) => [index('portrait_stop_time').on(t.updated)],
 );

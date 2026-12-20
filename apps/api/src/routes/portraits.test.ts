@@ -16,14 +16,43 @@ afterEach(async () => {
 });
 const open = async (cookie: string) =>
   successEnvelope(PortraitPage).parse(
-    await (await callJson(ctx.env, 'POST', '/v1/portraits/open', { cookie })).json(),
+    await (await callJson(ctx.env, 'POST', '/v1/portraits/open?screen=1', { cookie })).json(),
   ).data;
-const image = 'data:image/jpeg;base64,/9j/4AAQ/9k=';
+import jpeg from 'jpeg-js';
+import { cleanPhoto, jpeg64 } from '../profile/portraitSafety.js';
+const fixture = (width = 512) =>
+  'data:image/jpeg;base64,' +
+  jpeg64(
+    jpeg.encode({
+      width,
+      height: 512,
+      data: new Uint8Array(width * 512 * 4),
+      comments: ['untrusted-exif'],
+    }).data,
+  );
+const image = fixture();
+const screen = () =>
+  Response.json({
+    status: 'completed',
+    output: [{ type: 'message', content: [{ type: 'output_text', text: '{"result":"allow"}' }] }],
+  });
+function providerMock(fn: (url: string, init?: RequestInit) => unknown) {
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+    url.endsWith('/responses') ? screen() : fn(url, init),
+  );
+}
+it('requires a square game JPEG and rebuilds without client metadata', () => {
+  expect(() => cleanPhoto(fixture(256))).toThrow();
+  expect(() => cleanPhoto(image + 'AAAA')).toThrow();
+  expect(() => cleanPhoto('data:image/jpeg;base64,/9j/4AAQ/9k=')).toThrow();
+  const clean = cleanPhoto(image);
+  expect(atob(clean.slice(23))).not.toContain('untrusted-exif');
+});
 const generate = (cookie: string, body: object, key = crypto.randomUUID()) =>
   callJson(ctx.env, 'POST', '/v1/portraits/generate', {
     cookie,
     headers: { 'Idempotency-Key': key },
-    body: { image, consent: true, ...body },
+    body: { image, consent: 'screen-and-generate', ...body },
   });
 const good = () => new Response(JSON.stringify({ data: [{ b64_json: '/9j/4QAB/9k=' }] }));
 it('requires an uploaded season, grants once, restores on failure and never duplicates an accepted request', async () => {
@@ -45,7 +74,7 @@ it('requires an uploaded season, grants once, restores on failure and never dupl
     .fn()
     .mockResolvedValueOnce(new Response(null, { status: 500 }))
     .mockImplementation(good);
-  vi.stubGlobal('fetch', provider);
+  providerMock(provider);
   const input = { kind: 'gift', version: 0 };
   expect((await generate(cookie, input)).status).toBe(409);
   expect((await open(cookie)).gift).toBe(1);
@@ -72,7 +101,7 @@ it('uses verified pack quantities and only retries the same paid photo once', as
   await grantIapPurchase(createDb(ctx.env.DB), purchase);
   await grantIapPurchase(createDb(ctx.env.DB), purchase);
   expect((await open(cookie)).paid).toBe(3);
-  vi.stubGlobal('fetch', vi.fn(good));
+  providerMock(vi.fn(good));
   const key = crypto.randomUUID();
   expect((await generate(cookie, { kind: 'paid', version: 0 }, key)).status).toBe(204);
   expect((await open(cookie)).entries[0]?.canRetry).toBe(true);
@@ -84,6 +113,14 @@ it('uses verified pack quantities and only retries the same paid photo once', as
   expect((await generate(cookie, { ...retry, version: 2 })).status).toBe(409);
   expect((await open(cookie)).paid).toBe(2);
   expect((await open(cookie)).entries.some((p) => p.canRetry)).toBe(false);
+  expect(
+    (await callJson(ctx.env, 'POST', '/v1/portraits/erase', { cookie, body: { id: key } })).status,
+  ).toBe(204);
+  const page = await open(cookie);
+  expect(page.entries).toHaveLength(1);
+  expect(page.paid).toBe(2);
+  expect(page.busy).toBe(false);
+  expect((await generate(cookie, { ...retry, version: 2 })).status).toBe(409);
   await deleteProfile(ctx.env, cookie, 'portrait-test');
   expect(await ctx.env.DB.prepare('SELECT count(*) FROM portrait_renders').first('count(*)')).toBe(
     0,
@@ -130,7 +167,7 @@ it('keeps the photo first and the sprite second, restoring credit on rejection o
     .mockResolvedValueOnce(new Response(null, { status: 400 }))
     .mockResolvedValueOnce(Response.json({ data: [{ b64_json: 'invalid' }] }))
     .mockImplementation(good);
-  vi.stubGlobal('fetch', provider);
+  providerMock(provider);
   const input = { kind: 'paid', version: 0 };
   for (let i = 0; i < 2; i++) {
     expect((await generate(cookie, input)).status).toBe(409);
@@ -150,4 +187,61 @@ it('keeps the photo first and the sprite second, restoring credit on rejection o
     expect(form.get('prompt')).toContain('64x64 pixel grid');
     expect(form.get('output_format')).toBe('jpeg');
   }
+});
+
+import { issueAdminCookie, ADMIN_EMAIL } from '../test/http.js';
+it('blocks sensitive inputs, enforces pauses, restricts review to reports and preserves charges', async () => {
+  Object.assign(ctx.env, { ADMIN_EMAILS: ADMIN_EMAIL, PORTRAIT_SALES: '1' });
+  const { cookie, profileId } = await issueGoogleCookie(ctx);
+  const admin = await issueAdminCookie(ctx);
+  const path = '/v1/admin/portraits';
+  const send = (body: object, who = admin.cookie) =>
+    callJson(ctx.env, 'POST', path, { cookie: who, body });
+  const pause = (scope: string, paused: boolean) => send({ action: 'stop', scope, paused });
+  expect((await callJson(ctx.env, 'GET', path, { cookie })).status).toBe(403);
+  await ctx.env.DB.prepare("INSERT INTO portrait_grants(profile_id,period,qty) VALUES (?,'test',1)")
+    .bind(profileId)
+    .run();
+  for (const scope of ['sales', 'generation', profileId]) {
+    expect((await pause(scope, true)).status).toBe(200);
+    expect(await open(cookie)).toMatchObject({ enabled: scope === 'sales', sales: false });
+    expect((await pause(scope, false)).status).toBe(200);
+  }
+  const input = { kind: 'gift', version: 0 };
+  const legacy = await callJson(ctx.env, 'POST', '/v1/portraits/open', { cookie });
+  expect(await legacy.json()).toMatchObject({ data: { enabled: false, sales: false } });
+  expect((await generate(cookie, { ...input, consent: true })).ok).toBe(false);
+  const fetcher = vi.fn(() =>
+    Response.json({
+      status: 'completed',
+      output: [
+        { type: 'message', content: [{ type: 'output_text', text: '{"result":"private"}' }] },
+      ],
+    }),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  expect((await generate(cookie, input)).status).toBe(409);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(await open(cookie)).toMatchObject({ gift: 1, busy: false });
+  providerMock(good);
+  const id = crypto.randomUUID();
+  expect((await generate(cookie, input, id)).status).toBe(204);
+  const review = { action: 'review', profile: profileId, id, decision: 'view' };
+  expect((await send(review)).status).toBe(404);
+  const report = await callJson(ctx.env, 'POST', '/v1/voices', {
+    cookie,
+    body: { screen: 'portrait', kind: 'other', body: 'Inappropriate AI portrait / ' + id },
+  });
+  expect(report.ok).toBe(true);
+  expect((await send(review, cookie)).status).toBe(403);
+  const stats = await callJson(ctx.env, 'GET', path, { cookie: admin.cookie });
+  expect(await stats.json()).toMatchObject({
+    data: { spent: 58, reports: [{ id }], daily: [{ sensitive: 1, generated: 1 }] },
+  });
+  expect((await send(review)).status).toBe(200);
+  expect((await send({ ...review, decision: 'delete' })).status).toBe(200);
+  expect((await send(review)).status).toBe(404);
+  expect(await open(cookie)).toMatchObject({ gift: 0, entries: [] });
+  await ctx.env.DB.prepare('UPDATE portrait_events SET mills=25000').run();
+  expect(await open(cookie)).toMatchObject({ enabled: false, sales: false });
 });

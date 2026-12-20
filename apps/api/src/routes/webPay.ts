@@ -1,3 +1,4 @@
+import { switches } from '../db/repos/portraitOps.js';
 import { PHYSIQUE_SKU } from '@offside/contracts/cup';
 import { physiqueOpen } from '../db/repos/cardPhysique.js';
 import {
@@ -119,6 +120,11 @@ export function registerWebPayRoutes(app: Hono<AppEnv>) {
   app.get('/v1/web-pay/config', requireProfile, async (c) => {
     const me = await requireOwner(c);
     const enabled = webPayEnabled(c.env, me.id);
+    const portraits =
+      enabled &&
+      c.req.query('portrait') === '1' &&
+      c.env.WEB_PAY_PORTRAIT_ENABLED === '1' &&
+      (await switches(c.env, me.id, nowIso())).sales;
     const physique = enabled && c.req.query('physique') === '1' && (await physiqueOpen(getDb(c)));
     const now = nowIso();
     return ok(
@@ -129,7 +135,7 @@ export function registerWebPayRoutes(app: Hono<AppEnv>) {
             enabled,
             products: WEB_PAY_PRODUCTS.filter(
               (p) =>
-                (p.item !== 'portrait' || c.req.query('portrait') === '1') &&
+                (p.item !== 'portrait' || portraits) &&
                 itemOnSale(c.env, p.productId) &&
                 (p.productId !== PHYSIQUE_SKU || physique),
             ),
@@ -150,6 +156,8 @@ export function registerWebPayRoutes(app: Hono<AppEnv>) {
     const now = nowIso();
     if (
       !itemOnSale(c.env, productId) ||
+      (productId.startsWith('com.offsidelab.app.portrait_') &&
+        !(await switches(c.env, me.id, now)).sales) ||
       (productId === PHYSIQUE_SKU && !(await physiqueOpen(db))) ||
       (productId === SEASON_PASS_PRODUCT_ID && !passOnSale(c.env, now)) ||
       (productId === MEMBERSHIP_PRODUCT_ID && !memberOnSale(c.env))

@@ -37,6 +37,17 @@ export const DAILY_META_KEY = 'cron:daily:last';
 export async function runDaily(env: Bindings, now: number): Promise<DailyResult> {
   const startedAt = Date.now();
   // 정리 먼저 — 그날 백업에 지울 행을 싣지 않는다.
+  await env.DB.batch([
+    env.DB.prepare(
+      'UPDATE portrait_events SET network=NULL WHERE created<? AND network IS NOT NULL',
+    ).bind(new Date(now - 86400000).toISOString()),
+    env.DB.prepare('DELETE FROM portrait_events WHERE created<?').bind(
+      new Date(now - 91 * 86400000).toISOString(),
+    ),
+    env.DB.prepare(
+      "DELETE FROM portrait_stops WHERE scope LIKE 'prf_%' AND NOT EXISTS(SELECT 1 FROM profiles WHERE id=scope)",
+    ),
+  ]).catch(() => console.error('portrait cleanup failed'));
   if (env.PORTRAITS_ENABLED === '1' && env.PORTRAIT_API_KEY) {
     await memberPortraits(env.DB, new Date(now).toISOString())
       .run()

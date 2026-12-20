@@ -9,6 +9,7 @@ const PortraitProgress = lazy(() => import('./PortraitProgress'));
 
 export function PortraitVault({ image, apply }: { image: string; apply: (url: string) => void }) {
   const [vault] = useState(createVault);
+  const [deleting, setDeleting] = useState('');
   const [opened, setOpen] = useState(false);
   const { flag, preview, page, status, confirmation, busy, offset } = useSyncExternalStore(
     vault.subscribe,
@@ -94,7 +95,29 @@ export function PortraitVault({ image, apply }: { image: string; apply: (url: st
                           image !== e.image && (
                             <Btn onPress={() => vault.prepare(image, e.id)}>{L.retry}</Btn>
                           )}
-                        {flag?.id === e.id ? (
+                        {deleting === e.id ? (
+                          <>
+                            <Txt v="sm">{L.eraseHint}</Txt>
+                            <Btn
+                              onPress={() => {
+                                setDeleting('');
+                                void vault.erase(e.id);
+                              }}
+                            >
+                              {L.eraseConfirm}
+                            </Btn>
+                            <Btn onPress={() => setDeleting('')}>{L.cancel}</Btn>
+                          </>
+                        ) : (
+                          <Btn
+                            sm
+                            disabled={flag?.state === 'sending'}
+                            onPress={() => setDeleting(e.id)}
+                          >
+                            {L.erase}
+                          </Btn>
+                        )}
+                        {deleting === e.id ? null : flag?.id === e.id ? (
                           <>
                             <Txt accessibilityLiveRegion="polite" v="sm">
                               {flag.state === 'flagDone' || flag.state === 'flagFailed'

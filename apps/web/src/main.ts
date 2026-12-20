@@ -8,7 +8,7 @@ import { installTextSize } from './ui/textSize.js';
 import App from './ui/App.svelte';
 import Sheet from './ui/Sheet.svelte';
 import Toast from './ui/Toast.svelte';
-import SheetChrome from './ui/SheetChrome.svelte';
+import SheetChrome from './ui/SheetChromeLoader.svelte';
 import { loadGame, syncBalance } from './ui/boot.js';
 import { installBigStore } from './sync/bigStoreSetup.js';
 import { keepStorage } from './ui/helpers.js';

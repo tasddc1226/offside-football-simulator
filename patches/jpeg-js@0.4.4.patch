@@ -1,0 +1,7 @@
+diff --git a/lib/encoder.js b/lib/encoder.js
+--- a/lib/encoder.js
++++ b/lib/encoder.js
+@@ -731,2 +731,2 @@
+-			if (typeof module === 'undefined') return new Uint8Array(byteout);
++			if (typeof Buffer === 'undefined') return new Uint8Array(byteout);
+       return Buffer.from(byteout);

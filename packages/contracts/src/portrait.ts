@@ -5,7 +5,7 @@ const jpeg = z
   .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/);
 export const PortraitRequest = z.strictObject({
   image: jpeg,
-  consent: z.literal(true),
+  consent: z.literal('screen-and-generate'),
   kind: z.enum(['gift', 'paid', 'retry']),
   retryOf: z.uuid().optional(),
   version: z.number().int().nonnegative(),
@@ -22,3 +22,19 @@ export const PortraitPage = z.strictObject({
 });
 export type PortraitPageData = z.infer<typeof PortraitPage>;
 export type PortraitInput = z.infer<typeof PortraitRequest>;
+
+export const PortraitId = z.strictObject({ id: z.uuid() });
+const profile = z.string().regex(/^prf_[\da-f-]{36}$/i);
+export const PortraitControl = z.discriminatedUnion('action', [
+  z.strictObject({
+    action: z.literal('stop'),
+    scope: z.union([profile, z.enum(['generation', 'sales'])]),
+    paused: z.boolean(),
+  }),
+  z.strictObject({
+    action: z.literal('review'),
+    profile,
+    id: z.uuid(),
+    decision: z.enum(['view', 'dismiss', 'delete']),
+  }),
+]);
