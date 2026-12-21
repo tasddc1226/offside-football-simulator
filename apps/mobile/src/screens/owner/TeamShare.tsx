@@ -1,4 +1,4 @@
-import { ShareFrame, FormatButtons } from '../../components/ShareFrame';
+import { ShareFrame, FormatButtons, captureSize } from '../../components/ShareFrame';
 import { shareStep } from '@offside/app-core/shareActions';
 import { RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useRef, useState } from 'react';
@@ -61,8 +61,7 @@ export function TeamShare({ data, close }: { data: TeamShareData; close: () => v
       const uri = await captureRef(ref, {
         format: 'png',
         result: 'tmpfile',
-        width: 1080,
-        height: story ? 1920 : 1350,
+        ...captureSize(1080, story ? 1920 : 1350),
       });
       if (!mounted.current) {
         releaseCapture(uri);

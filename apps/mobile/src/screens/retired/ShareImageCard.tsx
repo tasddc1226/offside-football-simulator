@@ -1,6 +1,6 @@
 import { loadHOF } from '@offside/game/hof-store';
 import { bestRetirement } from '@offside/app-core/bestRetirement';
-import { ShareFrame, FormatButtons } from '../../components/ShareFrame';
+import { ShareFrame, FormatButtons, captureSize } from '../../components/ShareFrame';
 import { shareStep } from '@offside/app-core/shareActions';
 // 은퇴한 내 선수의 SNS 공유용 한 장 이미지(웹 share/ShareImageCard.svelte, T-10-079). 누르면 카드(ShareCardView)를 화면
 // 밖에 그려 react-native-view-shot으로 PNG를 찍고, 미리 보기와 함께 공유 시트(expo-sharing)로 보낸다 — 인스타·카톡 공유와
@@ -102,8 +102,7 @@ export function ShareImageCard({ v }: { v: LegendView }) {
       const uri = await captureRef(cardRef, {
         format: 'png',
         result: 'tmpfile',
-        width: CARD_W,
-        height: story ? 1920 : CARD_H,
+        ...captureSize(CARD_W, story ? 1920 : CARD_H),
       });
       shareStep(kind, 'made');
       if (story) shareStep(kind, 'story');

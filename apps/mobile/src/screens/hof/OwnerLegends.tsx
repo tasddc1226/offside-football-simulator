@@ -1,4 +1,4 @@
-import { ShareFrame, FormatButtons } from '../../components/ShareFrame';
+import { ShareFrame, FormatButtons, captureSize } from '../../components/ShareFrame';
 import { shareStep } from '@offside/app-core/shareActions';
 import { rankCaption, rankRecord } from '@offside/app-core/shareArt';
 import { accountCache } from '../../store';
@@ -309,8 +309,7 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
       uri = await captureRef(card, {
         format: 'png',
         result: 'tmpfile',
-        width: 1080,
-        height: story ? 1920 : 1080,
+        ...captureSize(1080, story ? 1920 : 1080),
       });
       shareStep('numbers', 'made');
       if (story) shareStep('numbers', 'story');
@@ -415,7 +414,7 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
                     gap: 16,
                   }}
                 >
-                  <Txt bold style={{ fontSize: 21, color: gold }}>
+                  <Txt bold style={{ fontSize: 21, lineHeight: 26, color: gold }}>
                     OFFSIDE · {L.rnName}
                   </Txt>
                   <Cup />
@@ -423,20 +422,20 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
                     bold
                     numberOfLines={2}
                     adjustsFontSizeToFit
-                    style={{ fontSize: 30, color: '#fff' }}
+                    style={{ fontSize: 30, lineHeight: 37, color: '#fff' }}
                   >
                     {owner.nickname || L.guest}
                   </Txt>
-                  <Txt bold style={{ fontSize: 82, color: gold }}>
+                  <Txt bold style={{ fontSize: 82, lineHeight: 102, color: gold }}>
                     {owner.lifetime}
                   </Txt>
-                  <Txt bold style={{ fontSize: 24, color: gold }}>
+                  <Txt bold style={{ fontSize: 24, lineHeight: 30, color: gold }}>
                     ★ {rnBadge(owner.lifetime)}
                   </Txt>
-                  <Txt style={{ fontSize: 19, color: '#fff' }}>
+                  <Txt style={{ fontSize: 19, lineHeight: 24, color: '#fff' }}>
                     {L.lifetime} #{owner.rank} · {L.sumClubs} {collection.progress}
                   </Txt>
-                  <Txt style={{ fontSize: 16, color: '#fff' }}>
+                  <Txt style={{ fontSize: 16, lineHeight: 20, color: '#fff' }}>
                     {L.firstRn} · {collection.first}
                   </Txt>
                 </View>

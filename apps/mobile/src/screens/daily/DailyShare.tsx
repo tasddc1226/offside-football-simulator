@@ -1,4 +1,4 @@
-import { ShareFrame, FormatButtons } from '../../components/ShareFrame';
+import { ShareFrame, FormatButtons, captureSize } from '../../components/ShareFrame';
 import { shareStep } from '@offside/app-core/shareActions';
 // T-11-865d 오늘의 커리어 결과 공유 이미지(웹 daily/DailyShare.svelte). 은퇴 카드와 같은 도안(ShareCardView)을 화면 밖에 0.5배로
 // 그려 react-native-view-shot으로 1080×1350 PNG를 찍고 공유 시트(expo-sharing)로 보낸다. 이미지에는 웹 주소를 넣지 않고(noUrl),
@@ -58,8 +58,7 @@ export function DailyShare({
       const uri = await captureRef(cardRef, {
         format: 'png',
         result: 'tmpfile',
-        width: CARD_W,
-        height: story ? 1920 : CARD_H,
+        ...captureSize(CARD_W, story ? 1920 : CARD_H),
       });
       if (!mounted.current) {
         releaseCapture(uri);

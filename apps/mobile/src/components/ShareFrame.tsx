@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, PixelRatio, Platform } from 'react-native';
 import Svg, { Rect, Path } from 'react-native-svg';
 import { qrPath } from '@offside/app-core/shareArt';
 import type { ShareCardKind } from '@offside/app-core/shareActions';
@@ -96,4 +96,10 @@ export function ShareFrame({
       </View>
     </View>
   );
+}
+
+// ViewShot uses UIKit points on iOS and output pixels on Android.
+export function captureSize(width: number, height: number) {
+  const scale = Platform.OS === 'ios' ? PixelRatio.get() : 1;
+  return { width: width / scale, height: height / scale };
 }

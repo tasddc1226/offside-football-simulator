@@ -1,4 +1,4 @@
-import { ShareFrame, FormatButtons } from '../../components/ShareFrame';
+import { ShareFrame, FormatButtons, captureSize } from '../../components/ShareFrame';
 import { shareStep } from '@offside/app-core/shareActions';
 // T-11-128 시즌 결산 SNS 공유 이미지(웹 recapShareCard.ts) — 4:5 한 장을 화면 밖에 그려 두었다가 PNG로 찍어 공유 시트로 연다.
 // 같은 값(app-core seasonRecap.ts)을 쓰고 좌표는 웹 1080×1350의 절반(540×675)이다 — 캡처 때 2배로 키운다.
@@ -394,8 +394,7 @@ export function RecapShare({ recap, close }: { recap: SeasonRecap; close: () => 
       const uri = await captureRef(ref, {
         format: 'png',
         result: 'tmpfile',
-        width: 1080,
-        height: story ? 1920 : 1350,
+        ...captureSize(1080, story ? 1920 : 1350),
       });
       if (!mounted.current) {
         releaseCapture(uri);
