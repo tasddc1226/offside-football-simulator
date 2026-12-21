@@ -55,7 +55,7 @@
 </script>
 <div class="book" bind:this={top}>
 {#if !details}
- <label>{L.season} <select bind:value={season} onchange={()=>page=1}>{#each rnSeasons(now) as opt}<option value={opt.value}>{opt.label}</option>{/each}</select></label>
+ <label>{L.season} <select bind:value={season} onchange={()=>page=1}>{#each rnSeasons(now) as opt (opt.value)}<option value={opt.value}>{opt.label}</option>{/each}</select></label>
  <p class="muted">{L.rnLead}</p>
 {:else if !mine}
  <button class="btn" onclick={()=>{anchor=null;move()}}>‹ {L.rnBack}</button>
@@ -63,7 +63,7 @@
 {#if error}<p role="alert">{error}</p>
 {:else if board}
  <div>
- {#each board.rows as row}
+ {#each board.rows as row, idx (row.anchor ?? idx)}
  <button class="entry" disabled={!row.anchor} onclick={()=>{anchor=row.anchor;move()}}>
  <strong>#{row.rank}</strong><span>{row.nickname||L.guest}<small>★ {rnBadge(row.lifetime)}</small></span>
  <b>{row.count} {L.sumRetired}</b>{row.anchor?'›':''}
@@ -82,21 +82,21 @@
  </div>
  {#if mine}<button class="btn btn-primary" onclick={()=>book&&share(book)}>{L.rnShare}</button>{#if shareError}<p role="alert">{L.shareFailed}</p>{/if}{/if}
  <h3>{L.rnAwards}</h3>
- <div class="badges">{#each rnAwards() as a}<span class:earned={owner.lifetime>=a.n}>{owner.lifetime>=a.n?'★':'☆'} {a.n} · {a.title}</span>{/each}</div>
+ <div class="badges">{#each rnAwards() as a (a.n)}<span class:earned={owner.lifetime>=a.n}>{owner.lifetime>=a.n?'★':'☆'} {a.n} · {a.title}</span>{/each}</div>
  <small>{collection.next?L.rnNext+' · '+owner.lifetime+' / '+collection.next.n:L.rnDone}</small>
  <h3>{L.rnClubs} · {collection.progress}</h3>
  <select aria-label={L.rnClubs} bind:value={league}><option value="">{L.rnAll}</option>
- {#each collection.leagues as g}<option value={g.league}>{g.league} · {g.clubs.filter(c=>c.count).length}/{g.clubs.length}</option>{/each}</select>
- {#each collection.leagues.filter(g=>g.league===league) as g}
- <div class="grid">{#each g.clubs as c}<span class:earned={c.count>0}>{rnItemClub(c.clubId)} · {c.count}</span>{/each}</div>
+ {#each collection.leagues as g (g.league)}<option value={g.league}>{g.league} · {g.clubs.filter(c=>c.count).length}/{g.clubs.length}</option>{/each}</select>
+ {#each collection.leagues.filter(g=>g.league===league) as g (g.league)}
+ <div class="grid">{#each g.clubs as c (c.clubId)}<span class:earned={c.count>0}>{rnItemClub(c.clubId)} · {c.count}</span>{/each}</div>
  {/each}
- <div>{#each collection.seasons as [s,n]}<div class="season">{teamSeasonLabel(s)} · {n}</div>
- {#each book.items.filter(i=>i.season===s) as i}
+ <div>{#each collection.seasons as [s,n] (s)}<div class="season">{teamSeasonLabel(s)} · {n}</div>
+ {#each book.items.filter(i=>i.season===s) as i (i.clubId+'-'+i.number)}
  <button class="entry" disabled={!i.careerId} onclick={()=>i.careerId&&openPublicLegendById(i.careerId)}>
  <ClubMark name={rnItemClub(i.clubId)} id={i.clubId} size={28}/><span>{i.name||L.anonymous}<small>{rnItemClub(i.clubId)} · {rnDay(i.grantedAt)}</small></span><strong>#{i.number}</strong>{i.careerId?'›':''}
  </button>{/each}{/each}</div>
 {:else if book===null}<p>{mine?L.noBook:L.noRows}</p>
- {#if mine}<h3>{L.rnAwards}</h3><div class="badges">{#each rnAwards() as a}<span>☆ {a.n} · {a.title}</span>{/each}</div>{/if}
+ {#if mine}<h3>{L.rnAwards}</h3><div class="badges">{#each rnAwards() as a (a.n)}<span>☆ {a.n} · {a.title}</span>{/each}</div>{/if}
 {:else}<Skeleton rows={4}/>{/if}
 </div>
 <style>

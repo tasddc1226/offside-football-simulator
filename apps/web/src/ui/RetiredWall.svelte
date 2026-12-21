@@ -173,7 +173,7 @@
 
 <section class="card" data-rn-wall data-rn-screen={view.screen}>
   <div class="rn-tabs">
-    {#each rnSections() as tab}
+    {#each rnSections() as tab (tab.key)}
       <button class="btn" class:btn-primary={section===tab.key} aria-pressed={section===tab.key} onclick={()=>section=tab.key}>{tab.label}</button>
     {/each}
   </div>
