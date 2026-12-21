@@ -78,3 +78,52 @@ export async function reservePortrait(
     .run();
   return result.meta.changes === 1;
 }
+
+// D1 batches are atomic. Leave the ledger row in place so balances and retries never reset.
+export async function moveToTrash(db: D1Database, owner: string, id: string, now: string) {
+  const expires = new Date(Date.parse(now) + 7 * 86400000).toISOString();
+  const [copy] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO portrait_trash(profile_id,id,expires,image,source,reported)
+ SELECT profile_id,id,?,image,source,reported FROM portrait_renders WHERE profile_id=? AND id=? AND image<>''`,
+      )
+      .bind(expires, owner, id),
+    db
+      .prepare(
+        "UPDATE portrait_renders SET image='',source='',reported=NULL WHERE profile_id=? AND id=? AND image<>''",
+      )
+      .bind(owner, id),
+  ]);
+  return copy!.meta.changes === 1;
+}
+export async function restoreTrash(
+  db: D1Database,
+  owner: string,
+  id: string,
+  expires: string,
+  now: string,
+) {
+  const [restored] = await db.batch([
+    db
+      .prepare(
+        `UPDATE portrait_renders SET (image,source,reported)=(SELECT image,source,reported FROM portrait_trash WHERE profile_id=?1 AND id=?2)
+ WHERE profile_id=?1 AND id=?2 AND image='' AND EXISTS(SELECT 1 FROM portrait_trash WHERE profile_id=?1 AND id=?2 AND expires=?3 AND expires>?4)`,
+      )
+      .bind(owner, id, expires, now),
+    db
+      .prepare(
+        "DELETE FROM portrait_trash WHERE profile_id=?1 AND id=?2 AND expires=?3 AND expires>?4 AND EXISTS(SELECT 1 FROM portrait_renders WHERE profile_id=?1 AND id=?2 AND image<>'')",
+      )
+      .bind(owner, id, expires, now),
+  ]);
+  return restored!.meta.changes === 1;
+}
+export function purgeTrash(db: D1Database, now: string) {
+  return db
+    .prepare(
+      'DELETE FROM portrait_trash WHERE rowid IN (SELECT rowid FROM portrait_trash WHERE expires<=? ORDER BY expires LIMIT 100)',
+    )
+    .bind(now)
+    .run();
+}

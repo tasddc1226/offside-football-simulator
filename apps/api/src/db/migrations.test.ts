@@ -600,6 +600,7 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
   portrait_events: ['id', 'created', 'profile_id', 'network', 'kind', 'state', 'mills'],
   portrait_stops: ['scope', 'updated', 'actor'],
   portrait_grants: ['profile_id', 'period', 'qty'],
+  portrait_trash: ['profile_id', 'id', 'expires', 'image', 'source', 'reported'],
   portrait_renders: [
     'profile_id',
     'id',

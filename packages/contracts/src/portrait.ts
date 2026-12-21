@@ -65,3 +65,10 @@ export const FeatureMilestones = z
   })
   .strict();
 export type FeatureStep = z.infer<typeof FeatureMilestones>['steps'][number];
+
+export const PortraitTrashItem = PortraitId.extend({ expires: z.iso.datetime() });
+export const PortraitTrashPage = z.strictObject({
+  entries: z.array(PortraitTrashItem.extend({ image: jpeg })),
+  more: z.boolean(),
+});
+export type PortraitBin = z.infer<typeof PortraitTrashPage>;
