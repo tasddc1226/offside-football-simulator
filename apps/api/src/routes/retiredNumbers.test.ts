@@ -461,6 +461,13 @@ describe('영구결번 (T-10-076)', () => {
     const data = successEnvelope(RnBoardSchema).parse(await response.json()).data;
     expect(data.rows).toEqual([{ nickname: null, anchor: A, count: 2, lifetime: 2, rank: 1 }]);
     expect((await get('/me')).status).toBe(401);
+    const other = await issueCookie(ctx);
+    const empty = await createApp().request(
+      url + '/me',
+      { headers: { cookie: other.cookie } },
+      ctx.env,
+    );
+    expect(successEnvelope(RnBookSchema).parse(await empty.json()).data).toBeNull();
     const mine = await createApp().request(url + '/me', { headers: { cookie } }, ctx.env);
     expect(mine.headers.get('cache-control')).toContain('no-store');
     const json = await mine.json();
