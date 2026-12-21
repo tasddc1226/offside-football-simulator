@@ -98,3 +98,24 @@ export function rnCollection(book: RnBook) {
   };
 }
 export const rnItemClub = (clubId: string) => rnClubName({ clubId, club: clubId });
+
+// 40 × 40 pixel trophy, shared by web, native and the exported card.
+export const rnTrophy = [
+  ['#08251f', 'M9 7h22v3h5v9h-2v3h-5v2h-3v2h-3v3h4v2h2v6H11v-6h2v-2h4v-3h-3v-2h-3v-2H6v-3H4v-9h5z'],
+  [
+    '#d58529',
+    'M10 10H5v8h2v3h6v-3H9v-2H8v-3h3z M30 10h5v8h-2v3h-6v-3h4v-2h1v-3h-3z M10 8h20v4h-1v8h-2v3h-3v2h-2v4h4v2H14v-2h4v-4h-2v-2h-3v-3h-2v-8h-1z',
+  ],
+  [
+    '#ffca44',
+    'M10 8h20v3H10z M11 12h16v7h-2v3h-3v2h-5v-2h-3v-3h-2v-4h-1z M18 25h2v5h-2z M14 29h11v1H14z M5 10h5v2H7v5H5z M30 10h5v2h-5z',
+  ],
+  ['#fff6b3', 'M11 8h16v1H11z M13 12h2v6h-2z M15 18h2v2h-2z M17 29h3v1h-3z M5 11h2v3H5z'],
+  ['#ad5720', 'M19 13h2v2h3v2h-2v3l-2-1-2 1v-3h-2v-2h3z'],
+  ['#774124', 'M12 32h16v4H12z'],
+  [
+    '#ffdf81',
+    'M15 33h10v2H15z M5 3h1v2h2v1H6v2H5V6H3V5h2z M33 3h1v1h1v1h-1v1h-1V5h-1V4h1z M34 25h1v2h2v1h-2v2h-1v-2h-2v-1h2z M6 26h2v2H6z M19 1h2v4h-2z M13 3h2v2h-2z M25 3h2v2h-2z',
+  ],
+] as const;
+export const rnMedal = (rank: number) => ['#ffcf66', '#cbdce7', '#efad80'][rank - 1];
