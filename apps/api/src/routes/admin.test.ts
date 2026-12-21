@@ -69,7 +69,6 @@ describe('운영 도구 /v1/admin (T-10-016)', () => {
   it('share report checks permissions before the cached summary and only requests fixed periods', async () => {
     const admin = await makeAdmin();
     const cookie = admin.cookie;
-    env = { ...env, AGENTS_READ_TOKEN: 'test-only' };
     const summary = {
       start: '2026-11-23',
       end: '2026-12-20',
@@ -79,21 +78,18 @@ describe('운영 도구 /v1/admin (T-10-016)', () => {
       clicks: 3,
       users: 2,
     };
-    const upstream = vi.fn(async () => Response.json({ ...summary, raw: 'private' }));
-    vi.stubGlobal('fetch', upstream);
-    try {
-      const path = '/v1/admin/share-report';
-      expect((await call('GET', path + '?days=21', { cookie })).status).toBe(400);
-      expect(upstream).not.toHaveBeenCalled();
-      const res = await call('GET', path + '?days=28', { cookie });
-      expect(res.status).toBe(200);
-      expect(res.headers.get('cache-control')).toContain('no-store');
-      expect(await data(res)).toEqual(summary);
-      expect((await call('GET', path)).status).toBe(401);
-      expect(upstream).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    const upstream = vi.fn(async () => ({ ...summary, raw: 'private' }));
+    env = { ...env, SCHEDULE_DASHBOARD: { snapshot: async () => null, shares: upstream } };
+    const path = '/v1/admin/share-report';
+    expect((await call('GET', path + '?days=21', { cookie })).status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+    const res = await call('GET', path + '?days=28', { cookie });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toContain('no-store');
+    expect(await data(res)).toEqual(summary);
+    expect((await call('GET', path)).status).toBe(401);
+    expect(upstream).toHaveBeenCalledTimes(1);
+    expect(upstream).toHaveBeenCalledWith(28);
   });
   it('관리자만 볼 수 있다 — 세션 없음 401, 일반 프로필 403', async () => {
     const user = await issueCookie(ctx);
@@ -123,6 +119,7 @@ describe('운영 도구 /v1/admin (T-10-016)', () => {
   it('주기 작업은 외부 조회가 실패해도 최근 완료 기록을 안전한 필드만 반환한다', async () => {
     const admin = await makeAdmin();
     env.SCHEDULE_DASHBOARD = {
+      shares: async () => null,
       snapshot: async () => {
         throw new Error('unavailable');
       },
