@@ -161,6 +161,15 @@ describe('T-11-597 동의 지역 쿠키', () => {
       /^offside_consent_region=ask;/,
     );
   });
+  it('iOS 앱 안 브라우저 표식이 있는 HTML 요청에만 측정 끄기 쿠키를 붙인다', async () => {
+    expect((await at('/legal/privacy/?inapp=ios', 'US')).headers.get('Set-Cookie')).toMatch(
+      /offside_in_app=1;/,
+    );
+    expect((await at('/legal/privacy/', 'US')).headers.get('Set-Cookie')).not.toMatch(
+      /offside_in_app/,
+    );
+    expect((await at('/assets/index-abc.js?inapp=ios', 'US')).headers.get('Set-Cookie')).toBeNull();
+  });
   it('정적 파일에는 붙이지 않는다', async () => {
     expect((await at('/assets/index-abc.js', 'KR')).headers.get('Set-Cookie')).toBeNull();
   });

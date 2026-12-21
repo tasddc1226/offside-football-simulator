@@ -1,5 +1,6 @@
 import { withCampaignBanner } from './app-banner.js';
 import { consentRegion, consentRegionCookie } from './consent-region.js';
+import { IN_APP_PARAM, inAppCookie } from './in-app.js';
 import { storeRedirect } from './store-redirect.js';
 import { serveNews, newsSitemap } from './public-news.js';
 import { serveDaily } from './public-daily.js';
@@ -143,6 +144,9 @@ function withConsentRegion(response: Response, request: Request): Response {
   const country = (request as { cf?: { country?: unknown } }).cf?.country;
   const result = new Response(response.body, response);
   result.headers.append('Set-Cookie', consentRegionCookie(consentRegion(country)));
+  // iOS 앱 안 브라우저로 연 웹은 측정을 끈다(in-app.ts).
+  if (new URL(request.url).searchParams.get(IN_APP_PARAM) === 'ios')
+    result.headers.append('Set-Cookie', inAppCookie());
   return result;
 }
 

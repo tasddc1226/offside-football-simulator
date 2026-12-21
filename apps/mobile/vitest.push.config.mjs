@@ -21,6 +21,7 @@ export default {
       'src/platform/chatUnread.test.mjs',
       'src/platform/auth.test.mjs',
       'src/platform/adConsent.test.mjs',
+      'src/platform/openWeb.test.mjs',
       'src/platform/adPersonalization.test.mjs',
       'src/platform/rewarded.test.mjs',
       'src/platform/sfx.test.mjs',
