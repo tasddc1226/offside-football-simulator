@@ -9,6 +9,7 @@ import {
 import { CONSENT_KEY } from '@offside/app-core/analytics-model';
 import { entryCampaign as landing } from './entry-campaign.js';
 import { consentByDefault } from '../consent-region.js';
+import { inAppBrowser } from '../in-app.js';
 import type { MetaStart } from './meta.js';
 import {
   clearOAuthCampaign,
@@ -100,7 +101,7 @@ export async function prepareAcquisitionOAuth(provider: OAuthProvider, account: 
 }
 function analyticsAllowed() {
   try {
-    return localStorage.getItem(CONSENT_KEY) === 'granted';
+    return !inAppBrowser() && localStorage.getItem(CONSENT_KEY) === 'granted';
   } catch {
     return false;
   }

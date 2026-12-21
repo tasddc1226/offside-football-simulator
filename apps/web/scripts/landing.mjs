@@ -167,12 +167,15 @@ new IntersectionObserver(([e])=>{atEnd=e.isIntersecting;sync()}).observe(end)})(
 /**
  * Meta 픽셀(웹 광고 측정, 개인정보처리방침 8항). 게임 셸(src/analytics/meta.ts)과 같은 규칙: 운영 호스트에서만, 광고 측정을 거절하지 않았고
  * 동의했거나(유럽 · 영국 · 스위스는 동의해야만) 알린 뒤 기본으로 켜는 지역(워커가 붙인 offside_consent_region=notice)일 때만 불러온다.
+ * iOS 앱 안 브라우저로 열린 경우(offside_in_app 쿠키 · inapp=ios)는 불러오지 않는다.
  * 이 페이지는 동의 값을 쓰지 않는다. 보내는 것은 페이지 조회와 스토어 버튼 클릭뿐이고 자동 수집은 끈다.
  * 메타 캠페인이 '랜딩 페이지 조회'로 최적화하므로 광고 유입을 이 페이지로 보낼 때도 조회가 잡혀야 한다.
  */
 const pixelScript = ({ id, host }) =>
   `(()=>{if(location.hostname!==${JSON.stringify(host)})return;let a,c;try{a=localStorage.getItem('offside_ad_consent_v1');c=localStorage.getItem('offside_analytics_consent_v1')}catch(e){return}
-const notice=document.cookie.split(';').some((x)=>x.trim()==='offside_consent_region=notice');
+const ck=document.cookie.split(';').map((x)=>x.trim());
+if(ck.includes('offside_in_app=1')||new URLSearchParams(location.search).get('inapp')==='ios')return;
+const notice=ck.includes('offside_consent_region=notice');
 if(a==='denied'||c==='denied'||!(a==='granted'||notice))return;
 const q=function(){q.callMethod?q.callMethod.apply(q,arguments):q.queue.push(arguments)};q.push=q;q.loaded=true;q.version='2.0';q.queue=[];window.fbq=window.fbq||q;window._fbq=window._fbq||q;
 fbq('set','autoConfig',false,'${id}');fbq('init','${id}');fbq('track','PageView');
