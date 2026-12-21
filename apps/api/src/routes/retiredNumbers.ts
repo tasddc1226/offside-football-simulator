@@ -1,4 +1,8 @@
+import { readOwners, ownerBoard, ownerBook } from '../db/repos/rnOwners.js';
 import {
+  RnBoardSchema,
+  RnBookSchema,
+  RnPageSchema,
   CareerIdParamSchema,
   RetiredNumberProgressSchema,
   RetiredNumberPreviewQuerySchema,
@@ -133,6 +137,32 @@ export function registerRetiredNumberRoutes(app: Hono<AppEnv>): void {
   };
 
   // T-11-101 벽 첫 화면 — 구단별 결번 수와 최근 결번만(결번 타일 전체를 받지 않는다).
+  const owners = (c: Context<AppEnv>) => cachedRead(c, EDGE.rnOwners, readOwners);
+  app.get('/v1/retired-numbers/owners', async (c) => {
+    const season = parseWithAppError(SeasonPickQuerySchema, c.req.query('season'));
+    const page = parseWithAppError(RnPageSchema, c.req.query('page'));
+    return ok(
+      c,
+      RnBoardSchema,
+      ownerBoard(await owners(c), page, season),
+      200,
+      'public, max-age=60',
+    );
+  });
+  app.get('/v1/retired-numbers/owners/me', requireProfile, async (c) => {
+    return ok(
+      c,
+      RnBookSchema,
+      ownerBook(await owners(c), { profileId: getSessionOrThrow(c).profileId }),
+      200,
+      'private, no-store',
+    );
+  });
+  app.get('/v1/retired-numbers/owners/by/:careerId', async (c) => {
+    const anchor = parseWithAppError(CareerIdParamSchema, c.req.param('careerId'));
+    return ok(c, RnBookSchema, ownerBook(await owners(c), { anchor }), 200, 'public, max-age=60');
+  });
+
   app.get('/v1/retired-numbers/summary', async (c) => {
     const season = seasonOf(c);
     const data = await cachedRead(c, EDGE.retiredNumbersSummary(season), (db) =>

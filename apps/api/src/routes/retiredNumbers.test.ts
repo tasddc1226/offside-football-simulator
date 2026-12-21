@@ -1,4 +1,6 @@
 import {
+  RnBoardSchema,
+  RnBookSchema,
   HofDetailResponseSchema,
   RetiredNumberProgressSchema,
   RetiredNumberCheckResponseSchema,
@@ -445,6 +447,33 @@ describe('영구결번 (T-10-076)', () => {
       .bind(C)
       .run();
     expect(await check(C)).toBeNull();
+  });
+
+  it('구단주 순위는 계정별로 합산하고 비공개 이름·숨긴 선수와 내부 키를 보호한다', async () => {
+    await retire(A, skyBlue(10), '같은이름');
+    await retire(B, skyBlue(11), '같은이름');
+    await retire(C, skyBlue(12), '숨긴이름');
+    await ctx.env.DB.prepare('UPDATE careers SET hidden = 1 WHERE id = ?').bind(C).run();
+    await ctx.env.DB.prepare('UPDATE careers SET public_name = NULL WHERE id = ?').bind(B).run();
+    const url = '/v1/retired-numbers/owners';
+    const get = (path: string) => createApp().request(url + path, {}, ctx.env);
+    const response = await get('?season=0');
+    const data = successEnvelope(RnBoardSchema).parse(await response.json()).data;
+    expect(data.rows).toEqual([{ nickname: null, anchor: A, count: 2, lifetime: 2, rank: 1 }]);
+    expect((await get('/me')).status).toBe(401);
+    const mine = await createApp().request(url + '/me', { headers: { cookie } }, ctx.env);
+    expect(mine.headers.get('cache-control')).toContain('no-store');
+    const json = await mine.json();
+    const book = successEnvelope(RnBookSchema).parse(json).data;
+    expect(book?.items).toHaveLength(2);
+    expect(book?.items).toContainEqual(
+      expect.objectContaining({ careerId: null, name: null, number: 11 }),
+    );
+    expect(JSON.stringify(json)).not.toContain('profileId');
+    expect(JSON.stringify(json)).not.toContain(B);
+    const detail = await get('/by/' + A);
+    expect(successEnvelope(RnBookSchema).parse(await detail.json()).data).toEqual(book);
+    expect((await get('?page=0')).status).toBe(400);
   });
 
   it('T-11-101: 벽 첫 화면은 구단별 수·최근 결번만, 구단·최신순 페이지는 따로 받는다', async () => {

@@ -261,3 +261,4 @@ export * from './squad-tour-api.js';
 export * from './daily-challenge-api.js';
 export * from './guild-api.js';
 export * from './portrait.js';
+export * from './rnOwners.js';

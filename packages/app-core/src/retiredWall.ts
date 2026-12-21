@@ -47,3 +47,54 @@ export function rnFreeNumbers(items: readonly Pick<Item, 'number'>[]): number[] 
   for (let n = RN_NUMBERS.min; n <= RN_NUMBERS.max; n++) if (!taken.has(n)) free.push(n);
   return free;
 }
+
+import type { RnBook } from '@offside/contracts';
+import { CLUB_NAMES, clubIdOf, isAmateurClubId } from '@offside/contracts/club-names';
+import { PRESEASON, SERVICE_SEASONS } from '@offside/contracts/service-seasons';
+import { teamSeasonLabel } from './seasonName.js';
+export const rnSections = () => [
+  { key: 'clubs', label: L.clubsTitle },
+  { key: 'board', label: L.board },
+  { key: 'mine', label: L.myBook },
+];
+export const rnSeasons = (now: string) => [
+  { value: -1, label: L.lifetime },
+  ...[PRESEASON, ...SERVICE_SEASONS]
+    .filter((s) => s.startsAt <= now)
+    .reverse()
+    .map((s) => ({ value: s.id, label: teamSeasonLabel(s.id) })),
+];
+export const rnAwards = () =>
+  [1, 5, 10, 20, 30, 50, 100].map((n, i) => ({
+    n,
+    title: [L.t1, L.t5, L.t10, L.t20, L.t30, L.t50, L.t100][i]!,
+  }));
+export const rnBadge = (n: number) =>
+  rnAwards()
+    .filter((a) => a.n <= n)
+    .at(-1)?.title;
+export function rnCollection(book: RnBook) {
+  const clubs = new Map<string, number>(),
+    seasons = new Map<number, number>();
+  for (const i of book.items) {
+    clubs.set(i.clubId, (clubs.get(i.clubId) ?? 0) + 1);
+    seasons.set(i.season, (seasons.get(i.season) ?? 0) + 1);
+  }
+  const all = Object.entries(CLUB_NAMES)
+    .flatMap(([lg, names]) =>
+      names.map((club, i) => {
+        const clubId = clubIdOf(lg, i);
+        return { clubId, club, count: clubs.get(clubId) ?? 0 };
+      }),
+    )
+    .filter((c) => !isAmateurClubId(c.clubId));
+  const next = rnAwards().find((a) => a.n > book.owner.lifetime);
+  return {
+    first: rnDay(book.items[book.items.length - 1]!.grantedAt),
+    next,
+    leagues: rnByLeague(all),
+    progress: all.filter((c) => c.count).length + ' / ' + all.length,
+    seasons: [...seasons].sort(([a], [b]) => b - a),
+  };
+}
+export const rnItemClub = (clubId: string) => rnClubName({ clubId, club: clubId });

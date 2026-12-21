@@ -1,0 +1,26 @@
+{
+  "id": "rn-owners-1221",
+  "availability": "web-app",
+  "title": "영구결번 · 구단주 순위",
+  "items": [
+    "기록실 → 영구결번에서 역대·시즌별 구단주 순위와 내 구단 도감을 보고, 누적 배지가 담긴 기록 카드를 공유해 보세요."
+  ],
+  "en": {
+    "title": "Retired numbers · Owner ranks",
+    "items": [
+      "In Records → Retired numbers, explore lifetime and seasonal owner ranks, track clubs and share a card with your lifetime badge."
+    ]
+  },
+  "ja": {
+    "title": "永久欠番 · オーナー順位",
+    "items": [
+      "記録室の永久欠番で歴代・シーズン別オーナー順位とクラブ図鑑を確認し、通算バッジ入りの記録カードを共有できます。"
+    ]
+  },
+  "zh": {
+    "title": "永久背號 · 球團主排名",
+    "items": [
+      "在紀錄室的永久背號查看歷來及各賽季球團主排名和球會圖鑑，並分享附有累計徽章的紀錄卡。"
+    ]
+  }
+}

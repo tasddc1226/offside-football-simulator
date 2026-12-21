@@ -40,6 +40,7 @@ export const EDGE = {
   /** T-11-029 서버 최초 기록·서버 기록은 시즌마다 따로다(시즌 id를 푼 경로). */
   firsts: (season: number) => `/v1/firsts?season=${season}`,
   /** T-11-029 영구결번은 시즌마다 따로다(시즌 id를 푼 경로). */
+  rnOwners: '/internal/rn-owners-v1',
   retiredNumbers: (season: number) => `/v1/retired-numbers?season=${season}`,
   /** T-11-101 벽 첫 화면(구단별 수·최근 결번), 한 구단, 최신순 페이지. */
   retiredNumbersSummary: (season: number) => `/v1/retired-numbers/summary?season=${season}`,
@@ -138,6 +139,7 @@ export const STALE = {
   firstsChanged: allFirsts,
   /** 새 결번·이름 공개 토글 — 그 시즌 전체 목록·요약·그 구단·최신순 첫 페이지(뒤 페이지는 TTL로만). */
   retiredNumbersChanged: (season: number, clubId: string) => [
+    EDGE.rnOwners,
     EDGE.retiredNumbers(season),
     EDGE.retiredNumbersSummary(season),
     EDGE.retiredNumbersClub(season, clubId),
@@ -150,7 +152,7 @@ export const STALE = {
     EDGE.retiredNumbersClub(season, clubId),
   ],
   /** 이름 공개 토글이 바로 보이게(최초 기록의 이름 포함). */
-  retirementPut: (careerId: string) => [EDGE.hofDetail(careerId), ...allFirsts()],
+  retirementPut: (careerId: string) => [EDGE.rnOwners, EDGE.hofDetail(careerId), ...allFirsts()],
   /** 글·댓글 쓰기/지우기 — 목록의 글과 댓글 수가 바뀐다. */
   boardChanged: (board: string) => [EDGE.boardFirstPage(board), EDGE.publicNews(board)],
   commentsPurged: allBoardLists,
@@ -169,6 +171,7 @@ export const STALE = {
     EDGE.teamStats(awayTeamId),
   ],
   profileDeleted: (careerIds: string[], hadComments: boolean) => [
+    EDGE.rnOwners,
     EDGE.cupHome,
     EDGE.cupCurrent,
     ...careerIds.map(EDGE.hofDetail),

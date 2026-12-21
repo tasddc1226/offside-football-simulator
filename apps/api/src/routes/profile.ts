@@ -49,7 +49,7 @@ import { edgeCached, purgeEdge, waitUntil } from '../edgeCache.js';
 import { membershipOf } from '../db/repos/guilds.js';
 import { postGuildSystem } from './guildChat.js';
 import { revokeAppleAuthorization } from '../auth/apple-revoke.js';
-import { STALE } from '../edgeKeys.js';
+import { EDGE, STALE } from '../edgeKeys.js';
 import { issueRecoveryCode } from '../profile/issue-recovery-code.js';
 import { maskEmail } from '../profile/mask-email.js';
 import { recoverProfile } from '../profile/recover.js';
@@ -248,6 +248,7 @@ export function registerProfileRoutes(app: Hono<AppEnv>): void {
       });
     }
     const updated = await setNickname(db, profile.id, nickname, nowIso());
+    purgeEdge(c, [EDGE.rnOwners]);
     if (updated === 'taken') {
       throw conflictError('이미 쓰고 있는 닉네임이에요.', 'NICKNAME_TAKEN');
     }

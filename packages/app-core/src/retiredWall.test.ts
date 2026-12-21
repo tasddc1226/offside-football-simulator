@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { rnByLeague, rnClubName, rnDay, rnFreeNumbers } from './retiredWall.js';
+import {
+  rnAwards,
+  rnBadge,
+  rnCollection,
+  rnByLeague,
+  rnClubName,
+  rnDay,
+  rnFreeNumbers,
+} from './retiredWall.js';
 
 describe('영구결번 벽', () => {
   it('구단 이름은 게임 기본 이름을 먼저 쓰고, 모르는 구단이면 기록된 이름', () => {
@@ -43,4 +51,28 @@ describe('rnFreeNumbers (T-11-356)', () => {
   it('모두 결번이면 빈 목록', () => {
     expect(rnFreeNumbers(Array.from({ length: 99 }, (_, i) => ({ number: i + 1 })))).toEqual([]);
   });
+});
+
+it('누적 배지 경계와 같은 구단의 여러 시즌을 구분한다', () => {
+  expect(rnAwards().map((a) => a.n)).toEqual([1, 5, 10, 20, 30, 50, 100]);
+  expect(rnBadge(0)).toBeUndefined();
+  expect(rnBadge(39)).toBe(rnBadge(30));
+  expect(rnBadge(50)).not.toBe(rnBadge(39));
+  const book = rnCollection({
+    owner: { anchor: null, nickname: null, lifetime: 2, count: 2, rank: 1 },
+    items: [1, 0].map((season) => ({
+      name: null,
+      careerId: null,
+      season,
+      clubId: 'pl-0',
+      number: 7,
+      grantedAt: '2026-10-01',
+    })),
+  });
+  expect(book.progress).toMatch(/^1 /);
+  expect(book.seasons).toEqual([
+    [1, 1],
+    [0, 1],
+  ]);
+  expect(book.next?.n).toBe(5);
 });

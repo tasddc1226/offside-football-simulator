@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {rnBadge} from '@offside/app-core/retiredWall';
   import LeagueHonors from '../league/LeagueHonors.svelte';
   // T-11-150 구단주 프로필 — 팀 프로필의 '구단주 프로필'에서 연다(팀 id로). 시즌을 넘어 쌓이는 기록을 한곳에: 대표 칭호와
   // 지난 시즌 등급, 지금 팀, 영구결번 · 은퇴 선수 · 최고 팀 순위, 컵 트로피 진열장, 시즌별 업적 점수와 팀 순위.
@@ -87,7 +88,7 @@
           </div>
         </div>
         <dl class="op-strip">
-          <div><dd>{num(owner.stats.retiredNumbers)}</dd><dt>{L.statRn}</dt></div>
+          <div><dd>{num(owner.stats.retiredNumbers)}</dd><dt>{L.statRn}</dt>{#if owner.stats.retiredNumbers}<small>★ {rnBadge(owner.stats.retiredNumbers)}</small>{/if}</div>
           <div><dd>{num(owner.stats.retired)}</dd><dt>{L.statRetired}</dt></div>
           <div><dd>{rank(owner.stats.bestTeamRank)}</dd><dt>{L.statBestRank}{#if bestSeason}<small>{bestSeason}</small>{/if}</dt></div>
         </dl>

@@ -2,6 +2,8 @@
 // 타일은 구단 홈 유니폼 도트 액자(RnFrame), 바탕은 구단 엠블럼 색(rnStyle), 누르면 그 선수의 은퇴 상세.
 // T-11-029 결번은 시즌마다 따로 — 개막한 시즌이 둘 이상이면 시즌 탭을 보인다(웹과 같다).
 // T-11-101 열 때는 요약(구단별 수 + 최근 8개)만 받는다. 타일은 구단을 고르거나 최신순 전체를 열 때 그 몫만 받는다.
+import { rnSections } from '@offside/app-core/retiredWall';
+import OwnerLegends from './OwnerLegends';
 import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
@@ -815,6 +817,7 @@ function RecentScreen({ season, myIds }: { season: number; myIds: ReadonlySet<st
 }
 
 export default function RetiredWall() {
+  const [section, setSection] = useState('clubs');
   const { season: picked, screen, clubId } = useSnapshot(view);
   const now = useSeasonNow();
   const seasons = [PRESEASON, ...SERVICE_SEASONS];
@@ -826,34 +829,49 @@ export default function RetiredWall() {
 
   return (
     <Card gap={0}>
-      <View testID="rn-wall" style={{ flexDirection: 'row', marginBottom: 12 }}>
-        <RecordsSelect
-          label={L.season}
-          testID="rn-season-select"
-          value={season}
-          options={seasonOptions(seasons, now)}
-          onChange={(id) => {
-            view.season = id;
-            view.screen = 'home';
-            view.clubId = null;
-            view.pos = null;
-            view.dpos = null;
-          }}
+      <View style={{ marginBottom: 12 }}>
+        <RecordsChips
+          label={L.rnName}
+          items={rnSections()}
+          value={section}
+          onPick={setSection}
+          testIDPrefix="rn-tabs"
         />
       </View>
-      {upcoming ? (
-        <Message
-          text={L.opens({
-            name: seasonLabel(upcoming.id, upcoming.name),
-            when: kstMonthDayHour(upcoming.startsAt),
-          })}
-        />
-      ) : screen === 'club' && clubId ? (
-        <ClubScreen season={season} clubId={clubId} myIds={myIds} />
-      ) : screen === 'recent' ? (
-        <RecentScreen season={season} myIds={myIds} />
+      {section !== 'clubs' ? (
+        <OwnerLegends key={section} mine={section === 'mine'} now={now} />
       ) : (
-        <Home season={season} myIds={myIds} />
+        <>
+          <View testID="rn-wall" style={{ flexDirection: 'row', marginBottom: 12 }}>
+            <RecordsSelect
+              label={L.season}
+              testID="rn-season-select"
+              value={season}
+              options={seasonOptions(seasons, now)}
+              onChange={(id) => {
+                view.season = id;
+                view.screen = 'home';
+                view.clubId = null;
+                view.pos = null;
+                view.dpos = null;
+              }}
+            />
+          </View>
+          {upcoming ? (
+            <Message
+              text={L.opens({
+                name: seasonLabel(upcoming.id, upcoming.name),
+                when: kstMonthDayHour(upcoming.startsAt),
+              })}
+            />
+          ) : screen === 'club' && clubId ? (
+            <ClubScreen season={season} clubId={clubId} myIds={myIds} />
+          ) : screen === 'recent' ? (
+            <RecentScreen season={season} myIds={myIds} />
+          ) : (
+            <Home season={season} myIds={myIds} />
+          )}
+        </>
       )}
     </Card>
   );
