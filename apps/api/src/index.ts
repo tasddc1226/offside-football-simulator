@@ -1,3 +1,4 @@
+import { purgeTrash } from './db/repos/portraits.js';
 import { sweepAutomation } from './db/repos/automationEnforcement.js';
 import { CHAT_SOCKET_PATH } from '@offside/contracts/chat';
 import { LIVE_SOCKET_PATH } from '@offside/contracts/polling';
@@ -87,6 +88,9 @@ export default {
     };
     // 시즌 일정(게이지가 확정한 마감·다음 시즌)을 먼저 입힌다 — 아래 결산·보존·게이지가 같은 일정을 본다.
     await loadSeasonSchedule(env.DB, true).catch(logged('season-schedule'));
+    await purgeTrash(env.DB, new Date(controller.scheduledTime).toISOString()).catch(
+      logged('portrait-trash'),
+    );
     if (controller.cron === '0 19 * * *') {
       // Bounded daily retention; FK SET NULL removes stale purchase attribution too.
       await env.DB.prepare(

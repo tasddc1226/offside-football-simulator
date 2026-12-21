@@ -1,15 +1,26 @@
+import { getLocale } from '@offside/contracts/i18n';
 import { IDEMPOTENCY_KEY_HEADER } from '@offside/contracts/headers';
-import type { PortraitInput, PortraitPageData } from '@offside/contracts';
+import type { PortraitBin, PortraitInput, PortraitPageData } from '@offside/contracts';
 import { apiFetch, ownerCachedGet, invalidateApiCache } from './api/client.js';
 
 import { milestone } from './featureMilestones.js';
 const path = '/v1/portraits';
 export type PortraitPreview = { source: string; id: string; result?: string };
-type Result = 'saved' | 'failed' | 'erased' | 'blocked' | 'limited' | 'eraseFailed';
+type Result =
+  | 'saved'
+  | 'failed'
+  | 'erased'
+  | 'blocked'
+  | 'limited'
+  | 'eraseFailed'
+  | 'restored'
+  | 'purged'
+  | 'binFailed';
 export type VaultState = {
   preview?: PortraitPreview;
   flag?: { id: string; state: 'confirm' | 'sending' | 'flagDone' | 'flagFailed' };
   page?: PortraitPageData;
+  bin?: PortraitBin;
   offset: number;
   busy: boolean;
   status: 'ready' | 'login' | 'failed' | 'rendering' | Result;
@@ -52,6 +63,28 @@ export function createVault() {
             ? 'login'
             : 'failed',
       });
+  }
+  async function trash(offset = 0, result?: Result) {
+    if (state.busy && !result) return;
+    set({ busy: true, offset, status: 'ready' });
+    const r = await ownerCachedGet<PortraitBin>(path + '/trash?offset=' + offset, 0);
+    set(
+      r.ok
+        ? { busy: false, offset, bin: r.data, status: result ?? 'ready' }
+        : { busy: false, offset: 0, status: 'failed' },
+    );
+  }
+  async function change(action: 'restore' | 'purge', id: string) {
+    const entry = state.bin?.entries.find((e) => e.id === id);
+    if (!entry || state.busy) return;
+    set({ busy: true, offset: 0, status: 'ready' });
+    const r = await apiFetch<void>(path + '/' + action, {
+      method: 'POST',
+      body: JSON.stringify({ id, expires: entry.expires }),
+    });
+    invalidateApiCache(path);
+    if (r.ok && action === 'restore') await refresh(0, 'restored');
+    else await trash(0, r.ok ? 'purged' : 'binFailed');
   }
   function prepare(image: string, retryOf?: string) {
     const page = state.page;
@@ -100,13 +133,15 @@ export function createVault() {
       };
     },
     snapshot: () => state,
+    trash,
+    change,
     refresh,
     prepare,
     confirm,
     async erase(id: string) {
       if (state.busy || !state.page?.entries.some((e) => e.id === id)) return;
       set({ busy: true, status: 'ready', offset: 0 });
-      const r = await apiFetch<void>(path + '/erase', {
+      const r = await apiFetch<void>(path + '/trash', {
         method: 'POST',
         body: JSON.stringify({ id }),
       });
@@ -167,4 +202,15 @@ export function watchPortraitSweep(draw: (frame: ReturnType<typeof portraitSweep
   const start = performance.now();
   const timer = setInterval(() => draw(portraitSweep(performance.now() - start)), 60);
   return () => clearInterval(timer);
+}
+
+export function expiryLabel(expires: string) {
+  return new Date(expires).toLocaleString(getLocale(), {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
 }

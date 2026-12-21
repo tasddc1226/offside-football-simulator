@@ -72,3 +72,26 @@ it('reports only the selected output ID after confirmation, without photos', asy
   });
   expect(v.snapshot().flag?.state).toBe('flagDone');
 });
+
+it('moves recoverably and restores without sending image data or duplicate requests', async () => {
+  const { ownerCachedGet } = await import('./api/client.js');
+  const vault = createVault();
+  const entry = { id: 'test', image: 'private', expires: '2027-01-01T00:00:00.000Z' };
+  const active = { entries: [entry], busy: false };
+  api.mockReset().mockResolvedValueOnce({ ok: true, data: active });
+  await vault.refresh();
+  api
+    .mockResolvedValueOnce({ ok: true })
+    .mockResolvedValueOnce({ ok: true, data: { entries: [] } });
+  await vault.erase(entry.id);
+  expect(api.mock.calls[1]![0]).toBe('/v1/portraits/trash');
+  expect(vault.snapshot().status).toBe('erased');
+  vi.mocked(ownerCachedGet).mockResolvedValueOnce({ ok: true, data: { entries: [entry] } });
+  await vault.trash();
+  api.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: true, data: active });
+  await Promise.all([vault.change('restore', entry.id), vault.change('restore', entry.id)]);
+  expect(api.mock.calls[3]![0]).toBe('/v1/portraits/restore');
+  expect(JSON.parse(api.mock.calls[3]![1].body)).toEqual({ id: entry.id, expires: entry.expires });
+  expect(api).toHaveBeenCalledTimes(5);
+  expect(vault.snapshot().status).toBe('restored');
+});

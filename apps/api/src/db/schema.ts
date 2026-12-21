@@ -3152,3 +3152,23 @@ export const guildPractice = sqliteTable(
     index('practice_guild').on(t.guildId),
   ],
 );
+
+// Active renders stay in the original ledger. Trash is never visible to legacy readers.
+export const portraitTrash = sqliteTable(
+  'portrait_trash',
+  {
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    id: text('id').notNull(),
+    expires: text('expires').notNull(),
+    image: text('image').notNull(),
+    source: text('source').notNull(),
+    reported: text('reported'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.profileId, t.id] }),
+    index('portrait_trash_owner').on(t.profileId, t.expires, t.id),
+    index('portrait_trash_expiry').on(t.expires),
+  ],
+);

@@ -1,0 +1,26 @@
+{
+  "id": "portrait-trash-1221",
+  "availability": "web-app",
+  "title": "AI 초상화에 휴지통이 생겼어요",
+  "items": [
+    "업데이트 후 보관함에서 휴지통으로 옮긴 초상화는 7일 동안 변경권 없이 복구할 수 있어요. 이전에 영구 삭제한 사진은 복구할 수 없어요."
+  ],
+  "en": {
+    "title": "Trash for AI portraits",
+    "items": [
+      "You can restore portraits moved to Trash after this update for 7 days without using a ticket. Previously deleted portraits cannot be recovered."
+    ]
+  },
+  "ja": {
+    "title": "AIポートレートにゴミ箱を追加",
+    "items": [
+      "更新後にゴミ箱へ移動した画像は、7日間チケットなしで復元できます。以前に完全に削除した画像は復元できません。"
+    ]
+  },
+  "zh": {
+    "title": "AI 肖像新增垃圾桶",
+    "items": [
+      "更新後移到垃圾桶的肖像可在 7 天內免費還原，不會消耗變更券。先前已永久刪除的肖像無法還原。"
+    ]
+  }
+}

@@ -1,17 +1,18 @@
 <script lang="ts">
  import {milestone} from '@offside/app-core/featureMilestones';
  import {onMount} from 'svelte';
- import {createVault} from '@offside/app-core/portraitVault';
+ import {createVault,expiryLabel} from '@offside/app-core/portraitVault';
  import {playerStyleText as L} from '@offside/app-core/i18n/ko/playerStyle';
  import PortraitProgress from './PortraitProgress.svelte';
  import WebPayPacks from './cup/WebPayPacks.svelte';
  const {image,apply,expanded=false}:{expanded?:boolean;image:string;apply:(url:string)=>void}=$props();
  const vault=createVault();
+ let purging=$state('');
  let deleting=$state('');
  let opened=$state(false);
  onMount(()=>{if(expanded)toggle()});
  const page=$derived($vault.page);
- function toggle(){opened=!opened;if(opened)milestone('portrait_open');if(opened&&!page&&!$vault.busy)void vault.refresh()}
+ function toggle(){opened=!opened;if(opened)milestone('portrait_open');purging='';deleting='';if(opened&&!page&&!$vault.busy)void vault.refresh()}
 </script>
 {#if $vault.preview}
  <PortraitProgress preview={$vault.preview} close={vault.dismissPreview} {apply}/>
@@ -20,7 +21,28 @@
 {#if opened}
  <section aria-label={L.vault} class="vault">
   {#if $vault.status!=='ready' && !$vault.preview}<b role="status">{L[$vault.status]}</b>{/if}
-  {#if page}
+  {#if $vault.bin}
+    <div class="bin-head"><strong>{L.bin}</strong><button type="button" class="btn" onclick={()=>{purging='';void vault.refresh()}}>← {L.vault}</button></div>
+    <small>{L.binInfo}</small>
+    {#each $vault.bin.entries as e (e.id)}
+     <div class="entry bin-item">
+      <img src={e.image} alt={L.photo}/>
+      <div class="actions">
+       {#if purging===e.id}
+        <small role="alert">{L.purgeHint}</small>
+        <button type="button" class="btn btn-danger" onclick={()=>{purging='';void vault.change('purge',e.id)}}>{L.eraseConfirm}</button>
+        <button type="button" class="btn" onclick={()=>purging=''}>{L.cancel}</button>
+       {:else}
+       <small>{L.until}<br/><time datetime={e.expires}>{expiryLabel(e.expires)}</time></small>
+        <button type="button" class="btn btn-primary" onclick={()=>{purging='';void vault.change('restore',e.id)}}>{L.restore}</button>
+        <button type="button" class="btn" onclick={()=>purging=e.id}>{L.eraseConfirm}</button>
+       {/if}
+      </div>
+     </div>
+    {:else}<p>{L.emptyBin}</p>{/each}
+    {#if $vault.offset}<button type="button" class="btn" onclick={()=>{purging='';void vault.trash($vault.offset-6)}}>{L.prev}</button>{/if}
+    {#if $vault.bin.more}<button type="button" class="btn" onclick={()=>{purging='';void vault.trash($vault.offset+6)}}>{L.next}</button>{/if}
+  {:else if page}
    <strong>{L.balance({g:page.gift,p:Math.max(0,page.paid)})}</strong>
    {#if $vault.confirmation && $vault.confirmation.image===image}
     <div class="confirm">
@@ -32,6 +54,7 @@
      <button class="btn" type="button" onclick={vault.cancel}>{L.cancel}</button>
     </div>
    {:else}
+    <button type="button" class="btn" disabled={$vault.busy} onclick={()=>{deleting='';void vault.trash()}}>{L.bin} →</button>
     <small>{L.grants}</small>
     {#if !page.enabled}<small>{L.paused}</small>
     {:else if !page.busy}
@@ -51,7 +74,7 @@
         {/if}
         {#if deleting===e.id}
           <small role="status">{L.eraseHint}</small>
-          <button type="button" class="btn" onclick={()=>{deleting='';void vault.erase(e.id)}}>{L.eraseConfirm}</button>
+          <button type="button" class="btn" onclick={()=>{deleting='';void vault.erase(e.id)}}>{L.move}</button>
           <button type="button" class="btn" onclick={()=>deleting=''}>{L.cancel}</button>
         {:else}
         <button type="button" class="btn" disabled={$vault.flag?.state==='sending'} onclick={()=>deleting=e.id}>{L.erase}</button>
@@ -74,10 +97,15 @@
     {#if page.sales && !page.busy}<WebPayPacks item="portrait"/>{/if}
    {/if}
   {/if}
-  {#if !$vault.confirmation}<button class="btn" type="button" disabled={$vault.busy} onclick={()=>vault.refresh()}>{$vault.busy?'…':L.refresh}</button>{/if}
+  {#if !$vault.confirmation && !$vault.bin}<button class="btn" type="button" disabled={$vault.busy} onclick={()=>vault.refresh()}>{$vault.busy?'…':L.refresh}</button>{/if}
  </section>
 {/if}
 <style>
+.bin-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bin-item{border-top:1px solid var(--line);padding-top:12px}
+.bin-item img{align-self:start}
+.bin-item time{font-weight:700;font-variant-numeric:tabular-nums}
+
 .vault,.actions,.confirm{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .vault{padding:12px;border:1px solid var(--line);border-radius:14px;text-align:left;overflow-wrap:anywhere}
 .vault small{line-height:1.55}

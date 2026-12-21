@@ -1,7 +1,12 @@
 import { cleanPhoto, reviewPhoto } from '../profile/portraitSafety.js';
 import { switches, beginScreen, finishScreen, budgetNotice } from '../db/repos/portraitOps.js';
 import { waitUntil } from '../edgeCache.js';
-import { FeatureMilestones, PortraitId } from '@offside/contracts';
+import {
+  FeatureMilestones,
+  PortraitId,
+  PortraitTrashPage,
+  PortraitTrashItem,
+} from '@offside/contracts';
 import { clientIp } from './shared.js';
 import { portraitStyle } from '../profile/portraitStyle.js';
 import type { Hono } from 'hono';
@@ -11,6 +16,8 @@ import { requireProfile, getSessionOrThrow } from '../middleware/requireProfile.
 import { requireOwner } from '../middleware/requireOwner.js';
 import { sha256Hex } from '../db/hash.js';
 import {
+  moveToTrash,
+  restoreTrash,
   expirePortraits,
   firstPortrait,
   memberPortraits,
@@ -134,6 +141,48 @@ export function registerPortraitRoutes(app: Hono<AppEnv>) {
   });
   // Do not cache a photo in the generic idempotency response table. The reservation
   // itself owns the unique request key, and the client confirms a specific ledger version.
+  app.get(path + '/trash', requireProfile, async (c) => {
+    const { id } = await requireOwner(c);
+    const offset = Number(c.req.query('offset') || 0);
+    if (!Number.isSafeInteger(offset) || offset < 0) return c.notFound();
+    const { results } = await c.env.DB.prepare(
+      'SELECT id,image,expires FROM portrait_trash WHERE profile_id=? AND expires>? ORDER BY expires,id LIMIT 7 OFFSET ?',
+    )
+      .bind(id, nowIso(), offset)
+      .all<{ id: string; image: string; expires: string }>();
+    return ok(
+      c,
+      PortraitTrashPage,
+      { entries: results.slice(0, 6), more: results.length > 6 },
+      200,
+      NO_STORE,
+    );
+  });
+  app.post(path + '/trash', requireProfile, async (c) => {
+    const { id } = await requireOwner(c);
+    const input = readBody(c, PortraitId);
+    if (!(await moveToTrash(c.env.DB, id, input.id, nowIso()))) return c.notFound();
+    return c.body(null, 204);
+  });
+  for (const action of ['restore', 'purge'] as const) {
+    app.post(path + '/' + action, requireProfile, async (c) => {
+      const { id } = await requireOwner(c);
+      const item = readBody(c, PortraitTrashItem);
+      const changed =
+        action === 'restore'
+          ? await restoreTrash(c.env.DB, id, item.id, item.expires, nowIso())
+          : (
+              await c.env.DB.prepare(
+                'DELETE FROM portrait_trash WHERE profile_id=? AND id=? AND expires=?',
+              )
+                .bind(id, item.id, item.expires)
+                .run()
+            ).meta.changes === 1;
+      if (!changed) return c.notFound();
+      return c.body(null, 204);
+    });
+  }
+  // Old clients explicitly confirm permanent deletion.
   app.post(path + '/erase', requireProfile, async (c) => {
     const { id } = await requireOwner(c);
     const input = readBody(c, PortraitId);

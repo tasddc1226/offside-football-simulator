@@ -1,7 +1,7 @@
 import { milestone } from '@offside/app-core/featureMilestones';
 import { useEffect, lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { View, Image } from 'react-native';
-import { createVault } from '@offside/app-core/portraitVault';
+import { createVault, expiryLabel } from '@offside/app-core/portraitVault';
 import { playerStyleText as L } from '@offside/app-core/i18n/ko/playerStyle';
 import { Btn, Txt } from '../ui';
 import { IapPacks } from '../screens/owner/IapPacks';
@@ -18,6 +18,7 @@ export function PortraitVault({
   apply: (url: string) => void;
 }) {
   const [vault] = useState(createVault);
+  const [purging, setPurging] = useState('');
   const [deleting, setDeleting] = useState('');
   const [opened, setOpen] = useState(expanded);
   useEffect(() => {
@@ -26,7 +27,7 @@ export function PortraitVault({
       void vault.refresh();
     }
   }, [expanded, vault]);
-  const { flag, preview, page, status, confirmation, busy, offset } = useSyncExternalStore(
+  const { flag, preview, bin, page, status, confirmation, busy, offset } = useSyncExternalStore(
     vault.subscribe,
     vault.snapshot,
   );
@@ -42,6 +43,8 @@ export function PortraitVault({
         onPress={() => {
           if (!opened) milestone('portrait_open');
           setOpen(!opened);
+          setPurging('');
+          setDeleting('');
           if (!opened && !page && !busy) void vault.refresh();
         }}
       >
@@ -53,6 +56,81 @@ export function PortraitVault({
             <Txt accessibilityLiveRegion="polite" bold>
               {L[status]}
             </Txt>
+          )}
+          {bin && (
+            <>
+              <Txt bold>{L.bin}</Txt>
+              <Btn
+                onPress={() => {
+                  setPurging('');
+                  void vault.refresh();
+                }}
+              >
+                {'← ' + L.vault}
+              </Btn>
+              <Txt v="sm">{L.binInfo}</Txt>
+              {!bin.entries.length && <Txt>{L.emptyBin}</Txt>}
+              {bin.entries.map((e) => (
+                <View key={e.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8 }}>
+                  <Image
+                    source={{ uri: e.image }}
+                    style={{ width: 64, height: 64, borderRadius: 12 }}
+                  />
+                  <View style={{ flex: 1, gap: 8 }}>
+                    {purging === e.id ? (
+                      <>
+                        <Txt accessibilityLiveRegion="polite">{L.purgeHint}</Txt>
+                        <Btn
+                          kind="danger"
+                          onPress={() => {
+                            setPurging('');
+                            void vault.change('purge', e.id);
+                          }}
+                        >
+                          {L.eraseConfirm}
+                        </Btn>
+                        <Btn onPress={() => setPurging('')}>{L.cancel}</Btn>
+                      </>
+                    ) : (
+                      <>
+                        <Txt v="sm">{L.until}</Txt>
+                        <Txt bold>{expiryLabel(e.expires)}</Txt>
+                        <Btn
+                          kind="primary"
+                          onPress={() => {
+                            setPurging('');
+                            void vault.change('restore', e.id);
+                          }}
+                        >
+                          {L.restore}
+                        </Btn>
+                        <Btn onPress={() => setPurging(e.id)}>{L.eraseConfirm}</Btn>
+                      </>
+                    )}
+                  </View>
+                </View>
+              ))}
+              {offset > 0 && (
+                <Btn
+                  onPress={() => {
+                    setPurging('');
+                    void vault.trash(offset - 6);
+                  }}
+                >
+                  {L.prev}
+                </Btn>
+              )}
+              {bin.more && (
+                <Btn
+                  onPress={() => {
+                    setPurging('');
+                    void vault.trash(offset + 6);
+                  }}
+                >
+                  {L.next}
+                </Btn>
+              )}
+            </>
           )}
           {page && (
             <>
@@ -73,6 +151,15 @@ export function PortraitVault({
                 </>
               ) : (
                 <>
+                  <Btn
+                    disabled={busy}
+                    onPress={() => {
+                      setDeleting('');
+                      void vault.trash();
+                    }}
+                  >
+                    {L.bin + ' →'}
+                  </Btn>
                   <Txt v="sm">{L.grants}</Txt>
                   {!page.enabled ? (
                     <Txt>{L.paused}</Txt>
@@ -120,7 +207,7 @@ export function PortraitVault({
                                 void vault.erase(e.id);
                               }}
                             >
-                              {L.eraseConfirm}
+                              {L.move}
                             </Btn>
                             <Btn onPress={() => setDeleting('')}>{L.cancel}</Btn>
                           </>
@@ -169,7 +256,7 @@ export function PortraitVault({
               )}
             </>
           )}
-          {!confirmation && (
+          {!confirmation && !bin && (
             <Btn disabled={busy} onPress={() => void vault.refresh()}>
               {busy ? '…' : L.refresh}
             </Btn>

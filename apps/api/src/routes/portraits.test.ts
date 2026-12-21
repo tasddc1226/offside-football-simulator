@@ -296,3 +296,81 @@ it('deduplicates milestones by account and rejects arbitrary photo metadata', as
   const stats = await callJson(ctx.env, 'GET', guildPath, { cookie: admin.cookie });
   expect(await stats.json()).toMatchObject({ data: { games: 0, eligible: 0 } });
 });
+
+it('isolates seven-day trash and restores exact paid renders without changing debits', async () => {
+  const { cookie, profileId } = await issueGoogleCookie(ctx);
+  const other = (await issueGoogleCookie(ctx)).cookie;
+  const id = crypto.randomUUID(),
+    db = ctx.env.DB;
+  await db
+    .prepare(
+      "INSERT INTO portrait_renders(profile_id,id,created,kind,source,image) VALUES(?,?,?,'paid','digest',?)",
+    )
+    .bind(profileId, id, new Date().toISOString(), image)
+    .run();
+  const act = (action: string, body: object, who = cookie) =>
+    callJson(ctx.env, 'POST', '/v1/portraits/' + action, { cookie: who, body });
+  const list = async (who = cookie) => {
+    const r = await callJson(ctx.env, 'GET', '/v1/portraits/trash', { cookie: who });
+    expect(r.headers.get('Cache-Control')).toContain('no-store');
+    return (
+      (await r.json()) as { data: { entries: { id: string; expires: string; image: string }[] } }
+    ).data.entries;
+  };
+  const before = await open(cookie);
+  const start = Date.now();
+  expect((await act('trash', { id }, other)).status).toBe(404);
+  expect((await act('trash', { id })).status).toBe(204);
+  expect((await act('trash', { id })).status).toBe(404);
+  expect(await open(cookie)).toMatchObject({
+    entries: [],
+    paid: before.paid,
+    version: before.version,
+  });
+  const [entry] = await list();
+  expect(entry!.image === image).toBe(true);
+  const expires = entry!.expires;
+  expect(Date.parse(expires) - start).toBeGreaterThanOrEqual(7 * 86400000);
+  expect(Date.parse(expires) - Date.now()).toBeLessThanOrEqual(7 * 86400000);
+  expect(await list(other)).toEqual([]);
+  for (const action of ['restore', 'purge'])
+    expect((await act(action, { id, expires }, other)).status).toBe(404);
+  expect((await act('restore', { id, expires })).status).toBe(204);
+  expect(await list()).toEqual([]);
+  expect(await open(cookie)).toEqual(before);
+  expect(
+    await db
+      .prepare('SELECT source FROM portrait_renders WHERE profile_id=? AND id=?')
+      .bind(profileId, id)
+      .first('source'),
+  ).toBe('digest');
+  await act('trash', { id });
+  expect((await act('purge', { id, expires })).status).toBe(404);
+  const second = (await list())[0]!;
+  expect((await act('purge', { id, expires: second.expires })).status).toBe(204);
+  expect(await list()).toEqual([]);
+  expect((await act('restore', { id, expires: second.expires })).status).toBe(404);
+});
+it('expires at the boundary before the physical purge', async () => {
+  const { cookie, profileId } = await issueGoogleCookie(ctx);
+  const db = ctx.env.DB,
+    id = crypto.randomUUID(),
+    expires = new Date().toISOString();
+  await db
+    .prepare(
+      "INSERT INTO portrait_renders(profile_id,id,created,kind,source,image) VALUES(?,?,?,'gift','','')",
+    )
+    .bind(profileId, id, expires)
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO portrait_trash(profile_id,id,expires,source,image) VALUES(?,?,?,'digest',?)",
+    )
+    .bind(profileId, id, expires, image)
+    .run();
+  const { purgeTrash, restoreTrash } = await import('../db/repos/portraits.js');
+  expect(await restoreTrash(db, profileId, id, expires, expires)).toBe(false);
+  const r = await callJson(ctx.env, 'GET', '/v1/portraits/trash', { cookie });
+  expect(await r.json()).toMatchObject({ data: { entries: [] } });
+  expect((await purgeTrash(db, expires)).meta.changes).toBe(1);
+});
