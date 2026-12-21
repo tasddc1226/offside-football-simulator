@@ -71,6 +71,7 @@ export const EXPECTED_TABLES = Object.freeze([
   'portrait_events',
   'portrait_stops',
   'portrait_renders',
+  'portrait_trash',
   'profiles',
   'profile_avatars',
   'pruned_careers',
