@@ -1,10 +1,14 @@
 import { useEffect, useState, useRef } from 'react';
+import Svg, { Path } from 'react-native-svg';
+import { alpha } from '../../theme/colors';
 import { View } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { captureRef, releaseCapture } from 'react-native-view-shot';
 import type { RnBoard, RnBook } from '@offside/contracts';
 import { getRnBoard, getRnBook } from '@offside/app-core/api/client';
 import {
+  rnMedal,
+  rnTrophy,
   rnBadge,
   rnAwards,
   rnItemClub,
@@ -71,7 +75,9 @@ export default function OwnerLegends({ mine, now }: { mine: boolean; now: string
               setPage(1);
             }}
           />
-          <Txt tone="muted">{L.rnLead}</Txt>
+          <Txt tone="muted" style={{ fontSize: 13 }}>
+            {L.rnLead}
+          </Txt>
         </>
       ) : !mine ? (
         <Btn
@@ -87,36 +93,73 @@ export default function OwnerLegends({ mine, now }: { mine: boolean; now: string
         <Txt>{error}</Txt>
       ) : board ? (
         <View>
-          {board.rows.map((row, i) => (
-            <Press
-              key={row.anchor ?? i}
-              disabled={!row.anchor}
-              onPress={() => {
-                select(row.anchor);
-                scrollTo(0);
-              }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                paddingVertical: 12,
-                borderBottomWidth: 1,
-                borderColor: c.line,
-              }}
-            >
-              <Txt bold>#{row.rank}</Txt>
-              <View style={{ flex: 1 }}>
-                <Txt bold>{row.nickname || L.guest}</Txt>
-                <Txt tone="muted" style={{ fontSize: 12 }}>
-                  ★ {rnBadge(row.lifetime)}
-                </Txt>
-              </View>
-              <Txt bold>
-                {row.count} {L.sumRetired}
-                {row.anchor ? ' ›' : ''}
-              </Txt>
-            </Press>
-          ))}
+          {board.rows.map((row, i) => {
+            const medal = rnMedal(row.rank);
+            return (
+              <Press
+                key={row.anchor ?? i}
+                disabled={!row.anchor}
+                onPress={() => {
+                  select(row.anchor);
+                  scrollTo(0);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  paddingVertical: 10,
+                  paddingHorizontal: 8,
+                  borderBottomWidth: 1,
+                  borderColor: c.line,
+                  ...(medal
+                    ? {
+                        backgroundColor: alpha(medal, 0.09),
+                        borderColor: alpha(medal, 0.48),
+                        borderWidth: 1,
+                        borderRadius: 12,
+                        marginBottom: 7,
+                      }
+                    : {}),
+                }}
+              >
+                <View
+                  style={{
+                    minWidth: 32,
+                    minHeight: 32,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    ...(medal
+                      ? {
+                          backgroundColor: medal,
+                          borderRadius: 20,
+                          borderWidth: 2,
+                          borderColor: alpha('#ffffff', 0.45),
+                        }
+                      : {}),
+                  }}
+                >
+                  <Txt bold style={medal ? { color: '#312315' } : {}}>
+                    {row.rank}
+                  </Txt>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Txt bold>{row.nickname || L.guest}</Txt>
+                  <Txt tone="muted" style={{ fontSize: 12 }}>
+                    ★ {rnBadge(row.lifetime)}
+                  </Txt>
+                </View>
+                <View style={{ alignItems: 'flex-end', maxWidth: '32%' }}>
+                  <Txt bold style={{ fontSize: 21 }}>
+                    {row.count}
+                  </Txt>
+                  <Txt tone="muted" style={{ fontSize: 11 }}>
+                    {L.sumRetired}
+                  </Txt>
+                </View>
+                {row.anchor ? <Txt tone="muted">›</Txt> : null}
+              </Press>
+            );
+          })}
           {!board.rows.length ? <Txt>{L.noRows}</Txt> : null}
           {board.pages > 1 ? (
             <View
@@ -143,13 +186,11 @@ export default function OwnerLegends({ mine, now }: { mine: boolean; now: string
         <Book book={book} mine={mine} />
       ) : book === null && mine ? (
         <>
+          <View style={{ alignItems: 'center' }}>
+            <Cup />
+          </View>
           <Txt>{L.noBook}</Txt>
-          <Txt bold>{L.rnAwards}</Txt>
-          {rnAwards().map((a) => (
-            <Txt key={a.n} tone="muted">
-              ☆ {a.n} · {a.title}
-            </Txt>
-          ))}
+          <Awards total={0} />
         </>
       ) : (
         <Txt>{book === null ? (mine ? L.noBook : L.noRows) : L.loading}</Txt>
@@ -158,6 +199,83 @@ export default function OwnerLegends({ mine, now }: { mine: boolean; now: string
   );
 }
 
+const split = {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: 8,
+} as const;
+function Cup() {
+  return (
+    <Svg width={84} height={84} viewBox="0 0 40 40" accessible={false}>
+      {rnTrophy.map(([fill, d]) => (
+        <Path key={d} fill={fill} d={d} />
+      ))}
+    </Svg>
+  );
+}
+function Awards({ total }: { total: number }) {
+  const c = useColors(),
+    all = rnAwards(),
+    next = all.find((a) => a.n > total);
+  return (
+    <View style={{ gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderColor: c.line }}>
+      <View style={split}>
+        <Txt bold style={{ flex: 1 }}>
+          {L.rnAwards}
+        </Txt>
+        <Txt bold>
+          {all.filter((a) => a.n <= total).length} / {all.length}
+        </Txt>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {all.map((a) => {
+          const earned = total >= a.n;
+          return (
+            <View
+              key={a.n}
+              style={{
+                backgroundColor: earned ? '#154634' : c.surface2,
+                padding: 8,
+                borderRadius: 8,
+                maxWidth: '100%',
+                ...(a.n === next?.n ? { borderWidth: 1, borderColor: '#b5893b' } : {}),
+              }}
+            >
+              <Txt style={{ fontSize: 12, ...(earned ? { color: '#ffdf91' } : {}) }}>
+                {earned ? '★' : '☆'} {a.n} · {a.title}
+              </Txt>
+            </View>
+          );
+        })}
+      </View>
+      {next ? (
+        <>
+          <View style={split}>
+            <Txt style={{ flex: 1, fontSize: 13 }}>
+              {L.rnNext} · {next.title}
+            </Txt>
+            <Txt bold style={{ fontSize: 13 }}>
+              {total} / {next.n}
+            </Txt>
+          </View>
+          <View style={{ height: 7, borderRadius: 5, backgroundColor: c.line }}>
+            <View
+              style={{
+                height: 7,
+                borderRadius: 5,
+                backgroundColor: '#efb746',
+                width: `${(100 * total) / next.n}%`,
+              }}
+            />
+          </View>
+        </>
+      ) : (
+        <Txt bold>{L.rnDone}</Txt>
+      )}
+    </View>
+  );
+}
 function Book({ book, mine }: { book: RnBook; mine: boolean }) {
   const c = useColors(),
     card = useRef<View>(null);
@@ -188,33 +306,65 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
         ref={card}
         collapsable={false}
         style={{
-          backgroundColor: '#103e30',
-          padding: 20,
+          backgroundColor: '#0c352b',
+          padding: 16,
           borderRadius: 16,
           borderColor: '#bd994e',
           borderWidth: 1,
-          gap: 6,
+          gap: 14,
+          overflow: 'hidden',
         }}
       >
-        <Txt bold style={{ color: gold }}>
-          OFFSIDE · {L.lifetime} #{owner.rank}
-        </Txt>
-        <Txt bold style={{ fontSize: 19, color: '#fff' }}>
-          {owner.nickname || L.guest}
-        </Txt>
-        <Txt bold style={{ color: '#fff' }}>
-          <Txt bold style={{ color: gold, fontSize: 42 }}>
-            {owner.lifetime}
-          </Txt>{' '}
-          {L.rnName}
-        </Txt>
-        <Txt bold style={{ color: gold }}>
-          ★ {rnBadge(owner.lifetime)}
-        </Txt>
-        <Txt style={{ color: '#fff', fontSize: 13 }}>
-          {L.firstRn} · {collection.first}
-        </Txt>
-        <Txt style={{ color: '#fff', fontSize: 12 }}>
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            right: -40,
+            top: -60,
+            bottom: -60,
+            flexDirection: 'row',
+            gap: 20,
+            transform: [{ rotate: '25deg' }],
+          }}
+        >
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <View key={i} style={{ width: 18, backgroundColor: '#ffffff06' }} />
+          ))}
+        </View>
+        <View style={split}>
+          <Txt bold style={{ color: gold, fontSize: 13, letterSpacing: 2, fontStyle: 'italic' }}>
+            OFFSIDE
+          </Txt>
+          <Txt bold style={{ color: gold, fontSize: 13, flexShrink: 1 }}>
+            {L.lifetime} #{owner.rank}
+          </Txt>
+        </View>
+        <View style={split}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Txt bold style={{ fontSize: 18, color: '#fff' }}>
+              {owner.nickname || L.guest}
+            </Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <Txt bold style={{ color: gold, fontSize: 42 }}>
+                {owner.lifetime}
+              </Txt>
+              <Txt bold style={{ color: '#fff', fontSize: 13, flexShrink: 1 }}>
+                {L.rnName}
+              </Txt>
+            </View>
+            <Txt bold style={{ color: gold, fontSize: 13 }}>
+              ★ {rnBadge(owner.lifetime)}
+            </Txt>
+          </View>
+          <Cup />
+        </View>
+        <View style={{ ...split, borderTopWidth: 1, borderColor: '#ffffff38', paddingTop: 11 }}>
+          <Txt style={{ color: '#fff', fontSize: 12, flex: 1 }}>{L.firstRn}</Txt>
+          <Txt bold style={{ color: '#fff', fontSize: 12 }}>
+            {collection.first}
+          </Txt>
+        </View>
+        <Txt style={{ color: '#bee2d3', fontSize: 12 }}>
           {L.sumClubs} {collection.progress} · offside-lab.com
         </Txt>
       </View>
@@ -224,29 +374,7 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
         </Btn>
       ) : null}
       {error ? <Txt>{L.shareFailed}</Txt> : null}
-      <Txt bold>{L.rnAwards}</Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {rnAwards().map((a) => {
-          const earned = owner.lifetime >= a.n;
-          return (
-            <View
-              key={a.n}
-              style={{
-                backgroundColor: earned ? '#154634' : c.surface2,
-                padding: 8,
-                borderRadius: 8,
-              }}
-            >
-              <Txt style={{ color: earned ? gold : c.muted, fontSize: 12 }}>
-                {earned ? '★' : '☆'} {a.n} · {a.title}
-              </Txt>
-            </View>
-          );
-        })}
-      </View>
-      <Txt tone="muted">
-        {collection.next ? L.rnNext + ' · ' + owner.lifetime + ' / ' + collection.next.n : L.rnDone}
-      </Txt>
+      <Awards total={owner.lifetime} />
       <View>
         <RecordsSelect
           testID="rn-owner-league"
@@ -266,9 +394,23 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
       {collection.leagues
         .find((g) => g.league === league)
         ?.clubs.map((v) => (
-          <Txt key={v.clubId} bold={!!v.count}>
-            {v.count ? '★' : '☆'} {rnItemClub(v.clubId)} · {v.count}
-          </Txt>
+          <View
+            key={v.clubId}
+            style={{
+              ...split,
+              backgroundColor: v.count ? '#154634' : c.surface2,
+              borderRadius: 8,
+              padding: 9,
+            }}
+          >
+            <ClubMark name={rnItemClub(v.clubId)} id={v.clubId} size={22} />
+            <Txt style={{ flex: 1, ...(v.count ? { color: '#ffdf91' } : {}) }}>
+              {rnItemClub(v.clubId)}
+            </Txt>
+            <Txt bold style={v.count ? { color: '#ffdf91' } : {}}>
+              {v.count}
+            </Txt>
+          </View>
         ))}
       {collection.seasons.map(([s, n]) => (
         <View key={s}>
