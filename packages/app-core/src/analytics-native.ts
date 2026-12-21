@@ -1,3 +1,4 @@
+import type { ShareKind, ShareStep } from '@offside/app-core/shareActions';
 import { observeGoals, forgetGoals } from './goalRetention.js';
 /** Native consent boundary. No action replay, retries or game-save writes. */
 import {
@@ -367,10 +368,14 @@ export function createNativeAnalytics(io: IO) {
       }
     },
     /** T-11-676 은퇴 커리어 공유 시도와 결과(웹 trackShare와 같은 이벤트 · 매개변수, 의미는 shareMeasurement). */
+    contentShare(kind: ShareKind, step: ShareStep) {
+      send(`os_share_${kind}_${step}`);
+    },
     share(o: ShareOutcome) {
       try {
         const { name, params } = shareEventParams(o);
         send(name, params);
+        if (o.kind === 'failure') send(`os_share_career_fail_${o.stage}`);
       } catch {
         /* 계측은 공유 동작에 영향을 주지 않는다. */
       }

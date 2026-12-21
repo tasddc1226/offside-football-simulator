@@ -1,3 +1,4 @@
+import { configureShares } from '@offside/app-core/shareActions';
 import { configureMeasurement, type OperationResult } from '@offside/app-core/measurement';
 import type { Progress } from '@offside/app-core/player-metrics';
 import { enabled } from './config.js';
@@ -202,3 +203,5 @@ export const retireNext = {
 };
 // 서버가 팀 저장 · 구단 경기 결과를 돌려준 순간(api/team). 요청 당시 계정 키와 함께 넘긴다.
 onClubSignal((sig, requestKey) => adapter?.retireExp.club(sig, requestKey));
+
+configureShares((kind, step) => adapter?.trackContentShare(kind, step));

@@ -1,3 +1,4 @@
+import { configureShares } from '@offside/app-core/shareActions';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createNativeAnalytics, type NativeAnalyticsSDK } from '@offside/app-core/analytics-native';
@@ -93,3 +94,5 @@ configureMilestones(() => enabled() && nativeAnalytics.getConsent() === 'granted
 onClubSignal((sig, requestKey) => retireExp.club(sig, requestKey));
 // 계정 확인 결과가 바뀌면(로그인 · 로그아웃 · 삭제 · 다른 계정) 이전 노출 귀속을 지운다.
 subscribe(accountCache, () => retireExp.account(accountKeyNow()));
+
+configureShares((kind, step) => nativeAnalytics.contentShare(kind, step));

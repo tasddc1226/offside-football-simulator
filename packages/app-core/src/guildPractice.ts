@@ -1,3 +1,4 @@
+import { shareStep } from './shareActions.js';
 import type { GuildMember, PracticeInput, PracticeInfo, PracticeResult } from '@offside/contracts';
 import { apiFetch, ownerCachedGet } from './api/client.js';
 import { milestone } from './featureMilestones.js';
@@ -29,10 +30,12 @@ export function practiceStore() {
     const info = state.info;
     if (!info || state.busy) return;
     set({ busy: true, error: false });
+    if (action.action === 'share') shareStep('guild', 'click');
     const r = await apiFetch<PracticeResult>(path, {
       method: 'POST',
       body: JSON.stringify(action),
     });
+    if (action.action === 'share') shareStep('guild', r.ok ? 'posted' : 'fail');
     if (!r.ok) {
       set({ busy: false, error: true });
       return;

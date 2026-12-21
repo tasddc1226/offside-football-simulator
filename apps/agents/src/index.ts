@@ -1,3 +1,4 @@
+import { shareReport } from './shareReport.ts';
 // ADR-015 에이전트 Worker. 디스코드 게이트웨이(bridge.ts)가 받은 글과 버튼(discordRoutes.ts)을 역할 스레드 객체에 넘기고, 주기 작업을 돌린다.
 import { refreshSocialToken } from './social.ts';
 import { runAdmobBackfill, runKpiIngest, runMetaFunnelBackfill, runRegionBackfill } from './kpi.ts';
@@ -179,6 +180,17 @@ async function internalRun(req: Request, url: URL, env: Env): Promise<Response> 
   )
     return new Response('not found', { status: 404 });
   const job = url.searchParams.get('job');
+  if (job === 'share-report') {
+    const days = url.searchParams.get('days');
+    if (days !== '7' && days !== '28') return new Response(null, { status: 400 });
+    try {
+      return Response.json(await shareReport(env, Number(days)), {
+        headers: { 'Cache-Control': 'no-store' },
+      });
+    } catch {
+      return new Response(null, { status: 503 });
+    }
+  }
   // 디시: GitHub Actions(scripts/dc-push.ts)가 커서를 받아 읽고, 정리할 글과 새 커서를 넣는다.
   if (job === 'dc-cursor') return Response.json({ cursor: (await ledger(env).dcCursor()) ?? null });
   if (job === 'dc-push') {

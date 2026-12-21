@@ -1,4 +1,5 @@
 <script lang="ts">
+ import {shareStep,shareFailure} from '@offside/app-core/shareActions';
   // T-11-098 친구 · 친선전 — 내 친구 코드(초대 링크) · 코드로 신청 · 받은/보낸 신청 · 친구 목록과 친선전 · 최근 친선전.
   // 친선전은 레이팅·전적에 들어가지 않는다. 이 쪽을 열 때만 불러온다(웹 메모 1분, 쓰기를 하면 메모가 비워진다).
   import { onMount } from 'svelte';
@@ -137,21 +138,21 @@
 
   async function share() {
     if (!data) return;
-    if (navigator.share) {
+    shareStep('friend','click');if (navigator.share) {
       try {
-        await navigator.share({ text: friendInviteText(data.code, window.location.origin) });
+        shareStep('friend','sheet');await navigator.share({ text: friendInviteText(data.code, window.location.origin,'web') });shareStep('friend','returned');
       } catch (e) {
         // 공유 시트를 닫은 것(AbortError)은 실패가 아니다.
-        if ((e as Error)?.name !== 'AbortError') toast(L.shareFail);
+        shareFailure('friend',e);if ((e as Error)?.name !== 'AbortError') toast(L.shareFail);
       }
       return;
     }
-    const copied = await copyText(friendInviteUrl(data.code, window.location.origin));
+    const copied = await copyText(friendInviteUrl(data.code, window.location.origin,undefined,'web'));shareStep('friend',copied?'copy':'fail');
     toast(copied ? L.linkCopied : L.shareFail);
   }
   async function copyCode() {
     if (!data) return;
-    toast((await copyText(friendCodeLabel(data.code))) ? L.codeCopied : L.codeCopyFail);
+    shareStep('friend','click');const ok=await copyText(friendCodeLabel(data.code));shareStep('friend',ok?'copy':'fail');toast(ok ? L.codeCopied : L.codeCopyFail);
   }
 
   /** T-11-601 친구 줄을 누르면 기록실의 그 친구 구단주 프로필을 연다. 뒤로 가면 이 친구 칸으로 돌아온다. */

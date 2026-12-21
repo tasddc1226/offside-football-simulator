@@ -1,3 +1,4 @@
+import { ShareDays, ShareReportSchema } from '@offside/contracts';
 import { backupControl, setBackupControl } from '../cron/backupControl.js';
 import {
   BACKUP_CONTROL_PATH,
@@ -62,6 +63,37 @@ const STATS_TTL = 60;
 const HEAVY_TTL = 60;
 
 export function registerAdminRoutes(app: Hono<AppEnv>): void {
+  app.get('/v1/admin/share-report', async (c) => {
+    await requireAdmin(c);
+    const days = parseWithAppError(ShareDays, c.req.query('days'));
+    const token = c.env.AGENTS_READ_TOKEN;
+    if (!token) return c.body(null, 503);
+    const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+    try {
+      const data = await edgeCached(
+        c,
+        '/internal/admin/share-report/' + today + '/' + days,
+        900,
+        async () => {
+          const r = await fetch(
+            'https://agents.offside-lab.com/internal/run?job=share-report&days=' + days,
+            {
+              method: 'POST',
+              redirect: 'error',
+              headers: { Authorization: 'Bearer ' + token },
+              signal: AbortSignal.timeout(9000),
+            },
+          );
+          if (!r.ok) throw new Error('report unavailable');
+          return ShareReportSchema.parse(await r.json());
+        },
+      );
+      return ok(c, ShareReportSchema, data, 200, 'private, no-store');
+    } catch {
+      return c.body(null, 503);
+    }
+  });
+
   app.get(BACKUP_CONTROL_PATH, async (c) => {
     await requireAdmin(c);
     return ok(c, BackupControlSchema, await backupControl(c.env.DB), 200, 'private, no-store');

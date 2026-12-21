@@ -18,12 +18,25 @@ const FRIEND_INVITE_ORIGIN = 'https://offside-lab.com';
 export const friendCodeLabel = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
 
 /** 초대 링크(`/?friend=코드`). */
-export const friendInviteUrl = (code: string, origin = FRIEND_INVITE_ORIGIN, lang = getLocale()) =>
-  `${origin}/invite/${code}${lang === 'ko' ? '' : `?lang=${lang}`}`;
+export const friendInviteUrl = (
+  code: string,
+  origin = FRIEND_INVITE_ORIGIN,
+  lang = getLocale(),
+  from?: 'app' | 'web',
+) => {
+  const q = new URLSearchParams();
+  if (lang !== 'ko') q.set('lang', lang);
+  if (from) {
+    q.set('utm_source', 'offside_' + from);
+    q.set('utm_medium', 'share');
+    q.set('utm_campaign', 'friend_share');
+  }
+  return `${origin}/invite/${code}${q.toString() ? '?' + q.toString() : ''}`;
+};
 
 /** 공유 문구(카톡 등). */
-export const friendInviteText = (code: string, origin?: string) =>
-  L.invite({ code: friendCodeLabel(code), url: friendInviteUrl(code, origin) });
+export const friendInviteText = (code: string, origin?: string, from?: 'app' | 'web') =>
+  L.invite({ code: friendCodeLabel(code), url: friendInviteUrl(code, origin, undefined, from) });
 
 /** T-11-834 지금 초대를 끝내면 받는 장수(크리스마스 기간이면 2배). n = 리롤권, s = 스카우트권. */
 export function inviteReward(nowMs = Date.now()) {

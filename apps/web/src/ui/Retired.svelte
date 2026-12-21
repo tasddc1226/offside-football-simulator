@@ -9,6 +9,8 @@
   import { latestBalance } from '@offside/game/balance';
   import { viewFromGame } from './legend.js';
   import Topbar from './Topbar.svelte';
+  import {bestRetirement} from '@offside/app-core/bestRetirement';
+  import {shareText as SL} from '@offside/app-core/i18n/ko/share';
   import LegendReport from './LegendReport.svelte';
   import OwnHofCards from './OwnHofCards.svelte';
   import ShareBar from './ShareBar.svelte';
@@ -219,6 +221,7 @@
   {/if}
   <!-- T-11-675 같은 시즌 · 같은 포지션 은퇴 선수 중 내 기록의 자리(분포가 있을 때만). -->
   <RetireCohort {v} />
+  {#if bestRetirement(history,appState.G?.cid,v.score)}<div class="card"><b>★ {SL.smbest} · {v.score}</b></div>{/if}
   {#if goal}
     <section class="card stack" data-career-goal>
       <strong>{goal.text}</strong>

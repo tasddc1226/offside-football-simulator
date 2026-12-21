@@ -9,7 +9,7 @@ import {
   REMOVE_ADS_PRICE_CHANGED_AT,
 } from '@offside/contracts';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { kstDays } from '../time.js';
 import {
   auditLog,
@@ -66,10 +66,40 @@ describe('운영 도구 /v1/admin (T-10-016)', () => {
     await ctx.dispose();
   });
 
+  it('share report checks permissions before the cached summary and only requests fixed periods', async () => {
+    const admin = await makeAdmin();
+    const cookie = admin.cookie;
+    env = { ...env, AGENTS_READ_TOKEN: 'test-only' };
+    const summary = {
+      start: '2026-11-23',
+      end: '2026-12-20',
+      actions: [],
+      traffic: [],
+      limited: false,
+      clicks: 3,
+      users: 2,
+    };
+    const upstream = vi.fn(async () => Response.json({ ...summary, raw: 'private' }));
+    vi.stubGlobal('fetch', upstream);
+    try {
+      const path = '/v1/admin/share-report';
+      expect((await call('GET', path + '?days=21', { cookie })).status).toBe(400);
+      expect(upstream).not.toHaveBeenCalled();
+      const res = await call('GET', path + '?days=28', { cookie });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toContain('no-store');
+      expect(await data(res)).toEqual(summary);
+      expect((await call('GET', path)).status).toBe(401);
+      expect(upstream).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it('관리자만 볼 수 있다 — 세션 없음 401, 일반 프로필 403', async () => {
     const user = await issueCookie(ctx);
     for (const [method, path] of [
       ['GET', '/v1/admin/stats'],
+      ['GET', '/v1/admin/share-report'],
       ['GET', '/v1/admin/schedules'],
       ['GET', '/v1/admin/schedules/backup'],
       ['POST', '/v1/admin/schedules/backup'],

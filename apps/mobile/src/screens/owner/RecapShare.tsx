@@ -1,3 +1,5 @@
+import { ShareFrame, FormatButtons, captureSize } from '../../components/ShareFrame';
+import { shareStep } from '@offside/app-core/shareActions';
 // T-11-128 시즌 결산 SNS 공유 이미지(웹 recapShareCard.ts) — 4:5 한 장을 화면 밖에 그려 두었다가 PNG로 찍어 공유 시트로 연다.
 // 같은 값(app-core seasonRecap.ts)을 쓰고 좌표는 웹 1080×1350의 절반(540×675)이다 — 캡처 때 2배로 키운다.
 import { RADIUS } from '@offside/app-core/design-tokens';
@@ -366,6 +368,8 @@ export function RecapShare({ recap, close }: { recap: SeasonRecap; close: () => 
   const mounted = useRef(true);
   const uriRef = useRef<string | null>(null);
   const [shot, setShot] = useState<string | null>(null);
+  const [story, setStory] = useState(false);
+  const kind = 'recap' as const;
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -390,8 +394,7 @@ export function RecapShare({ recap, close }: { recap: SeasonRecap; close: () => 
       const uri = await captureRef(ref, {
         format: 'png',
         result: 'tmpfile',
-        width: 1080,
-        height: 1350,
+        ...captureSize(1080, story ? 1920 : 1350),
       });
       if (!mounted.current) {
         releaseCapture(uri);
@@ -399,8 +402,11 @@ export function RecapShare({ recap, close }: { recap: SeasonRecap; close: () => 
       }
       if (uriRef.current) releaseCapture(uriRef.current);
       uriRef.current = uri;
+      shareStep(kind, 'made');
+      if (story) shareStep(kind, 'story');
       setShot(uri);
     } catch {
+      shareStep(kind, 'make_fail');
       if (mounted.current) setError(L.shareFail);
     } finally {
       if (mounted.current) setBusy(false);
@@ -420,19 +426,34 @@ export function RecapShare({ recap, close }: { recap: SeasonRecap; close: () => 
   async function share() {
     if (!shot) return;
     try {
-      if (!(await Sharing.isAvailableAsync())) return toast(L.shareOpenFail);
+      shareStep(kind, 'click');
+      if (!(await Sharing.isAvailableAsync())) {
+        shareStep(kind, 'fail');
+        return toast(L.shareOpenFail);
+      }
+      shareStep(kind, 'sheet');
       await Sharing.shareAsync(shot, {
         mimeType: 'image/png',
         UTI: 'public.png',
         dialogTitle: L.shareText({ season }),
       });
+      shareStep(kind, 'returned');
     } catch {
+      shareStep(kind, 'fail');
       toast(L.shareOpenFail);
     }
   }
 
   return (
     <TeamDialog title={L.shareBtn} close={close}>
+      <FormatButtons
+        story={story}
+        busy={busy}
+        change={(v) => {
+          setStory(v);
+          setShot(null);
+        }}
+      />
       <Txt v="sm" tone="muted">
         {L.shareLead}
       </Txt>
@@ -441,7 +462,7 @@ export function RecapShare({ recap, close }: { recap: SeasonRecap; close: () => 
           source={{ uri: shot }}
           testID="recap-share-preview"
           accessibilityLabel={L.shareAlt({ season })}
-          style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: RADIUS.md }}
+          style={{ width: '100%', aspectRatio: story ? 9 / 16 : 4 / 5, borderRadius: RADIUS.md }}
         />
       ) : busy ? (
         <Txt tone="muted" accessibilityLiveRegion="polite">
@@ -479,7 +500,9 @@ export function RecapShare({ recap, close }: { recap: SeasonRecap; close: () => 
         style={{ position: 'absolute', left: -10000, top: 0 }}
       >
         <View ref={ref} collapsable={false} onLayout={() => setReady(true)}>
-          <ShareCard recap={recap} />
+          <ShareFrame kind={kind} story={story}>
+            <ShareCard recap={recap} />
+          </ShareFrame>
         </View>
       </View>
     </TeamDialog>

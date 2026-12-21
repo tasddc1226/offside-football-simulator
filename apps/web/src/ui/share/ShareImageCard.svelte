@@ -1,4 +1,12 @@
 <script lang="ts">
+ import ShareFormat from './ShareFormat.svelte';
+ import {exportCard,download} from './exportCard.js';
+ import {shareStep,shareFailure} from '@offside/app-core/shareActions';
+ const kind='player' as const;
+ let story=$state(false);
+ import {bestRetirement} from '@offside/app-core/bestRetirement';
+ import {loadHOF} from '@offside/game/hof-store';
+
   // T-10-079 은퇴한 내 선수의 SNS 공유용 한 장 이미지. 누르면 그리고(shareCard.ts), 미리 보기와 함께 휴대폰은 공유 시트로
   // 바로(인스타·카톡), 공유 시트가 없는 브라우저는 PNG로 저장한다. OwnHofCards가 따로 불러온다(첫 화면 번들 밖) — 그리는
   // 코드를 한 단계 더 나눠 불러오면 청크가 갈라져 첫 화면 번들이 오히려 커진다.
@@ -43,7 +51,7 @@
       const [crests] = await Promise.all([loadCardCrests(data), loadCardFonts(data)]);
       const canvas = document.createElement('canvas');
       drawShareCard(canvas, data, crests,photo);
-      const file = await cardFile(canvas, h.name);
+      const file = await exportCard(await cardFile(canvas, h.name),kind,story,bestRetirement(loadHOF(),h.id,v.score)?L.smbest:'');
       canvas.width = 0; // 큰 캔버스 메모리를 바로 놓는다(iOS 사파리 캔버스 한도).
       if (shot) URL.revokeObjectURL(shot.url);
       shot = {
@@ -53,6 +61,7 @@
         key: shareCardKey(data),
       };
     } catch {
+      shareStep(kind,'make_fail');
       toast(L.imageFailed);
     } finally {
       busy = false;
@@ -62,25 +71,29 @@
   async function share() {
     if (!shot) return;
     try {
+      shareStep(kind,'click');shareStep(kind,'sheet');
       await navigator.share({ files: [shot.file], text: L.imageText({ name: h.name }) });
+      shareStep(kind,'returned');
     } catch (e) {
+      shareFailure(kind,e);
       // 공유 시트를 닫은 건 실패가 아니다.
-      if ((e as DOMException)?.name !== 'AbortError') save();
+      if ((e as DOMException)?.name !== 'AbortError') save(true);
     }
   }
 
-  function save() {
+  function save(fallback=false) {
     if (!shot) return;
-    Object.assign(document.createElement('a'), { href: shot.url, download: shot.file.name }).click();
+    download(kind,shot.url,shot.file.name,fallback);
   }
 </script>
 
 <section class="card stack" data-share-image>
+ <ShareFormat {busy} {story} change={(v)=>{story=v;if(shot)URL.revokeObjectURL(shot.url);shot=null;}}/>
   <div><div class="eyebrow">Share</div><h2>{L.imageTitle}</h2></div>
   {#if member}<label class="share-option"><input type="checkbox" disabled={busy} bind:checked={gold} onchange={reset}/> ★ {P.premium}</label>{/if}
   {#if portrait}<label class="share-option"><input type="checkbox" disabled={busy} bind:checked={include} onchange={reset}/> {P.include}</label><button class="link-btn" style="min-height:44px" disabled={busy} onclick={()=>{if(h.id&&writePortrait(h.id,{...readPortrait(h.id),image:''})){include=false;portrait='';reset()}else toast(P.error)}}>{P.remove}</button>{/if}
   {#if shot}
-    <img class="share-image" src={shot.url} alt={L.imageAlt({ name: h.name })} width="1080" height="1350" data-share-image-preview />
+    <img class="share-image" src={shot.url} alt={L.imageAlt({ name: h.name })} width="1080" height={story?1920:1350} data-share-image-preview />
     {#if stale}
       <p class="fs-sm" data-share-image-stale>{L.imageStale}</p>
       <button class="btn btn-primary btn-block" data-act="share-image-refresh" onclick={make} disabled={busy}>
@@ -88,7 +101,7 @@
       </button>
     {/if}
     <div class="share-actions" class:share-actions-one={!shot.canShare}>
-      <button class="btn" class:btn-primary={!stale && !shot.canShare} data-act="share-image-save" onclick={save}>{L.imageSave}</button>
+      <button class="btn" class:btn-primary={!stale && !shot.canShare} data-act="share-image-save" onclick={()=>save()}>{L.imageSave}</button>
       {#if shot.canShare}
         <button class="btn" class:btn-primary={!stale} data-act="share-image-send" onclick={share}>{L.imageSend}</button>
       {/if}
