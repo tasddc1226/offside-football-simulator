@@ -1,3 +1,4 @@
+import type { ShareKind, ShareStep } from '@offside/app-core/shareActions';
 import { observeGoals, forgetGoals } from '@offside/app-core/goalRetention';
 import { recordAcquisition, setAcquisitionConsent, acquisitionEnabled } from './acquisition.js';
 import {
@@ -410,10 +411,14 @@ export const trackAppStoreClick = (place: AppStorePlace, store: AppStoreOs) => {
   }
 };
 // T-11-668 공유 시트 · 복사 · 취소 · 실패를 따로 보낸다. 옛 판은 네이티브 성공도 career_share_copy_success(copy_link)로 보냈다.
+export function trackContentShare(kind: ShareKind, step: ShareStep) {
+  send(`os_share_${kind}_${step}`);
+}
 export const trackShare = (o: ShareOutcome) => {
   try {
     const { name, params } = shareEventParams(o);
     send(name, params);
+    if (o.kind === 'failure') send(`os_share_career_fail_${o.stage}`);
   } catch {
     /* optional */
   }

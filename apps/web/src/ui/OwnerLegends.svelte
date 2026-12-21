@@ -1,4 +1,13 @@
 <script lang="ts">
+ import ShareFormat from './share/ShareFormat.svelte';
+ import {exportCard,download} from './share/exportCard.js';
+ import {shareStep,shareFailure} from '@offside/app-core/shareActions';
+ const kind='numbers' as const;
+ let story=$state(false);
+ import {rankCaption,rankRecord} from '@offside/app-core/shareArt';
+ import {accountCache} from './account-state.svelte.js';
+ let improved=$state(false),busy=$state(false);
+
  import type {RnBoard,RnBook} from '@offside/contracts';
  import {getRnBoard,getRnBook} from '@offside/app-core/api/client';
  import {rnMedal,rnTrophy,rnBadge,rnAwards,rnItemClub,rnDay,rnCollection,rnSeasons} from '@offside/app-core/retiredWall';
@@ -19,7 +28,7 @@
  error='';book=undefined;board=undefined;shareError=false;league='';
  if(details)void getRnBook(anchor).then(r=>{
  if(!live)return;
- if(r.ok)book=r.data;else error=r.error.code==='PROFILE_REQUIRED'?L.rnLogin:L.loadFailed;
+ if(r.ok){book=r.data;improved=!!(mine&&r.data&&rankRecord(accountCache.value,r.data.owner.rank))}else error=r.error.code==='PROFILE_REQUIRED'?L.rnLogin:L.loadFailed;
  });
  else void getRnBoard(page,season<0?null:season).then(r=>{
  if(!live)return;
@@ -28,7 +37,8 @@
  return ()=>{live=false};
  });
  async function share(b:RnBook){
- shareError=false;
+ if(busy)return;
+ busy=true;shareError=false;shareStep(kind,'click');let made=false;
  try{
  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1080;
  const ctx=canvas.getContext('2d')!;
@@ -48,13 +58,13 @@
  line('offside-lab.com',968,32);
  const blob=await new Promise<Blob|null>(done=>canvas.toBlob(done));
  if(!blob)throw new Error();
- const file=new File([blob],'offside-record.png',{type:'image/png'});
+ const file=await exportCard(new File([blob],'offside-record.png',{type:'image/png'}),kind,story,rankCaption(b.owner.lifetime,improved));made=true;
  if(navigator.canShare?.({files:[file]})){
- try {await navigator.share({files:[file]});return}
- catch(e){if(e instanceof Error&&e.name==='AbortError')return}
+ try {shareStep(kind,'sheet');await navigator.share({files:[file]});shareStep(kind,'returned');return}
+ catch(e){shareFailure(kind,e);if(e instanceof Error&&e.name==='AbortError')return}
  }
- {const url=URL.createObjectURL(file);Object.assign(document.createElement('a'),{href:url,download:file.name}).click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
- }catch(e){if(!(e instanceof Error&&e.name==='AbortError'))shareError=true}
+ {const url=URL.createObjectURL(file);download(kind,url,file.name,true);setTimeout(()=>URL.revokeObjectURL(url),30000)}
+ }catch{if(!made)shareStep(kind,'make_fail');shareError=true}finally{busy=false}
  }
 </script>
 {#snippet cup()}
@@ -107,7 +117,7 @@
  </div>
  <div class="split foot"><span>{L.firstRn}</span><b>{collection.first}</b></div>
  </div>
- {#if mine}<button class="btn btn-primary" onclick={()=>book&&share(book)}>{L.rnShare}</button>{#if shareError}<p role="alert">{L.shareFailed}</p>{/if}{/if}
+  {#if mine}<b>★ {rankCaption(owner.lifetime,improved)}</b><ShareFormat {busy} {story} change={(v)=>story=v}/><button class="btn btn-primary" disabled={busy} onclick={()=>book&&share(book)}>{L.rnShare}</button>{#if shareError}<p role="alert">{L.shareFailed}</p>{/if}{/if}
  {@render awards(owner.lifetime)}
  <div class="split"><h3>{L.rnClubs}</h3><b>{collection.progress}</b></div>
  <select aria-label={L.rnClubs} bind:value={league}><option value="">{L.rnAll}</option>

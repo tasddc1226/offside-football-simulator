@@ -1,3 +1,7 @@
+import { ShareFrame, FormatButtons } from '../../components/ShareFrame';
+import { shareStep } from '@offside/app-core/shareActions';
+import { rankCaption, rankRecord } from '@offside/app-core/shareArt';
+import { accountCache } from '../../store';
 import { useEffect, useState, useRef } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { alpha } from '../../theme/colors';
@@ -284,15 +288,37 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
     [busy, setBusy] = useState(false);
   const collection = rnCollection(book),
     { owner } = book;
+  const [story, setStory] = useState(false),
+    [improved, setImproved] = useState(false);
+  useEffect(() => {
+    if (mine && rankRecord(accountCache.value, owner.rank)) setImproved(true);
+  }, [mine, owner.rank]);
+  const caption = rankCaption(owner.lifetime, improved);
   async function share() {
+    shareStep('numbers', 'click');
     setBusy(true);
     fail(false);
     let uri: string | undefined;
     try {
-      if (!(await Sharing.isAvailableAsync())) throw new Error();
-      uri = await captureRef(card, { format: 'png', result: 'tmpfile' });
+      if (!(await Sharing.isAvailableAsync())) {
+        shareStep('numbers', 'fail');
+        fail(true);
+        setBusy(false);
+        return;
+      }
+      uri = await captureRef(card, {
+        format: 'png',
+        result: 'tmpfile',
+        width: 1080,
+        height: story ? 1920 : 1080,
+      });
+      shareStep('numbers', 'made');
+      if (story) shareStep('numbers', 'story');
+      shareStep('numbers', 'sheet');
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
+      shareStep('numbers', 'returned');
     } catch {
+      shareStep('numbers', uri ? 'fail' : 'make_fail');
       fail(true);
     } finally {
       if (uri) releaseCapture(uri);
@@ -303,7 +329,6 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
   return (
     <>
       <View
-        ref={card}
         collapsable={false}
         style={{
           backgroundColor: '#0c352b',
@@ -369,9 +394,59 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
         </Txt>
       </View>
       {mine ? (
-        <Btn kind="primary" disabled={busy} onPress={() => void share()}>
-          {L.rnShare}
-        </Btn>
+        <>
+          <Txt bold>★ {caption}</Txt>
+          <FormatButtons story={story} busy={busy} change={setStory} />
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ position: 'absolute', left: -10000, top: 0 }}
+          >
+            <View collapsable={false} ref={card}>
+              <ShareFrame kind="numbers" story={story} caption={caption}>
+                <View
+                  style={{
+                    backgroundColor: '#0c352b',
+                    height: 540,
+                    padding: 32,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 16,
+                  }}
+                >
+                  <Txt bold style={{ fontSize: 21, color: gold }}>
+                    OFFSIDE · {L.rnName}
+                  </Txt>
+                  <Cup />
+                  <Txt
+                    bold
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    style={{ fontSize: 30, color: '#fff' }}
+                  >
+                    {owner.nickname || L.guest}
+                  </Txt>
+                  <Txt bold style={{ fontSize: 82, color: gold }}>
+                    {owner.lifetime}
+                  </Txt>
+                  <Txt bold style={{ fontSize: 24, color: gold }}>
+                    ★ {rnBadge(owner.lifetime)}
+                  </Txt>
+                  <Txt style={{ fontSize: 19, color: '#fff' }}>
+                    {L.lifetime} #{owner.rank} · {L.sumClubs} {collection.progress}
+                  </Txt>
+                  <Txt style={{ fontSize: 16, color: '#fff' }}>
+                    {L.firstRn} · {collection.first}
+                  </Txt>
+                </View>
+              </ShareFrame>
+            </View>
+          </View>
+          <Btn kind="primary" disabled={busy} onPress={() => void share()}>
+            {L.rnShare}
+          </Btn>
+        </>
       ) : null}
       {error ? <Txt>{L.shareFailed}</Txt> : null}
       <Awards total={owner.lifetime} />

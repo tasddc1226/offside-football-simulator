@@ -38,6 +38,12 @@ export const CAMPAIGNS: Record<string, readonly string[]> = {
     'app_landing',
     // T-11-676 이용자 공유 링크(운영자가 직접 올린 retirement_share와 나눈다).
     'career_share',
+    'player_share',
+    'team_share',
+    'recap_share',
+    'daily_share',
+    'numbers_share',
+    'friend_share',
     // T-11-726 일본 대상 X 계정 운영.
     'x_jp',
   ],

@@ -628,3 +628,23 @@ describe('purchase (T-11-966)', () => {
     expect(h.events.some((x) => x.name === 'purchase')).toBe(false);
   });
 });
+
+it('measures only opted-in content events and never forwards the original share error', async () => {
+  const h = setup({ initial: 'denied' });
+  await h.a.settled();
+  h.a.contentShare('numbers', 'made');
+  await h.a.settled();
+  expect(h.events).toEqual([]);
+  h.a.setConsent('granted');
+  await h.a.settled();
+  h.a.contentShare('team', 'story');
+  h.a.share({ kind: 'failure', method: 'native_share', stage: 'link', error: 'unknown' });
+  await h.a.settled();
+  expect(h.events.map((e) => e.name)).toEqual(
+    expect.arrayContaining([
+      'os_share_team_story',
+      'career_share_failure',
+      'os_share_career_fail_link',
+    ]),
+  );
+});

@@ -1,3 +1,5 @@
+import { ShareFrame, FormatButtons } from '../../components/ShareFrame';
+import { shareStep } from '@offside/app-core/shareActions';
 // T-11-865d 오늘의 커리어 결과 공유 이미지(웹 daily/DailyShare.svelte). 은퇴 카드와 같은 도안(ShareCardView)을 화면 밖에 0.5배로
 // 그려 react-native-view-shot으로 1080×1350 PNG를 찍고 공유 시트(expo-sharing)로 보낸다. 이미지에는 웹 주소를 넣지 않고(noUrl),
 // 거친 구단은 싣지 않는다.
@@ -27,6 +29,8 @@ export function DailyShare({
   me: DailyMeResponse | null;
 }) {
   const [shot, setShot] = useState<string | null>(null);
+  const [story, setStory] = useState(false);
+  const kind = 'daily' as const;
   const [busy, setBusy] = useState(false);
   const [card, setCard] = useState<ShareCardData | null>(null);
   const cardRef = useRef<View>(null);
@@ -55,7 +59,7 @@ export function DailyShare({
         format: 'png',
         result: 'tmpfile',
         width: CARD_W,
-        height: CARD_H,
+        height: story ? 1920 : CARD_H,
       });
       if (!mounted.current) {
         releaseCapture(uri);
@@ -63,8 +67,11 @@ export function DailyShare({
       }
       if (uriRef.current) releaseCapture(uriRef.current);
       uriRef.current = uri;
+      shareStep(kind, 'made');
+      if (story) shareStep(kind, 'story');
       setShot(uri);
     } catch {
+      shareStep(kind, 'make_fail');
       if (mounted.current) toast(L.shareFailed);
     } finally {
       laidOut.current = null;
@@ -78,9 +85,16 @@ export function DailyShare({
   async function send() {
     if (!shot) return;
     try {
-      if (!(await Sharing.isAvailableAsync())) return toast(L.shareFailed);
+      shareStep(kind, 'click');
+      if (!(await Sharing.isAvailableAsync())) {
+        shareStep(kind, 'fail');
+        return toast(L.shareFailed);
+      }
+      shareStep(kind, 'sheet');
       await Sharing.shareAsync(shot, { mimeType: 'image/png', UTI: 'public.png' });
+      shareStep(kind, 'returned');
     } catch {
+      shareStep(kind, 'fail');
       toast(L.shareFailed);
     }
   }
@@ -88,13 +102,25 @@ export function DailyShare({
   return (
     <View style={{ gap: 8 }} testID="daily-share">
       <Txt bold>{L.shareTitle}</Txt>
+      <FormatButtons
+        story={story}
+        busy={busy}
+        change={(v) => {
+          setStory(v);
+          setShot(null);
+        }}
+      />
       {shot ? (
         <>
           <Image
             source={{ uri: shot }}
             testID="daily-share-preview"
             accessibilityLabel={L.shareAlt}
-            style={{ width: '100%', aspectRatio: CARD_W / CARD_H, borderRadius: RADIUS.md }}
+            style={{
+              width: '100%',
+              aspectRatio: story ? 9 / 16 : CARD_W / CARD_H,
+              borderRadius: RADIUS.md,
+            }}
           />
           <Btn kind="primary" block testID="daily-share-send" onPress={() => void send()}>
             {L.shareSend}
@@ -121,21 +147,25 @@ export function DailyShare({
             ref={cardRef}
             collapsable={false}
             onLayout={() => laidOut.current?.()}
-            style={{ width: CARD_W / 2, height: CARD_H / 2, overflow: 'hidden' }}
+            style={{ width: 540 }}
           >
-            <View
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                width: CARD_W,
-                height: CARD_H,
-                transformOrigin: 'top left',
-                transform: [{ scale: 0.5 }],
-              }}
-            >
-              <ShareCardView c={card} />
-            </View>
+            <ShareFrame kind={kind} story={story}>
+              <View style={{ width: 540, height: 675, overflow: 'hidden' }}>
+                <View
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    width: CARD_W,
+                    height: CARD_H,
+                    transformOrigin: 'top left',
+                    transform: [{ scale: 0.5 }],
+                  }}
+                >
+                  <ShareCardView c={card} />
+                </View>
+              </View>
+            </ShareFrame>
           </View>
         </View>
       ) : null}

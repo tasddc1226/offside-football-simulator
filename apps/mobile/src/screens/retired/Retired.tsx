@@ -1,3 +1,5 @@
+import { bestRetirement } from '@offside/app-core/bestRetirement';
+import { shareText as SL } from '@offside/app-core/i18n/ko/share';
 // 은퇴 직후 화면(웹 Retired.svelte, ui.ts renderRetired() 포트). 리포트 본문은 LegendReport.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -295,6 +297,13 @@ export default function Retired() {
       ) : null}
       {/* T-11-675 같은 시즌 · 같은 포지션 은퇴 선수 중 내 기록의 자리(분포가 있을 때만). */}
       <RetireCohort v={v} />
+      {bestRetirement(history, snap.G?.cid, v.score) ? (
+        <Card>
+          <Txt bold>
+            ★ {SL.smbest} · {v.score}
+          </Txt>
+        </Card>
+      ) : null}
       {goal ? (
         <Card testID="career-goal" style={{ marginBottom: 16 }}>
           <Txt bold>{goal.text}</Txt>

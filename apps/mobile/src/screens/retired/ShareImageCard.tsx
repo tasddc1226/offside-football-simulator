@@ -1,3 +1,7 @@
+import { loadHOF } from '@offside/game/hof-store';
+import { bestRetirement } from '@offside/app-core/bestRetirement';
+import { ShareFrame, FormatButtons } from '../../components/ShareFrame';
+import { shareStep } from '@offside/app-core/shareActions';
 // 은퇴한 내 선수의 SNS 공유용 한 장 이미지(웹 share/ShareImageCard.svelte, T-10-079). 누르면 카드(ShareCardView)를 화면
 // 밖에 그려 react-native-view-shot으로 PNG를 찍고, 미리 보기와 함께 공유 시트(expo-sharing)로 보낸다 — 인스타·카톡 공유와
 // 이미지 저장은 시트에서 고른다. T-11-439: 사진첩에 바로 저장하려면 새 네이티브 모듈(expo-media-library)이 필요해(1.1.2 OTA에
@@ -58,6 +62,8 @@ export function ShareImageCard({ v }: { v: LegendView }) {
     [v, rnNow, titleNow, gold, member, include, portrait],
   );
   const stale = !!shot && shot.key !== shareCardKey(data);
+  const [story, setStory] = useState(false);
+  const kind = 'player' as const;
   const [busy, setBusy] = useState(false);
   /** 찍는 동안만 화면 밖에 그리는 카드. */
   const [card, setCard] = useState<ShareCardData | null>(null);
@@ -97,10 +103,13 @@ export function ShareImageCard({ v }: { v: LegendView }) {
         format: 'png',
         result: 'tmpfile',
         width: CARD_W,
-        height: CARD_H,
+        height: story ? 1920 : CARD_H,
       });
+      shareStep(kind, 'made');
+      if (story) shareStep(kind, 'story');
       setShot({ uri, key: shareCardKey(data) });
     } catch {
+      shareStep(kind, 'make_fail');
       toast(L.imageFailed);
     } finally {
       photoReady.current = null;
@@ -114,13 +123,20 @@ export function ShareImageCard({ v }: { v: LegendView }) {
   async function send() {
     if (!shot) return;
     try {
-      if (!(await Sharing.isAvailableAsync())) return toast(L.imageCannotShare);
+      shareStep(kind, 'click');
+      if (!(await Sharing.isAvailableAsync())) {
+        shareStep(kind, 'fail');
+        return toast(L.imageCannotShare);
+      }
+      shareStep(kind, 'sheet');
       await Sharing.shareAsync(shot.uri, {
         mimeType: 'image/png',
         UTI: 'public.png',
         dialogTitle: L.imageShareDialog,
       });
+      shareStep(kind, 'returned');
     } catch {
+      shareStep(kind, 'fail');
       // 공유 시트를 닫은 건 실패가 아니다. 시트를 못 열었을 때만 안내한다.
       toast(L.imageShareFailed);
     }
@@ -129,6 +145,14 @@ export function ShareImageCard({ v }: { v: LegendView }) {
   return (
     <Card>
       <View testID="share-image">
+        <FormatButtons
+          story={story}
+          busy={busy}
+          change={(v) => {
+            setStory(v);
+            setShot(null);
+          }}
+        />
         <Txt v="eyebrow">Share</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.imageTitle}
@@ -182,7 +206,11 @@ export function ShareImageCard({ v }: { v: LegendView }) {
             source={{ uri: shot.uri }}
             testID="share-image-preview"
             accessibilityLabel={L.imageAlt({ name: h.name })}
-            style={{ width: '100%', aspectRatio: CARD_W / CARD_H, borderRadius: RADIUS.md }}
+            style={{
+              width: '100%',
+              aspectRatio: story ? 9 / 16 : CARD_W / CARD_H,
+              borderRadius: RADIUS.md,
+            }}
           />
           {stale ? (
             <>
@@ -252,26 +280,34 @@ export function ShareImageCard({ v }: { v: LegendView }) {
             ref={cardRef}
             collapsable={false}
             onLayout={() => laidOut.current?.()}
-            style={{ width: CARD_W / 2, height: CARD_H / 2, overflow: 'hidden' }}
+            style={{ width: 540 }}
           >
-            <View
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                width: CARD_W,
-                height: CARD_H,
-                transformOrigin: 'top left',
-                transform: [{ scale: 0.5 }],
-              }}
+            <ShareFrame
+              kind={kind}
+              story={story}
+              caption={bestRetirement(loadHOF(), h.id, v.score) ? L.smbest : ''}
             >
-              <ShareCardView
-                photo={card.withPhoto ? portrait : ''}
-                onPhotoReady={() => photoReady.current?.()}
-                c={card}
-                onFrameReady={() => framed.current?.()}
-              />
-            </View>
+              <View style={{ width: 540, height: 675, overflow: 'hidden' }}>
+                <View
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    width: CARD_W,
+                    height: CARD_H,
+                    transformOrigin: 'top left',
+                    transform: [{ scale: 0.5 }],
+                  }}
+                >
+                  <ShareCardView
+                    photo={card.withPhoto ? portrait : ''}
+                    onPhotoReady={() => photoReady.current?.()}
+                    c={card}
+                    onFrameReady={() => framed.current?.()}
+                  />
+                </View>
+              </View>
+            </ShareFrame>
           </View>
         </View>
       ) : null}

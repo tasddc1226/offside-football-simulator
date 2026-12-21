@@ -1,0 +1,30 @@
+{
+  "id": "share-stories-1221",
+  "title": "기록을 스토리로 공유해요",
+  "items": [
+    "선수·구단·시즌 결산·일일 도전·영구결번 카드에 게임 QR을 넣었어요. 기본 이미지와 세로형 스토리 중에 골라 보세요.",
+    "이 기기에서 은퇴 최고 점수를 세우거나 내 기록에서 이전에 본 역대 순위를 경신하면 알려 드려요."
+  ],
+  "en": {
+    "title": "Share your records as stories",
+    "items": [
+      "Choose standard or vertical story cards with a game QR code for players, teams, recaps, daily challenges and retired numbers.",
+      "Celebrate a new retirement score on this device or a lifetime rank higher than previously seen in My record."
+    ]
+  },
+  "ja": {
+    "title": "記録をストーリーで共有",
+    "items": [
+      "選手・クラブ・シーズン総括・デイリー挑戦・永久欠番のカードにゲームのQRを追加しました。通常と縦長を選べます。",
+      "端末での引退最高点や、自分の記録で確認した歴代最高順位の更新をお知らせします。"
+    ]
+  },
+  "zh": {
+    "title": "將紀錄分享到限時動態",
+    "items": [
+      "球員、球隊、賽季回顧、每日挑戰與永久背號卡新增遊戲 QR 碼，可選標準或直式圖片。",
+      "本機退役分數創新高或超越先前在我的紀錄查看的歷來排名時會顯示提示。"
+    ]
+  },
+  "availability": "web-app"
+}

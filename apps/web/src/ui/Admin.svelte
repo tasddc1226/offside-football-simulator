@@ -9,6 +9,8 @@
   import AdminNameReports from './admin/AdminNameReports.svelte';
   import AdminChatReports from './admin/AdminChatReports.svelte';
   import AdminGuilds from './admin/AdminGuilds.svelte';
+  import AdminShares from './admin/AdminShares.svelte';
+  import { shareText as sharing } from '@offside/app-core/i18n/ko/share';
   import AdminDashboard from './admin/AdminDashboard.svelte';
   import AdminAutomation from './admin/AdminAutomation.svelte';
   import AdminPush from './admin/AdminPush.svelte';
@@ -38,6 +40,7 @@
     { id: 'club-strength', label: strengthText.title },
     { id: 'automation', label: '자동 플레이' },
     { id: 'funds', label: '구단 자금' },
+    { id:'shares',get label(){return sharing.sminsight;} },
     { id: 'invites', label: '친구 초대' },
   ] as const;
   let tab = $state<(typeof TABS)[number]['id']>('dashboard');
@@ -76,6 +79,7 @@
       {:else if tab === 'automation'}<AdminAutomation />
       {:else if tab === 'funds'}<AdminFunds />
       {:else if tab === 'club-strength'}<AdminClubStrength />
+      {:else if tab === 'shares'}<AdminShares />
       {:else if tab === 'invites'}<AdminInvites />
       {:else}<AdminBalance />{/if}
     {/if}

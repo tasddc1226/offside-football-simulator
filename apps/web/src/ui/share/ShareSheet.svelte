@@ -1,4 +1,9 @@
 <script lang="ts">
+ import ShareFormat from './ShareFormat.svelte';
+ import {exportCard,download} from './exportCard.js';
+ import {shareStep,shareFailure} from '@offside/app-core/shareActions';
+ let story=$state(false);
+
   // SNS 공유 이미지 시트(팀 편성 · 시즌 결산). 열면 make()로 한 장을 그려 미리 보여 주고, 휴대폰은 공유 시트로 바로,
   // 공유 시트가 없는 브라우저는 PNG로 저장한다. 바텀 시트(넓은 화면은 가운데 대화창).
   import { onMount, type Snippet } from 'svelte';
@@ -40,6 +45,7 @@
     /** 이미지 저장 · 공유 위에 놓는 동작(라운지에 올리기). */
     extra?: Snippet | undefined;
   } = $props();
+  const kind=$derived(act==='team-share'?'team':'recap');
   const uid = $props.id();
   let dialog: HTMLDialogElement;
   let shot = $state<{ file: File; url: string; canShare: boolean } | null>(null);
@@ -65,18 +71,19 @@
     busy = true;
     error = '';
     try {
-      const file = await make();
+      const file = await exportCard(await make(),kind,story);
       if (disposed) return;
       if (shot) URL.revokeObjectURL(shot.url);
       shot = { file, url: URL.createObjectURL(file), canShare: typeof navigator.share === 'function' && !!navigator.canShare?.({ files: [file] }) };
     } catch {
+      shareStep(kind,'make_fail');
       if (!disposed) error = text.makeFail;
     } finally {
       if (!disposed) busy = false;
     }
   }
-  function save() {
-    if (shot) Object.assign(document.createElement('a'), { href: shot.url, download: shot.file.name }).click();
+  function save(fallback=false) {
+    if (shot) download(kind,shot.url,shot.file.name,fallback);
   }
   function trapTab(event: KeyboardEvent) {
     if (event.key !== 'Tab') return;
@@ -89,8 +96,11 @@
   async function share() {
     if (!shot) return;
     try {
+      shareStep(kind,'click');shareStep(kind,'sheet');
       await navigator.share({ files: [shot.file], text: shareText, ...(shareTitle ? { title: shareTitle } : {}) });
+      shareStep(kind,'returned');
     } catch (e) {
+      shareFailure(kind,e);
       // 공유 시트를 닫은 건 실패가 아니다.
       if ((e as DOMException)?.name !== 'AbortError') error = text.openFail;
     }
@@ -100,14 +110,15 @@
 <dialog bind:this={dialog} aria-labelledby="{uid}-title" onclose={onclose} onkeydown={trapTab} {...{ [`data-${act}`]: '' }}>
   <header><div><h2 id="{uid}-title">{text.title}</h2><p>{text.lead}</p></div><button class="close" aria-label={text.close} onclick={() => dialog.close()}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg></button></header>
   <div class="preview-body">
-    {#if shot}<img src={shot.url} {alt} width="1080" height="1350" {...{ [`data-${act}-preview`]: '' }} />
+ <ShareFormat {busy} {story} change={(v)=>{story=v;if(shot)URL.revokeObjectURL(shot.url);shot=null;void build()}}/>
+    {#if shot}<img src={shot.url} {alt} width="1080" height={story?1920:1350} {...{ [`data-${act}-preview`]: '' }} />
     {:else if busy}<div class="making" role="status">{text.making}</div>{/if}
     {#if note}<p class="note">{note}</p>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
   </div>
   {#if extra}<div class="extra">{@render extra()}</div>{/if}
   <footer>
-    {#if shot}<button class="btn" data-act="{act}-save" onclick={save}>{text.save}</button>{#if shot.canShare}<button class="btn btn-primary" data-act="{act}-send" onclick={share}>{text.share}</button>{/if}
+    {#if shot}<button class="btn" data-act="{act}-save" onclick={()=>save()}>{text.save}</button>{#if shot.canShare}<button class="btn btn-primary" data-act="{act}-send" onclick={share}>{text.share}</button>{/if}
     {:else}<button class="btn btn-primary" onclick={build} disabled={busy}>{busy ? text.makingBtn : text.remake}</button>{/if}
   </footer>
 </dialog>
