@@ -5,6 +5,10 @@ import { monthStart, limit } from '../db/repos/portraitOps.js';
 import type { AppEnv } from '../env.js';
 import { NO_STORE, readBody, nowIso, notFoundError } from './shared.js';
 
+/** 2026-12-22 00:00 KST. 이 시각부터 만든 결과만 운영자가 열람한다(개인정보처리방침 같은 날 시행). */
+export const GALLERY_FROM = '2026-12-21T15:00:00.000Z';
+const GALLERY_PAGE = 12;
+
 export function registerAdminPortraits(app: Hono<AppEnv>) {
   const path = '/v1/admin/portraits';
   app.get(path, async (c) => {
@@ -64,6 +68,23 @@ export function registerAdminPortraits(app: Hono<AppEnv>) {
         sales: c.env.PORTRAIT_SALES === '1',
         web: c.env.WEB_PAY_PORTRAIT_ENABLED === '1',
       },
+    });
+  });
+  // 처리방침 2026-12-22 시행분부터 만든 결과만 연다. 그 전 결과는 신고된 것만 아래 review로 본다.
+  app.get(path + '/results', async (c) => {
+    const actor = (await requireAdmin(c)).profileId!;
+    const before = c.req.query('before') ?? '9';
+    if (before !== '9' && Number.isNaN(Date.parse(before))) return c.notFound();
+    const { results } = await c.env.DB.prepare(
+      `SELECT profile_id profile,id,created,kind,image FROM portrait_renders
+ WHERE created>=?1 AND created<?2 AND image IS NOT NULL AND image<>'' ORDER BY created DESC LIMIT ?3`,
+    )
+      .bind(GALLERY_FROM, before, GALLERY_PAGE + 1)
+      .all();
+    console.info(JSON.stringify({ job: 'portrait-gallery', actor, before, count: results.length }));
+    c.header('Cache-Control', NO_STORE);
+    return c.json({
+      data: { entries: results.slice(0, GALLERY_PAGE), more: results.length > GALLERY_PAGE },
     });
   });
   app.post(path, async (c) => {

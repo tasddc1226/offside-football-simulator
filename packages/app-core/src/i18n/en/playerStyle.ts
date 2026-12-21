@@ -13,7 +13,7 @@ export const playerStyle: Translation<typeof playerStyleText> = {
   paid: 'Use 1 purchased ticket',
   retry: 'Retry with the same photo',
   consent:
-    'I have permission to use this photo and agree to send it to OpenAI for processing. The portrait will be saved to my account.',
+    'I have permission to use this photo and agree to send it to OpenAI for processing. The portrait will be saved to my account, and staff may view it to check quality and safety.',
   agree: 'Agree and create',
   retryNote: 'Each purchased ticket includes one free retry with the same photo.',
   generate: 'Create portrait',
@@ -40,7 +40,7 @@ export const playerStyle: Translation<typeof playerStyleText> = {
   transfer:
     'We send the crop to OpenAI (US) for safety screening and again for generation if approved. Abuse logs are typically kept for up to 30 days. You can decline and use local photos.',
   flag: 'Report inappropriate portrait',
-  flagHint: 'Report this pixel portrait for staff to view and review?',
+  flagHint: 'Report this pixel portrait for staff to review?',
   blocked: 'Choose a clear photo of one face without documents or private details. No ticket used.',
   limited: 'Generation is limited right now. No ticket used.',
   erase: 'Remove from vault',

@@ -1,0 +1,1 @@
+CREATE INDEX `portrait_recent` ON `portrait_renders` (`created`);

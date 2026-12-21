@@ -1,7 +1,7 @@
 <script lang="ts">
  import {loader} from '../load.svelte.ts';
  import Load from '../ui/Load.svelte';
- import {post,clearApiCache} from '../api.ts';
+ import {get,post,clearApiCache} from '../api.ts';
  type Report={profile:string;id:string;reported:string};
  const labels={view:'소개 노출',open:'만들기 열기',pick:'사진 선택',crop:'사진 편집 완료',consent:'전송 동의',request:'생성 요청',success:'생성 성공',failure:'생성 실패·거절',apply:'선수에 적용'};
  type Data={steps?:Record<string,number>;purchases?:number;daily:{day:string;total:number;generated:number;failed:number;blocked:number;invalid:number;sensitive:number;unsafe:number;face:number;limited:number;mills:number}[];reports:Report[];actors:{profile:string;attempts:number;blocked:number}[];stops:string[];spent:number;limit:number;configured:boolean;sales:boolean;web:boolean};
@@ -9,6 +9,19 @@
  let revision=$state(0), busy=$state(false), message=$state(''), preview=$state<{id:string;image:string}>();
  const path='/v1/admin/portraits';
  const res=loader<Data>(()=>path+'?days='+days,()=>tick+revision);
+ type Entry={profile:string;id:string;created:string;kind:string;image:string};
+ let gallery=$state<Entry[]>(), more=$state(false), loading=$state(false), galleryError=$state('');
+ const kinds:Record<string,string>={gift:'무료',paid:'구매',retry:'재시도'};
+ // 눌렀을 때만 부른다. 이어 보기는 마지막 결과의 생성 시각을 기준으로 한다.
+ async function loadResults(next=false){
+  if(loading)return;
+  loading=true;galleryError='';
+  const last=next?gallery?.at(-1)?.created:undefined;
+  const r=await get<{entries:Entry[];more:boolean}>(path+'/results'+(last?'?before='+encodeURIComponent(last):''));
+  loading=false;
+  if(!r.ok){galleryError='불러오지 못했습니다. ('+r.status+')';return}
+  gallery=next?[...(gallery??[]),...r.data.entries]:r.data.entries;more=r.data.more;
+ }
  const usd=(n:number)=>'$'+(n/1000).toFixed(3);
  async function run(body:Record<string,unknown>,question?:string){
   if(busy||(question&&!window.confirm(question)))return;
@@ -66,6 +79,20 @@
  </div></article>
  {:else}대기 중인 신고가 없습니다.{/each}
  </section>
+ <section class="wide">
+ <h2>생성 결과 · 최근순</h2>
+ <small>2026년 12월 22일 0시(한국 시간)부터 만든 결과만 보입니다. 그 전 결과는 신고된 것만 열 수 있습니다. 열람 기록이 남습니다.</small>
+ {#if galleryError}<strong role="alert">{galleryError}</strong>{/if}
+ {#if gallery}
+ <div class="grid">
+ {#each gallery as g (g.profile+g.id)}
+ <figure><img src={g.image} alt="도트 초상화" width="160" height="160" loading="lazy"/>
+ <figcaption>{g.profile.slice(0,12)} · {kinds[g.kind]??g.kind}<small>{new Date(g.created).toLocaleString('ko-KR')}</small></figcaption></figure>
+ {:else}아직 볼 수 있는 결과가 없습니다.{/each}
+ </div>
+ {/if}
+ {#if !gallery||more}<button disabled={loading} onclick={()=>loadResults(!!gallery)}>{loading?'불러오는 중':gallery?'더 보기':'결과 불러오기'}</button>{/if}
+ </section>
  <section><h2>일별 처리 · 한국 시간</h2>
  {#each d.daily as row (row.day)}
  <article>
@@ -97,5 +124,9 @@
  .danger{color:var(--bad)}
  small{color:var(--text-2);line-height:1.6}
  progress{width:100%;accent-color:var(--good)}
- @media(min-width:1000px){.ops{grid-template-columns:repeat(2,minmax(0,1fr))}.ops>strong{grid-column:1/-1}}
+ .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+ figure{margin:0;display:grid;gap:6px;font-size:13px}
+ figure img{width:100%;height:auto;border-radius:10px;image-rendering:pixelated}
+ figcaption{display:grid}
+ @media(min-width:1000px){.ops{grid-template-columns:repeat(2,minmax(0,1fr))}.ops>strong,.wide{grid-column:1/-1}}
 </style>
