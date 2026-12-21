@@ -199,6 +199,7 @@ it('keeps the photo first and the sprite second, restoring credit on rejection o
 });
 
 import { issueAdminCookie, ADMIN_EMAIL } from '../test/http.js';
+import { GALLERY_FROM } from './adminPortraits.js';
 it('blocks sensitive inputs, enforces pauses, restricts review to reports and preserves charges', async () => {
   Object.assign(ctx.env, { ADMIN_EMAILS: ADMIN_EMAIL, PORTRAIT_SALES: '1' });
   const { cookie, profileId } = await issueGoogleCookie(ctx);
@@ -251,6 +252,20 @@ it('blocks sensitive inputs, enforces pauses, restricts review to reports and pr
   expect(await stats.json()).toMatchObject({
     data: { spent: 58, reports: [{ id }], daily: [{ sensitive: 1, generated: 1 }] },
   });
+  // 생성 결과 열람: 운영자만, 처리방침 시행 시각부터 만든 결과만, 지운 결과는 빠진다.
+  const results = (who = admin.cookie, q = '') =>
+    callJson(ctx.env, 'GET', path + '/results' + q, { cookie: who });
+  expect((await results(cookie)).status).toBe(403);
+  expect((await results(admin.cookie, '?before=x')).status).toBe(404);
+  const listed = async () =>
+    ((await (await results()).json()) as { data: { entries: { id: string }[]; more: boolean } })
+      .data;
+  const made = new Date().toISOString() >= GALLERY_FROM;
+  expect((await listed()).entries.map((e) => e.id)).toEqual(made ? [id] : []);
+  await ctx.env.DB.prepare('UPDATE portrait_renders SET created=?').bind(GALLERY_FROM).run();
+  expect(await listed()).toMatchObject({ entries: [{ id, kind: 'gift' }], more: false });
+  await ctx.env.DB.prepare("UPDATE portrait_renders SET created='2026-12-21T14:59:59.999Z'").run();
+  expect((await listed()).entries).toEqual([]);
   expect((await send(review)).status).toBe(200);
   expect((await send({ ...review, decision: 'delete' })).status).toBe(200);
   expect((await send(review)).status).toBe(404);

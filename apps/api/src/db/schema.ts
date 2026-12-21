@@ -3075,6 +3075,8 @@ export const portraitRenders = sqliteTable(
       .on(t.reported)
       .where(sql`reported IS NOT NULL`),
     index('portrait_library').on(t.profileId, t.created, t.id),
+    // 운영 도구: 전체 생성 결과 최근순.
+    index('portrait_recent').on(t.created),
     index('portrait_debits').on(t.profileId, t.kind),
     index('portrait_pending')
       .on(t.profileId, t.created)
