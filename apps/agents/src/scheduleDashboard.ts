@@ -1,4 +1,5 @@
 // Private RPC entrypoint. Only the API's authenticated admin route binds to this class.
+import { shareReport } from './shareReport.ts';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import type { Env } from './env.ts';
 import { repoReadToken } from './github.ts';
@@ -6,6 +7,11 @@ import { scheduleData } from './tools/schedules.ts';
 import { logCounts } from './tools/digest.ts';
 
 export class ScheduleDashboard extends WorkerEntrypoint<Env> {
+  async shares(days: number) {
+    if (days !== 7 && days !== 28) throw Error('Invalid period');
+    return shareReport(this.env, days);
+  }
+
   async snapshot() {
     const now = Date.now();
     const deps = {
