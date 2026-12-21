@@ -124,3 +124,16 @@ export function getSeasonGauge(): Promise<ApiResult<SeasonGaugeResponse>> {
 export function getTicker(): Promise<ApiResult<TickerResponse>> {
   return cachedGet<TickerResponse>('/v1/ticker', TICKER_POLL_SEC * 1000 - 5_000);
 }
+
+export function getRnBoard(page: number, season: number | null) {
+  return cachedGet<import('@offside/contracts').RnBoard>(
+    `/v1/retired-numbers/owners?page=${page}${season === null ? '' : '&season=' + season}`,
+    60000,
+  );
+}
+export function getRnBook(anchor: string | null) {
+  return cachedGet<import('@offside/contracts').RnBook | null>(
+    '/v1/retired-numbers/owners/' + (anchor === null ? 'me' : 'by/' + encodeURIComponent(anchor)),
+    60000,
+  );
+}

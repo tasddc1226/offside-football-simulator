@@ -244,7 +244,11 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
     if (!done) throw notFoundError('열린 신고가 없어요.', 'NAME_REPORT_NOT_FOUND');
     if (input.action === 'hide') {
       if (input.kind === 'career') purgeEdge(c, STALE.retirementPut(input.id));
-      else if (done.season !== null) purgeEdge(c, STALE.teamSaved(done.season));
+      else
+        purgeEdge(c, [
+          EDGE.rnOwners,
+          ...(done.season !== null ? STALE.teamSaved(done.season) : []),
+        ]);
     }
     return c.body(null, 204);
   });

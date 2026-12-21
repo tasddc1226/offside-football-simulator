@@ -7,6 +7,9 @@
 </script>
 
 <script lang="ts">
+  import OwnerLegends from './OwnerLegends.svelte';
+  import {rnSections} from '@offside/app-core/retiredWall';
+  let section=$state('clubs');
   import SeasonSelect from './SeasonSelect.svelte';
   import Skeleton from './Skeleton.svelte';
   import { tick } from 'svelte';
@@ -54,6 +57,7 @@
   let listFailed = $state(false);
 
   $effect(() => {
+    if(section!=='clubs')return;
     const se = season;
     summary = null;
     failed = false;
@@ -67,6 +71,7 @@
   // 구단 화면·최신순 화면의 결번 타일.
   $effect(() => {
     const key = `${season}|${view.screen}|${view.clubId}`;
+    if(section!=='clubs')return;
     const se = season;
     const club = view.clubId;
     items = null;
@@ -85,6 +90,7 @@
   });
   async function loadMore() {
     if (next === null || more) return;
+    if(section!=='clubs')return;
     const se = season;
     more = true;
     const r = await getRetiredNumbersPage(se, next);
@@ -166,6 +172,14 @@
 {/snippet}
 
 <section class="card" data-rn-wall data-rn-screen={view.screen}>
+  <div class="rn-tabs">
+    {#each rnSections() as tab (tab.key)}
+      <button class="btn" class:btn-primary={section===tab.key} aria-pressed={section===tab.key} onclick={()=>section=tab.key}>{tab.label}</button>
+    {/each}
+  </div>
+  {#if section!=='clubs'}
+   {#key section}<OwnerLegends mine={section==='mine'} {now}/>{/key}
+  {:else}
   <div class="hof-toolbar">
     <SeasonSelect caption={L.season} label={L.seasonAria} value={season} {seasons} onpick={(v) => pickSeason(Number(v))} data-rn-season-select />
   </div>
@@ -272,4 +286,9 @@
       {@render plaques(clubWall, false)}
     {/if}
   {/if}
+{/if}
 </section>
+<style>
+ .rn-tabs{display:flex;gap:8px;margin-bottom:12px}
+ .rn-tabs button{flex:1 1 auto;min-width:0;white-space:normal;min-height:44px;padding:6px;font-size:var(--fs-body2)}
+</style>
