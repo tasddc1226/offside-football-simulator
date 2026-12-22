@@ -1,7 +1,10 @@
 // ───────── T-11-860f 길드 추천 카드 노출 실험(기본 꺼짐, 웹 · 앱 공용) ─────────
 // 가입 3일 안의 로그인 구단주를 프로필 해시로 반씩 나눠 A군 홈에만 길드 추천 카드를 보인다. B군은 카드 없이 같은 계측만 남긴다
 // (가입 여부와 상관없이 A군 전체 vs B군 전체를 비교, ITT). 길드 메뉴는 둘 다 열려 있다. 기획 docs/tracking/guild-community-plan.md 2.2.
+import { GUILD_LANGS, type GuildLang } from '@offside/contracts/guild';
+import { getLocale } from '@offside/contracts/i18n';
 import { storage } from '@offside/game/storage';
+import { fetchGuilds, type GuildCard } from './api/guild.js';
 import { GUILD_PROMO_ID } from './funnelEvents.js';
 import { fnv1a } from './retireExperiment.js';
 
@@ -100,4 +103,96 @@ export function takeGuildWelcomeNext(now = Date.now()): boolean {
   const on = welcomeAt > 0 && now - welcomeAt >= 0 && now - welcomeAt <= GUILD_WELCOME_NEXT_MS;
   if (on) setTimeout(() => (welcomeAt = 0), 0);
   return on;
+}
+
+// ───────── T-11-981 신규 환영 카드 2차: 추천 길드 한 곳 + 바로 가입 + 노출 제한(guildWelcome 2) ─────────
+// 12-15~21 운영: 카드는 1인당 21번 보였는데 6.6%만 눌렀고 7일 안 가입률은 6.7% 그대로였다. 카드가 길드 화면만 열어 가입은 거기서
+// 다시 골라야 했다. 2면 카드가 바로 가입할 수 있는 신규 환영 길드 한 곳을 보이고 그 자리에서 가입시킨다. 노출은 기기에서 줄인다.
+
+/** 신규 환영 카드 방식. 0 끔, 1 길드 찾기로 보내는 옛 카드, 2 추천 길드 + 바로 가입. */
+export const guildWelcomeMode = (values: { guildWelcome?: number }): 0 | 1 | 2 =>
+  values.guildWelcome! >= 2 ? 2 : values.guildWelcome! >= 1 ? 1 : 0;
+
+/** 목록에서 카드에 올릴 길드만 순서대로 고른다: 바로 가입 · 신규 환영 · 빈자리 · 가려지지 않은 이름. */
+export const welcomeGuildsOf = (items: readonly GuildCard[]): GuildCard[] =>
+  items.filter(
+    (g) => g.joinMode === 'open' && g.welcomeNew && g.members < g.max && g.name !== null,
+  );
+
+/**
+ * 추천 길드. 찾기 화면의 '신규 환영만' 첫 쪽(최근 활동 순, 서버 엣지 캐시 · 메모 1분)을 그대로 읽어 첫 길드를 준다 — 카드에서
+ * '다른 길드 보기'로 넘어가면 같은 메모를 써서 다시 부르지 않는다. 내 언어 길드가 없으면 모든 언어에서 한 번 더 찾는다.
+ * 없거나 실패면 null(카드를 그리지 않는다).
+ */
+export async function fetchWelcomeGuild(locale: string = getLocale()): Promise<GuildCard | null> {
+  const lang = (GUILD_LANGS as readonly string[]).includes(locale) ? (locale as GuildLang) : null;
+  for (const l of lang ? [lang, undefined] : [undefined]) {
+    const r = await fetchGuilds({ lang: l, welcome: true });
+    if (!r.ok || !r.data.open) return null;
+    const [first] = welcomeGuildsOf(r.data.items);
+    if (first) return first;
+  }
+  return null;
+}
+
+/** 노출 기록(기기). day: 마지막으로 보인 날, n: 그날 보인 횟수, days: 보인 날 수, until: 닫아서 숨기는 끝 시각. */
+export const GUILD_WELCOME_CAP_KEY = 'ft_guild_welcome_cap';
+/** 하루에 보이는 횟수(홈을 열 때마다 한 번). */
+export const GUILD_WELCOME_DAILY = 3;
+/** 닫으면 숨기는 기간. */
+export const GUILD_WELCOME_SNOOZE_MS = 3 * DAY_MS;
+/** 보이는 날 수 상한. */
+export const GUILD_WELCOME_MAX_DAYS = 7;
+
+type WelcomeCap = { day: string; n: number; days: number; until: number };
+const dayKey = (now: number) => {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+const int = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0);
+/** 저장소에 적지 못한 기록. 저장이 막힌 기기에서도 이번 실행 동안은 제한과 하루 한 번 계측이 지켜지게 한다. */
+let unsavedCap: WelcomeCap | null = null;
+function readCap(): WelcomeCap {
+  if (unsavedCap) return unsavedCap;
+  try {
+    const raw: unknown = JSON.parse(storage().getItem(GUILD_WELCOME_CAP_KEY) || 'null');
+    const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+    return {
+      day: typeof o.day === 'string' ? o.day : '',
+      n: int(o.n),
+      days: int(o.days),
+      until: int(o.until),
+    };
+  } catch {
+    return { day: '', n: 0, days: 0, until: 0 };
+  }
+}
+function writeCap(cap: WelcomeCap): void {
+  try {
+    storage().setItem(GUILD_WELCOME_CAP_KEY, JSON.stringify(cap));
+    unsavedCap = null;
+  } catch {
+    unsavedCap = cap;
+  }
+}
+
+/** 지금 카드를 보여도 되는가: 닫은 지 3일 안이 아니고, 오늘 3번을 채우지 않았고, 새 날이면 보인 날이 7일 미만. */
+export function guildWelcomeCapAllows(now: number): boolean {
+  const cap = readCap();
+  if (cap.until > now) return false;
+  return cap.day === dayKey(now) ? cap.n < GUILD_WELCOME_DAILY : cap.days < GUILD_WELCOME_MAX_DAYS;
+}
+
+/** 카드가 한 번 보였다고 적는다. 오늘 처음이면 true(노출 계측은 이때만 보낸다). */
+export function noteGuildWelcomeShown(now: number): boolean {
+  const cap = readCap();
+  const today = dayKey(now);
+  const first = cap.day !== today;
+  writeCap(first ? { ...cap, day: today, n: 1, days: cap.days + 1 } : { ...cap, n: cap.n + 1 });
+  return first;
+}
+
+/** 카드를 닫는다(3일 뒤 다시 보일 수 있다). */
+export function snoozeGuildWelcome(now: number): void {
+  writeCap({ ...readCap(), until: now + GUILD_WELCOME_SNOOZE_MS });
 }

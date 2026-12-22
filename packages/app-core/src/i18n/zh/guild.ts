@@ -229,6 +229,7 @@ export const guild: Translation<GuildMsgs> = {
   promoWelcomeTitle: '有歡迎新人的公會',
   promoWelcomeBody: '加入歡迎新人的公會，一起完成每週任務，也能在公會聊天室提問。',
   promoWelcomeOpen: '查看歡迎新人的公會',
+  promoJoin: '立即加入',
   rewardClaim: '領取獎勵',
   rewardDone: (p) => `已領取獎勵。${p.items}`,
   tabRank: '排名',

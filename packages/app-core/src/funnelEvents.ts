@@ -27,6 +27,9 @@
  *   구단주(실행마다 한 번, group a · b, exp_id). guild_promo_click · guild_promo_dismiss: A군 카드 누름 · 닫음.
  * - T-11-950 guild_welcome_view · guild_welcome_click · guild_welcome_dismiss: 새 구단주 신규 환영 길드 추천 카드 노출(홈에
  *   카드가 뜰 때마다) · 누름 · 닫음(밸런스 guildWelcome). guild 행동 목록에 둔다.
+ * - T-11-981 guildWelcome 2(추천 길드 한 곳 + 바로 가입): guild_welcome_view는 기기에서 하루 한 번만, guild_welcome_click은
+ *   '다른 길드 보기'를 누름, guild_welcome_join은 카드에서 바로 가입 성공(guild_join도 함께 보낸다), guild_welcome_join_fail은
+ *   가입 실패(reason = 허용 목록으로 접은 사유).
  * - T-11-970 오늘의 커리어: daily_tile_view(홈 칸이 보임, 실행마다 한 번. 웹은 절반 넘게
  *   화면에 들어왔을 때, 앱은 칸이 그려질 때) · daily_tile_press(칸을 누름) · daily_intro_view(소개 화면,
  *   실행마다 한 번) · daily_start(도전권을 새로 받아 시작) · daily_resume(이어 하기) · daily_finish(은퇴까지 끝냄). 칸 이벤트의
@@ -189,7 +192,9 @@ export type FunnelEvent =
   | { kind: 'daily'; action: 'tile_view' | 'tile_press'; state: DailyTileState }
   | { kind: 'daily'; action: DailyAction }
   | { kind: 'guild_exposure'; group: 'a' | 'b' }
-  | { kind: 'guild_promo'; action: 'click' | 'dismiss' };
+  | { kind: 'guild_promo'; action: 'click' | 'dismiss' }
+  /** T-11-981 신규 환영 카드 바로 가입 실패. reason은 서버 사유(없으면 실패 코드) 원문을 넘겨도 허용 목록으로 접는다. */
+  | { kind: 'guild_welcome_fail'; reason: unknown };
 
 /** T-11-970 오늘의 커리어 홈 칸이 보일 때 이 기기의 오늘 판 상태와, 칸 밖 단계. */
 const DAILY_TILE_STATES = ['none', 'playing', 'done'] as const;
@@ -221,8 +226,40 @@ export const GUILD_ACTIONS = [
   'welcome_view',
   'welcome_click',
   'welcome_dismiss',
+  // T-11-981 카드에서 바로 가입 성공.
+  'welcome_join',
 ] as const;
 export type GuildAction = (typeof GUILD_ACTIONS)[number];
+
+/**
+ * T-11-981 신규 환영 카드의 바로 가입 실패 사유. 서버 거절 코드를 짧은 이름으로 접는다. applied는 그사이 길드가 승인제로 바뀌어
+ * 가입 대신 신청이 들어간 경우, network는 서버 답을 받지 못한 경우다.
+ */
+export const GUILD_WELCOME_FAIL_REASONS = [
+  'full',
+  'cooldown',
+  'banned',
+  'joined',
+  'login',
+  'closed',
+  'gone',
+  'invite',
+  'applied',
+  'network',
+  'other',
+] as const;
+export type GuildWelcomeFailReason = (typeof GUILD_WELCOME_FAIL_REASONS)[number];
+const GUILD_WELCOME_FAIL_CODES: Record<string, GuildWelcomeFailReason> = {
+  GUILD_FULL: 'full',
+  GUILD_COOLDOWN: 'cooldown',
+  GUILD_BANNED: 'banned',
+  GUILD_JOINED: 'joined',
+  GOOGLE_LOGIN_REQUIRED: 'login',
+  GUILD_CLOSED: 'closed',
+  GUILD_NOT_FOUND: 'gone',
+  GUILD_INVITE_ONLY: 'invite',
+  applied: 'applied',
+};
 
 const OUTCOMES: readonly unknown[] = ['start', 'cancel', 'fail', 'linked', 'switched'];
 const fold = <T extends string>(list: readonly T[], raw: unknown): T =>
@@ -236,6 +273,19 @@ export const teamFailReason = (raw: unknown): TeamFailReason =>
     : typeof raw === 'string' && raw.startsWith('CUP_')
       ? 'CUP'
       : fold(TEAM_FAIL_REASONS, raw);
+
+export const guildWelcomeFailReason = (raw: unknown): GuildWelcomeFailReason =>
+  NO_ANSWER_CODES.includes(raw)
+    ? 'network'
+    : ((typeof raw === 'string' && Object.hasOwn(GUILD_WELCOME_FAIL_CODES, raw)
+        ? GUILD_WELCOME_FAIL_CODES[raw]
+        : undefined) ?? 'other');
+
+/** 다시 눌러 볼 만한 실패인가(연결 문제 · 모르는 오류). 그 밖의 사유는 다시 눌러도 같아서 버튼을 잠근다. */
+export const guildWelcomeRetryable = (raw: unknown): boolean => {
+  const reason = guildWelcomeFailReason(raw);
+  return reason === 'network' || reason === 'other';
+};
 
 /** 넣을 수 있는 은퇴 선수 수 구간. */
 export const playersBucket = (n: number): string =>
@@ -395,6 +445,11 @@ export function funnelParams(
     case 'guild_promo':
       if (e.action !== 'click' && e.action !== 'dismiss') return null;
       return { name: 'guild_promo_' + e.action, params: { exp_id: GUILD_PROMO_ID } };
+    case 'guild_welcome_fail':
+      return {
+        name: 'guild_welcome_join_fail',
+        params: { reason: guildWelcomeFailReason(e.reason) },
+      };
     default:
       return null;
   }

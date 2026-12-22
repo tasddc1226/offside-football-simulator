@@ -2,6 +2,8 @@
 // 로그인 구단주로 보이는 기기에서만 프로필을 확인해 가입 3일 안이면 군을 정한다. 두 군 모두 노출 계측을 남기고 A군에만 카드를 보인다.
 // T-11-950 실험 밖이면 신규 환영 추천(guildWelcome): 길드에 없고 첫 구단주 팀을 만든 지 guildWelcomeDays일 안이면 같은 자리에
 // 카드를 보이고, 누르면 찾기 화면을 '신규 환영만'으로 연다. 대상 판정은 앱을 열 때 부르는 받은 신청 수 조회(메모 5분)에 얹는다.
+// T-11-981 guildWelcome이 2면 같은 대상에게 추천 길드 한 곳과 '바로 가입'을 보이는 카드(HomeGuildWelcome)를 그린다. 그 카드는
+// 닫아도 3일 뒤 다시 보일 수 있어 옛 닫기 표시(다시 안 보임)를 따르지 않는다.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -14,6 +16,7 @@ import {
   guildPromoArm,
   guildPromoDismissed,
   guildWelcomeEligible,
+  guildWelcomeMode,
   openGuildWelcomeNext,
 } from '@offside/app-core/guildPromo';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
@@ -25,6 +28,7 @@ import { accountCache } from '../../store';
 import { useColors } from '../../theme/useColors';
 import { Btn, Card, Row, Txt } from '../../ui';
 import { Press } from '../../ui/Press';
+import { HomeGuildWelcome } from './HomeGuildWelcome';
 
 const balanceVersion = () => latestBalance().v;
 
@@ -46,6 +50,7 @@ export function HomeGuildPromo() {
   const card = armReady
     ? guildHomeCard(arm, guildWelcomeEligible(firstTeamAt, values, Date.now()))
     : null;
+  const joinCard = guildWelcomeMode(values) === 2;
   const welcome = card === 'welcome';
 
   useEffect(() => {
@@ -55,7 +60,7 @@ export function HomeGuildPromo() {
     if (arm) trackFunnel({ kind: 'guild_exposure', group: arm });
   }, [arm]);
   useEffect(() => {
-    if (!welcomeOn || dismissed) return;
+    if (!welcomeOn || (dismissed && !joinCard)) return;
     let live = true;
     void pendingCounts().then((n) => {
       if (live) setFirstTeamAt(n.firstTeamAt);
@@ -63,11 +68,12 @@ export function HomeGuildPromo() {
     return () => {
       live = false;
     };
-  }, [welcomeOn, dismissed]);
+  }, [welcomeOn, dismissed, joinCard]);
   useEffect(() => {
-    if (welcome && !dismissed) trackFunnel({ kind: 'guild', action: 'welcome_view' });
-  }, [welcome, dismissed]);
+    if (welcome && !joinCard && !dismissed) trackFunnel({ kind: 'guild', action: 'welcome_view' });
+  }, [welcome, joinCard, dismissed]);
 
+  if (welcome && joinCard) return <HomeGuildWelcome />;
   if (!card || dismissed) return null;
   return (
     <Card testID={welcome ? 'guild-promo-welcome' : 'guild-promo'}>

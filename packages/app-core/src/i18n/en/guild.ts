@@ -238,6 +238,7 @@ export const guild: Translation<GuildMsgs> = {
   promoWelcomeBody:
     'Join a guild that welcomes new owners, clear weekly missions together and ask questions in guild chat.',
   promoWelcomeOpen: 'See welcoming guilds',
+  promoJoin: 'Join now',
   rewardClaim: 'Claim reward',
   rewardDone: (p) => `Reward claimed. ${p.items}`,
   tabRank: 'Ranking',

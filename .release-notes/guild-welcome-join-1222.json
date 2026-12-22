@@ -1,0 +1,22 @@
+{
+  "id": "guild-welcome-join-1222",
+  "title": "홈에서 길드에 바로 가입해요",
+  "items": [
+    "새 구단주 홈에 신규 환영 길드를 한 곳 추천해 드려요. '바로 가입'을 누르면 그 자리에서 길드에 들어가요."
+  ],
+  "en": {
+    "title": "Join a guild from Home",
+    "items": ["New owners see one welcoming guild on Home. Tap Join now to get in right there."]
+  },
+  "ja": {
+    "title": "ホームからギルドにすぐ参加",
+    "items": [
+      "新しいオーナーのホームに初心者歓迎のギルドを1つおすすめします。「すぐ参加する」を押すとその場で参加できます。"
+    ]
+  },
+  "zh": {
+    "title": "在首頁直接加入公會",
+    "items": ["新老闆的首頁會推薦一個歡迎新人的公會，按下「立即加入」就能當場加入。"]
+  },
+  "availability": "web-app"
+}
