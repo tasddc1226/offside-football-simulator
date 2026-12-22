@@ -11,7 +11,7 @@ import {
 import { openInbox } from '../../platform/inbox';
 import { Btn, Txt } from '../../ui';
 import { SettingsCard, SettingsLabel, SettingsRow, Switch } from './parts';
-import { WEB_ORIGIN } from '../../platform/config';
+import { openWeb } from '../../platform/openWeb';
 import { dismissPushOffer } from '../../platform/pushOffer';
 import {
   loadPushPreferences,
@@ -193,7 +193,7 @@ export function PushSettings() {
         <Btn block onPress={() => openInbox()}>
           {L.openInbox}
         </Btn>
-        <Btn block onPress={() => void Linking.openURL(`${WEB_ORIGIN}/legal/privacy/#push`)}>
+        <Btn block onPress={() => openWeb('/legal/privacy/#push')}>
           {L.privacy}
         </Btn>
       </View>
