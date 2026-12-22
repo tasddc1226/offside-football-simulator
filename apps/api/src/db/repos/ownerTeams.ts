@@ -61,7 +61,7 @@ import { displayBodyColumns } from '../displayBody.js';
 import type { Db } from '../client.js';
 import { readInChunks } from '../chunk.js';
 import { runBatch } from './batch.js';
-import { honorsOf } from './firsts.js';
+import { achievementHistories } from './achievementHistories.js';
 import {
   cards,
   careerSeasons,
@@ -1403,66 +1403,32 @@ export async function seasonCareersOf(db: Db, profileId: string, season: number)
     // T-11-028 업적 점수가 공개 랭킹이 되므로 공개 순위에서 뺀 기록(자동 플레이)은 세지 않는다.
     eq(careers.hidden, 0),
   );
-  const [rows, seasons] = await db.batch([
-    db
-      .select({
-        id: careers.id,
-        pos: careers.pos,
-        dpos: careers.dpos,
-        caps: careers.caps,
-        ballon: careers.ballon,
-        trophies: careers.trophies,
-        awards: careers.awards,
-        apps: careers.apps,
-        goals: careers.goals,
-        assists: careers.assists,
-        legendScore: careers.legendScore,
-        nation: careers.nation,
-        retireAge: careers.retireAge,
-        retiredAt: careers.retiredAt,
-        peak: careers.peak,
-        itemTop: careers.itemTop,
-        legacyTier: careers.legacyTier,
-        rn: retiredNumbers.careerId,
-      })
-      .from(careers)
-      .leftJoin(retiredNumbers, eq(retiredNumbers.careerId, careers.id))
-      .where(mine),
-    // 선수가 많아도 바인딩 수 한도에 걸리지 않게 id 목록 대신 하위 질의로 고른다.
-    db
-      .select({
-        careerId: careerSeasons.careerId,
-        league: careerSeasons.league,
-        honorsJson: careerSeasons.honorsJson,
-        club: careerSeasons.club,
-        clubId: careerSeasons.clubId,
-        goals: careerSeasons.goals,
-        cs: careerSeasons.cs,
-        mil: careerSeasons.mil,
-        age: careerSeasons.age,
-        assists: careerSeasons.assists,
-      })
-      .from(careerSeasons)
-      .where(
-        inArray(careerSeasons.careerId, db.select({ id: careers.id }).from(careers).where(mine)),
-      ),
-  ]);
-  const byCareer = new Map<string, AchievementSeason[]>();
-  for (const r of seasons) {
-    const list = byCareer.get(r.careerId) ?? [];
-    list.push({
-      league: r.league,
-      honors: honorsOf(r.honorsJson),
-      club: r.club,
-      clubId: r.clubId,
-      goals: r.goals,
-      cs: r.cs,
-      mil: r.mil === 1,
-      age: r.age,
-      assists: r.assists,
-    });
-    byCareer.set(r.careerId, list);
-  }
+  const rows = await db
+    .select({
+      id: careers.id,
+      updatedAt: careers.updatedAt,
+      pos: careers.pos,
+      dpos: careers.dpos,
+      caps: careers.caps,
+      ballon: careers.ballon,
+      trophies: careers.trophies,
+      awards: careers.awards,
+      apps: careers.apps,
+      goals: careers.goals,
+      assists: careers.assists,
+      legendScore: careers.legendScore,
+      nation: careers.nation,
+      retireAge: careers.retireAge,
+      retiredAt: careers.retiredAt,
+      peak: careers.peak,
+      itemTop: careers.itemTop,
+      legacyTier: careers.legacyTier,
+      rn: retiredNumbers.careerId,
+    })
+    .from(careers)
+    .leftJoin(retiredNumbers, eq(retiredNumbers.careerId, careers.id))
+    .where(mine);
+  const byCareer = await achievementHistories(db, profileId, season, rows);
   return rows.map((r) => ({
     id: r.id,
     pos: r.pos,

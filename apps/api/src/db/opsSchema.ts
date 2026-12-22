@@ -112,3 +112,17 @@ export const kpiDaily = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.day, table.metric, table.dim] })],
 );
+
+// Only recorded on D1 overload. No binding values, raw URLs or player identifiers.
+export const d1Overloads = sqliteTable(
+  'd1_overloads',
+  {
+    bucket: text('bucket').notNull(),
+    scope: text('scope').notNull(),
+    operation: text('operation').notNull(),
+    cause: text('cause').notNull(),
+    failures: integer('failures').notNull(),
+    lastAt: text('last_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.bucket, t.scope, t.operation, t.cause] })],
+);

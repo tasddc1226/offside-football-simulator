@@ -1,3 +1,4 @@
+import { overloadCause, recordOverload } from '../status/pressure.js';
 import { ServerStatusSchema, successEnvelope } from '@offside/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
@@ -46,6 +47,29 @@ describe('서버 상태 집계 (T-11-321)', () => {
     await flushTallies(ctx.env.OPS_DB!, due!);
     const row = await ctx.env.OPS_DB!.prepare('SELECT * FROM api_status_buckets').first();
     expect(row).toMatchObject({ requests: 4, total_ms: 2000, slow: 1, errors: 1 });
+  });
+
+  it('aggregates resource bursts in ops only without retaining exception text', async () => {
+    const message =
+      'D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.';
+    expect(overloadCause(message)).toBe('resources');
+    expect(overloadCause('D1 DB is overloaded. Requests queued for too long')).toBe('queue');
+    expect(overloadCause('Network connection lost')).toBeNull();
+    for (const at of [T0 + 10, T0])
+      await recordOverload(ctx.env.OPS_DB, 'api', '/v1/careers/:careerId', 'resources', at);
+    expect((await ctx.env.OPS_DB!.prepare('SELECT * FROM d1_overloads').all()).results).toEqual([
+      {
+        bucket: bucketOf(T0),
+        scope: 'api',
+        operation: '/v1/careers/:careerId',
+        cause: 'resources',
+        failures: 2,
+        last_at: new Date(T0 + 10).toISOString(),
+      },
+    ]);
+    expect(
+      await ctx.env.DB.prepare("SELECT name FROM sqlite_master WHERE name='d1_overloads'").first(),
+    ).toBeNull();
   });
 
   it('사전 요청과 실시간 소켓은 세지 않는다', () => {

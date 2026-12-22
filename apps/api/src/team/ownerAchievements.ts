@@ -1,3 +1,6 @@
+import { opsOf } from '../db/client.js';
+import { logErrorText } from '../logError.js';
+import { overloadCause, recordOverload } from '../status/pressure.js';
 // T-11-028 구단주 한 명의 시즌 업적을 계산하고 점수를 적는다. 업적 화면(GET)·은퇴·팀 저장·팀 경기 뒤와 매일 cron이
 // 같은 길로 센다.
 import type { FormationId } from '@offside/contracts/owner-team';
@@ -348,9 +351,17 @@ export async function seasonAchGiftOf(
  */
 export async function refreshAfterChange(db: Db, profileId: string, season: number | null) {
   if (season === null) return;
-  const profile = await getProfile(db, profileId);
-  if (!profile || !hasAccount(profile) || profile.deletedAt) return;
-  await refreshOwnerAchievements(db, profile, season, new Date().toISOString(), true);
+  try {
+    const profile = await getProfile(db, profileId);
+    if (!profile || !hasAccount(profile) || profile.deletedAt) return;
+    await refreshOwnerAchievements(db, profile, season, new Date().toISOString(), true);
+  } catch (error) {
+    const cause = overloadCause(logErrorText(error, 2000));
+    const ops = opsOf(db);
+    if (cause && ops !== db)
+      await recordOverload(ops.$client, 'background', 'achievement-refresh', cause);
+    throw error;
+  }
 }
 
 /**

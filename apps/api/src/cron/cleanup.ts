@@ -39,6 +39,7 @@ const TARGETS: readonly { table: string; column: string; keepMs: number; ops?: t
   { table: 'translations', column: 'created_at', keepMs: 30 * DAY_MS },
   // T-11-321 서버 상태 화면(최근 30일만 보여 준다).
   { table: 'api_status_buckets', column: 'bucket', keepMs: 35 * DAY_MS, ops: true },
+  { table: 'd1_overloads', column: 'bucket', keepMs: 35 * DAY_MS, ops: true },
   // T-11-331 앱·웹 오류(마지막으로 본 지 35일 지난 것).
   { table: 'client_errors', column: 'last_at', keepMs: 35 * DAY_MS, ops: true },
   // T-11-865 오늘의 커리어 판은 30일(순위표 · 내 결과를 보여 주는 기간). day는 한국 날짜 문자열이라 UTC ISO 시각과 앞자리로
