@@ -544,7 +544,7 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
   guildWelcome: {
     group: 'team',
     label: '신규 환영 길드 추천', // i18n-ignore 운영 도구 설명
-    desc: "1이면 길드에 없고 첫 구단주 팀을 만든 지 '신규 환영 추천 일수' 안인 구단주 홈에 길드 카드를 보이고, 누르면 찾기 화면을 '신규 환영만'으로 연다. 길드 추천 카드 실험 대상은 실험이 정한다", // i18n-ignore 운영 도구 설명
+    desc: "1이면 길드에 없고 첫 구단주 팀을 만든 지 '신규 환영 추천 일수' 안인 구단주 홈에 길드 카드를 보이고, 누르면 찾기 화면을 '신규 환영만'으로 연다. 2면 카드가 추천 길드 한 곳과 바로 가입 버튼을 보이고 노출을 줄인다(하루 3번, 닫으면 3일 숨김, 모두 7일). 길드 추천 카드 실험 대상은 실험이 정한다", // i18n-ignore 운영 도구 설명
   },
   guildWelcomeDays: {
     group: 'team',

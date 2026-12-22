@@ -232,6 +232,7 @@ export const guild: Translation<GuildMsgs> = {
   promoWelcomeBody:
     '初心者歓迎のギルドで週間ミッションを一緒に進め、ギルドチャットで気軽に質問できます。',
   promoWelcomeOpen: '初心者歓迎のギルドを見る',
+  promoJoin: 'すぐ参加する',
   rewardClaim: '報酬を受け取る',
   rewardDone: (p) => `報酬を受け取りました。${p.items}`,
   tabRank: 'ランキング',

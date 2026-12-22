@@ -240,6 +240,7 @@ const ko = {
   promoWelcomeTitle: '새 구단주를 반기는 길드가 있어요',
   promoWelcomeBody: '신규 환영 길드에서 주간 미션을 함께 채우고 길드 채팅으로 궁금한 걸 물어봐요.',
   promoWelcomeOpen: '신규 환영 길드 보기',
+  promoJoin: '바로 가입',
   rewardClaim: '보상 받기',
   rewardDone: (p: { items: string }) => `보상을 받았어요. ${p.items}`,
   // T-11-929 길드 레벨 · 주간 길드 순위(밸런스 guildLevel · guildRank가 켜졌을 때만 보인다). 순위 보상은 없다.
