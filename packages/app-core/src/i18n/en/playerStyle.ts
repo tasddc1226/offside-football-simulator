@@ -41,6 +41,8 @@ export const playerStyle: Translation<typeof playerStyleText> = {
     'We send the crop to OpenAI (US) for safety screening and again for generation if approved. Abuse logs are typically kept for up to 30 days. You can decline and use local photos.',
   flag: 'Report inappropriate portrait',
   flagHint: 'Report this pixel portrait for staff to review?',
+  screenError: 'Photo check failed. No ticket used. Try again in a minute.',
+  invalidPhoto: 'Could not read the photo. Choose another photo. No ticket used.',
   blocked: 'Choose a clear photo of one face without documents or private details. No ticket used.',
   limited: 'Generation is limited right now. No ticket used.',
   erase: 'Move to trash',

@@ -374,3 +374,45 @@ it('expires at the boundary before the physical purge', async () => {
   expect(await r.json()).toMatchObject({ data: { entries: [] } });
   expect((await purgeTrash(db, expires)).meta.changes).toBe(1);
 });
+
+it('backs off after two screening failures without spending tickets, then accepts a fresh check', async () => {
+  const { cookie, profileId } = await issueGoogleCookie(ctx);
+  await ctx.env.DB.prepare("INSERT INTO portrait_grants(profile_id,period,qty) VALUES(?,'first',1)")
+    .bind(profileId)
+    .run();
+  const failed = vi.fn(async () => new Response(null, { status: 503 }));
+  vi.stubGlobal('fetch', failed);
+  const input = { kind: 'gift', version: 0 };
+  for (let i = 0; i < 2; i++) {
+    const res = await generate(cookie, input);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({
+      error: { details: { reason: 'PORTRAIT_SCREEN_ERROR' } },
+    });
+  }
+  expect((await generate(cookie, input)).status).toBe(409);
+  expect(failed).toHaveBeenCalledTimes(2);
+  expect(await open(cookie)).toMatchObject({ gift: 1, busy: false, version: 0 });
+  await ctx.env.DB.prepare('UPDATE portrait_events SET created=? WHERE profile_id=?')
+    .bind(new Date(Date.now() - 65000).toISOString(), profileId)
+    .run();
+  providerMock(good);
+  expect((await generate(cookie, input)).status).toBe(204);
+});
+it('keeps refusals blocked without calling image generation', async () => {
+  const { cookie, profileId } = await issueGoogleCookie(ctx);
+  await ctx.env.DB.prepare("INSERT INTO portrait_grants(profile_id,period,qty) VALUES(?,'first',1)")
+    .bind(profileId)
+    .run();
+  const refusal = vi.fn(async () =>
+    Response.json({
+      status: 'completed',
+      output: [{ type: 'message', content: [{ type: 'refusal' }] }],
+    }),
+  );
+  vi.stubGlobal('fetch', refusal);
+  const res = await generate(cookie, { kind: 'gift', version: 0 });
+  expect(await res.json()).toMatchObject({ error: { details: { reason: 'PORTRAIT_UNSAFE' } } });
+  expect(refusal).toHaveBeenCalledTimes(1);
+  expect((await open(cookie)).gift).toBe(1);
+});

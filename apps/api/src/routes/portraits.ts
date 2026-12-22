@@ -213,6 +213,7 @@ export function registerPortraitRoutes(app: Hono<AppEnv>) {
     const db = c.env.DB;
     const source = await sha256Hex(id + '|' + input.image);
     if (!(await reservePortrait(db, id, key, nowIso(), source, input))) throw fail();
+    let stage: 'input' | 'screen' | 'render' | 'store' = 'input';
     let event: string | null = null,
       state = 'invalid',
       mills = 0;
@@ -225,7 +226,9 @@ export function registerPortraitRoutes(app: Hono<AppEnv>) {
       const clean = cleanPhoto(input.image);
       state = 'error';
       mills = 2;
+      stage = 'screen';
       const decision = await reviewPhoto(c.env.PORTRAIT_API_KEY!, clean);
+      stage = 'store';
       if (decision !== 'allow') {
         state = decision;
         throw fail();
@@ -238,8 +241,10 @@ export function registerPortraitRoutes(app: Hono<AppEnv>) {
       )
         throw fail();
       mills = 56;
+      stage = 'render';
       const image = await render(c.env.PORTRAIT_API_KEY!, clean);
       if (!image) throw fail();
+      stage = 'store';
       const result = await db
         .prepare(
           'UPDATE portrait_renders SET image=? WHERE profile_id=? AND id=? AND image IS NULL',
@@ -248,12 +253,22 @@ export function registerPortraitRoutes(app: Hono<AppEnv>) {
         .run();
       if (!result.meta.changes) throw fail();
       state = 'success';
-    } catch {
+    } catch (e) {
+      if (state === 'error') {
+        const failure =
+          e instanceof Error && ['TimeoutError', 'AbortError', 'SyntaxError'].includes(e.name)
+            ? e.name
+            : 'unavailable';
+        console.warn(JSON.stringify({ job: 'portrait-failure', stage, failure }));
+      }
       await db
         .prepare('DELETE FROM portrait_renders WHERE profile_id=? AND id=? AND image IS NULL')
         .bind(id, key)
         .run();
-      throw conflictError({ ko, en, ja, zh }[reqLang(c)], 'PORTRAIT_' + state.toUpperCase());
+      throw conflictError(
+        { ko, en, ja, zh }[reqLang(c)],
+        stage === 'screen' ? 'PORTRAIT_SCREEN_ERROR' : 'PORTRAIT_' + state.toUpperCase(),
+      );
     } finally {
       if (event) {
         await finishScreen(db, event, state, mills).catch(() =>

@@ -10,6 +10,8 @@ type Result =
   | 'saved'
   | 'failed'
   | 'erased'
+  | 'screenError'
+  | 'invalidPhoto'
   | 'blocked'
   | 'limited'
   | 'eraseFailed'
@@ -119,9 +121,13 @@ export function createVault() {
         ? 'saved'
         : reason === 'PORTRAIT_LIMITED'
           ? 'limited'
-          : /^PORTRAIT_(FACE|UNSAFE|PRIVATE|INVALID)$/.test(reason)
-            ? 'blocked'
-            : 'failed',
+          : reason === 'PORTRAIT_SCREEN_ERROR'
+            ? 'screenError'
+            : reason === 'PORTRAIT_INVALID'
+              ? 'invalidPhoto'
+              : /^PORTRAIT_(FACE|UNSAFE|PRIVATE)$/.test(reason)
+                ? 'blocked'
+                : 'failed',
     );
   }
   return {
