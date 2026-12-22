@@ -43,6 +43,27 @@ export const BALANCE_SPEC = {
     step: 0.01,
     unit: 'pct',
   },
+  // 큰 무대 장면(발롱도르 시상식 · 월드컵 가는 길 등)을 자격을 갖춘 커리어에 처음 한 번 꼭 보여 준다. 0이면 다른 이벤트와 함께 추첨한다.
+  bigMoments: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // 아시안게임 · 올림픽에 뽑힐 23세 이하 해외파 미필 선수에게 차출 협상 장면을 꼭 보여 준다. 0이면 장면이 안 뜰 때 agRelease · olyRelease로 정해진다.
+  releaseTalk: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // 이 나이부터 만료 재계약을 지난 시즌 활약(10경기 · 평점 6.8)으로 정한다. 41이면 38~40세에는 재계약 제안이 없다. 38이면 공백이 없다.
+  veteranRenewAge: {
+    def: 41,
+    min: 38,
+    max: 41,
+    step: 1,
+  },
   growthScale: {
     def: 1,
     min: 0.5,

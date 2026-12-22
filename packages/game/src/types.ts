@@ -661,4 +661,8 @@ export interface EventDef {
   stage?: number;
   chain?: boolean;
   expireEnding?: string;
+  /** 큰 무대 장면. 밸런스 bigMoments가 켜지면 자격을 갖춘 뒤 처음 한 번은 추첨 없이 나온다(event-runner rollEvent). */
+  bigMoment?: true;
+  /** 답을 받지 않으면 결과가 조용히 정해지는 장면. 참이면 추첨 없이 먼저 나온다(차출 협상 — realevents.ts). */
+  mustAsk?: (s: GameState) => boolean;
 }

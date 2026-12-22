@@ -40,3 +40,16 @@ exports[`데일리 판 기록 → 재현 > 고정 조건 24판을 저널만으�
   "23 GK age35 seasons17 ops189 score288 7269613216661bd5",
 ]
 `;
+
+exports[`데일리 판 기록 → 재현 > 시즌 3 커리어 규칙(큰 무대 장면 · 차출 협상 보장 · 노장 재계약)을 켠 날도 저널만으로 같은 상태가 나온다 1`] = `
+[
+  "0 FW score376 e0e9c017ef23f1e0",
+  "1 MF score494 0cfa31eaea60007b",
+  "2 DF score463 afb1c256e46ebd3a",
+  "3 GK score284 76dcd67265fe6915",
+  "4 FW score389 c59c82a9f9f139b4",
+  "5 MF score425 e446d7e8e38b28bf",
+  "6 DF score500 21f3a2ff72eba286",
+  "7 GK score325 6713763fcf2e5fdc",
+]
+`;

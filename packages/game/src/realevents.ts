@@ -2,7 +2,8 @@
 import { clamp, ri, textPick } from './rng.js';
 import { leagueOf, addStat, addAttr, isPro, byPos, adFee } from './engine.js';
 import { ovr } from './attributes.js';
-import { callupScore, RELEASE } from './national.js';
+import { BAL } from './balance.js';
+import { callupScore, RELEASE, YOUTH_CALLUP } from './national.js';
 import { isKorean, nationOf } from './nation.js';
 import { DERBY_PAIRS, derbyText } from './derby.js';
 import type { EventDef, GameState } from './types.js';
@@ -53,6 +54,8 @@ function releaseEvent(o: {
       !(s.mil && (s.mil.exempt || s.mil.served)) &&
       (o.key !== 'ag' || nationOf(s).conf === 'AFC') &&
       callupScore(s) >= 62,
+    // 뽑힐 실력이 되는 선수에게만 꼭 묻는다 — 더 낮은 점수까지 보장하면 허락을 받고도 명단에서 빠지는 일이 잦아진다.
+    mustAsk: (s) => BAL.releaseTalk >= 1 && callupScore(s) >= YOUTH_CALLUP,
     text: (s) => (isKorean(s) ? [o.text, o.mil, o.rest] : [o.text, o.rest]).join(' '),
     choices: [
       {

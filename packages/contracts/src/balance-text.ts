@@ -46,6 +46,21 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '선택 뒤 반전 확률',
     desc: '선택지를 고른 뒤 능력치 반전이 붙을 확률',
   },
+  bigMoments: {
+    group: 'event',
+    label: '큰 무대 장면 첫 회 보장', // i18n-ignore 운영 도구 설명
+    desc: '1이면 발롱도르 시상식 · 월드컵 가는 길 같은 큰 무대 장면 10개가 자격을 갖춘 커리어에 처음 한 번은 추첨 없이 나온다. 구간마다 하나씩이고 두 번째부터는 추첨한다', // i18n-ignore 운영 도구 설명
+  },
+  releaseTalk: {
+    group: 'national',
+    label: '차출 협상 장면 보장', // i18n-ignore 운영 도구 설명
+    desc: '1이면 아시안게임 · 올림픽에 뽑힐 만한 23세 이하 해외파(병역이 남은 선수 · 다른 국적)에게 차출 협상 장면이 꼭 나온다. 0이면 장면이 안 뜰 때 허락 확률로 정해진다', // i18n-ignore 운영 도구 설명
+  },
+  veteranRenewAge: {
+    group: 'transfer',
+    label: '노장 재계약 시작 나이', // i18n-ignore 운영 도구 설명
+    desc: '이 나이부터 계약이 끝나면 지난 시즌 활약(10경기 이상 · 평균 평점 6.8 이상)으로 1년 재계약할 수 있다. 41이면 38~40세에는 구단이 재계약을 제안하지 않는다', // i18n-ignore 운영 도구 설명
+  },
   growthScale: {
     group: 'growth',
     label: '성장 배율',

@@ -59,6 +59,22 @@ describe('데일리 판 기록 → 재현', () => {
     expect(rows).toMatchSnapshot();
   });
 
+  it('시즌 3 커리어 규칙(큰 무대 장면 · 차출 협상 보장 · 노장 재계약)을 켠 날도 저널만으로 같은 상태가 나온다', () => {
+    const rows = Array.from({ length: 8 }, (_, i) => {
+      const spec = {
+        ...dailySpecOf(i),
+        bal: { v: 1, values: { bigMoments: 1, releaseTalk: 1, veteranRenewAge: 38 } },
+      };
+      const rec = playDaily(spec, 0x51ed + i * 31, { audit: true, reload: 0.05 });
+      expect(rec.stray, rec.strayAt.join('\n')).toBe(0);
+      const a = dailyCanonical(rec.run.s, rec.rng);
+      const rep = replayDaily(spec, JSON.parse(JSON.stringify(rec.run.j)) as DailyJournal);
+      expect(rep.ok && dailyCanonical(rep.s, rep.rng)).toBe(a);
+      return `${i} ${rec.run.s.pos} score${legendScore(rec.run.s)} ${digest(a)}`;
+    });
+    expect(rows).toMatchSnapshot();
+  });
+
   it('기록 중 · 재현 때 서버의 최신 밸런스 · 구단 전력표가 바뀌어도 결과가 같다(고정 버전 모드)', () => {
     const spec = dailySpecOf(3);
     setLatestBalance({ version: 401, values: { potMean: 62 } });
