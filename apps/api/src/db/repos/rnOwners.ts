@@ -12,16 +12,15 @@ type Group = {
 
 // One edge snapshot for all pages, seasons and personal lookups. Only the internal
 // grouping knows profile ids. Never copy a custom club name or a private player's id.
-export async function readOwners(db: Db) {
-  const { results } = await db.$client
-    .prepare(
-      `SELECT c.profile_id profileId,p.nickname,
+// Start with the small retired-number table. A freely reordered join scanned every
+// visible career on cold caches, blocking other D1 requests for seconds.
+export const RN_OWNERS_SQL = `SELECT c.profile_id profileId,p.nickname,
  r.season,r.club_id clubId,r.number,r.granted_at grantedAt,c.public_name name,
  CASE WHEN c.public_name IS NOT NULL THEN r.career_id END careerId
- FROM retired_numbers r JOIN careers c ON c.id=r.career_id
- JOIN profiles p ON p.id=c.profile_id WHERE c.hidden=0 AND p.deleted_at IS NULL`,
-    )
-    .all<Entry>();
+ FROM retired_numbers r CROSS JOIN careers c ON c.id=r.career_id
+ CROSS JOIN profiles p ON p.id=c.profile_id WHERE c.hidden=0 AND p.deleted_at IS NULL`;
+export async function readOwners(db: Db) {
+  const { results } = await db.$client.prepare(RN_OWNERS_SQL).all<Entry>();
   return groupOwners(results);
 }
 export function groupOwners(entries: Entry[]) {

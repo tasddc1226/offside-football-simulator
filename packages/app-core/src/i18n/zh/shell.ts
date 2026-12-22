@@ -26,6 +26,7 @@ export const shell: Translation<ShellMsgs> = {
   newsReleaseNew: '有新的更新說明',
   newsNoticeNew: '有新的公告',
   updateAlert: '更新通知',
+  loadFailureWeb: '部分內容載入失敗。請確認連線後重新整理。',
   updateBodyWeb: '新版本已推出。重新整理即可立即套用。',
   updateBtnWeb: '重新整理',
   footGuide: '遊戲指南',

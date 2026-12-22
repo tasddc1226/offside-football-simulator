@@ -88,9 +88,11 @@ export default {
     };
     // 시즌 일정(게이지가 확정한 마감·다음 시즌)을 먼저 입힌다 — 아래 결산·보존·게이지가 같은 일정을 본다.
     await loadSeasonSchedule(env.DB, true).catch(logged('season-schedule'));
+    if (overloaded) return;
     await purgeTrash(env.DB, new Date(controller.scheduledTime).toISOString()).catch(
       logged('portrait-trash'),
     );
+    if (overloaded) return;
     if (controller.cron === '0 19 * * *') {
       // Bounded daily retention; FK SET NULL removes stale purchase attribution too.
       await env.DB.prepare(
@@ -99,6 +101,7 @@ export default {
         .bind(new Date(controller.scheduledTime - 90 * 86400_000).toISOString())
         .run()
         .catch(logged('acquisition-retention'));
+      if (overloaded) return;
       let completed = false;
       await runDailyTick(env, controller.scheduledTime)
         .then((daily) => {
@@ -106,7 +109,6 @@ export default {
         })
         .finally(() => runInfraHealth(env, Date.now(), completed).catch(logged('infra-health')));
     } else {
-      if (overloaded) return;
       // T-11-488 개막 예약한 밸런스를 새 시즌 첫 실행에서 켠다(새 커리어가 바로 받게 맨 앞에서).
       await runScheduledBalance(createDb(env.DB), new Date(controller.scheduledTime).toISOString())
         .then(async (r) => {
@@ -288,6 +290,7 @@ export default {
       // Yield bulk work when the primary is already rejecting maintenance requests.
       if (daily?.status === 'retry' && /overloaded|Network connection lost/.test(daily.error ?? ''))
         return;
+      if (overloaded) return;
       await runSeasonEventsArchive(env, controller.scheduledTime)
         .then(
           (r) =>
@@ -317,20 +320,25 @@ export default {
           })
           .catch(logged('backup'));
       mark('runBackupStep');
+      if (overloaded) return;
       if (env.AUTOMATION_HIDE_DISABLED !== '1')
         await sweepAutomation(env.DB, controller.scheduledTime, true).catch(logged('automation'));
       mark('sweepAutomation');
+      if (overloaded) return;
       await updateClubStrength(env, controller.scheduledTime).catch(logged('club-strength'));
       mark('updateClubStrength');
       // T-11-865 받는 시간이 끝난 날을 한 번 확정한다(상위 판 재현 · 연속 참여). 재현이 무거워 시즌 결산 · 컵 같은 앞 단계를
       // 밀지 않게 뒤쪽에 둔다. 끝난 날은 메모만 보고 지나간다.
+      if (overloaded) return;
       await runDailyFinal(env, controller.scheduledTime).catch(logged('daily-final'));
       mark('runDailyFinal');
       // Health samples describe the database now, after the preceding cron work has finished.
+      if (overloaded) return;
       await runInfraHealth(env, Date.now(), daily?.status === 'complete').catch(
         logged('infra-health'),
       );
       mark('runInfraHealth');
+      if (overloaded) return;
       // T-11-156 서버 최초 기록 전체 재계산을 제한된 조각만큼 이어 간다 — 공개 목록 조회가 조각을 기다리지 않게. 시간 한도까지
       // 돌 수 있어 앞 단계를 밀지 않게 맨 끝에 둔다. 피크와 백업 조각을 읽은 틱에는 쉰다(T-11-643).
       const rescanBudget = firstsRescanBudgetMs(controller.scheduledTime, backupRan);

@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { updateState } from './update.svelte.js';
   import { tn } from '@offside/game/i18n/names';
   // ui.ts renderHome() 포트 (156~182줄)
   import { PHASES, LAST_PHASE, posLabel } from '@offside/game/data';
@@ -25,6 +26,19 @@
   import { homeOrder, NO_HOME_TODO, type HomeBlock, type HomeTodo } from '@offside/app-core/homeOrder';
   import { onboardLikely } from '@offside/app-core/onboardSlot';
 
+  // Share the module promise across the cards. One failed download reports once;
+  // the career controls still work and the reload remains the player's choice.
+  function unavailable(error: unknown) {
+    updateState.failed = updateState.ready = true;
+    window.reportError?.(error);
+    return null;
+  }
+  const homeCards = import('./homeCards.js').catch(error => {
+    onboardHold = false;
+    return unavailable(error);
+  });
+  const homePrompts = import('./homePrompts.js').catch(unavailable);
+
   const firstHome = !homeShown.seen;
   homeShown.seen = true;
   const live = $derived(!!appState.G && !appState.G.retired);
@@ -35,7 +49,7 @@
   // T-11-900 안내 카드 자리(첫 화면에서 한 번만 센다). 카드가 안내를 불러오면(있든 없든) 자리를 놓는다.
   let onboardHold = $state(onboardLikely());
   $effect(() => {
-    void import('@offside/app-core/homeTodo').then(({ loadHomeTodo }) => loadHomeTodo()).then((t) => (todo = t));
+    void import('@offside/app-core/homeTodo').then(({ loadHomeTodo }) => loadHomeTodo()).then((t) => (todo = t)).catch(unavailable);
   });
 </script>
 
@@ -83,7 +97,7 @@
     </section>
   {/if}
   <!-- T-11-865 · T-11-970 오늘의 커리어(열려 있을 때만 보인다)는 히어로 바로 아래. 첫 화면 번들 밖 지연 청크, 불러오는 동안 같은 높이의 뼈대를 둔다(CLS, 지난번에 닫혀 있었으면 두지 않는다). -->
-  {#await import('./daily/HomeDaily.svelte')}{#if !dailyTileOff()}<div class="sk-block" style="height:80px"></div>{/if}{:then { default: HomeDaily }}<HomeDaily />{/await}
+  {#await homeCards}{#if !dailyTileOff()}<div class="sk-block" style="height:80px"></div>{/if}{:then widgets}{#if widgets}<widgets.HomeDaily />{/if}{/await}
   <!-- T-11-435 히어로 아래 블록 순서는 app-core homeOrder 한 곳에서 정한다(앱과 같다). 받을 선물 · 오늘 출석이 있으면 그 블록이
        히어로 바로 아래로 올라온다. 키 있는 each라 순서가 바뀌어도 블록을 다시 만들지 않고 옮기기만 한다. -->
   {#each order as block (block)}
@@ -108,11 +122,11 @@
       <!-- T-11-864b 가입 3일 안 '오늘 할 3가지'(작은 카드, 출석과 같은 메모 조회). 첫 화면 번들 밖 지연 청크. -->
       <!-- T-11-900 맨 위라 늦게 들어오면 아래를 민다 — 안내 기간일 것 같은 기기는 자리를 먼저 비워 둔다(style.css .onboard-slot). -->
       <div class="onboard-wrap" class:onboard-slot={onboardHold} class:tall={onboardHold && live}>
-        {#await import('./HomeOnboarding.svelte') then { default: HomeOnboarding }}<HomeOnboarding onsettled={() => (onboardHold = false)} />{/await}
+        {#await homeCards then widgets}{#if widgets}<widgets.HomeOnboarding onsettled={() => (onboardHold = false)} />{/if}{/await}
       </div>
       <!-- 진행 중이면 이어 하기 안내 뒤, 새 방문이면 미리 그린 라이브와 안내 뒤에 이벤트를 둔다.
            늦게 받은 이벤트 카드가 첫 화면을 밀거나 이어 하기 동선을 가리지 않게 한다. -->
-      {#await import('./HomeXmasGate.svelte') then { default: HomeXmasGate }}<HomeXmasGate />{/await}
+      {#await homeCards then widgets}{#if widgets}<widgets.HomeXmasGate />{/if}{/await}
     {:else if block === 'cup'}
       <!-- T-11-145 · T-11-418 컵 · 리그 소식은 한 줄 두 칸으로(하나만 있으면 한 칸). 신청은 각 대회 화면. 첫 화면 번들 밖 지연 청크. -->
       <div class="home-events">
@@ -121,13 +135,13 @@
       </div>
     {:else if block === 'gift'}
       <!-- 홈 선물 칸 · 시즌 업적 보상(T-11-386, 받으면 사라진다. T-11-472 구단주 선물은 없앴다). 첫 화면 번들 밖 지연 청크. -->
-      {#await import('./HomeGift.svelte') then { default: HomeGift }}<HomeGift />{/await}
+      {#await homeCards then widgets}{#if widgets}<widgets.HomeGift />{/if}{/await}
     {:else if block === 'attendance'}
       <!-- T-11-360 출석 체크 한 줄 입구 + 하루 한 번 뜨는 출석 창(보상은 로그인한 구단주만). 첫 화면 번들 밖 지연 청크. -->
-      {#await import('./HomeAttendance.svelte')}<div class="card" style="min-height:52px;box-sizing:border-box" aria-hidden="true"></div>{:then { default: HomeAttendance }}<HomeAttendance auto={firstHome} />{/await}
+      {#await homeCards}<div class="card" style="min-height:52px;box-sizing:border-box" aria-hidden="true"></div>{:then widgets}{#if widgets}<widgets.HomeAttendance auto={firstHome} />{/if}{/await}
     {:else if block === 'teamRank'}
       <!-- T-11-864a 내 팀 구간 순위 한 줄(출석과 같은 메모 조회, 팀이 없으면 없다). 첫 화면 번들 밖 지연 청크. -->
-      {#await import('./HomeTeamRank.svelte') then { default: HomeTeamRank }}<HomeTeamRank />{/await}
+      {#await homeCards then widgets}{#if widgets}<widgets.HomeTeamRank />{/if}{/await}
     {:else if block === 'live'}
       <!-- T-10-122 이적 · 서버 최초 기록 전광판은 같은 서버 소식인 라이브 현황 바로 위에 둔다. -->
       <HomeTicker />
@@ -138,10 +152,10 @@
   {#if import.meta.env.VITE_PORTRAITS==='1' && live && appState.G && !appState.G.daily && !appState.ownerConflict}
     {#await import('./PortraitIntro.svelte') then {default: Intro}}<Intro cid={appState.G.cid} trophy={appState.G.trophies.length>0}/>{/await}
   {/if}
-  {#await import('./guild/HomeGuildPromo.svelte') then { default: HomeGuildPromo }}<HomeGuildPromo />{/await}
+  {#await homeCards then widgets}{#if widgets}<widgets.HomeGuildPromo />{/if}{/await}
   <!-- T-11-290 오프사이드 컵 우승 팝업 — 웹을 열어 홈에 왔을 때 한 번(결승 뒤 일주일, 기기마다 '다시 보지 않기'). 배너와 같은 응답. -->
-  {#await import('./cup/CupChampionPopup.svelte') then { default: CupChampionPopup }}<CupChampionPopup />{/await}
-  {#await import('./PartnerPopup.svelte') then { default: PartnerPopup }}<PartnerPopup />{/await}
+  {#await homePrompts then widgets}{#if widgets}<widgets.CupChampionPopup />{/if}{/await}
+  {#await homePrompts then widgets}{#if widgets}<widgets.PartnerPopup />{/if}{/await}
   <div class="tiles">
     <!-- T-11-080f 구단주 화면을 거치지 않고 이적시장으로 바로 간다(뒤로 가기는 홈으로). 홈에서는 서버를 부르지 않는다. -->
     <button class="tile tile-link" data-act="home-market" onclick={() => go('market')}>
@@ -163,7 +177,7 @@
   <!-- 공지 · 릴리즈 노트를 합친 최근 글. 새 소식 확인과 같은 요청을 함께 쓰도록 홈과 같이 그린다. 순위는 하단 기록실에서 본다. -->
   <HomeNews />
   <!-- T-11-802 의견 보내기 한 줄(소식 아래 · 푸터 위). 문구 · 시트는 첫 화면 번들 밖 지연 청크, 불러오는 동안 같은 높이를 잡는다(CLS). -->
-  {#await import('./HomeVoice.svelte')}<div class="card" style="min-height:64px;box-sizing:border-box" aria-hidden="true"></div>{:then { default: HomeVoice }}<HomeVoice />{/await}
+  {#await homePrompts}<div class="card" style="min-height:64px;box-sizing:border-box" aria-hidden="true"></div>{:then widgets}{#if widgets}<widgets.HomeVoice />{/if}{/await}
   <!-- 푸터는 홈 맨 아래라 첫 화면 번들 밖 지연 청크로(소식은 앱 시작 때 새 글 점과 같은 요청을 함께 써야 해서 그대로 둔다). -->
   {#await import('./SiteFooter.svelte') then { default: SiteFooter }}<SiteFooter />{/await}
   <!-- T-11-015 라운지 채팅으로 가는 떠 있는 버튼(하단 메뉴 위). -->

@@ -27,6 +27,7 @@ const ko = {
   newsReleaseNew: '새 릴리즈 노트가 올라왔어요',
   newsNoticeNew: '새로운 공지가 올라왔어요',
   updateAlert: '업데이트 알림',
+  loadFailureWeb: '화면 일부를 불러오지 못했어요. 연결을 확인한 뒤 새로고침해 주세요.',
   updateBodyWeb: '새 버전이 나왔어요. 새로고침하면 바로 적용돼요.',
   updateBtnWeb: '새로고침',
   footGuide: '게임 가이드',

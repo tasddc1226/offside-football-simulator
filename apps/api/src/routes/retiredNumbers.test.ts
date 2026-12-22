@@ -1,3 +1,4 @@
+import { RN_OWNERS_SQL } from '../db/repos/rnOwners.js';
 import {
   RnBoardSchema,
   RnBookSchema,
@@ -449,6 +450,17 @@ describe('영구결번 (T-10-076)', () => {
     expect(await check(C)).toBeNull();
   });
 
+  it('drives the owner snapshot from retired numbers and only probes careers and profiles by key', async () => {
+    const { results } = await ctx.env.DB.prepare('EXPLAIN QUERY PLAN ' + RN_OWNERS_SQL).all<{
+      detail: string;
+    }>();
+    const plan = results.map((r) => r.detail);
+    expect(plan[0]).toMatch(/^SCAN r\b/);
+    for (const alias of ['c', 'p'])
+      expect(
+        plan.some((step) => step.startsWith('SEARCH ' + alias + ' ') && step.includes('id=?')),
+      ).toBe(true);
+  });
   it('구단주 순위는 계정별로 합산하고 비공개 이름·숨긴 선수와 내부 키를 보호한다', async () => {
     await retire(A, skyBlue(10), '같은이름');
     await retire(B, skyBlue(11), '같은이름');

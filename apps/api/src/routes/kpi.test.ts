@@ -141,9 +141,9 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
         until: mid,
         autoRenew: false,
         verifiedAt: mid,
-        // 앞선 구독은 실험 시작 전이어야 한다. '어제 - 30일'만 쓰면 2026-12-22(KST)부터 시작일 뒤로 넘어가 관리자도 대상으로 세진다.
+        // 실행일이 바뀌어도 기존 구독은 할인 실험 시작 전이어야 한다.
         createdAt: new Date(
-          Math.min(Date.parse(mid) - 30 * 86_400_000, Date.parse(MEMBER_INTRO_START) - 86_400_000),
+          Math.min(Date.parse(mid) - 30 * 86_400_000, Date.parse(MEMBER_INTRO_START) - 1),
         ).toISOString(),
       },
       // T-11-774 어제 처음 구독한 다른 구단주(실험 대상). 위 관리자는 앞선 구독이 있어 대상이 아니다.

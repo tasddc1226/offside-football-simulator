@@ -1,0 +1,20 @@
+{
+  "id": "stability-1222",
+  "availability": "web-app",
+  "title": "홈 화면과 AI 초상화 안정성 개선",
+  "items": [
+    "홈 화면을 불러올 때 요청 수를 줄이고, 사진 검사에 실패했을 때 다시 시도할 방법을 안내해요."
+  ],
+  "en": {
+    "title": "Home and AI portrait stability",
+    "items": ["Home makes fewer requests. Failed photo checks now explain how to try again."]
+  },
+  "ja": {
+    "title": "ホームとAIポートレートの安定性向上",
+    "items": ["ホームの通信回数を減らし、写真の確認に失敗したときの再試行方法を表示します。"]
+  },
+  "zh": {
+    "title": "改善首頁與 AI 肖像的穩定性",
+    "items": ["減少首頁的請求次數，並在照片檢查失敗時說明如何重試。"]
+  }
+}
