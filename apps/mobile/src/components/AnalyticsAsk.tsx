@@ -2,6 +2,7 @@
 // 스위치만 있어서 대부분 '선택 전'으로 남았다. 고르기 전에는 닫히지 않고, 고른 뒤에는 설정 스위치로만 바꾼다.
 // 동의 전에는 아무것도 보내지 않는 것은 그대로다(analytics-native). 출석 · 컵 우승 창은 이 창이 떠 있는 동안 저절로 뜨지 않는다.
 import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 import { settingsText as L } from '@offside/app-core/i18n/ko/settings';
 import { nativeAnalytics } from '../analytics';
 import { openWeb } from '../platform/openWeb';
@@ -11,6 +12,9 @@ import { PopSheet } from '../ui/PopSheet';
 /** 동의를 묻는 창이 떠 있어야 하는지(다른 창이 저절로 뜨기 전에 본다). */
 export const analyticsAskPending = () =>
   nativeAnalytics.enabled() && nativeAnalytics.getConsent() === 'unknown';
+
+/** iOS는 Meta로 보내지 않고, 이 분석이 추적이 아님을 밝힌다(심사 5.1.1(iv)). 설정 화면도 같이 쓴다. */
+export const analyticsBody = () => (Platform.OS === 'ios' ? L.analyticsBodyIos : L.analyticsBody);
 
 export function AnalyticsAsk() {
   const consent = useSyncExternalStore(nativeAnalytics.onConsent, nativeAnalytics.getConsent);
@@ -22,7 +26,7 @@ export function AnalyticsAsk() {
         {L.analyticsTitle}
       </Txt>
       <Txt v="sm" tone="muted">
-        {L.analyticsBody}
+        {analyticsBody()}
       </Txt>
       <Txt
         v="sm"

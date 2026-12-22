@@ -35,6 +35,8 @@ export const settings: Translation<SettingsMsgs> = {
   namePublicBody:
     "Your player's name appears in Home live, the Hall of Fame and server firsts. Turn it off to show something like 'An anonymous striker' from next season's records. Avoid using real names.",
   analyticsTitle: 'App analytics (optional)',
+  analyticsBodyIos:
+    'If you agree, Google Analytics measures screen visits, career start, progress and retirement, plus device, app version and session info. It is not used to track you across other companies’ apps or websites. Player names, account details and save files are never sent. You can turn it off anytime, and nothing is sent before you agree.',
   analyticsBody:
     'If you agree, Google Analytics measures screen visits, career start, progress and retirement, plus device, app version and session info. On Android, the app also tells Meta it was installed and opened, to measure installs from ads. Player names, account details and save files are never sent. You can turn it off anytime, and nothing is sent before you agree.',
   help: 'Help',
