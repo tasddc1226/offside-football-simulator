@@ -33,6 +33,7 @@ import { glossaryText as GL } from '@offside/app-core/i18n/ko/glossary';
 import { voiceText as VT } from '@offside/app-core/i18n/ko/voice';
 import { VoiceSheet } from '../voice/VoiceSheet';
 import { openWeb } from '../../platform/openWeb';
+import { analyticsBody } from '../../components/AnalyticsAsk';
 import { appBuildInfo } from '../../platform/updates';
 import { prefs } from '../../store';
 import { setBarAutoHide } from '../../ui/navBar';
@@ -329,7 +330,7 @@ export default function Settings() {
       {nativeAnalytics.enabled() ? (
         <SettingsCard>
           <SettingsRow>
-            <SettingsLabel eyebrow="Privacy" title={L.analyticsTitle} muted={L.analyticsBody} />
+            <SettingsLabel eyebrow="Privacy" title={L.analyticsTitle} muted={analyticsBody()} />
             <Switch
               value={consent === 'granted'}
               onChange={(on) => nativeAnalytics.setConsent(on ? 'granted' : 'denied')}

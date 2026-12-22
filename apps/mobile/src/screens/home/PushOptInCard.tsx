@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AppState, Linking, View } from 'react-native';
+import { AppState, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSnapshot } from 'valtio';
 import { pushState } from '../../platform/push';
@@ -8,7 +8,7 @@ import { checkPushOffer, pushOffer, pushOfferReady } from '../../platform/pushOf
 import { appState } from '../../store';
 import { useColors } from '../../theme/useColors';
 import { Btn, Card, Txt } from '../../ui';
-import { WEB_ORIGIN } from '../../platform/config';
+import { openWeb } from '../../platform/openWeb';
 import { homeMoreText } from '@offside/app-core/i18n/ko/homeMore';
 
 export function PushOptInCard() {
@@ -82,7 +82,7 @@ export function PushOptInCard() {
         kind="ghost"
         style={{ alignSelf: 'flex-start' }}
         testID="push-opt-in-privacy"
-        onPress={() => void Linking.openURL(`${WEB_ORIGIN}/legal/privacy/#push`)}
+        onPress={() => openWeb('/legal/privacy/#push')}
       >
         {homeMoreText.pushPrivacy}
       </Btn>

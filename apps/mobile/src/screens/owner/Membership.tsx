@@ -18,7 +18,7 @@ import { settingsText as SL } from '@offside/app-core/i18n/ko/settings';
 import { MEMBERSHIP_PRODUCT_ID } from '@offside/contracts/membership';
 import { LoadState, type LoadStatus } from '../../components/LoadState';
 import { SupporterCrest } from '../../ui/SupporterCrest';
-import { WEB_ORIGIN } from '../../platform/config';
+import { openWeb } from '../../platform/openWeb';
 import {
   joinMembership,
   membership,
@@ -202,7 +202,7 @@ export function Membership({ onClose }: { onClose: () => void }) {
                     <Press
                       key={path}
                       style={{ justifyContent: 'center', minHeight: 44 }}
-                      onPress={() => void Linking.openURL(`${WEB_ORIGIN}/legal/${path}/`)}
+                      onPress={() => openWeb(`/legal/${path}/`)}
                     >
                       <Txt v="sm" tone="muted" style={{ textDecorationLine: 'underline' }}>
                         {label}
