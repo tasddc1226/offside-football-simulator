@@ -8,6 +8,7 @@
   import { fetchWelcomeGuild, guildWelcomeCapAllows, noteGuildWelcomeShown, openGuildWelcomeNext, snoozeGuildWelcome } from '@offside/app-core/guildPromo';
   import { guildLevelTag, guildName } from '@offside/app-core/guildView';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
+  import { guildWelcomeRetryable } from '@offside/app-core/funnelEvents';
   import { trackFunnel } from '../../analytics/index.js';
   import { toast } from '../helpers.js';
   import { go } from '../nav.js';
@@ -16,6 +17,8 @@
   let busy = $state(false);
   let fail = $state('');
   let full = $state(false);
+  // 다시 눌러도 같은 실패(쿨다운 · 추방 · 이미 길드원 등)면 버튼을 잠근다.
+  let locked = $state(false);
 
   onMount(() => {
     if (!guildWelcomeCapAllows(Date.now())) return;
@@ -38,6 +41,7 @@
       trackFunnel({ kind: 'guild_welcome_fail', reason: r.error.reason ?? r.error.code });
       fail = r.error.message;
       full = r.error.reason === 'GUILD_FULL';
+      locked = !guildWelcomeRetryable(r.error.reason ?? r.error.code);
       return;
     }
     // 그사이 길드가 승인제로 바뀌었으면 가입 대신 신청이 들어간다 — 길드 화면에서 신청을 보여 준다.
@@ -76,7 +80,7 @@
     </div>
     {#if guild.intro}<p class="fs-sm guild-promo-intro">{guild.intro}</p>{/if}
     {#if fail}<p class="fs-sm guild-promo-fail" role="alert" data-guild-promo-fail>{fail}</p>{/if}
-    <button class="btn btn-primary btn-block" data-act="guild-promo-join" disabled={busy || full} onclick={() => void join()}>{full ? L.full : L.promoJoin}</button>
+    <button class="btn btn-primary btn-block" data-act="guild-promo-join" disabled={busy || locked} onclick={() => void join()}>{full ? L.full : L.promoJoin}</button>
     <button class="btn btn-ghost btn-block" data-act="guild-promo-open" onclick={others}>{L.browseOthers}</button>
   </section>
 {/if}

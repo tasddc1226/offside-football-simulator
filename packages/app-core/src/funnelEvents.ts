@@ -281,6 +281,12 @@ export const guildWelcomeFailReason = (raw: unknown): GuildWelcomeFailReason =>
         ? GUILD_WELCOME_FAIL_CODES[raw]
         : undefined) ?? 'other');
 
+/** 다시 눌러 볼 만한 실패인가(연결 문제 · 모르는 오류). 그 밖의 사유는 다시 눌러도 같아서 버튼을 잠근다. */
+export const guildWelcomeRetryable = (raw: unknown): boolean => {
+  const reason = guildWelcomeFailReason(raw);
+  return reason === 'network' || reason === 'other';
+};
+
 /** 넣을 수 있는 은퇴 선수 수 구간. */
 export const playersBucket = (n: number): string =>
   !(n > 0) ? '0' : n < 5 ? '1_4' : n < 11 ? '5_10' : '11_plus';

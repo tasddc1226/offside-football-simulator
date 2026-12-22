@@ -12,6 +12,7 @@ import {
   openGuildWelcomeNext,
   snoozeGuildWelcome,
 } from '@offside/app-core/guildPromo';
+import { guildWelcomeRetryable } from '@offside/app-core/funnelEvents';
 import { guildLevelTag, guildName } from '@offside/app-core/guildView';
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 import { trackFunnel } from '../../analytics';
@@ -28,6 +29,8 @@ export function HomeGuildWelcome() {
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState('');
   const [full, setFull] = useState(false);
+  // 다시 눌러도 같은 실패(쿨다운 · 추방 · 이미 길드원 등)면 버튼을 잠근다.
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     if (!guildWelcomeCapAllows(Date.now())) return;
@@ -53,6 +56,7 @@ export function HomeGuildWelcome() {
       trackFunnel({ kind: 'guild_welcome_fail', reason: r.error.reason ?? r.error.code });
       setFail(r.error.message);
       setFull(r.error.reason === 'GUILD_FULL');
+      setLocked(!guildWelcomeRetryable(r.error.reason ?? r.error.code));
       return;
     }
     // 그사이 길드가 승인제로 바뀌었으면 가입 대신 신청이 들어간다. 길드 화면에서 신청을 보여 준다.
@@ -64,7 +68,7 @@ export function HomeGuildWelcome() {
     go('guild');
   };
   return (
-    <Card testID="guild-promo-join">
+    <Card testID="guild-promo-join-card">
       <View style={{ gap: 8 }}>
         <Row gap={8} wrap={false} style={{ justifyContent: 'space-between' }}>
           <Txt v="h3" style={{ flex: 1 }}>
@@ -123,7 +127,7 @@ export function HomeGuildWelcome() {
           kind="primary"
           block
           testID="guild-promo-join"
-          disabled={busy || full}
+          disabled={busy || locked}
           onPress={() => void join()}
         >
           {full ? L.full : L.promoJoin}

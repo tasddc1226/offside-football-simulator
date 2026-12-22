@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setStorage } from '@offside/game/storage';
 import type { GuildCard } from './api/guild.js';
-import { funnelParams, guildWelcomeFailReason } from './funnelEvents.js';
+import { funnelParams, guildWelcomeFailReason, guildWelcomeRetryable } from './funnelEvents.js';
 import {
   GUILD_PROMO_ID,
   GUILD_PROMO_NEW_MS,
@@ -296,7 +296,7 @@ describe('신규 환영 카드 노출 제한', () => {
     expect(guildWelcomeCapAllows(T0 + 30 * DAY)).toBe(false);
   });
 
-  it('저장값이 깨졌거나 저장소를 못 써도 보인다', () => {
+  it('저장값이 깨졌거나 저장소를 못 써도 보이고, 이번 실행 동안은 제한과 하루 한 번 계측이 지켜진다', () => {
     setStorage({
       getItem: () => '{"day":3,"n":"x"',
       setItem: () => {
@@ -305,7 +305,15 @@ describe('신규 환영 카드 노출 제한', () => {
     });
     expect(guildWelcomeCapAllows(T0)).toBe(true);
     expect(noteGuildWelcomeShown(T0)).toBe(true);
+    for (let i = 1; i < GUILD_WELCOME_DAILY; i++) expect(noteGuildWelcomeShown(T0 + i)).toBe(false);
+    expect(guildWelcomeCapAllows(T0 + 1000)).toBe(false);
     expect(() => snoozeGuildWelcome(T0)).not.toThrow();
+    expect(guildWelcomeCapAllows(T0 + 2 * 24 * 60 * 60 * 1000)).toBe(false);
+    // 저장이 다시 되면 기기 기록으로 돌아간다.
+    const mem = new Map<string, string>();
+    setStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) });
+    snoozeGuildWelcome(T0);
+    expect(mem.has('ft_guild_welcome_cap')).toBe(true);
   });
 });
 
@@ -328,5 +336,10 @@ describe('바로 가입 계측', () => {
     expect(guildWelcomeFailReason('NETWORK_ERROR')).toBe('network');
     expect(guildWelcomeFailReason('toString')).toBe('other');
     expect(guildWelcomeFailReason(undefined)).toBe('other');
+    // 다시 눌러도 같은 실패는 버튼을 잠근다(같은 실패 계측이 반복되지 않게).
+    expect(guildWelcomeRetryable('NETWORK_ERROR')).toBe(true);
+    expect(guildWelcomeRetryable('SOMETHING_NEW')).toBe(true);
+    expect(guildWelcomeRetryable('GUILD_FULL')).toBe(false);
+    expect(guildWelcomeRetryable('GUILD_COOLDOWN')).toBe(false);
   });
 });

@@ -150,7 +150,10 @@ const dayKey = (now: number) => {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 };
 const int = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0);
+/** 저장소에 적지 못한 기록. 저장이 막힌 기기에서도 이번 실행 동안은 제한과 하루 한 번 계측이 지켜지게 한다. */
+let unsavedCap: WelcomeCap | null = null;
 function readCap(): WelcomeCap {
+  if (unsavedCap) return unsavedCap;
   try {
     const raw: unknown = JSON.parse(storage().getItem(GUILD_WELCOME_CAP_KEY) || 'null');
     const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
@@ -167,8 +170,9 @@ function readCap(): WelcomeCap {
 function writeCap(cap: WelcomeCap): void {
   try {
     storage().setItem(GUILD_WELCOME_CAP_KEY, JSON.stringify(cap));
+    unsavedCap = null;
   } catch {
-    // 저장소를 못 쓰면 이번 화면에서만 적용된다.
+    unsavedCap = cap;
   }
 }
 
