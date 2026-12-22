@@ -122,6 +122,7 @@ describe('T-10-070 매일 정리', () => {
       user_voices: 1,
       translations: 1,
       api_status_buckets: 0,
+      d1_overloads: 0,
       client_errors: 0,
       daily_runs: 0,
     });

@@ -1,3 +1,4 @@
+import { overloadCause, recordOverload } from '../status/pressure.js';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { AppError } from '../errors.js';
@@ -77,6 +78,11 @@ function recordStatus(c: Context<AppEnv>, status: number, durationMs: number) {
     ctx = c.executionCtx;
   } catch {
     return; // executionCtx가 없는 실행(app.request 테스트)에서는 세지도 쓰지도 않는다.
+  }
+  if (status >= 500 && c.error) {
+    const cause = overloadCause(logErrorText(c.error, 2000));
+    if (cause)
+      ctx.waitUntil(recordOverload(c.env.OPS_DB, 'api', c.req.routePath || 'unmatched', cause));
   }
   const due = recordRequest(Date.now(), durationMs, status);
   if (!due) return;

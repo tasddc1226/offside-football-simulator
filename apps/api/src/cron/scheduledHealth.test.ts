@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createTestD1, type TestD1 } from '../test/d1.js';
 import { DAILY_META_KEY } from './daily.js';
-import { INFRA_HEALTH_META_KEY } from './infraHealth.js';
+import { recordOverload } from '../status/pressure.js';
+import { INFRA_HEALTH_META_KEY, runInfraHealth } from './infraHealth.js';
 
 vi.mock('./workflowHealth.js', () => ({
   readWorkflowHealth: vi.fn(async (at: number) => ({
@@ -35,6 +36,7 @@ afterAll(async () => {
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
+  await ctx.env.OPS_DB!.prepare('DELETE FROM d1_overloads').run();
   await ctx.env.DB.prepare('DELETE FROM app_meta WHERE key IN (?,?)')
     .bind(DAILY_META_KEY, INFRA_HEALTH_META_KEY)
     .run();
@@ -90,6 +92,13 @@ it('defers the five-minute tick after a wrapped D1 overload and resumes on the n
   );
   await worker.scheduled(cron, ctx.env);
   expect(runDailyTick).not.toHaveBeenCalled();
+  expect(
+    await ctx.env
+      .OPS_DB!.prepare(
+        "SELECT failures FROM d1_overloads WHERE scope='cron' AND operation='season-schedule' AND cause='queue'",
+      )
+      .first('failures'),
+  ).toBe(1);
   await worker.scheduled({ ...cron, scheduledTime: NOW + 300_000 }, ctx.env);
   expect(runDailyTick).toHaveBeenCalledOnce();
 });
@@ -99,4 +108,11 @@ it('defers the daily trigger when the season schedule hits D1 overload', async (
   vi.mocked(loadSeasonSchedule).mockRejectedValueOnce(new Error('D1 DB is overloaded'));
   await worker.scheduled({ cron: '0 19 * * *', scheduledTime: NOW, noRetry: () => {} }, ctx.env);
   expect(runDailyTick).not.toHaveBeenCalled();
+});
+
+it('surfaces overloads until the next clean hour', async () => {
+  const env = { ...ctx.env, ENVIRONMENT: 'production' };
+  await recordOverload(ctx.env.OPS_DB, 'api', '/v1/owner-team', 'resources', NOW - 1000);
+  expect((await runInfraHealth(env, NOW))?.issues).toContain('d1-overload-detected');
+  expect((await runInfraHealth(env, NOW + 3700000))?.issues).not.toContain('d1-overload-detected');
 });

@@ -43,6 +43,7 @@ import { EDGE, STALE } from './edgeKeys.js';
 import { runSeasonClose } from './team/seasonClose.js';
 import { runDailyRank } from './team/dailyRank.js';
 import { runGuildWeeks } from './cron/guildWeeks.js';
+import { overloadCause, recordOverload } from './status/pressure.js';
 import { logErrorText } from './logError.js';
 import { liveMapDue, refreshLiveMap } from './db/repos/liveMap.js';
 
@@ -73,9 +74,13 @@ export default {
   // 중간에 끊겼다(실행 기록은 success). 핸들러가 기다리면 cron은 15분까지 돈다.
   async scheduled(controller: ScheduledController, env: Bindings) {
     let overloaded = false;
-    const logged = (job: string) => (e: unknown) => {
+    const logged = (job: string) => async (e: unknown) => {
       const error = logErrorText(e);
-      if (/D1 DB is overloaded/i.test(error)) overloaded = true;
+      const cause = overloadCause(logErrorText(e, 2000));
+      if (cause) {
+        overloaded = true;
+        await recordOverload(env.OPS_DB, 'cron', job, cause);
+      }
       console.error(JSON.stringify({ level: 'error', job, error }));
     };
     // T-11-715 단계마다 걸린 시간 — 1.5초가 넘으면 남긴다(D1을 오래 붙잡은 단계를 과부하 시각과 맞춰 찾는다).
@@ -104,10 +109,16 @@ export default {
       if (overloaded) return;
       let completed = false;
       await runDailyTick(env, controller.scheduledTime)
-        .then((daily) => {
+        .then(async (daily) => {
+          if (daily?.status === 'retry' && overloadCause(daily.error ?? ''))
+            await logged('daily-step')(daily.error);
           completed = daily?.status === 'complete';
         })
-        .finally(() => runInfraHealth(env, Date.now(), completed).catch(logged('infra-health')));
+        .finally(() =>
+          overloaded
+            ? undefined
+            : runInfraHealth(env, Date.now(), completed).catch(logged('infra-health')),
+        );
     } else {
       // T-11-488 개막 예약한 밸런스를 새 시즌 첫 실행에서 켠다(새 커리어가 바로 받게 맨 앞에서).
       await runScheduledBalance(createDb(env.DB), new Date(controller.scheduledTime).toISOString())
@@ -206,7 +217,7 @@ export default {
         })
         .catch((e: unknown) => {
           cupChanged = true;
-          logged('cup')(e);
+          return logged('cup')(e);
         });
       mark('runCup');
       // T-11-418b 오프사이드 리그: 배치 안내 → 배치 → 시각이 된 경기 → 알림. 공개 조회는 엣지 캐시가 짧아(30 · 60초) 지우지 않는다.
@@ -260,7 +271,7 @@ export default {
         if (created.length || capped.length || opened.length) cupChanged = true;
       } catch (error) {
         cupChanged = true;
-        logged('cup-autopilot')(error);
+        await logged('cup-autopilot')(error);
       }
       mark('runCupAutopilot');
       // T-11-616 새 신고(이름 · 채팅 · 댓글)를 5분 단위로 묶어 운영 알림 채널에 알린다. 실패해도 신고와 다음 단계는 그대로다.
@@ -283,10 +294,10 @@ export default {
       if (overloaded) return;
       // Daily work has its own durable cursor and precedes bulk backup/archive work.
       const daily = await runDailyTick(env, controller.scheduledTime).catch((e: unknown) => {
-        logged('daily-step')(e);
         return { status: 'retry' as const, error: logErrorText(e) };
       });
       mark('runDailyTick');
+      if (daily?.status === 'retry') await logged('daily-step')(daily.error);
       // Yield bulk work when the primary is already rejecting maintenance requests.
       if (daily?.status === 'retry' && /overloaded|Network connection lost/.test(daily.error ?? ''))
         return;

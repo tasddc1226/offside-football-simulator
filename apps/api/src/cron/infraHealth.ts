@@ -1,3 +1,4 @@
+import { bucketOf } from '../status/metrics.js';
 import { inspectBackupRecovery, type BackupRecovery } from './backupRecovery.js';
 import type { Bindings } from '../env.js';
 import { readWorkflowHealth, type WorkflowObservation } from './workflowHealth.js';
@@ -170,6 +171,19 @@ export async function runInfraHealth(
   const workflow = await readWorkflowHealth(now, env.BACKUP);
   result.resourceWorkflow = workflow.observation;
   result.issues.push(...workflow.issues);
+  // Include the previous report boundary even after delayed cron ticks. A failed
+  // counter read is not evidence that the primary was healthy.
+  if (env.OPS_DB) {
+    const since = Math.min(previous?.at ?? now, now - HOUR_MS);
+    const recent = await env.OPS_DB.prepare(
+      'SELECT 1 FROM d1_overloads WHERE bucket >= ?1 AND last_at >= ?2 LIMIT 1',
+    )
+      .bind(bucketOf(since), new Date(since).toISOString())
+      .first()
+      .catch(() => 'unavailable');
+    if (recent === 'unavailable') result.issues.push('d1-overload-counter-unavailable');
+    else if (recent) result.issues.push('d1-overload-detected');
+  }
   // Compare-and-set the complete report, including samples. Concurrent triggers can
   // inspect R2, but only one commits; failed writes leave the hour retryable.
   const saved = await env.DB.prepare(
