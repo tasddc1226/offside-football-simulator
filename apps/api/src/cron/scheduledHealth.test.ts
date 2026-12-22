@@ -93,3 +93,10 @@ it('defers the five-minute tick after a wrapped D1 overload and resumes on the n
   await worker.scheduled({ ...cron, scheduledTime: NOW + 300_000 }, ctx.env);
   expect(runDailyTick).toHaveBeenCalledOnce();
 });
+
+it('defers the daily trigger when the season schedule hits D1 overload', async () => {
+  vi.mocked(runDailyTick).mockClear();
+  vi.mocked(loadSeasonSchedule).mockRejectedValueOnce(new Error('D1 DB is overloaded'));
+  await worker.scheduled({ cron: '0 19 * * *', scheduledTime: NOW, noRetry: () => {} }, ctx.env);
+  expect(runDailyTick).not.toHaveBeenCalled();
+});

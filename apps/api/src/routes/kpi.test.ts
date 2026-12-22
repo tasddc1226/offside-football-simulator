@@ -141,7 +141,10 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
         until: mid,
         autoRenew: false,
         verifiedAt: mid,
-        createdAt: new Date(Date.parse(mid) - 30 * 86_400_000).toISOString(),
+        // 실행일이 바뀌어도 기존 구독은 할인 실험 시작 전이어야 한다.
+        createdAt: new Date(
+          Math.min(Date.parse(mid) - 30 * 86_400_000, Date.parse(MEMBER_INTRO_START) - 1),
+        ).toISOString(),
       },
       // T-11-774 어제 처음 구독한 다른 구단주(실험 대상). 위 관리자는 앞선 구독이 있어 대상이 아니다.
       {

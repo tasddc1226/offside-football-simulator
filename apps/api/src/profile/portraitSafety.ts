@@ -92,12 +92,17 @@ export async function reviewPhoto(key: string, image: string) {
       },
     }),
   });
-  if (!res.ok) throw new Error('Screen unavailable');
+  if (!res.ok) {
+    console.warn(JSON.stringify({ job: 'portrait-screen', failure: 'http', status: res.status }));
+    throw new Error('Screen unavailable');
+  }
   const r = await res.json<{
     status: string;
     output: { type: string; content?: { type: string; text: string }[] }[];
   }>();
   const parts = r.output.filter((o) => o.type === 'message').flatMap((o) => o.content ?? []);
+  // A refusal must never be treated as a transient failure or passed to generation.
+  if (parts.some((p) => p.type === 'refusal')) return 'unsafe';
   if (r.status !== 'completed' || parts.length !== 1 || parts[0]?.type !== 'output_text')
     throw new Error('Incomplete screening');
   const { result } = JSON.parse(parts[0].text) as { result: unknown };

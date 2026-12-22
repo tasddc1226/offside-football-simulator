@@ -8,7 +8,7 @@
 
 {#if updateState.ready}
   <aside class="update-banner" aria-label={L.updateAlert} transition:fly={{ y: -16, duration: dur(200) }}>
-    <span>{L.updateBodyWeb}</span>
-    <button class="btn btn-accent btn-sm" data-act="reload" onclick={() => location.reload()}>{L.updateBtnWeb}</button>
+    <span role="status">{updateState.failed ? L.loadFailureWeb : L.updateBodyWeb}</span>
+    <button class="btn btn-accent btn-sm" style="min-height:44px" data-act="reload" onclick={() => location.reload()}>{L.updateBtnWeb}</button>
   </aside>
 {/if}

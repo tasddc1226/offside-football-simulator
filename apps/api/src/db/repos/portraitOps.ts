@@ -35,6 +35,8 @@ export async function beginScreen(
       : await sha256Hex(env.PORTRAIT_API_KEY + '|' + now.slice(0, 10) + '|' + ip);
   const event = crypto.randomUUID();
   const hour = new Date(Date.parse(now) - 3600000).toISOString();
+  // Two failed safety checks in one minute: stop re-sending the photo until the window clears.
+  // mills=2 is screening only; generation failures use 56. Never block a paid retry for a render error.
   // Reserve before external I/O. Shared networks only cap free grants, never paid retries.
   const r = await db
     .prepare(
@@ -42,9 +44,21 @@ export async function beginScreen(
  SELECT ?2,?3,?4,?5,?6,'screen',?7 WHERE ${spent}+?7<=?8
  AND NOT EXISTS(SELECT 1 FROM portrait_stops WHERE scope IN ('generation',?4))
  AND (?5 IS NULL OR ?6!='gift' OR (SELECT count(*) FROM portrait_events WHERE network=?5 AND created>=?9 AND kind='gift')<30)
+ AND (SELECT count(*) FROM portrait_events WHERE profile_id=?4 AND created>=?10 AND state='error' AND mills=2)<2
  AND (SELECT count(*) FROM portrait_events WHERE profile_id=?4 AND created>=?9 AND state IN ('unsafe','private','face','invalid'))<6`,
     )
-    .bind(monthStart(now), event, now, id, network, kind, cost, limit, hour)
+    .bind(
+      monthStart(now),
+      event,
+      now,
+      id,
+      network,
+      kind,
+      cost,
+      limit,
+      hour,
+      new Date(Date.parse(now) - 60000).toISOString(),
+    )
     .run();
   return r.meta.changes ? event : null;
 }

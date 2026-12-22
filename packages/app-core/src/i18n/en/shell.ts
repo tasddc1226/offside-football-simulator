@@ -27,6 +27,7 @@ export const shell: Translation<ShellMsgs> = {
   newsReleaseNew: 'New release notes are out',
   newsNoticeNew: 'A new notice is up',
   updateAlert: 'Update alert',
+  loadFailureWeb: 'Some content failed to load. Check your connection and refresh.',
   updateBodyWeb: 'A new version is out. Refresh to apply it.',
   updateBtnWeb: 'Refresh',
   footGuide: 'Game guide',

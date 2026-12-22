@@ -95,3 +95,21 @@ it('moves recoverably and restores without sending image data or duplicate reque
   expect(api).toHaveBeenCalledTimes(5);
   expect(vault.snapshot().status).toBe('restored');
 });
+it.each([
+  ['PORTRAIT_SCREEN_ERROR', 'screenError'],
+  ['PORTRAIT_INVALID', 'invalidPhoto'],
+  ['PORTRAIT_UNSAFE', 'blocked'],
+])('reports %s without automatically sending the input again', async (reason, status) => {
+  const vault = createVault();
+  const page = { ok: true, data: { gift: 1, entries: [], enabled: true, version: 0 } };
+  api
+    .mockReset()
+    .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce({ ok: false, error: { reason } })
+    .mockResolvedValueOnce(page);
+  await vault.refresh();
+  vault.prepare('photo');
+  await vault.confirm('photo');
+  expect(api).toHaveBeenCalledTimes(3);
+  expect(vault.snapshot()).toMatchObject({ status, page: { gift: 1 } });
+});

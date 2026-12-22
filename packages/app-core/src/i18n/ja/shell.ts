@@ -26,6 +26,7 @@ export const shell: Translation<ShellMsgs> = {
   newsReleaseNew: '新しいアップデート情報があります',
   newsNoticeNew: '新しいお知らせがあります',
   updateAlert: 'アップデートのお知らせ',
+  loadFailureWeb: '一部を読み込めませんでした。接続を確認して再読み込みしてください。',
   updateBodyWeb: '新しいバージョンが出ました。再読み込みするとすぐに反映されます。',
   updateBtnWeb: '再読み込み',
   footGuide: 'ゲームガイド',

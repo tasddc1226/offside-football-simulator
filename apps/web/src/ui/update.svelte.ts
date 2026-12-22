@@ -4,7 +4,7 @@
 // 배너를 띄운다 — 자동 새로고침은 하지 않는다(진행 중인 화면을 갑자기 날리지 않게).
 import { APP_VERSION } from './helpers.js';
 
-export const updateState = $state({ ready: false });
+export const updateState = $state({ ready: false, failed: false });
 
 const MIN_GAP_MS = 60_000;
 const INTERVAL_MS = 10 * 60_000;
@@ -35,6 +35,7 @@ export function watchForUpdates(): void {
   // 빌드의 동적 import는 모두 Vite 프리로드 헬퍼를 거쳐, 청크를 못 불러오면 이 이벤트가 온다.
   // T-11-447 preventDefault는 하지 않는다. 막으면 import가 실패 대신 undefined로 끝나 부르는 쪽의 실패 처리가 돌지 않는다.
   window.addEventListener('vite:preloadError', () => {
+    updateState.failed = true;
     updateState.ready = true;
   });
 }

@@ -41,6 +41,8 @@ export const playerStyle: Translation<typeof playerStyleText> = {
     '裁切後的照片會傳至美國 OpenAI 進行安全檢查，通過後再傳一次以生成肖像。防濫用紀錄通常最多保留 30 天。拒絕仍可使用一般照片。',
   flag: '檢舉不當肖像',
   flagHint: '檢舉後營運團隊會審查這張像素肖像。要檢舉嗎？',
+  screenError: '無法完成照片檢查。未扣券，請於 1 分鐘後再試。',
+  invalidPhoto: '無法讀取照片，請選擇其他照片。未扣券。',
   blocked: '請選擇只有一張清晰人臉且不含文件或個資的照片。未扣券。',
   limited: '目前限制生成。未扣券。',
   erase: '移到垃圾桶',
