@@ -327,7 +327,8 @@ export default function Settings() {
         </SettingsRow>
       </SettingsCard>
 
-      {nativeAnalytics.enabled() ? (
+      {/* T-11-988 iOS에서 앱 추적을 허용하지 않았으면 이용 분석이 꺼져 있어 스위치도 두지 않는다. */}
+      {nativeAnalytics.choosable() ? (
         <SettingsCard>
           <SettingsRow>
             <SettingsLabel eyebrow="Privacy" title={L.analyticsTitle} muted={analyticsBody()} />

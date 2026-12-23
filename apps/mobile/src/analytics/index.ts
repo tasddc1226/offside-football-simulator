@@ -14,6 +14,7 @@ import { onClubSignal, setClubAccountKey } from '@offside/app-core/clubSignals';
 import { profileKey } from '@offside/app-core/retireExperiment';
 import { RETIRE_EXP_STORE } from '@offside/app-core/retireExpMetrics';
 import { kv } from '../platform/setup';
+import { askTracking } from '../platform/tracking';
 import { accountCache } from '../store';
 
 // No web measurement ID, user ID, URL, campaign or gameplay state crosses this boundary.
@@ -52,6 +53,8 @@ async function load(): Promise<NativeAnalyticsSDK | null> {
 }
 export const nativeAnalytics = createNativeAnalytics({
   enabled,
+  // T-11-988 iOS는 앱 추적 허용(ATT) 답을 받은 뒤에만 묻고 켠다(startTracking).
+  tracking: Platform.OS === 'ios' ? 'pending' : 'allowed',
   load,
   readConsent: () => parseConsent(kv.getString(CONSENT_KEY)),
   writeConsent: (value) => kv.set(CONSENT_KEY, value),
@@ -88,6 +91,11 @@ function accountKeyNow(): string | null | undefined {
 export const { retireExp } = nativeAnalytics;
 /** T-11-856 은퇴 화면 '다음 판' 실험 계측(웹 analytics retireNext와 같은 이벤트). */
 export const { retireNext } = nativeAnalytics;
+/** 첫 화면이 뜬 뒤 한 번. iOS 앱 추적 허용 창을 묻고 답을 이용 분석에 넘긴다. */
+export async function startTracking() {
+  if (Platform.OS !== 'ios') return;
+  nativeAnalytics.setTracking((await askTracking()) ? 'allowed' : 'blocked');
+}
 setClubAccountKey(accountKeyNow);
 configureMilestones(() => enabled() && nativeAnalytics.getConsent() === 'granted', accountKeyNow);
 // 서버가 팀 저장 · 구단 경기 결과를 돌려준 순간(api/team). 요청 당시 계정 키와 함께 넘긴다.
