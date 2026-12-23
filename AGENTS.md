@@ -1,7 +1,7 @@
 # Working agreement
 
 - Mobile first (2026-10-03): 모든 UI 작업은 모바일 최적화를 우선한다. 좁은 화면의 가독성, 터치 배치·조작, 하단 메뉴와 저장 버튼의 가림, 가로 넘침을 실제 로컬 모바일 화면에서 확인한다. 편집 중에는 타입·린트와 화면 확인만 하고, 검증 범위는 `docs/operations/ci-test-policy.md`를 따른다(웹을 바꿨으면 푸시 전에 빌드·번들 검사, e2e는 푸시 뒤 PR 검사에서 한 번).
-- Implementation is done directly by the main agent session (Codex or Claude Code; 2026-09-24, supersedes the "delegate to Sonnet 5" rule). Subagents are used only for independent, parallelizable work (copy writing, test backfill, unrelated features) and must implement directly without re-delegating.
+- Implementation is done directly by the main agent session (Codex or Claude Code). Subagents are used only for independent, parallelizable work (copy writing, test backfill, unrelated features) and must implement directly without re-delegating.
 - The main session reviews, verifies, merges and deploys its own changes.
 - Protect the backend (2026-09-25): request data only when it is actually needed. Load on open, never refetch the same data on every screen entry, and avoid N+1 and polling. Web GETs go through `cachedGet`. Public reads never look up the session (`resolveSession` only where required). Shared public GETs use `edgeCached` with a `purgeEdge` on every write that changes them. New sort/filter queries ship with an index. See "백엔드 보호 · 요청 최소화 규칙" in `CLAUDE.md`.
 - User-facing copy (2026-10-02): follow `docs/tracking/copy-style.md` (canonical). Ending labels are save keys; never rename them without a migration.
