@@ -505,6 +505,19 @@ describe('T-11-792 login, season team and tutorial funnel', () => {
     await h.a.settled();
     expect(h.events).toEqual([]);
   });
+  it('T-11-987 sends season recap views with auto and picked in the name, only with consent', async () => {
+    for (const [initial, names] of [
+      ['granted', ['recap_view_auto_s2', 'recap_end_pick_s2']],
+      ['denied', []],
+    ] as const) {
+      const h = setup({ initial });
+      await h.a.settled();
+      h.a.funnel({ kind: 'recap', action: 'view', via: 'auto', season: 2 });
+      h.a.funnel({ kind: 'recap', action: 'end', via: 'pick', season: 2 });
+      await h.a.settled();
+      expect(h.events.map((e) => e.name).filter((n) => n.startsWith('recap_'))).toEqual(names);
+    }
+  });
   it('sends allowlisted values only and folds unknown reasons', async () => {
     const h = setup({ initial: 'granted' });
     await h.a.settled();

@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { OwnerArchive } from '@offside/app-core/ownerArchive';
+  import { trackFunnel } from '../../analytics/index.js';
   import { ownerProfileText as L } from '@offside/app-core/i18n/ko/ownerProfile';
   import { honorViews } from '@offside/app-core/seasonRecap';
   import { ownerTierOf } from '@offside/contracts/owner-tier';
@@ -38,6 +39,9 @@
     if (view.expanded && !Detail) void import('../SeasonRecap.svelte').then((m) => { Detail = m.default; });
     if (view.detail?.status === 'ready') appState.recapNew = false;
   });
+  function seen(action: 'view' | 'end', season: number) {
+    for (const e of archive.seen(action, season)) trackFunnel(e);
+  }
   function players() {
     appState.playersSeason = view.season;
     appState.playersView = 'records';
@@ -97,7 +101,7 @@
               <div id="archive-detail" class="archive-detail" in:fade={{ duration: dur(160) }}>
                 {#if view.detailLoading}<Skeleton rows={4} />
                 {:else if view.detailError}<p role="status">{L.archiveError}</p><button class="btn" data-act="archive-retry" onclick={() => archive.expand(true)}>{L.retry}</button>
-                {:else if view.detail && Detail}<Detail embedded record={view.detail} />{/if}
+                {:else if view.detail && Detail}<Detail embedded record={view.detail} onseen={seen} />{/if}
               </div>
             {/if}
           {/if}

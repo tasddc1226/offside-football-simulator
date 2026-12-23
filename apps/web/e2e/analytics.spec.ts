@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { clearPendingEvent, retireFromMarket, startCareer, API } from './helpers.js';
+import { clearPendingEvent, retireFromMarket, startCareer, API, ok } from './helpers.js';
+import { archiveFixture, recapFixture } from './fixtures/owner-archive.js';
 
 test.skip(
   process.env.E2E_ANALYTICS !== '1',
@@ -663,3 +664,56 @@ test('retire experiment exposure waits for re-consent after the tag was loaded o
   expect(wire).not.toContain('e2e-profile-1');
   expect(await page.evaluate(() => localStorage.getItem('offside_retire_exp_v1'))).not.toBeNull();
 });
+
+// T-11-987 시즌 결산 열람: 화면에 실제로 보일 때 한 번, 저절로 펼쳐진 것(auto)과 시즌 버튼(pick)을 이름으로 나눈다.
+for (const via of ['auto', 'pick'] as const) {
+  test(`season recap exposure is counted once when visible (${via})`, async ({ page }) => {
+    await prepare(page);
+    await grantAnalytics(page);
+    await page.addInitScript(() => localStorage.setItem('ft_session', '1'));
+    await page.route(`${API}/v1/profile*`, (r) =>
+      r.fulfill(
+        ok({
+          id: 'recap-test',
+          linked: { google: true },
+          nickname: '기록테스트',
+          googleEmailMasked: 'a***@example.com',
+          recoveryCodeIssuedAt: null,
+          createdAt: '2026-01-01T00:00:00.000Z',
+        }),
+      ),
+    );
+    // auto는 가장 최근 시즌이 마감이라 저절로 펼쳐지고, pick은 진행 중 시즌에서 지난 시즌 버튼을 누른다.
+    const owner = archiveFixture.owner;
+    const seasons = via === 'auto' ? owner.seasons.slice(0, 1) : owner.seasons;
+    await page.route(`${API}/v1/owner/archive`, (r) =>
+      r.fulfill(ok({ ...archiveFixture, owner: { ...owner, seasons } })),
+    );
+    await page.route(`${API}/v1/owner/season-recap?season=0`, (r) => r.fulfill(ok(recapFixture)));
+    const recapEvents = async () =>
+      (await commands(page))
+        .filter((c) => c[0] === 'event' && String(c[1]).startsWith('recap_'))
+        .map((c) => c[1]);
+    await page.goto('/');
+    await page.locator('[data-act="owner"]').click();
+    await page.locator('[data-act="open-owner-hall"]').click();
+    await page.locator('[data-room-zone="0"]').click();
+    if (via === 'pick') await page.locator('[data-archive-season="0"]').click();
+    const numbers = page.locator('[data-recap-section="numbers"]');
+    await expect(numbers).toBeAttached();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await numbers.scrollIntoViewIfNeeded();
+    await expect.poll(recapEvents).toEqual([`recap_view_${via}_s0`]);
+    await page.locator('.recap-end').scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect.poll(recapEvents).toEqual([`recap_view_${via}_s0`, `recap_end_${via}_s0`]);
+    // 다른 칸에 갔다 돌아와 다시 그려도 더 보내지 않는다.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('[data-room-zone="1"]').click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('[data-room-zone="0"]').click();
+    await page.locator('.recap-end').scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 300)));
+    expect(await recapEvents()).toHaveLength(2);
+  });
+}

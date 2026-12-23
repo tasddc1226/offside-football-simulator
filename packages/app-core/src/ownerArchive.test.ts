@@ -93,3 +93,44 @@ it('loads a preferred closed season immediately, retries errors and ignores work
   await load;
   expect(b.state.data).toBeNull();
 });
+it('T-11-987 counts a ready recap once per screen and tells auto from picked', async () => {
+  const ready = (season: number, status = 'ready') =>
+    ({
+      ok: true,
+      data: { season, status, recap: status === 'ready' ? {} : null, honors: [] },
+    }) as unknown as Awaited<ReturnType<typeof fetchSeasonRecap>>;
+  vi.mocked(fetchSeasonRecap).mockImplementation(async (s) => ready(s!));
+  const a = new OwnerArchive();
+  await a.load(0);
+  const view = { kind: 'recap', action: 'view', via: 'auto', season: 0 };
+  expect(a.seen('view', 0)).toEqual([view]);
+  expect(a.seen('view', 0)).toEqual([]);
+  await a.select(1);
+  expect(a.seen('view', 0)).toEqual([]);
+  await a.select(0);
+  expect(a.seen('end', 0)).toEqual([{ ...view, action: 'end' }]);
+  expect(a.seen('end', 0)).toEqual([]);
+
+  const b = new OwnerArchive();
+  await b.load();
+  await b.select(0);
+  // end가 먼저 와도 view를 빠뜨리지 않는다.
+  expect(b.seen('end', 0)).toEqual([
+    { ...view, via: 'pick' },
+    { ...view, action: 'end', via: 'pick' },
+  ]);
+
+  for (const status of ['pending', 'none']) {
+    vi.mocked(fetchSeasonRecap).mockImplementation(async (s) => ready(s!, status));
+    const c = new OwnerArchive();
+    await c.load(0);
+    expect(c.seen('view', 0)).toEqual([]);
+  }
+  vi.mocked(fetchSeasonRecap).mockResolvedValue({
+    ok: false,
+    error: { code: 'UNAVAILABLE', message: 'unavailable', retryable: true },
+  });
+  const d = new OwnerArchive();
+  await d.load(0);
+  expect(d.seen('view', 0)).toEqual([]);
+});
