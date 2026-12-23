@@ -1,6 +1,6 @@
 // Claude Messages API 도구 루프. 모델은 일마다 정해 명시하고(ADR-015 결정 2 · T-11-289), 응답 모델이 다르면 실패로 끝낸다.
 export const MODELS = {
-  opus: 'claude-opus-5-5',
+  opus: 'claude-opus-5-6',
   sonnet: 'claude-sonnet-5-5',
   haiku: 'claude-haiku-5-5',
 } as const;
@@ -9,9 +9,9 @@ export const MODEL: Model = MODELS.opus;
 const API = 'https://api.anthropic.com/v1/messages';
 
 type Price = { input: number; cacheWrite: number; cacheRead: number; output: number };
-/** 100만 토큰당 달러(2026-10 가격표). 입력 · 5분 캐시 쓰기 · 캐시 읽기 · 출력. */
+/** 100만 토큰당 달러(2026-12 가격표). 입력 · 5분 캐시 쓰기 · 캐시 읽기 · 출력. */
 export const PRICES: Record<Model, Price> = {
-  'claude-opus-5-5': { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 },
+  'claude-opus-5-6': { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 },
   'claude-sonnet-5-5': { input: 2, cacheWrite: 2.5, cacheRead: 0.1, output: 10 },
   'claude-haiku-5-5': { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 },
 };
@@ -19,7 +19,7 @@ export const PRICES: Record<Model, Price> = {
 const HAIKU_LONG = 100_000;
 
 export const MODEL_LABEL: Record<Model, string> = {
-  'claude-opus-5-5': 'Opus 5.5',
+  'claude-opus-5-6': 'Opus 5.6',
   'claude-sonnet-5-5': 'Sonnet 5.5',
   'claude-haiku-5-5': 'Haiku 5.5',
 };
@@ -59,6 +59,8 @@ export type Tool = {
   run: (input: Record<string, unknown>) => Promise<string>;
 };
 
+/** 한 턴의 출력 상한. 생각한 토큰도 여기에 들어가므로 답이 잘리지 않게 넉넉히 둔다. */
+const MAX_TOKENS = 16_000;
 /** 금액 한도의 이 비율을 넘으면 다음 턴을 마지막으로 한다. */
 const FINAL_AT = 0.85;
 const FINAL_NOTE =
@@ -110,7 +112,11 @@ export async function runAgent(opts: {
 }): Promise<RunResult> {
   const fetcher = opts.fetcher ?? fetch;
   const model = opts.model ?? MODEL;
-  const messages = [...opts.messages];
+  // 앞 메시지가 턴마다 똑같은 모양으로 나가게 처음부터 블록으로 맞춘다. Opus 5.6은 생각 블록 앞의 내용이 바뀐 요청을 400으로 거절한다.
+  const messages: Message[] = opts.messages.map((m) => ({
+    ...m,
+    content: typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : m.content,
+  }));
   const byName = new Map(opts.tools.map((t) => [t.name, t]));
   // 역할 설명 · 도구 정의는 매번 같으니 캐시한다(ADR-015 비용 통제).
   const tools = opts.tools.map(({ run: _run, ...t }, i, all) =>
@@ -140,7 +146,7 @@ export async function runAgent(opts: {
       },
       body: JSON.stringify({
         model,
-        max_tokens: 8000,
+        max_tokens: MAX_TOKENS,
         system: [{ type: 'text', text: opts.system, cache_control: { type: 'ephemeral' } }],
         // 도구 없는 한 번 읽기(review.ts)는 빈 tools를 보내지 않는다.
         ...(tools.length ? { tools } : {}),
