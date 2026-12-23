@@ -14,6 +14,7 @@ import { saveSeasonSchedule } from '../seasonSchedule.js';
 import { getPushPerformance } from '../db/repos/pushPerformance.js';
 import { fanoutNewsEvent, newsPushStatements } from './enqueue.js';
 import { runOpsPush } from './opsPush.js';
+import { queueAttendanceReminders } from './attendanceReminder.js';
 import { runPersonalPush } from './personal.js';
 import { measureRetention } from './retention.js';
 import { localizeNotification, pushText } from './text.js';
@@ -471,7 +472,9 @@ describe('season3Comeback', () => {
     await rules({});
     expect(await send()).toMatchObject({ created: 0, blocked: 'rules' });
     await rules({ bigMoments: 1 });
-    expect(await send(OPEN + 20 * HOUR)).toMatchObject({ created: 0, blocked: 'late' });
+    // 20시까지 한 시간이 남지 않으면 다 나가지 못하므로 쌓지 않는다. dryRun도 같은 이유를 준다.
+    expect(await send(OPEN + 19 * HOUR)).toMatchObject({ created: 0, blocked: 'late' });
+    expect(await count(OPEN + 21 * HOUR)).toMatchObject({ remaining: 1, blocked: 'late' });
     expect(await rows('notifications')).toHaveLength(0);
     expect(await rows('retention_pushes')).toHaveLength(0);
   });
@@ -552,6 +555,21 @@ describe('season3Comeback', () => {
     expect(
       (await getPushPerformance(ctx.env.DB, { days: '7', page: 0 }, new Date(AT + DAY))).nudges,
     ).toEqual([]);
+  });
+
+  it('비교군도 그날 저녁 출석 독려를 받지 않는다(이 원장에 없는 사람은 받는다)', async () => {
+    await member(10);
+    await member(10, true);
+    const other = await member(3);
+    await sql(`UPDATE profiles SET google_sub = id`);
+    await send();
+    Object.assign(ctx.env, { ATTENDANCE_REMINDER_ENABLED: '1' });
+    await queueAttendanceReminders(ctx.env, OPEN + 19 * HOUR);
+    expect(
+      (await rows('notifications'))
+        .filter((n) => String(n.source_key).startsWith('attendance-reminder:'))
+        .map((n) => n.profile_id),
+    ).toEqual([other]);
   });
 
   it('복귀 푸시가 먼저면 같은 날 공지 푸시는 받은 사람과 비교군을 건너뛴다(알림함 글은 남고 다음 날은 막지 않는다)', async () => {

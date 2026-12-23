@@ -38,6 +38,8 @@ type Campaign = {
    * campaign season_open · stage = 시즌)에 먼저 적고, 원장에 '보냄'으로 적힌 사람만 알림을 만든다.
    */
   season?: number;
+  /** 20:00 전에 다 나가는 데 남겨 둘 시간(5분에 300건쯤). 이보다 늦으면 쌓지 않는다. */
+  drain?: number;
   /** 문구에 적은 규칙의 밸런스 키. 활성 버전에서 켜져 있지 않으면 쌓지 않는다. */
   rule?: string;
 };
@@ -112,6 +114,7 @@ const CAMPAIGNS: Record<OpsPushKey, Campaign> = {
       AND ${prefAllowsProfile('return', 'comeback', 'p.id')}`,
     ttl: 10 * DAY,
     season: 3,
+    drain: HOUR,
     rule: 'bigMoments',
   },
 };
@@ -162,22 +165,16 @@ export async function runOpsPush(
         .bind(now, today, prefix(key))
         .first<{ n: number }>()
     )?.n ?? 0;
-  const blocked = await blockedBy(env, c, time);
-  const idle = async (reason = blocked) => ({
-    key,
-    dryRun,
-    created: 0,
-    remaining: await count(),
-    ...(reason ? { blocked: reason } : {}),
-  });
-  if (dryRun || blocked) return idle();
   // 개인 푸시는 09~20시(KST)에만 나가므로, 밤에 쌓은 알림이 다음 날 아침에 나가지 않게 전달은 오늘 20:00에 끝낸다.
   const kstDate = new Date(time + 9 * HOUR).toISOString().slice(0, 10);
   const dayEnd = Date.parse(`${kstDate}T00:00:00+09:00`) + DAY;
   const expires = iso(c.endOfDay ? Math.min(time + c.ttl, dayEnd) : time + c.ttl);
   const sendBy = iso(Math.min(Date.parse(expires), Date.parse(`${kstDate}T20:00:00+09:00`)));
   // 오늘 보낼 수 있는 시간이 지났으면 쌓지 않는다(쌓으면 source_key가 남아 다음 날 다시 불러도 안 나간다).
-  if (Date.parse(sendBy) <= time) return idle('late');
+  const late = Date.parse(sendBy) - (c.drain ?? 0) <= time;
+  const blocked = (await blockedBy(env, c, time)) ?? (late ? 'late' : undefined);
+  if (dryRun || blocked)
+    return { key, dryRun, created: 0, remaining: await count(), ...(blocked ? { blocked } : {}) };
   const target = JSON.stringify({ type: 'screen', screen: c.screen ?? 'home' });
   const columns =
     '(id, profile_id, source_key, kind, topic, title, body, target_json, created_at, expires_at)';

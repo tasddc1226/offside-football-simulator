@@ -13,6 +13,7 @@ import { prefAllowsProfile } from './prefs.js';
 // 최근 14일 안에 갱신된(앱을 쓰는) 사람만, 마지막 출석 뒤 독려를 3번 받고도 오지 않았으면 다음 출석 전까지 멈춘다. 알림 원본은
 // 하루 · 사람마다 하나(source_key)라 19시대 5분 틱마다 다시 돌아도 한 번만 쌓인다. 보낼 때(personal.ts) 그 사이 출석했으면 보내지 않는다.
 // T-11-501 독려 알림을 껐거나, 같은 날 다른 독려(리텐션 푸시 등 kind 'return')를 이미 쌓았으면 건너뛴다(독려는 하루 하나). 오늘의 커리어 아침 결과(daily-result)는 결과 알림이라 세지 않는다(T-11-865d).
+// T-11-986 시즌 개막 복귀 푸시의 비교군(알림 없이 원장에만 있다)도 그날은 건너뛴다. 받은 쪽과 조건이 같아야 비교가 된다.
 // T-11-970 오늘의 커리어를 하다 만 사람은 20시대 '이어 하기' 푸시를 받으므로 19시대에는 건너뛴다(독려는 하루 하나). 그 뒤 판을 끝냈거나 더 뛰어
 // '이어 하기'를 받지 못하게 된 사람에게는 20시대에 출석 독려를 대신 보낸다(아무 알림도 못 받는 사람이 없게).
 
@@ -69,6 +70,7 @@ export async function queueAttendanceReminders(env: Bindings, time = Date.now())
         AND ${prefAllowsProfile('return', 'attendance', 'p.id')}
         AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.profile_id = p.id AND n.kind = 'return' AND n.created_at >= ?
           AND n.source_key NOT LIKE 'daily-result:%')
+        AND NOT EXISTS (SELECT 1 FROM retention_pushes r WHERE r.profile_id = p.id AND r.campaign = 'season_open' AND r.created_at >= ?)
         AND (SELECT COUNT(*) FROM notifications n WHERE n.profile_id = p.id
           AND n.source_key LIKE 'attendance-reminder:%' AND n.created_at > COALESCE(o.updated_at, '')) < ?
         ${resume ? `AND NOT ${resumeWaiting('p.id')}` : ''}
@@ -84,6 +86,7 @@ export async function queueAttendanceReminders(env: Bindings, time = Date.now())
       ...(fallback ? resumeBinds(today, dayStart, tick(LAST_REMINDER_TICK)).slice(0, 2) : []),
       today,
       prefix,
+      dayStart,
       dayStart,
       ATTENDANCE_REMINDER_MAX,
       ...(resume ? resumeBinds(today, dayStart, fallback ? tick(LAST_RESUME_TICK) : time) : []),

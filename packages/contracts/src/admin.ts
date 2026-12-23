@@ -373,7 +373,7 @@ export const OpsPushResultSchema = z.strictObject({
   /** 이번 호출로 비교군에 넣은 사람 수(알림 없이 원장에만 남는다). 비교군을 두는 푸시만 있다. */
   held: z.number().int().min(0).optional(),
   /** 지금은 쌓지 않는 이유: season = 그 시즌이 열려 있지 않거나 개막 7일이 지남, rules = 문구에 적은 규칙이 꺼져 있음,
-   * late = 오늘 보낼 수 있는 시간(20:00 KST)이 지남. 이 값이 있으면 다시 불러도 remaining이 줄지 않는다. */
+   * late = 오늘 안에 다 보낼 시간(20:00 KST까지)이 남지 않음. 이 값이 있으면 다시 불러도 remaining이 줄지 않는다. */
   blocked: z.enum(['season', 'rules', 'late']).optional(),
 });
 export type OpsPushResult = z.infer<typeof OpsPushResultSchema>;
