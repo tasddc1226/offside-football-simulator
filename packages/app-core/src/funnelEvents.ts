@@ -34,6 +34,10 @@
  *   화면에 들어왔을 때, 앱은 칸이 그려질 때) · daily_tile_press(칸을 누름) · daily_intro_view(소개 화면,
  *   실행마다 한 번) · daily_start(도전권을 새로 받아 시작) · daily_resume(이어 하기) · daily_finish(은퇴까지 끝냄). 칸 이벤트의
  *   daily_state는 그때 이 기기의 오늘 판 상태(none · playing · done)다.
+ * - T-11-987 recap_view_{auto|pick}_s{시즌} · recap_end_{auto|pick}_s{시즌}: 명예관 '기록' 칸의 시즌 결산. view는 결산 기록이 화면에
+ *   실제로 보임, end는 맨 아래 공유 버튼까지 닿음이다. auto는 화면이 고른 시즌이 저절로 펼쳐진 것, pick은 시즌 버튼을 눌러 연
+ *   것이다(결산이 혼자 뜨는 창은 없고, 둘 다 명예관에 들어와 기록 칸을 연 뒤다). 명예관을 한 번 여는 동안 시즌 · 단계마다 한 번
+ *   (ownerArchive.seen). 맞춤 측정기준 없이 보이게 값을 이름에 싣는다.
  */
 import { TEAM_RANK_GROUPS, type TeamRankGroup } from '@offside/contracts/owner-team';
 import { COACH_STEPS, type CoachId } from './tutorial.js';
@@ -163,7 +167,10 @@ export function impactOnce(send: (e: FunnelEvent) => void) {
     },
   });
 }
+export type RecapAction = 'view' | 'end';
+export type RecapVia = 'auto' | 'pick';
 export type FunnelEvent =
+  | { kind: 'recap'; action: RecapAction; via: RecapVia; season: number }
   | { kind: 'impact'; action: ImpactAction }
   | { kind: 'winger'; action: WingerAction }
   | {
@@ -344,6 +351,11 @@ export function funnelParams(
   e: FunnelEvent,
 ): { name: string; params: Record<string, string>; once?: string } | null {
   switch (e.kind) {
+    case 'recap':
+      if (e.action !== 'view' && e.action !== 'end') return null;
+      if (e.via !== 'auto' && e.via !== 'pick') return null;
+      if (!Number.isInteger(e.season) || e.season < 0 || e.season > 99) return null;
+      return { name: `recap_${e.action}_${e.via}_s${e.season}`, params: {} };
     case 'impact':
       return impactActions.includes(e.action) ? { name: 'impact_' + e.action, params: {} } : null;
     case 'winger':

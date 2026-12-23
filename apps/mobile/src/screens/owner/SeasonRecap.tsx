@@ -58,6 +58,7 @@ import { useRefresh } from '../../ui/refresh';
 import { SelectField } from '../settings/parts';
 import { RECAP_INK, RecapBackdrop, RecapShare } from './RecapShare';
 import { RecapCardReel } from './recap/RecapCardReel';
+import { useRecapSeen, type RecapSeen } from './recap/recapSeen';
 import { RecapTeamPhoto } from './recap/RecapTeamPhoto';
 import { seasonOptions } from '../../ui/seasonOptions';
 
@@ -254,7 +255,11 @@ function HonorBadge({ h }: { h: HonorView }) {
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; res: SeasonRecapResponse };
 
-export default function SeasonRecap({ record }: { record?: SeasonRecapResponse } = {}) {
+// T-11-987 onSeen은 명예관의 결산 열람 계측이다.
+export default function SeasonRecap({
+  record,
+  onSeen,
+}: { record?: SeasonRecapResponse; onSeen?: RecapSeen } = {}) {
   const embedded = !!record;
   const Container = embedded ? Fragment : Screen;
   // 끝난 시즌(오래된 순)과 고른 시즌 — 고르지 않았으면 가장 최근.
@@ -301,6 +306,11 @@ export default function SeasonRecap({ record }: { record?: SeasonRecapResponse }
   const shown = res ? teamSeasonLabel(res.season) : '';
   const honors = res ? honorViews(res.honors) : [];
   const muted = { fontSize: rem(FONT.body2) } as const;
+  const seasonShown = res?.season ?? -1;
+  const ready = res?.status === 'ready' && recap ? onSeen : undefined;
+  const squadSeen = useRecapSeen('view', seasonShown, recap?.squad?.length ? ready : undefined);
+  const numbersSeen = useRecapSeen('view', seasonShown, ready);
+  const endSeen = useRecapSeen('end', seasonShown, ready);
 
   return (
     <StillRecord.Provider value={embedded}>
@@ -360,8 +370,14 @@ export default function SeasonRecap({ record }: { record?: SeasonRecapResponse }
         {res && recap ? (
           <>
             {!embedded ? <Hero recap={recap} onShare={() => setSharing(true)} /> : null}
-            <Squad recap={recap} season={shown} still={embedded} />
-            <Numbers recap={recap} />
+            {recap.squad?.length ? (
+              <View {...squadSeen}>
+                <Squad recap={recap} season={shown} still={embedded} />
+              </View>
+            ) : null}
+            <View {...numbersSeen}>
+              <Numbers recap={recap} />
+            </View>
             <Faces recap={recap} />
             <Specials recap={recap} />
             <Cards recap={recap} />
@@ -410,7 +426,7 @@ export default function SeasonRecap({ record }: { record?: SeasonRecapResponse }
               </Grid>
             </Card>
 
-            <View style={{ alignItems: 'center', gap: 4, paddingBottom: 4 }}>
+            <View {...endSeen} style={{ alignItems: 'center', gap: 4, paddingBottom: 4 }}>
               <ShareButton where="end" onPress={() => setSharing(true)} />
               {!embedded ? (
                 <Txt tone="muted" center testID="recap-next" style={muted}>

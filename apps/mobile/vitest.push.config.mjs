@@ -37,6 +37,7 @@ export default {
       'src/game/nav.test.mjs',
       'src/screens/owner/ScoutShop.test.mjs',
       'src/screens/owner/ManagerCredits.test.mjs',
+      'src/screens/owner/recap/recapSeen.test.mjs',
       'src/screens/retired/shareFlow.test.mjs',
       'src/banners/useTopBanner.test.mjs',
       'src/platform/voiceContext.test.mjs',

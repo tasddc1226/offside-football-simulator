@@ -19,6 +19,7 @@ import { HonorEmblem } from '../../components/HonorEmblem';
 import { CupHonors } from '../../components/CupHonors';
 import { Btn, Card, Press, Txt } from '../../ui';
 import SeasonRecap from './SeasonRecap';
+import { trackFunnel } from '../../analytics';
 import { Skeleton } from '../../ui/Skeleton';
 
 export function OwnerArchive() {
@@ -293,7 +294,10 @@ export function OwnerArchive() {
                       </Btn>
                     </>
                   ) : state.detail ? (
-                    <SeasonRecap record={state.detail} />
+                    <SeasonRecap
+                      record={state.detail}
+                      onSeen={(action, season) => archive.seen(action, season).forEach(trackFunnel)}
+                    />
                   ) : null}
                 </View>
               ) : null}

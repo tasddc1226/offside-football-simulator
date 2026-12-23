@@ -46,7 +46,7 @@ function stubBrowser() {
     }),
   );
 }
-const NAMES = /^(login_attempt|team_|tutorial_)/;
+const NAMES = /^(login_attempt|team_|tutorial_|recap_)/;
 const calls = () =>
   (win.dataLayer ?? [])
     .map((a) => Array.from(a))
@@ -115,12 +115,25 @@ describe('web login, season team and tutorial funnel', () => {
     expect(JSON.stringify(calls())).not.toContain('PRIVATE');
   });
 
+  it('T-11-987 names season recap views by auto or picked and season, allowlisted only', async () => {
+    storage.set(CONSENT_KEY, 'granted');
+    const mod = await import('./browser.js');
+    mod.initializeAnalytics('honors');
+    await tagReady();
+    mod.trackFunnel({ kind: 'recap', action: 'view', via: 'auto', season: 2 });
+    mod.trackFunnel({ kind: 'recap', action: 'end', via: 'pick', season: 2 });
+    mod.trackFunnel({ kind: 'recap', action: 'view', via: 'PRIVATE' as never, season: 2 });
+    mod.trackFunnel({ kind: 'recap', action: 'view', via: 'auto', season: 1.5 });
+    expect(calls().map(([name]) => name)).toEqual(['recap_view_auto_s2', 'recap_end_pick_s2']);
+  });
+
   it.each(['denied', null] as const)('sends nothing without analytics consent (%s)', async (c) => {
     if (c) storage.set(CONSENT_KEY, c);
     const mod = await import('./browser.js');
     mod.initializeAnalytics('home');
     mod.trackFunnel(start);
     mod.trackFunnel({ kind: 'tutorial', action: 'step', step: 'new' });
+    mod.trackFunnel({ kind: 'recap', action: 'view', via: 'auto', season: 2 });
     await flush();
     expect(calls()).toEqual([]);
     // 뒤늦게 동의해도 동의 전 것은 보내지 않는다.

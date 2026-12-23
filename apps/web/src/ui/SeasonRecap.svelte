@@ -39,7 +39,8 @@
   import { recapTier, tierReason, tierTitle } from '@offside/app-core/ownerTier';
   import { EMBLEM_PALETTE } from '@offside/app-core/gradeEmblem';
 
-  let { embedded = false, record }: { embedded?: boolean; record?: SeasonRecapResponse } = $props();
+  // T-11-987 onseen은 명예관의 결산 열람 계측이다(화면은 바꾸지 않는다).
+  let { embedded = false, record, onseen }: { embedded?: boolean; record?: SeasonRecapResponse; onseen?: (action: 'view' | 'end', season: number) => void } = $props();
   let seasons = $state<number[]>([]);
   let season = $state<number | null>(null);
   let res = $state<SeasonRecapResponse | null>(null);
@@ -114,6 +115,19 @@
     return { update: run, destroy: () => (cancelAnimationFrame(raf), io?.disconnect()) };
   }
 
+  /** 그 자리가 하단 메뉴 위로 실제로 들어왔을 때 한 번 알린다. */
+  function seen(node: HTMLElement, action: 'view' | 'end') {
+    const season = res?.season;
+    if (!onseen || season === undefined || typeof IntersectionObserver !== 'function') return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      io.disconnect();
+      onseen(action, season);
+    }, { rootMargin: '0px 0px -48px 0px' });
+    io.observe(node);
+    return { destroy: () => io.disconnect() };
+  }
+
   const makeShare = async () => {
     const { makeRecapShareFile } = await import('./recapShareCard.js');
     if (!recap) throw new Error('no recap');
@@ -177,7 +191,7 @@
 
     {#if recap.squad && recap.squad.length > 0}
       <!-- 이 시즌의 선수단 — 단체사진과 끝없이 흐르는 카드. -->
-      <section class="card recap-sec" data-recap-section="squad" aria-label={L.secSquad}>
+      <section class="card recap-sec" data-recap-section="squad" aria-label={L.secSquad} use:seen={'view'}>
         <h2>{L.secSquad}</h2>
         <p class="muted fs-sm sec-lead">{L.squadLead({ n: num(recap.retired) })}</p>
         <RecapTeamPhoto squad={recap.squad} season={name} />
@@ -185,7 +199,7 @@
       </section>
     {/if}
 
-    <section class="card recap-sec" data-recap-section="numbers" aria-label={L.secNumbers}>
+    <section class="card recap-sec" data-recap-section="numbers" aria-label={L.secNumbers} use:seen={'view'}>
       <h2>{L.secNumbers}</h2>
       {#if recap.stats}<p class="muted fs-sm sec-lead">{L.numbersLead}</p>{/if}
       <dl class="big-numbers">
@@ -353,7 +367,7 @@
       </dl>
     </section>
 
-    <div class="recap-end">
+    <div class="recap-end" use:seen={'end'}>
       {@render shareButton('end')}
       {#if !embedded}<p class="muted fs-sm recap-next" data-recap-next>{L.next({ season: teamSeasonLabel(res.season + 1) })}</p>{/if}
     </div>
