@@ -9,6 +9,8 @@
 // T-11-632 · T-11-687 요청 옵션은 여기서 정한다. 동의 확인 전과 iOS · 동의 메시지 지역은 비개인화이고, Android는 방침 9항의
 // 날짜부터 풀린다(adPersonalization.ts).
 // T-11-698 iOS는 추적 허용 여부를 읽어 넘긴다. T-11-740부터 ATT 창은 앱이 직접 띄우고(tracking.ts), 광고 요청 전에 그 답을 기다린다.
+// T-11-988 iOS에서 '추적 안 함'을 고른 기기에는 동의 메시지(쿠키 안내)를 띄우지 않는다. 동의가 필요한 지역이면 광고를 요청하지
+// 않고, 그 밖의 지역은 비개인화 광고만 요청한다(심사 5.1.1(iv), 1.1.13).
 import { Platform } from 'react-native';
 import mobileAds, { AdsConsent, AdsConsentStatus } from 'react-native-google-mobile-ads';
 import { deviceLocales } from '@offside/app-core/i18n/core';
@@ -60,18 +62,25 @@ export const askConsent = () => {
 
 const gather = () => {
   usedLast = false;
+  let refused = false;
   return askTracking()
-    .then(() => mobileAds().setRequestConfiguration({ testDeviceIdentifiers: TEST_DEVICES }))
+    .then((granted) => {
+      refused = Platform.OS === 'ios' && !granted;
+      return mobileAds().setRequestConfiguration({ testDeviceIdentifiers: TEST_DEVICES });
+    })
     .then(() =>
-      AdsConsent.gatherConsent().catch(async (error: unknown) => {
-        const last = await AdsConsent.getConsentInfo();
-        if (!last.canRequestAds) throw error;
-        usedLast = true;
-        return last;
-      }),
+      (refused ? AdsConsent.requestInfoUpdate() : AdsConsent.gatherConsent()).catch(
+        async (error: unknown) => {
+          const last = await AdsConsent.getConsentInfo();
+          if (!last.canRequestAds) throw error;
+          usedLast = true;
+          return last;
+        },
+      ),
     )
     .then(async (info) => {
       if (!info.canRequestAds) return false;
+      if (refused && info.status !== AdsConsentStatus.NOT_REQUIRED) return false;
       nonPersonalizedOnly = !allowPersonalizedAds({
         os: Platform.OS,
         locales: deviceLocales(),

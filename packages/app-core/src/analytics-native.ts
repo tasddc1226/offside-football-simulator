@@ -98,8 +98,15 @@ export type NativeAnalyticsSDK = {
   reset(): Promise<void>;
   event(name: string, params: EventParams): Promise<void>;
 };
+/**
+ * T-11-988 iOS 앱 추적 허용(ATT) 답. 답을 알기 전(pending)과 허용하지 않은 기기(blocked)에서는 이용 분석을 묻지도 켜지도 않는다
+ * (심사 5.1.1(iv)). 저장된 동의 값은 지우지 않는다. iOS가 아니면 늘 allowed다.
+ */
+export type TrackingGate = 'pending' | 'allowed' | 'blocked';
 type IO = {
   enabled: () => boolean;
+  /** 처음 값. 없으면 allowed(ATT가 없는 기기). */
+  tracking?: TrackingGate;
   load: () => Promise<NativeAnalyticsSDK | null>;
   readConsent: () => Consent;
   writeConsent: (v: Consent) => void;
@@ -117,6 +124,7 @@ type IO = {
 };
 export function createNativeAnalytics(io: IO) {
   let consent: Consent = 'unknown';
+  let tracking: TrackingGate = io.tracking ?? 'allowed';
   let initialized = false;
   let ready = false;
   let generation = 0;
@@ -130,7 +138,8 @@ export function createNativeAnalytics(io: IO) {
   const rewardSeen = new Set<RewardPlace>();
   const funnelSeen = new Set<string>();
   const listeners = new Set<() => void>();
-  const allowed = () => io.enabled() && consent === 'granted' && ready;
+  const agreed = () => consent === 'granted' && tracking === 'allowed';
+  const allowed = () => io.enabled() && agreed() && ready;
   // Serialized SDK access; stale sends are dropped when the user withdraws consent.
   function enqueue(fn: () => Promise<void>) {
     pending = pending.then(fn).catch(async () => {
@@ -162,7 +171,7 @@ export function createNativeAnalytics(io: IO) {
       sdk ??= await io.load();
       if (!sdk) return;
       const s = sdk;
-      const stale = () => epoch !== generation || consent !== 'granted';
+      const stale = () => epoch !== generation || !agreed();
       const deny = async () => {
         await s.consent(false);
         await s.reset();
@@ -213,14 +222,35 @@ export function createNativeAnalytics(io: IO) {
       } catch {
         consent = 'unknown';
       }
-      if (io.enabled()) syncConsent();
+      // ATT 답을 아직 모르면 setTracking이 맞춘다.
+      if (io.enabled() && tracking !== 'pending') syncConsent();
     },
     // Backup restoration does not emit events; only subsequent gameplay may resume.
     restored(id: string | null) {
       tracker = makeTracker(id);
     },
     enabled: io.enabled,
-    getConsent: () => consent,
+    /** 지금 실제로 적용되는 동의. ATT를 허용하지 않은 iOS에서는 저장된 값과 상관없이 denied다. */
+    getConsent: (): Consent => (tracking === 'allowed' ? consent : 'denied'),
+    /** 동의 창: ask 띄움, wait ATT 답을 기다리는 중(곧 뜰 수 있음), none 띄우지 않음. */
+    asking: (): 'ask' | 'wait' | 'none' =>
+      !io.enabled() || consent !== 'unknown' || tracking === 'blocked'
+        ? 'none'
+        : tracking === 'allowed'
+          ? 'ask'
+          : 'wait',
+    /** 설정에 동의 스위치를 둘 수 있는지. */
+    choosable: () => io.enabled() && tracking === 'allowed',
+    /** ATT 답을 받았을 때 부른다. 허용하지 않았으면 전에 켜 둔 수집도 끈다. */
+    setTracking(next: 'allowed' | 'blocked') {
+      if (next === tracking) return;
+      tracking = next;
+      generation++;
+      ready = false;
+      lastPage = '';
+      if (initialized && io.enabled()) syncConsent();
+      for (const fn of listeners) fn();
+    },
     onConsent(fn: () => void) {
       listeners.add(fn);
       return () => {
@@ -228,7 +258,7 @@ export function createNativeAnalytics(io: IO) {
       };
     },
     setConsent(value: 'granted' | 'denied') {
-      if (!io.enabled() || value === consent) return;
+      if (!io.enabled() || tracking !== 'allowed' || value === consent) return;
       generation++;
       ready = false;
       lastPage = '';

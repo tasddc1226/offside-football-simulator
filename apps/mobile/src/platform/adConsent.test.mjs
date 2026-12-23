@@ -1,6 +1,7 @@
 /* global vi, beforeEach, describe, it, expect */
 const f = vi.hoisted(() => ({
   gather: vi.fn(),
+  update: vi.fn(),
   last: vi.fn(),
   inTest: vi.fn(),
   request: vi.fn(),
@@ -39,7 +40,7 @@ vi.mock('react-native-google-mobile-ads', () => ({
     setRequestConfiguration: () => Promise.resolve(),
     initialize: () => Promise.resolve(),
   }),
-  AdsConsent: { gatherConsent: f.gather, getConsentInfo: f.last },
+  AdsConsent: { gatherConsent: f.gather, requestInfoUpdate: f.update, getConsentInfo: f.last },
   AdsConsentStatus: { NOT_REQUIRED: 'NOT_REQUIRED', OBTAINED: 'OBTAINED' },
 }));
 vi.mock('@offside/app-core/i18n/core', () => ({ deviceLocales: () => ['ko-KR'] }));
@@ -196,6 +197,29 @@ describe('ad request options', () => {
     expect(f.request).toHaveBeenCalledTimes(1);
     expect(f.order).toEqual(['att', 'ump']);
     expect(f.inTest).toHaveBeenCalledWith(expect.objectContaining({ tracking: true }));
+  });
+
+  it('never shows the consent message after "Ask App Not to Track" (T-11-988)', async () => {
+    f.os = 'ios';
+    f.status = 'denied';
+    f.inTest.mockReturnValue(false);
+    // 동의가 필요한 지역: 창 없이 광고를 요청하지 않는다(전에 동의해 둔 기기도 같다).
+    for (const info of [
+      { canRequestAds: false, status: 'REQUIRED' },
+      { canRequestAds: true, status: 'OBTAINED' },
+    ]) {
+      vi.resetModules();
+      f.update.mockResolvedValue(info);
+      const m = await import('./adConsent');
+      expect(await m.askConsent()).toBe(false);
+    }
+    // 그 밖의 지역: 비개인화 광고만 요청한다.
+    vi.resetModules();
+    f.update.mockResolvedValue({ canRequestAds: true, status: 'NOT_REQUIRED' });
+    const m = await import('./adConsent');
+    expect(await m.askConsent()).toBe(true);
+    expect(m.adRequestOptions()).toEqual({ requestNonPersonalizedAdsOnly: true });
+    expect(f.gather).not.toHaveBeenCalled();
   });
 
   it('does not ask again once answered, and never on Android', async () => {
