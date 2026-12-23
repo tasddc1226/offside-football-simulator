@@ -359,7 +359,7 @@ export function failureText(e: unknown): string {
       return `Claude API 키를 확인해 주세요 (${e.status}). 작업을 멈췄어요.`;
     if (e.status === 429 || e.status === 529)
       return 'Claude API가 바빠서 멈췄어요. 잠시 뒤 다시 불러 주세요.';
-    if (e.status === 0) return `응답 모델이 Opus 5.5가 아니라서 멈췄어요 (${e.message}).`;
+    if (e.status === 0) return `응답 모델이 지정한 모델과 달라서 멈췄어요 (${e.message}).`;
     return `Claude API 오류로 멈췄어요 (${e.status} ${e.message}). 지출 한도에 닿았을 수도 있어요.`;
   }
   return '처리하다 오류가 나서 멈췄어요. 로그를 확인해 주세요.';
