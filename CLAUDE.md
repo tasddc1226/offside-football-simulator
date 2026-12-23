@@ -82,7 +82,7 @@ pnpm --filter @offside/fulltime-sim analyze
   미리 부르거나, 화면에 들어올 때마다 같은 데이터를 다시 부르지 않는다. 목록 응답으로
   충분하면 항목마다 상세를 따로 부르지 않는다(N+1 금지). 폴링·주기적 재검증은 되도록
   두지 않고, 꼭 필요하면 분 단위로 둔다(계정 재검증 5분).
-- **웹 읽기는 메모를 거친다.** `apps/web/src/api`의 GET은 `cachedGet(path, ttlMs)`로
+- **웹 읽기는 메모를 거친다.** `packages/app-core/src/api`의 GET은 `cachedGet(path, ttlMs)`로
   부른다(같은 요청 동시 호출은 하나로 합치고, 실패는 기억하지 않는다). 데이터를 바꾸는
   요청은 `apiFetch`가 성공 시 메모를 비운다. `apiFetch` 밖(outbox 등)에서 서버 상태를
   바꾸면 `clearApiCache()`를 직접 부른다.
@@ -128,9 +128,8 @@ pnpm --filter @offside/fulltime-sim analyze
   키를 더하고 기본값을 지금 하드코딩 값과 같게 둔 뒤, `SEED=<n>`로 시뮬레이터를
   변경 전후 돌려 결과가 똑같은지 확인한다. 적용 전 초안은
   `BALANCE=<values json> pnpm --filter @offside/fulltime-sim sim`으로 미리 돌려 본다.
-- **RNG는 입력이 아니라 상태다.** 원작 domain 패키지의 "시간·난수는 입력으로만
-  받는다"는 순수성 규칙은 더 이상 적용되지 않는다 — `packages/game/src`은
-  일반 TypeScript 모듈이며, RNG 시드는 게임 상태의 일부로 저장·복원된다.
+- **RNG는 입력이 아니라 상태다.** `packages/game/src`은 일반 TypeScript 모듈이며,
+  RNG 시드는 게임 상태의 일부로 저장·복원된다.
 
 ## 운영 DB 마이그레이션 규칙 (2026-11-08, T-11-663 장애)
 
@@ -182,7 +181,7 @@ D1은 마이그레이션이 도는 동안 운영 DB가 다른 요청을 받지 �
 - 앱(안드로이드·iOS)이 출시돼도 웹(offside-lab.com)을 내리지 않는다. 웹을 줄이는 일은 사용자가 데이터를 보고 정한다.
 - 새 게임 기능은 규칙·문구를 `packages/game`·`packages/app-core`에 두고 웹·앱에 함께 낸다.
 - 게임 규칙·수치가 바뀌면 공개 가이드 · FAQ(`packages/app-core/src/i18n/{ko,en,ja,zh}/publicGuidePage.mjs`, 웹 `/guide/`·`/en/guide/` 등 · 앱 설정의 게임 가이드)도 같은 PR에서 네 언어를 함께 고친다(T-11-112, T-11-588).
-- 결제(IAP)·푸시·보상형 광고만 앱 전용이다. 배경과 축소 검토 기준은 [결정 로그](docs/tracking/decision-log.md)(2026-10-04)를 본다.
+- 스토어 결제(IAP)·푸시·보상형 광고·광고 제거 상품은 앱 전용이다. 웹은 엑솔라로 결제한다([웹 결제](docs/operations/web-pay.md)). 배경과 축소 검토 기준은 [결정 로그](docs/tracking/decision-log.md)(2026-10-04)를 본다.
 
 ## 문서 정본 우선순위
 
