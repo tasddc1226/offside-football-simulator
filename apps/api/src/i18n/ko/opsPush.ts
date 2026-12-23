@@ -13,6 +13,10 @@ export const opsPushText = {
     title: '길드가 열렸어요',
     body: '내 구단에서 길드를 찾거나 만들어 보세요. 12월 10일 04:00까지 들어가면 첫 주 기록에 들어가요.',
   },
+  season3Comeback: {
+    title: '시즌 3이 열렸어요',
+    body: '새 시즌이라 팀을 새로 짜요. 발롱도르 시상식 같은 큰 무대 장면도 자격을 갖추면 커리어에서 처음 한 번은 꼭 나와요.',
+  },
 } as const;
 export type OpsPushKey = keyof typeof opsPushText;
 export type OpsPushMsgs = Record<OpsPushKey, { title: string; body: string }>;

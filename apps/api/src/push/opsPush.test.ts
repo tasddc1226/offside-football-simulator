@@ -8,9 +8,14 @@ import {
   issueGoogleCookie,
 } from '../test/http.js';
 import { addAppPushDevice } from '../test/push.js';
+import { applySeasonSchedule } from '@offside/contracts/service-seasons';
 import { opsPushText } from '../i18n/ko/opsPush.js';
+import { saveSeasonSchedule } from '../seasonSchedule.js';
+import { getPushPerformance } from '../db/repos/pushPerformance.js';
+import { fanoutNewsEvent, newsPushStatements } from './enqueue.js';
 import { runOpsPush } from './opsPush.js';
 import { runPersonalPush } from './personal.js';
+import { measureRetention } from './retention.js';
 import { localizeNotification, pushText } from './text.js';
 
 // T-11-851 운영자가 날을 정해 한 번 보내는 푸시.
@@ -341,6 +346,231 @@ describe('guildOpen', () => {
       new Date(NOW + DAY).toISOString(),
     );
     expect((await runOpsPush(ctx.env, { key: 'guildOpen', dryRun: true }, NOW)).remaining).toBe(1);
+  });
+});
+
+describe('season3Comeback', () => {
+  // T-11-986 시즌 3 개막 복귀 푸시. 개막 시각은 서버 시즌 일정에서만 읽는다(여기서는 2027-01-01 00:00 KST로 굳힌다).
+  const OPEN = Date.parse('2026-12-31T15:00:00.000Z');
+  const HOUR = 3600_000;
+  const AT = OPEN + 9 * HOUR; // 09:00 KST
+  const KEY = 'season3Comeback' as const;
+  const iso = (time: number) => new Date(time).toISOString();
+  const send = (time = AT) => runOpsPush(ctx.env, { key: KEY, dryRun: false }, time);
+  const count = (time = AT) => runOpsPush(ctx.env, { key: KEY, dryRun: true }, time);
+  let seq = 0;
+
+  const schedule = (opensAt: number) =>
+    saveSeasonSchedule(ctx.env.DB, [
+      {
+        id: 1,
+        startsAt: '2026-10-05T15:00:00.000Z',
+        endsAt: '2026-10-30T15:00:00.000Z',
+        retireAt: 45,
+      },
+      { id: 2, startsAt: '2026-10-30T15:00:00.000Z', endsAt: iso(opensAt), retireAt: 46 },
+      { id: 3, startsAt: iso(opensAt), endsAt: null, retireAt: 47 },
+    ]);
+  async function rules(values: Record<string, number>) {
+    await sql(`DELETE FROM balance_versions`);
+    await sql(
+      `INSERT INTO balance_versions (status, values_json, note, created_at, updated_at, created_by, activated_at)
+       VALUES ('active', ?1, '', ?2, ?2, 'test', ?2)`,
+      JSON.stringify(values),
+      iso(OPEN),
+    );
+  }
+  /** 앱 기기가 있고 마지막 방문이 daysAgo일 전인 프로필. held면 비교군(끝에서 셋째 · 넷째 자리 < 1a). */
+  async function member(daysAgo: number, held = false) {
+    const id = (seq++).toString(16).padStart(4, '0');
+    const profileId = `prf_00000000-0000-4000-8000-0000${id}${held ? '19' : '1a'}00`;
+    await sql(
+      `INSERT INTO profiles (id, settings_json, created_at, last_seen_at) VALUES (?1, '{}', ?2, ?2)`,
+      profileId,
+      iso(AT - 60 * DAY),
+    );
+    await addAppPushDevice(ctx, profileId);
+    await sql(
+      `UPDATE push_devices SET updated_at = ? WHERE profile_id = ?`,
+      iso(AT - daysAgo * DAY),
+      profileId,
+    );
+    return profileId;
+  }
+  /** 공지 글을 올리고 받는 사람까지 쓴다. 공지 푸시 대상 프로필을 돌려준다. */
+  async function notice(time: number, author: string) {
+    const now = iso(time);
+    const id = `pst_${time}`;
+    await ctx.env.DB.batch([
+      ctx.env.DB.prepare(
+        `INSERT INTO board_posts (id, board, author_profile_id, title, body, created_at, updated_at)
+         VALUES (?1, 'notice', ?2, '시즌 3 개막', '본문', ?3, ?3)`,
+      ).bind(id, author, now),
+      ...newsPushStatements(ctx.env.DB, id, 'notice', now),
+    ]);
+    await fanoutNewsEvent(ctx.env.DB, id, 'notice', now);
+    return (await rows('push_news_deliveries')).map((r) => r.profile_id);
+  }
+  const queued = async () =>
+    (await rows('notifications')).filter((n) => n.kind === 'return').map((n) => n.profile_id);
+
+  beforeEach(async () => {
+    vi.setSystemTime(AT);
+    await schedule(OPEN);
+    await rules({ bigMoments: 1 });
+  });
+  afterEach(() => void applySeasonSchedule([]));
+
+  it('7~30일 쉰 사람에게만 쌓는다: 알림을 끈 사람 · 오늘 독려를 받은 사람은 빼고, 홈을 열며, 20시에 끝난다', async () => {
+    const lapsed = await member(10);
+    const edge = await member(29);
+    await member(6);
+    await member(31);
+    await sql(
+      `INSERT INTO push_preferences (profile_id, topic_comeback) VALUES (?, 0)`,
+      await member(12),
+    );
+    await sql(
+      `INSERT INTO notifications (id, profile_id, source_key, kind, title, body, target_json, created_at, expires_at)
+       VALUES ('ntf_other', ?, 'attendance-reminder:x', 'return', 't', 'b', '{}', ?, ?)`,
+      await member(13),
+      iso(AT - HOUR),
+      iso(AT + DAY),
+    );
+    expect(await count()).toEqual({ key: KEY, dryRun: true, created: 0, remaining: 2 });
+    expect(await rows('retention_pushes')).toHaveLength(0);
+    expect(await send()).toEqual({ key: KEY, dryRun: false, created: 2, held: 0, remaining: 0 });
+    const made = (await rows('notifications')).filter((n) => n.id !== 'ntf_other');
+    expect(made.map((n) => n.profile_id).sort()).toEqual([lapsed, edge].sort());
+    expect(made[0]).toMatchObject({
+      kind: 'return',
+      topic: 'comeback',
+      target_json: JSON.stringify({ type: 'screen', screen: 'home' }),
+      expires_at: iso(AT + 10 * DAY),
+    });
+    expect((await rows('push_deliveries')).map((d) => d.expires_at)).toEqual(
+      Array(2).fill('2027-01-01T11:00:00.000Z'),
+    );
+    const push = transport();
+    await runPersonalPush(ctx.env, AT, push);
+    expect(sentTitles(push)).toEqual(Array(2).fill(opsPushText[KEY].title));
+  });
+
+  it('서버 시즌이 3이 아니거나, 개막 7일이 지났거나, 규칙이 꺼져 있거나, 20시가 지났으면 쌓지 않고 이유를 준다', async () => {
+    await member(10);
+    // 이 아이솔레이트가 옛 일정(1월 1일 개막)을 기억해도 DB의 늦춰진 일정을 따른다.
+    await schedule(OPEN + 2 * DAY);
+    applySeasonSchedule([]);
+    expect(await count()).toMatchObject({ remaining: 1, blocked: 'season' });
+    expect(await send()).toMatchObject({ created: 0, blocked: 'season' });
+    await schedule(OPEN);
+    expect(await send(OPEN - 5 * 60_000)).toMatchObject({ created: 0, blocked: 'season' });
+    expect(await send(OPEN + 7 * DAY)).toMatchObject({ created: 0, blocked: 'season' });
+    await rules({ bigMoments: 0 });
+    expect(await send()).toMatchObject({ created: 0, blocked: 'rules' });
+    await rules({});
+    expect(await send()).toMatchObject({ created: 0, blocked: 'rules' });
+    await rules({ bigMoments: 1 });
+    expect(await send(OPEN + 20 * HOUR)).toMatchObject({ created: 0, blocked: 'late' });
+    expect(await rows('notifications')).toHaveLength(0);
+    expect(await rows('retention_pushes')).toHaveLength(0);
+  });
+
+  it('개막 직후 밤에 쌓아도 09시부터 나가고, 그 사이 돌아온 사람은 건너뛴다', async () => {
+    await member(10);
+    const back = await member(11);
+    await send(OPEN + 10 * 60_000);
+    const push = transport();
+    await runPersonalPush(ctx.env, OPEN + 20 * 60_000, push);
+    expect(push).not.toHaveBeenCalled();
+    await sql(
+      `UPDATE push_devices SET updated_at = ? WHERE profile_id = ?`,
+      iso(OPEN + HOUR),
+      back,
+    );
+    await runPersonalPush(ctx.env, AT, push);
+    expect(sentTitles(push)).toHaveLength(1);
+  });
+
+  it('저장된 뒤 응답을 잃거나 저장 전에 실패해도, 다시 부르면 한 사람에게 한 번만 쌓는다', async () => {
+    const people = [await member(10), await member(11), await member(12, true)];
+    const db = ctx.env.DB;
+    const flaky = (committed: boolean) =>
+      new Proxy(db, {
+        get(target, name) {
+          if (name === 'batch')
+            return async (statements: D1PreparedStatement[]) => {
+              // 저장 전 실패: 마지막 문장이 깨지면 앞에 쓴 원장 · 알림도 함께 되돌아간다.
+              await target.batch(
+                committed
+                  ? statements
+                  : [...statements, target.prepare('INSERT INTO nope VALUES (1)')],
+              );
+              throw new Error('D1 DB is overloaded');
+            };
+          const value = Reflect.get(target, name) as unknown;
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+    const call = (committed: boolean, time: number) =>
+      runOpsPush({ ...ctx.env, DB: flaky(committed) }, { key: KEY, dryRun: false }, time);
+    await expect(call(false, AT)).rejects.toThrow();
+    expect(await rows('retention_pushes')).toHaveLength(0);
+    expect(await rows('notifications')).toHaveLength(0);
+    await expect(call(true, AT + 1000)).rejects.toThrow();
+    expect(await send(AT + 2000)).toMatchObject({ created: 0, held: 0, remaining: 0 });
+    // 같은 순간 겹쳐 불러도, 다음 날 다시 불러도 늘지 않는다.
+    await Promise.all([send(AT + 3000), send(AT + 3000)]);
+    expect(await send(AT + DAY)).toMatchObject({ created: 0, remaining: 0 });
+    expect((await queued()).sort()).toEqual(people.slice(0, 2).sort());
+    expect(await rows('push_deliveries')).toHaveLength(2);
+    expect(await rows('retention_pushes')).toHaveLength(3);
+  });
+
+  it('비교군은 알림 없이 원장에만 남고, 보낸 쪽과 같은 기준으로 복귀를 적는다', async () => {
+    const sent = await member(10);
+    const held = await member(10, true);
+    expect(await send()).toMatchObject({ created: 1, held: 1, remaining: 0 });
+    const ledger = await rows('retention_pushes');
+    const [n] = await rows('notifications');
+    expect(ledger.find((r) => r.profile_id === sent)).toMatchObject({
+      campaign: 'season_open',
+      stage: 3,
+      variant: 'send',
+      notification_id: n!.id,
+    });
+    expect(ledger.find((r) => r.profile_id === held)).toMatchObject({
+      variant: 'holdout',
+      notification_id: null,
+    });
+    await sql(`UPDATE push_devices SET updated_at = ?`, iso(AT + 2 * HOUR));
+    await measureRetention(ctx.env, AT + 3 * HOUR);
+    expect((await rows('retention_pushes')).map((r) => r.returned_at)).toEqual(
+      Array(2).fill(iso(AT + 3 * HOUR)),
+    );
+    // 옛 관리자 화면이 모르는 캠페인은 성과 응답에 싣지 않는다.
+    expect(
+      (await getPushPerformance(ctx.env.DB, { days: '7', page: 0 }, new Date(AT + DAY))).nudges,
+    ).toEqual([]);
+  });
+
+  it('복귀 푸시가 먼저면 같은 날 공지 푸시는 받은 사람과 비교군을 건너뛴다(알림함 글은 남고 다음 날은 막지 않는다)', async () => {
+    const active = await member(1);
+    const all = [active, await member(10), await member(11, true)];
+    await send();
+    expect(await notice(AT + HOUR, active)).toEqual([active]);
+    expect((await rows('notifications')).filter((n) => n.kind === 'news')).toHaveLength(3);
+    await sql(`DELETE FROM push_news_deliveries`);
+    expect((await notice(AT + DAY, active)).sort()).toEqual(all.sort());
+  });
+
+  it('공지 푸시가 먼저면 그 대상은 그날 복귀 푸시에서 빠진다', async () => {
+    const lapsed = await member(10);
+    const muted = await member(11);
+    await sql(`INSERT INTO push_preferences (profile_id, notice) VALUES (?, 0)`, muted);
+    expect(await notice(AT - HOUR, lapsed)).toEqual([lapsed]);
+    expect(await send()).toMatchObject({ created: 1, remaining: 0 });
+    expect(await queued()).toEqual([muted]);
   });
 });
 

@@ -13,4 +13,8 @@ export const opsPushText: OpsPushMsgs = {
     title: '公會已開放',
     body: '在我的球隊尋找或建立公會。12月10日 04:00（韓國時間）前加入，即可計入第一週紀錄。',
   },
+  season3Comeback: {
+    title: '賽季 3 開始了',
+    body: '新賽季要重新組隊。金球獎頒獎典禮這類大舞台場面，只要符合條件，生涯中第一次一定會出現。',
+  },
 };

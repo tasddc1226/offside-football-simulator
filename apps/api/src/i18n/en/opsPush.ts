@@ -13,4 +13,8 @@ export const opsPushText: OpsPushMsgs = {
     title: 'Guilds are now open',
     body: 'Find or create a guild from My club. Join by 04:00 on December 10 (KST) to count toward the first week.',
   },
+  season3Comeback: {
+    title: 'Season 3 is open',
+    body: 'Build a new team for the new season. Big-stage scenes like the Ballon d’Or ceremony now always appear the first time you qualify in a career.',
+  },
 };

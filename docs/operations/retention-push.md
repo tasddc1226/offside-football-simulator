@@ -46,6 +46,9 @@
 `retention_onboarding`(1~5)이 붙는다(T-11-508). 허용 목록(`packages/app-core/src/analytics-native.ts`의 `PUSH_CAMPAIGNS`) 밖
 캠페인 · 단계는 `push_category`만 보낸다. 비교군은 푸시를 받지 않으므로 GA4로는 보낸 쪽만 보이고, 복귀율 비교는 위 원장으로 한다.
 
+시즌 개막 복귀 푸시(`season3Comeback`, [push-campaign-2026-12.md](push-campaign-2026-12.md))도 같은 원장에 campaign `season_open`으로 남고 `returned_at`을 함께 적는다. 비교군은
+이 기간과 상관없이 따로 고르며, 운영 도구 표에는 나오지 않는다.
+
 ## 끄기
 
 `RETENTION_PUSH_ENABLED=0`이면 새 원장 · 알림을 쌓지 않고, cron은 옛 첫 커리어 독려 · 재방문 안내로 돌아간다.
