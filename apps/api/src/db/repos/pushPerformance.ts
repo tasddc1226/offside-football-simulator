@@ -153,6 +153,7 @@ export async function getPushPerformance(
         .join(', ')}
       FROM cup_people p LEFT JOIN facts f ON f.id=p.id GROUP BY p.cupId
       ORDER BY createdAt DESC, p.cupId DESC LIMIT 21 OFFSET ${query.page * 20}`),
+    // 시즌 개막 푸시(season_open)는 운영 문서의 조회문으로 잰다(이 응답을 읽는 옛 관리자 화면은 두 캠페인만 안다).
     // T-11-501 원장은 작고 created_at 인덱스로 기간만 읽는다. 비교군은 알림이 없어 facts를 거치지 않는다.
     db
       .prepare(
@@ -166,7 +167,7 @@ export async function getPushPerformance(
           SUM(variant = 'holdout' AND returned_at IS NOT NULL) AS heldReturned,
           SUM(variant = 'send' AND progressed_at IS NOT NULL) AS sentProgressed,
           SUM(variant = 'holdout' AND progressed_at IS NOT NULL) AS heldProgressed
-        FROM retention_pushes r WHERE created_at >= ? AND created_at <= ?
+        FROM retention_pushes r WHERE created_at >= ? AND created_at <= ? AND campaign IN ('lapsed', 'onboarding')
         GROUP BY campaign, stage ORDER BY campaign, stage LIMIT 20`,
       )
       .bind(from, through),

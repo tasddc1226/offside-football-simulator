@@ -161,6 +161,53 @@ zh 본문:
 | ja   | ギルドがオープンしました | マイクラブからギルドを探したり作ったりしてみましょう。12月10日4:00（韓国時間）までに入ると、最初の週の記録に入ります。 |
 | zh   | 公會已開放               | 在我的球隊尋找或建立公會。12月10日 04:00（韓國時間）前加入，即可計入第一週紀錄。                                       |
 
+### 시즌 3 개막일 `season3Comeback` (T-11-986, 주제 `comeback`)
+
+시즌 3이 열린 날(예상 2027-01-01 00:00 KST, 시즌 2 게이지가 90%에 닿으면 확정), 쉬고 있는 사람에게 개막을 알린다.
+
+- 받는 사람: 앱 기기가 있고 마지막 방문(앱 기기 갱신 · 커리어 활동 중 늦은 쪽)이 7~30일 전인 사람. 복귀 알림을 끈 사람과 오늘 다른 독려를 이미 받은 사람은 뺀다. 쌓은 뒤 보내기 전에 돌아왔으면 보내지 않는다.
+- 대상 인원(2026-12-23 14:21 KST 운영, 읽기 1회): 2,538명. iOS 2,497 · Android 41, ko 2,161 · ja 136 · en 99 · zh 40 · 언어 기록 없음 102(한국어로 간다). 비교군 275명을 빼면 2,263명이 받는다. 개막일 인원은 dryRun으로 다시 센다.
+- 쌓지 않는 때(응답 `blocked`): `season` 서버 시즌 일정에서 시즌 3이 열려 있지 않거나 개막 7일이 지남, `rules` 활성 밸런스의 `bigMoments`가 1이 아님(문구의 큰 무대 약속이 사실이 아니게 된다, #1454), `late` 19:00이 지남(20:00까지 다 나갈 시간이 없다).
+- 누르면 홈을 연다. 옛 앱도 아는 화면 값이다. 알림함에는 10일 남는다(만료된 알림은 매일 정리가 발송 기록째 지운다).
+- **비교군:** 프로필 ID로 고른 약 10%는 알림 없이 원장(`retention_pushes`, campaign `season_open`, stage 3)에만 남는다. 리텐션 비교군과 다른 자리를 써서 같은 사람들이 또 빠지지 않는다. 비교군은 그날 공지 푸시와 저녁 출석 독려도 받지 않는다(알림함의 공지 글은 남는다).
+
+순서(**복귀 푸시를 다 쌓은 다음에 개막 공지를 올린다**):
+
+0. 먼저 #1454가 배포되고 개막에 켤 밸런스 예약에 `bigMoments` 1이 들어 있어야 한다. #1454 배포 전에 저장한 밸런스 버전에는 이 키가 남지 않으므로, 배포 뒤 만든 예약인지 확인한다.
+1. 개막 전날 `await ops('season3Comeback')`로 `blocked: 'season'`과 인원을 본다.
+2. 개막 뒤 밸런스 예약이 켜진 것을 확인하고(5분 cron) `await ops('season3Comeback')`를 부른다. `blocked`가 없어야 한다. 개막 직후 밤에 쌓아도 푸시는 09:00부터 나간다.
+3. `await ops('season3Comeback', false)`를 `remaining`이 0이 될 때까지 부른다(한 번에 300명, 9번쯤). 503 · 시간 초과면 1분쯤 뒤 그대로 다시 부른다. 한 묶음은 모두 저장되거나 모두 되돌아가고, 저장된 사람은 다시 고르지 않는다. 계속 실패하면 공지를 미루고 원인을 본다.
+4. 개막 공지를 올린다. 공지 푸시는 3에서 고른 사람(비교군 포함)을 건너뛴다. 공지 글이 503이면 다시 올리지 말고 저장됐는지부터 본다(1절).
+
+공지를 먼저 올리면 공지 알림을 켠 대상은 모두 이 푸시에서 빠져 받을 사람이 거의 남지 않는다. 자정을 넘긴 공지(개막 전날 글)는 서로 막지 않으니 개막 전날 밤에는 공지를 올리지 않는다. 릴리즈 노트 푸시는 막지 않으므로 그날 릴리즈 노트를 게시하면 두 번 갈 수 있다. 푸시는 5분마다 300건쯤 나가 45분쯤 걸린다.
+
+문구(추천안 A가 코드에 들어 있다. 오너가 B를 고르면 네 언어 `opsPush.ts`를 바꾸고 배포한 뒤 보낸다):
+
+| 안  | 언어 | 제목                              | 본문                                                                                                                                          |
+| --- | ---- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| A   | ko   | 시즌 3이 열렸어요                 | 새 시즌이라 팀을 새로 짜요. 발롱도르 시상식 같은 큰 무대 장면도 자격을 갖추면 커리어에서 처음 한 번은 꼭 나와요.                              |
+| A   | en   | Season 3 is open                  | Build a new team for the new season. Big-stage scenes like the Ballon d’Or ceremony now always appear the first time you qualify in a career. |
+| A   | ja   | シーズン3が始まりました           | 新シーズンはチームを新しく編成します。バロンドール授賞式のような大舞台のシーンも、条件を満たすとキャリアで最初の1回は必ず出ます。             |
+| A   | zh   | 賽季 3 開始了                     | 新賽季要重新組隊。金球獎頒獎典禮這類大舞台場面，只要符合條件，生涯中第一次一定會出現。                                                        |
+| B   | ko   | 시즌 3 개막, 팀을 새로 짜요       | 커리어에서 큰 무대에 설 자격을 갖추면 그 장면이 처음 한 번은 꼭 나와요.                                                                       |
+| B   | en   | Season 3: build a new team        | Qualify for a big stage in your career and its scene always appears the first time.                                                           |
+| B   | ja   | シーズン3開幕、チームを新しく編成 | キャリアで大舞台の条件を満たすと、そのシーンが最初の1回は必ず出ます。                                                                         |
+| B   | zh   | 賽季 3 開幕，重新組隊             | 生涯中符合大舞台的條件時，該場面第一次一定會出現。                                                                                            |
+
+효과 확인(개막 다음 날 같은 시각 뒤 한 번, 8일째 한 번, 피크 시간 제외). 24시간 복귀는 매시 적는 `returned_at`이라 최대 1시간 늦게 잡혀 25시간으로 자른다:
+
+```sql
+SELECT r.variant, COUNT(*) AS people,
+  SUM(julianday(r.returned_at) - julianday(r.created_at) <= 25.0 / 24) AS back_24h,
+  SUM(r.returned_at IS NOT NULL) AS back_7d,
+  SUM(EXISTS (SELECT 1 FROM push_results p WHERE p.notification_id = r.notification_id AND p.accepted_at IS NOT NULL)) AS accepted,
+  SUM(EXISTS (SELECT 1 FROM push_interactions i WHERE i.notification_id = r.notification_id AND i.clicked_at IS NOT NULL)) AS clicked
+FROM retention_pushes r INDEXED BY retention_pushes_step_unique
+WHERE r.campaign = 'season_open' AND r.stage = 3 GROUP BY r.variant;
+```
+
+두 쪽 모두 쌓은 시각부터 세고, 보내지 못한 사람도 보낸 쪽에 그대로 둔다. 비교군이 275명이라 24시간 복귀는 두세 명 수준이다. 12-20과 비슷한 차이(약 1%p)는 우연과 가르기 어렵고, 큰 차이만 판정할 수 있다. 운영 도구의 리텐션 푸시 표에는 이 캠페인이 나오지 않는다.
+
 ## 보낸 뒤 확인 (읽기 전용)
 
 - 운영 도구 → 알림 성과(`GET /v1/admin/push-performance`)에서 그날 발송 · 실패 수를 본다.

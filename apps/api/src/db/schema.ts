@@ -2279,7 +2279,8 @@ export const retentionPushes = sqliteTable(
     profileId: text('profile_id')
       .notNull()
       .references(() => profiles.id, { onDelete: 'cascade' }),
-    campaign: text('campaign', { enum: ['lapsed', 'onboarding'] }).notNull(),
+    /** season_open은 시즌 개막 복귀 푸시(opsPush.ts, stage = 시즌). */
+    campaign: text('campaign', { enum: ['lapsed', 'onboarding', 'season_open'] }).notNull(),
     stage: integer('stage').notNull(),
     /** 고른 문구(events · sold · matches · career · season · news · farewell · create · retire · club · rank · login). */
     story: text('story').notNull(),

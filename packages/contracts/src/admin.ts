@@ -351,7 +351,12 @@ export const AutomationHistoryCursorSchema = z
  * T-11-851 운영자가 날을 정해 한 번 보내는 푸시(POST /v1/admin/ops-push). key마다 받는 사람과 문구를 서버가 정한다.
  * dryRun이면 쌓지 않고 받을 사람 수만 센다. 한 번에 OPS_PUSH_CHUNK명까지 쌓으므로 remaining이 0이 될 때까지 다시 부른다.
  */
-export const OPS_PUSH_KEYS = ['league3Entry', 'league3Comeback', 'guildOpen'] as const;
+export const OPS_PUSH_KEYS = [
+  'league3Entry',
+  'league3Comeback',
+  'guildOpen',
+  'season3Comeback',
+] as const;
 export const OPS_PUSH_CHUNK = 300;
 export const OpsPushBodySchema = z.strictObject({
   key: z.enum(OPS_PUSH_KEYS),
@@ -363,7 +368,12 @@ export const OpsPushResultSchema = z.strictObject({
   dryRun: z.boolean(),
   /** 이번 호출로 쌓은 알림 수(dryRun이면 0). */
   created: z.number().int().min(0),
-  /** 아직 쌓지 않은 받을 사람 수. */
+  /** 아직 쌓지 않은 받을 사람 수(비교군을 두는 푸시는 비교군까지 센다). */
   remaining: z.number().int().min(0),
+  /** 이번 호출로 비교군에 넣은 사람 수(알림 없이 원장에만 남는다). 비교군을 두는 푸시만 있다. */
+  held: z.number().int().min(0).optional(),
+  /** 지금은 쌓지 않는 이유: season = 그 시즌이 열려 있지 않거나 개막 7일이 지남, rules = 문구에 적은 규칙이 꺼져 있음,
+   * late = 오늘 안에 다 보낼 시간(20:00 KST까지)이 남지 않음. 이 값이 있으면 다시 불러도 remaining이 줄지 않는다. */
+  blocked: z.enum(['season', 'rules', 'late']).optional(),
 });
 export type OpsPushResult = z.infer<typeof OpsPushResultSchema>;
