@@ -20,7 +20,7 @@ OFFSIDE는 1인 운영이다. 지금 운영 슬랙(Offside-Lab, 무료 플랜)�
 ## 결정 요약
 
 1. **역할 네 개, 슬랙 앱 네 개.** 개발(`@dev`) · 기획(`@plan`) · 운영(`@ops`) · 마케팅(`@mkt`)을 각각 따로 만든 슬랙 앱(봇)으로 둔다. 이름 · 아이콘 · 권한이 역할마다 다르다.
-2. **모델은 일마다 정해 명시한다(2026-10-16 T-11-289에서 "전부 Opus 5.5"를 바꿨다).** 유저 반응 분류 · 경보 첫 정리는 Claude Haiku 5.5(`claude-haiku-5-5`), 아침 주기 작업 보고는 Claude Sonnet 5.5(`claude-sonnet-5-5`), 운영자 지시 · 넘겨받은 일 · 코드 작업은 Claude Opus 5.5(`claude-opus-5-5`)다. 기본값 · 상속에 맡기지 않고 모든 호출 · 하위 에이전트에 모델 ID를 명시한다. 응답의 모델이 다르면 그 작업을 실패로 끝낸다.
+2. **모델은 일마다 정해 명시한다(2026-10-16 T-11-289에서 "전부 Opus 5.5"를 바꿨다).** 유저 반응 분류 · 경보 첫 정리는 Claude Haiku 5.5(`claude-haiku-5-5`), 아침 주기 작업 보고는 Claude Sonnet 5.5(`claude-sonnet-5-5`), 운영자 지시 · 넘겨받은 일 · 코드 작업은 Claude Opus 5.6(`claude-opus-5-6`, 2026-12-23에 5.5에서 바꿨다)이다. 기본값 · 상속에 맡기지 않고 모든 호출 · 하위 에이전트에 모델 ID를 명시한다. 응답의 모델이 다르면 그 작업을 실패로 끝낸다.
 3. **Claude API 키로 돌린다.** Claude Console 조직의 `offside-agents` 워크스페이스에 크레딧을 충전하고, 역할마다 키를 하나씩 발급한다(키 4개). claude.ai 구독(Pro · Max)은 쓰지 않는다. Agent SDK로 만든 에이전트에 구독 로그인을 쓰는 것은 Anthropic 정책상 허용되지 않는다([Agent SDK 개요](https://code.claude.com/docs/en/agent-sdk/overview), [법률 · 준수](https://code.claude.com/docs/en/legal-and-compliance)).
 4. **Cloudflare에서 돌린다.** 슬랙 이벤트를 받는 Worker, 스레드마다 상태를 지키는 Durable Object, 에이전트를 실행하는 Sandbox 컨테이너로 나눈다. 운영 API(`offside-api`)와 운영 D1에는 붙이지 않는다.
 5. **되돌리기 어렵거나 밖으로 나가는 일은 사람이 승인한다.** 머지, 운영 배포, 운영 DB 쓰기, 게임 안 공지 · 댓글, 광고 · 스토어 게시, 돈이 드는 설정 변경이 여기에 든다. 승인은 슬랙 버튼이고 운영자 본인만 누를 수 있다.

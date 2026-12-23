@@ -111,7 +111,7 @@ describe('runAgent', () => {
     expect(JSON.stringify(sent[1]!.messages)).toContain('got x');
   });
 
-  it('응답 모델이 Opus 5.5가 아니면 실패한다', async () => {
+  it('응답 모델이 지정한 모델과 다르면 실패한다', async () => {
     const fetcher = (async () =>
       reply({
         model: 'claude-sonnet-5-5',
@@ -130,6 +130,50 @@ describe('runAgent', () => {
         fetcher,
       }),
     ).rejects.toThrow(/unexpected model/);
+  });
+
+  it('앞 턴의 메시지와 생각 블록을 그대로 다시 보낸다(Opus 5.6은 바뀌면 400)', async () => {
+    type Sent = { system: unknown; tools: unknown; messages: { content: unknown }[] };
+    const sent: Sent[] = [];
+    const turn = (n: number) => [
+      { type: 'thinking', thinking: '', signature: `s${n}` },
+      { type: 'tool_use', id: `t${n}`, name: 'echo', input: {} },
+    ];
+    const fetcher = (async (_u: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      const n = sent.length;
+      return reply({
+        model: MODEL,
+        stop_reason: n < 3 ? 'tool_use' : 'end_turn',
+        usage,
+        content: n < 3 ? turn(n) : [{ type: 'text', text: '끝' }],
+      });
+    }) as unknown as typeof fetch;
+    const history = [
+      { role: 'user' as const, content: '앞 질문' },
+      { role: 'assistant' as const, content: '앞 답' },
+      { role: 'user' as const, content: '질문' },
+    ];
+    await runAgent({
+      apiKey: 'k',
+      system: 's',
+      tools: [{ name: 'echo', description: '', input_schema: {}, run: async () => 'r' }],
+      messages: history,
+      maxTurns: 3,
+      budgetUsd: 1,
+      fetcher,
+    });
+    // 캐시 표시는 비교 대상이 아니다. 마지막 턴에 붙는 한도 안내도 새 메시지에만 붙어야 한다.
+    const bare = (v: unknown) =>
+      JSON.parse(JSON.stringify(v, (k, x: unknown) => (k === 'cache_control' ? undefined : x)));
+    expect(sent).toHaveLength(3);
+    for (let i = 1; i < sent.length; i++) {
+      const prev = sent[i - 1]!;
+      expect(bare(sent[i]!.messages.slice(0, prev.messages.length))).toEqual(bare(prev.messages));
+      expect(sent[i]!.messages[prev.messages.length]!.content).toEqual(turn(i));
+      expect([sent[i]!.system, sent[i]!.tools]).toEqual([prev.system, prev.tools]);
+    }
+    expect(history[2]!.content).toBe('질문');
   });
 
   it('일마다 모델을 고른다: 분류 · 경보 첫 정리 Haiku, 아침 보고 Sonnet, 나머지 Opus', () => {
