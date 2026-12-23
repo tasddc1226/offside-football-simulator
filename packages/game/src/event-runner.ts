@@ -147,8 +147,9 @@ export function rollEvent(s: GameState, games: readonly MatchGame[] = []): strin
     s.flags.lastEvent = due.id;
     return due.id;
   }
+  // 운영에서 가중치 0으로 끈 이벤트는 보장하지 않는다(문제가 난 장면 하나만 끌 수 있게).
   const sure =
-    EVENTS.find((e) => e.mustAsk?.(s) && e.cond(s)) ??
+    EVENTS.find((e) => e.mustAsk?.(s) && eventWeight(e.id) > 0 && e.cond(s)) ??
     (EVENT_RULES.bigMoments ? firstBigMoment(s) : undefined);
   if (sure) return markSeen(s, sure, t);
   if (!chance(s.phase === 0 ? EVENT_RULES.rate.preseason : EVENT_RULES.rate.season)) return null;
@@ -185,9 +186,9 @@ function markSeen(s: GameState, ev: EventDef, t: number): string {
 }
 /** 자격을 갖췄지만 이 커리어에서 아직 못 본 큰 무대 장면. 겹치면 가중치가 큰 쪽, 같으면 정의 순서가 먼저다. 난수를 쓰지 않는다. */
 function firstBigMoment(s: GameState): EventDef | undefined {
-  return EVENTS.filter((e) => e.bigMoment && !s.flags.evSeen?.[e.id] && e.cond(s)).reduce<
-    EventDef | undefined
-  >((best, e) => (!best || e.w > best.w ? e : best), undefined);
+  return EVENTS.filter(
+    (e) => e.bigMoment && !s.flags.evSeen?.[e.id] && eventWeight(e.id) > 0 && e.cond(s),
+  ).reduce<EventDef | undefined>((best, e) => (!best || e.w > best.w ? e : best), undefined);
 }
 export interface ResolveResult {
   ok: boolean;

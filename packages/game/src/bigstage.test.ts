@@ -272,6 +272,17 @@ describe('큰 무대 장면 첫 회 보장 (밸런스 bigMoments)', () => {
     expect(rollEvent(s)).toBeNull();
   });
 
+  it('운영에서 가중치 0으로 끈 장면은 보장하지 않는다', () => {
+    const s = both(36);
+    applyBalance({
+      bigMoments: 1,
+      eventRateSeason: 0,
+      eventRatePreseason: 0,
+      eventWeight: Object.fromEntries(EVENTS.filter((e) => e.bigMoment).map((e) => [e.id, 0])),
+    });
+    expect(rollEvent(s)).toBeNull();
+  });
+
   it('예정된 연쇄 이벤트가 먼저 나온다', () => {
     const s = both(34);
     on();
@@ -308,6 +319,12 @@ describe('차출 협상 장면 보장 (밸런스 releaseTalk)', () => {
     expect(rollEvent(s)).toBe('ag-release');
     resolveChoice(s, 'ag-release', 2);
     expect(s.flags.agRel2030).toBe(false);
+    expect(rollEvent(s)).toBeNull();
+  });
+
+  it('운영에서 가중치 0으로 끄면 꼭 묻지 않는다', () => {
+    const s = abroad();
+    applyBalance({ ...quiet, releaseTalk: 1, eventWeight: { 'ag-release': 0 } });
     expect(rollEvent(s)).toBeNull();
   });
 
