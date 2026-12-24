@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createGameActions, type GameHost } from './game-actions.js';
 import { seasonOvrLine } from './growth.js';
 import { playBlock } from './keyMoments.js';
-import { createSheetController, initialSheetState } from './sheet-controller.js';
+import { createSheetController, HOLD_MS, initialSheetState } from './sheet-controller.js';
 import { initialAppState } from './state.js';
 
 // T-11-990 개막 전 커리어 흐름: 결과 창에서 바로 다음 장면, 연출 넘기기, 첫 훈련, 결산 OVR.
@@ -193,4 +193,40 @@ it('T-11-990 결과 창에서 세리머니를 바로 열면 그 사이에 시트
     }
   }
   expect(found).toBe(1);
+});
+
+it('T-11-990 결과 창 버튼을 두 번 눌러도 둘째 탭이 새 장면의 선택으로 들어가지 않는다', async () => {
+  // 안드로이드에서 첫 해트트릭 장면이 보이기도 전에 첫 동작이 골라지고, 이벤트는 열리자마자 닫혔다.
+  const { state, sheet, a } = setup();
+  a.startCareer('QA', 9);
+  const s = state.G!;
+  const event = { type: 'event', id: 'puskas', then: null } as const;
+  s.pending = {
+    type: 'celebration',
+    rd: 3,
+    gf: 3,
+    ga: 0,
+    opp: 'k3-11',
+    total: 14,
+    picks: [18, 5, 11],
+    reason: 'hat',
+    next: event,
+  };
+  a.nextPending();
+  await vi.dynamicImportSettled();
+  await vi.advanceTimersByTimeAsync(50);
+  sheet.pressButton(0); // 둘째 탭
+  expect(s.pending!.type).toBe('celebration');
+  await vi.advanceTimersByTimeAsync(HOLD_MS);
+  sheet.pressButton(0);
+  expect(s.pending).toBe(event);
+  sheet.pressButton(0); // 동작을 두 번 눌러도 팬 반응이 남는다
+  expect(sheet.state.view).toMatchObject({ kind: 'notice', eyebrow: '팬 반응' });
+  await vi.advanceTimersByTimeAsync(HOLD_MS);
+  sheet.pressButton(0);
+  sheet.pressButton(0); // 이벤트의 '잠시 닫기'가 눌리지 않는다
+  expect(sheet.state.view?.kind).toBe('event');
+  await vi.advanceTimersByTimeAsync(HOLD_MS);
+  sheet.pressButton(0);
+  expect(sheet.state.open).toBe(false);
 });

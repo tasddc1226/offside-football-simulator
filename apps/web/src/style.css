@@ -3269,6 +3269,10 @@ th.n {
 .sheet.dragging {
   transition: none;
 }
+/* T-11-990 방금 장면을 바꾼 동안은 두 번 누른 둘째 탭이 새 장면의 버튼에 닿지 않게 한다(sheet-controller hold). */
+.sheet.hold {
+  pointer-events: none;
+}
 /* T-11-895c 닫을 수 있는 정보 · 입력 시트의 머리 줄: 가운데 손잡이 + 오른쪽 위 ×(PopSheet onclose). */
 .sheet-top {
   /* 긴 시트를 내려도 ×가 오른쪽 위에 남는다(스크롤 영역 맨 위에 붙는다). */

@@ -178,6 +178,7 @@ export function showGoal(
       p.reply === 'respect' && i !== 15 && i !== 14 ? P.broken : P.replies.split('/')[i];
     // T-11-990 고른 창에서 바로 팬 반응을 보여 준다. 이어질 장면이 있으면 그 버튼을, 없으면 잠시 뒤 저절로 닫는다.
     const more = next();
+    sheet.hold();
     const v = sheet.showSheet(
       {
         kind: 'notice',

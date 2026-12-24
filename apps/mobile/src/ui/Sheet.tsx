@@ -1,12 +1,13 @@
 // 아래에서 올라오는 시트(웹 Sheet.svelte). 선택이 필수인 시트(진행 중·이벤트 대기)는 배경 누르기·끌어 내리기·
 // Android 뒤로로 닫히지 않는다. 본문은 SheetBody가 뷰 종류별로 그리고, 버튼은 sheetState.buttons 그대로.
+import { useState } from 'react';
 import { PanResponder, Keyboard, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSnapshot } from 'valtio';
 import { canDismissSheet, canTapOutsideSheet } from '@offside/app-core/sheet-controller';
 import { sheetLabel, type SheetView } from '@offside/app-core/sheets';
 import { appState, prefs, sheetState } from '../store';
-import { buzz, dismissSheet } from '../game/host';
+import { buzz, dismissSheet, sheet } from '../game/host';
 import { useColors } from '../theme/useColors';
 import { SheetBody } from '../sheets/SheetBody';
 import { CoachLayer, Coachmark } from '../components/Coachmark';
@@ -24,6 +25,14 @@ export function Sheet() {
   const insets = useSafeAreaInsets();
   const v = sheetState.view;
   const solid = v?.kind === 'block';
+  // T-11-990 여는 방식은 열 때 정하고 닫을 때까지 그대로 둔다. Android는 animationType이 바뀌면 창을 새로 만들어, 결과 창에서
+  // 다음 장면을 열 때 뒤 화면이 잠깐 드러났다. 중계는 불투명한 막이 시트와 함께 밀려 올라오지 않게 페이드로 연다.
+  const enter = !motionOK ? 'none' : solid ? 'fade' : 'slide';
+  const [anim, setAnim] = useState<{ open: boolean; type: 'none' | 'fade' | 'slide' }>({
+    open: false,
+    type: enter,
+  });
+  if (anim.open !== s.open) setAnim({ open: s.open, type: s.open ? enter : anim.type });
   const dismissible = canDismissSheet(
     { busy: s.busy, view: s.view as SheetView | null },
     G?.pending as Parameters<typeof canDismissSheet>[1],
@@ -50,15 +59,18 @@ export function Sheet() {
     <Modal
       visible={s.open}
       transparent
-      // 불투명한 막이 시트와 함께 아래에서 밀려 올라오지 않게 중계는 페이드로 연다.
-      animationType={!motionOK ? 'none' : solid ? 'fade' : 'slide'}
+      animationType={anim.type}
       statusBarTranslucent
       navigationBarTranslucent
       onShow={Keyboard.dismiss}
       onRequestClose={close}
     >
       {/* 모달은 앱 루트 뷰 밖에 그려져 자동 플레이 탐지 터치를 여기서 따로 센다(T-11-590). */}
-      <View style={[{ flex: 1, justifyContent: 'flex-end' }, side]} onTouchStart={countTouch}>
+      <View
+        style={[{ flex: 1, justifyContent: 'flex-end' }, side]}
+        pointerEvents={s.hold ? 'none' : 'auto'}
+        onTouchStart={countTouch}
+      >
         <Pressable
           accessibilityLabel={shellMoreText.close}
           onPress={closeOutside}
@@ -125,7 +137,7 @@ export function Sheet() {
                 testID={`sheet-${i}`}
                 onPress={() => {
                   buzz();
-                  sheetState.buttons[i]?.fn();
+                  sheet.pressButton(i);
                 }}
               >
                 {b.label}

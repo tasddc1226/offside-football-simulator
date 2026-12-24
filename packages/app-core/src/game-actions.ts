@@ -393,9 +393,11 @@ export function createGameActions(host: GameHost) {
     if (!s) return;
     const p = s.pending;
     if (!p) return backToSeason();
+    sheet.hold();
     if (p.type === 'celebration' || p.type === 'formerAway') {
       const open = () => {
         if (appState.G !== s || s.pending !== p) return;
+        sheet.hold();
         if (p.type === 'celebration')
           goalScene!.showGoal(
             sheet,

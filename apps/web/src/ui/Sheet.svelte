@@ -10,6 +10,7 @@
   import {
     dismissSheet,
     registerSheetEl,
+    sheet,
     sheetState,
     type SheetView,
   } from './sheetState.svelte.js';
@@ -91,7 +92,7 @@
     const modal = hostRoot?.parentElement;
     if (!modal) return;
     const onClick = (e: MouseEvent) => {
-      if (e.target === modal && dismissible) dismissSheet();
+      if (e.target === modal && dismissible && !sheetState.hold) dismissSheet();
     };
     modal.addEventListener('click', onClick);
     return () => modal.removeEventListener('click', onClick);
@@ -131,9 +132,9 @@
     dragY = 0;
   }
 
-  function clickButton(b: { fn: () => void }) {
+  function clickButton(i: number) {
     buzz();
-    b.fn();
+    sheet.pressButton(i);
   }
 </script>
 
@@ -145,6 +146,7 @@
     <div
       class="sheet"
       class:dragging
+      class:hold={sheetState.hold}
       id="sheet"
       role="dialog"
       aria-modal="true"
@@ -162,7 +164,7 @@
       {#if view}<SheetBody v={view} />{/if}
       {#each sheetState.buttons as b, i (i)}
         {#if view?.kind === 'market' && i === 0}<hr style="width:100%;border:0;border-top:1px solid var(--line);margin:4px 0 0" />{/if}
-        <button class="btn {b.cls || ''} btn-block" data-sheet={i} onclick={() => clickButton(b)}>{b.label}</button>
+        <button class="btn {b.cls || ''} btn-block" data-sheet={i} onclick={() => clickButton(i)}>{b.label}</button>
       {/each}
     </div>
   {/if}
