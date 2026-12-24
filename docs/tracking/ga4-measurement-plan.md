@@ -64,6 +64,13 @@ true/false/unknown이다. 후속 생성 정보를 사용자 입력 원문으로 
 기존 세이브/도중 동의 등 생성부터 관측하지 못한 `preexisting_or_unknown`을 구분한다.
 완료 시즌 수는 0/1/2–5/6–10/11+ 구간으로 보낸다. 은퇴 이벤트는 명예의 전당 등재를 뜻하지 않는다.
 
+`career_start`의 `replaced_seasons`(T-11-990)는 `replace_active`일 때만 붙는다. 두고 떠난 선수가 마친
+시즌 수를 위와 같은 구간으로 보내고, 알 수 없으면 `unknown`이다. GA4에서 보려면 이벤트 범위 맞춤 측정기준으로 등록한다.
+
+앱(Firebase Analytics)은 숫자 매개변수를 실수로 보내 맞춤 측정기준에서 `(not set)`이 된다. 측정기준으로 쓰는
+숫자(`milestone_seasons`, `balance_version`)는 앱에서 글자로 바꿔 보낸다(`analytics-native.ts`, T-11-990).
+새 숫자 측정기준을 만들면 그 목록에도 더한다.
+
 초기 핵심 이벤트(key event)는 `career_start`, `career_retire` 두 개만 제안한다.
 복사 성공은 실제 공유 게시나 유입 성과로 이름 붙이지 않는다. 이미지 저장 등은
 실제로 반영된 경로를 확인한 뒤 별도 계약으로 추가한다.
