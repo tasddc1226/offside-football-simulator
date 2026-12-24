@@ -1,5 +1,5 @@
 // T-11-735 선수 탭 '명품 경매' 카드 · 결과 연출 · 은퇴 리포트 장면(웹·앱 공용). 규칙은 game auction.ts, 여기는 화면 문구만 만든다.
-import { dailyOr } from './dailyHook.js';
+import { dailyOr, isDailyRun } from './dailyHook.js';
 import {
   AUCTION_GRADES,
   AUCTION_KINDS,
@@ -66,6 +66,7 @@ export function auctionView(
   adOffer: 'ad' | 'free' | null = null,
 ): AuctionView | null {
   if (!auctionOpen(s)) return null;
+  if (isDailyRun(s)) adOffer = null;
   const items = auctionState(s).items;
   const cost = won(auctionCost(s));
   const lots = auctionLots(s).map((k, i) => ({
@@ -148,9 +149,9 @@ export function doAuction(s: GameState, i: number): AuctionOutcome | null {
   };
 }
 
-/** 광고를 다 본 뒤 경매품을 새로 받는다. */
+/** 광고를 다 본 뒤 경매품을 새로 받는다. 데일리 판에는 없다 — 저널에 남지 않아 서버 재현이 어긋난다(T-11-989). */
 export const doAuctionRefresh = (s: GameState): string | null =>
-  refreshLots(s) ? L.refreshed : null;
+  !isDailyRun(s) && refreshLots(s) ? L.refreshed : null;
 
 /** 은퇴 리포트 · 명예의 전당 장면(대표 소장품). */
 export function auctionCredit(items: readonly { k: AuctionKind; g: number }[]) {
