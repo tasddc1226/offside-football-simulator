@@ -67,9 +67,9 @@
     return () => clearTimeout(hideTimer);
   });
 
-  // 경기 중계를 넘길 수 있는 동안은 시트 어디를 눌러도 건너뛴다. 장면을 고를 때는 skip이 비어 눌리지 않는다.
+  // 경기 중계 · 프리시즌 · 시즌 결산 연출을 넘길 수 있는 동안은 시트 어디를 눌러도 건너뛴다. 장면을 고를 때는 skip이 비어 눌리지 않는다.
   function tapSkip(e: MouseEvent) {
-    if (view?.kind !== 'block' || !view.skip) return;
+    if ((view?.kind !== 'block' && view?.kind !== 'steps') || !view.skip) return;
     if (!(e.target as Element).closest('button, a')) view.skip();
   }
 

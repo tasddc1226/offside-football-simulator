@@ -12,7 +12,7 @@ import { Btn, Card, Txt } from '../../ui';
 export function SaveHint({ pastSeasons }: { pastSeasons: number }) {
   const c = useColors();
   const [open, setOpen] = useState(() => saveHintOpen(pastSeasons));
-  if (!open) return null;
+  if (!open || pastSeasons > 0) return null;
   const close = () => {
     closeGuide('save');
     setOpen(false);

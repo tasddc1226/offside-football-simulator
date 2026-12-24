@@ -15,7 +15,6 @@ export const sheetPlay: Translation<SheetPlayMsgs> = {
   marketHint: 'カードをタップすると契約書に進みます。画面を閉じてもオファーは残ります。',
   offerA11y: (p) =>
     `${p.name}、${p.lg}${p.salary !== null ? `、年俸 ${p.salary}` : ''}${p.sub ? `、${p.sub}` : ''}${p.reason ? `、${p.reason}` : ''}`,
-  noHonors: '今シーズンの受賞はありませんでした。',
   promoTitle: 'Kリーグ1昇格決定',
   promoBodyWeb: (p) =>
     `今シーズン1位で${p.club}の昇格が決まりました。来シーズンはKリーグ1で新たな挑戦が始まります。`,

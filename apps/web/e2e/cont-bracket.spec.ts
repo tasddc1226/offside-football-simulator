@@ -49,7 +49,7 @@ const pro = {
 const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ft_save')!));
 const uclBracket = (page: Page) => page.locator('[data-bracket="UCL"]');
 
-/** 후반기(마지막 구간)를 치른다: 중계 시트 확인 → (이어지는 이벤트가 있으면 첫 선택지로 넘긴 뒤) 시즌 결산 시트. 결산 시트는 열어 둔 채 돌려준다. */
+/** 후반기(마지막 구간)를 치른다: 중계 시트 버튼 → (이어지는 이벤트가 있으면 첫 선택지로 넘긴 뒤) 시즌 결산 시트. 결산 시트는 열어 둔 채 돌려준다. */
 async function playSecondHalf(page: Page) {
   await page.locator('[data-act="advance"]').click();
   const sheet = page.locator('#sheet');
@@ -58,11 +58,11 @@ async function playSecondHalf(page: Page) {
   await settleBlock(page, 20_000);
   await ok.click();
   const toMarket = sheet.getByRole('button', { name: /이적 시장으로/ });
-  const resume = page.locator('[data-act="resume"]').filter({ hasText: '이벤트 확인' });
-  await expect(toMarket.or(resume)).toBeVisible({ timeout: 20_000 });
+  // T-11-990 결과 창의 버튼이 이벤트나 시즌 결산을 바로 연다.
+  const choice = page.locator('.choice').first();
+  await expect(toMarket.or(choice)).toBeVisible({ timeout: 20_000 });
   if (!(await toMarket.isVisible())) {
-    await resume.click();
-    await page.locator('.choice').first().click();
+    await choice.click();
     const tap = sheet.locator('[data-mg-tap]');
     if (await tap.isVisible()) await tap.click();
     await sheet.locator('[data-sheet]:not([data-mg-tap])').first().click();

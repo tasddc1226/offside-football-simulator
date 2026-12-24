@@ -1,0 +1,129 @@
+import { newGame } from '@offside/game/engine';
+import { setStorage } from '@offside/game/storage';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createGameActions, type GameHost } from './game-actions.js';
+import { seasonOvrLine } from './growth.js';
+import './keyMoments.js';
+import { createSheetController, initialSheetState } from './sheet-controller.js';
+import { initialAppState } from './state.js';
+
+// T-11-990 개막 전 커리어 흐름: 결과 창에서 바로 다음 장면, 연출 넘기기, 첫 훈련, 결산 OVR.
+const mem = new Map<string, string>();
+setStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) });
+beforeEach(() => {
+  mem.clear();
+  vi.useFakeTimers();
+});
+afterEach(() => vi.useRealTimers());
+
+function setup() {
+  const state = initialAppState();
+  const sheet = createSheetController(initialSheetState(), {
+    tick: async () => {},
+    painted: async () => {},
+    motionOK: () => false,
+  });
+  const host: GameHost = {
+    state,
+    sheet,
+    save: vi.fn(),
+    toast: vi.fn(),
+    scrollTop: vi.fn(),
+    uploadSeason: vi.fn(),
+    uploadRetirement: vi.fn(),
+    trackPage: vi.fn(),
+    analytics: {
+      replace: vi.fn(),
+      start: vi.fn(),
+      play: vi.fn(),
+      firstSeason: vi.fn(),
+      retire: vi.fn(),
+    },
+  };
+  return { state, sheet, host, a: createGameActions(host) };
+}
+
+it('새 커리어의 첫 훈련은 고른 주력이고, 엔진 기본값은 휴식 그대로다', () => {
+  const { state, a } = setup();
+  state.C.focus = ['dri', 'sho'];
+  a.startCareer('QA', 9);
+  expect(state.G!.training).toBe('dri');
+  expect(
+    newGame(
+      { name: 'QA', number: 9, pos: 'FW', foot: '오른발', focus: ['dri', 'sho'], trait: 'late' },
+      1,
+    ).training,
+  ).toBe('rest');
+});
+
+it('연출을 넘기면 남은 단계를 기다리지 않는다', async () => {
+  const { sheet } = setup();
+  let done = false;
+  void sheet.playSteps('t', ['a', 'b', 'c', 'd'], 1000).then(() => (done = true));
+  await vi.advanceTimersByTimeAsync(100);
+  const v = sheet.state.view;
+  if (v?.kind !== 'steps') throw new Error('steps');
+  v.skip!();
+  v.skip?.();
+  await vi.advanceTimersByTimeAsync(200);
+  expect(done).toBe(true);
+  expect(v).toMatchObject({ active: 4, progress: 1, skip: null });
+  expect(sheet.state.busy).toBe(false);
+});
+
+it('넘기지 않으면 전처럼 단계마다 기다린다', async () => {
+  const { sheet } = setup();
+  let done = false;
+  void sheet.playSteps('t', ['a', 'b'], 1000).then(() => (done = true));
+  await vi.advanceTimersByTimeAsync(2100);
+  expect(done).toBe(false);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(done).toBe(true);
+});
+
+/** 구간을 진행해 결과 창(중계 끝)까지 간다. */
+async function toResult(go: boolean) {
+  const h = setup();
+  for (let n = 0; n < 60; n++) {
+    h.a.startCareer('QA', 9);
+    for (let i = 0; i < 2; i++) {
+      h.state.G!.pending = null;
+      const run = h.a.advance();
+      for (let k = 0; k < 40; k++) {
+        await vi.advanceTimersByTimeAsync(1000);
+        const v = h.sheet.state.view;
+        if (h.sheet.state.buttons.length) break;
+        if (v?.kind !== 'block' && v?.kind !== 'steps') break;
+      }
+      if (h.sheet.state.buttons.length < 2) h.sheet.state.buttons[0]?.fn();
+      else {
+        const labels = h.sheet.state.buttons.map((b) => b.label);
+        const type = h.state.G!.pending!.type;
+        h.sheet.state.buttons[go ? 0 : 1]!.fn();
+        await run;
+        await vi.advanceTimersByTimeAsync(50);
+        return { ...h, labels, type };
+      }
+      await run;
+    }
+  }
+  throw new Error('이어질 장면이 있는 구간을 찾지 못했다');
+}
+
+it("결과 창의 첫 버튼은 기다리는 장면을 바로 열고 '잠시 닫기'는 리포트로 돌아간다", async () => {
+  const on = await toResult(true);
+  expect(on.labels[0]).toMatch(/ →$/);
+  expect(on.labels[1]).toBe('잠시 닫기');
+  expect(on.sheet.state.open).toBe(true);
+  expect(on.sheet.state.view?.kind).toBe(on.type === 'event' ? 'event' : 'notice');
+  const off = await toResult(false);
+  expect(off.sheet.state.open).toBe(false);
+  expect(off.state.G!.pending).not.toBeNull();
+  expect(off.state.report).not.toBeNull();
+});
+
+it('시즌 결산 OVR 줄', () => {
+  expect(seasonOvrLine(60, 68)).toBe('OVR 60 → 68');
+  expect(seasonOvrLine(80, 80)).toBe('OVR 80');
+  expect(seasonOvrLine(undefined, 80)).toBeNull();
+});

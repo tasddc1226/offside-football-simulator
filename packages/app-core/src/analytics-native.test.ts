@@ -713,3 +713,15 @@ it('measures only opted-in content events and never forwards the original share 
     ]),
   );
 });
+
+// 앱 SDK는 숫자를 실수로 넘기고 GA4는 그 값을 맞춤 측정기준에 (not set)으로 남긴다.
+it('T-11-990 측정기준으로 보는 숫자는 글자로 보낸다', async () => {
+  const h = setup({ initial: 'granted' });
+  await h.a.settled();
+  h.a.analytics.firstSeason({ ...career(), bal: { v: 21 }, career: [{}, {}, {}] });
+  await h.a.settled();
+  expect(h.events.find((e) => e.name === 'career_progress_milestone')?.params).toMatchObject({
+    milestone_seasons: '3',
+    balance_version: '21',
+  });
+});

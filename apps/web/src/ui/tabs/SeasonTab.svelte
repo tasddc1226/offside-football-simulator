@@ -27,6 +27,7 @@
   import { RANK_SEEN_RATIO, RESULT_TOUR, rankBeforeOf, TOUR_PICK_MS, TOUR_RANK_DELAY, TOUR_RANK_MS, type TourGate } from '@offside/app-core/resultTour';
   import { appState } from '../state.svelte.js';
   import { dur } from '../motion.js';
+  import { sheetState } from '../sheetState.svelte.js';
   import PhaseReport from './PhaseReport.svelte';
   import LeagueTable from './LeagueTable.svelte';
   import PositionGuide from '../PositionGuide.svelte';
@@ -87,8 +88,13 @@
     rankedKey = report.key;
     table?.playRank(rankBefore);
   };
+  // T-11-990 결과 창에서 바로 이벤트를 열면 시트가 덮고 있으니, 닫혀서 리포트가 보일 때부터 돈다.
+  let seenKey = $state(0);
   $effect(() => {
-    const k = report?.key;
+    if (!sheetState.open) seenKey = report?.key ?? 0;
+  });
+  $effect(() => {
+    const k = seenKey;
     if (!k || k === touredKey) return;
     touredKey = k;
     if (!dur(1)) return;
@@ -97,7 +103,7 @@
 
   // T-11-162 안내가 순위 연출까지 가지 못했으면, 사용자가 직접 내려와 순위표가 화면에 들어올 때 한 번 튼다.
   $effect(() => {
-    if (touring || rankBefore === null || report?.key === rankedKey || !dur(1)) return;
+    if (touring || rankBefore === null || report?.key === rankedKey || seenKey !== report?.key || !dur(1)) return;
     const el = document.querySelector('[data-league-table]');
     if (!el) return;
     const io = new IntersectionObserver(

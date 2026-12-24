@@ -301,7 +301,7 @@
   {#if step === 'form'}
     <section class="live-card compact" aria-label={L.previewLabel}>
       <div class="lc-num">
-        <b class="num">{C.number || '–'}</b>
+        <b class="num"><small>No.</small>{C.number || '–'}</b>
         <span>{dpos ?? C.pos}</span>
       </div>
       <div class="lc-main">
@@ -698,6 +698,7 @@
 .cw-note { margin: 0; }
 .live-card.compact { padding: 8px 12px; gap: 10px; box-shadow: none; }
 .compact .lc-num b { font-size: var(--fs-title1); line-height: 1; }
+.compact .lc-num small { margin-right: 1px; font-size: var(--fs-caption); }
 .compact .lc-main { min-width: 0; gap: 0; }
 .compact .lc-name { font-size: var(--fs-body); }
 .compact .lc-meta { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-caption); }

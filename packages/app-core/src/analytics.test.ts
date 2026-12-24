@@ -184,8 +184,18 @@ describe('career boundaries', () => {
       position_changed: 'unknown',
       trait_changed: 'unknown',
     });
+    expect(h.events.at(-1)?.params.replaced_seasons).toBe('unknown');
+    // T-11-990 버린 선수가 끝낸 시즌 구간을 붙인다. 새 선수의 값이나 식별자는 넣지 않는다.
+    const left = { ...career('left'), career: [{}, {}, {}] };
+    h.tracker.start(career('after-left'), left);
+    expect(h.events.at(-1)?.params).toMatchObject({
+      start_context: 'replace_active',
+      replaced_seasons: '2-5',
+    });
+    expect(JSON.stringify(h.events)).not.toContain('left');
     h.tracker.start(career('fourth'), null);
     expect(h.events.at(-1)?.params.start_context).toBe('unknown');
+    expect(h.events.at(-1)?.params).not.toHaveProperty('replaced_seasons');
   });
   it('does not backfill actions before consent or treat preexisting careers as observed starts', () => {
     const h = setup(),

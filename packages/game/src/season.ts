@@ -86,6 +86,8 @@ export interface SeasonEndResult {
    * 시즌 결산에 '레전드 점수 +N'을 보인다. 옛 세이브의 pending.res에는 없다.
    */
   legendBefore?: number | undefined;
+  /** T-11-990 이 시즌을 시작할 때의 OVR. legendBefore처럼 화면이 넣는다. 옛 세이브의 pending.res에는 없다. */
+  ovrStart?: number | undefined;
   /** T-11-935 이번 해 넘기기에서 마지막(24세) 스카우트 재평가를 했으면 true. 결산이 등급 없는 안내 한 줄을 보인다. */
   rescoutEnd?: true | undefined;
 }

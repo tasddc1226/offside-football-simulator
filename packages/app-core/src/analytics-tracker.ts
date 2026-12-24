@@ -109,6 +109,10 @@ export function createTracker(io: IO, restoredCareerId: string | null = null) {
             position_changed: changed('pos'),
             trait_changed: changed('trait'),
             start_via: via,
+            // T-11-990 키우던 선수를 두고 새로 시작했으면 그 선수가 끝낸 시즌 구간.
+            ...(context === 'replace_active'
+              ? { replaced_seasons: previous ? seasonBucket(previous.career.length) : 'unknown' }
+              : {}),
           };
           l.next = null;
           l.seenStart = true;

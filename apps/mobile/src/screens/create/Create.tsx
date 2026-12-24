@@ -518,6 +518,7 @@ export default function Create() {
           >
             <View style={{ alignItems: 'center', minWidth: 44 }}>
               <Txt num style={{ fontSize: rem(FONT.title1), color: onPitch }}>
+                <Txt style={{ fontSize: rem(FONT.caption), color: onPitch }}>No.</Txt>
                 {C.number || '–'}
               </Txt>
               <Txt

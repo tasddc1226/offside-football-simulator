@@ -19,7 +19,7 @@ const ko = {
   storageFull: '저장 공간이 부족해 진행 상황을 저장하지 못했어요. 설정에서 백업해 두세요.',
   // 아래 고정 진행 바(seasonAction.ts)
   actGoal: '골 세리머니 선택',
-  actEvent: '⚡ 이벤트 확인',
+  actEvent: '⚡ 이벤트 보기',
   actMarket: '이적할 팀 선택하기',
   actSeasonEnd: '시즌 결산 보기',
   actPreseason: '프리시즌 훈련 진행',

@@ -188,3 +188,91 @@ describe('legendScoreBreakdown', () => {
     expect(total).toBe(legendScore(s));
   });
 });
+
+describe('T-11-990 은퇴 여정의 세리머니 줄', () => {
+  const lang = {
+    ko: [
+      '골 세리머니',
+      '리그 통산 득점',
+      '두 손으로 얼굴 감싸기',
+      '손가락 세 개 펼치기',
+      '팬들에게 인사하기',
+      '새 등번호 가리키기',
+      '기록을 기념하며 인사하기',
+    ],
+    en: [
+      'Goal celebration',
+      'Career league goals',
+      'Cover your face',
+      'Hold up three fingers',
+      'Bow to the fans',
+      'Point to your new number',
+      'Salute the milestone',
+    ],
+    ja: [
+      'ゴールパフォーマンス',
+      'リーグ通算得点',
+      '顔を覆う',
+      '指を3本立てる',
+      'ファンにお辞儀',
+      '新しい背番号を指す',
+      '記録を祝って一礼',
+    ],
+    zh: [
+      '進球慶祝',
+      '聯賽生涯進球',
+      '雙手掩面',
+      '舉起三根手指',
+      '向球迷鞠躬',
+      '指向新背號',
+      '向紀錄致意',
+    ],
+  } as const;
+  it.each(Object.entries(lang))(
+    '%s로 저장된 커리어도 첫 골 · 100골 단위 · 해트트릭 횟수만 남는다',
+    (_l, w) => {
+      const [goal, record, first, three, bow, number, salute] = w;
+      const m = (year: number, move: string, n: number, label: string = goal) => ({
+        year,
+        t: `${label} · ${move} · ${record} ${n}`,
+      });
+      const career = [
+        row(2026, 18, '해오름고', '고교 리그', 30, 20),
+        row(2027, 19, '강원', 'K리그1', 30, 40),
+        row(2028, 20, '강원', 'K리그1', 30, 45),
+        row(2029, 21, '리버풀', '프리미어리그', 30, 40),
+      ];
+      const miles = [
+        m(2026, first, 1),
+        m(2026, three, 9),
+        m(2027, bow, 27), // 다른 동작을 고른 해트트릭
+        m(2027, salute, 52), // 50골
+        m(2028, three, 70),
+        m(2028, bow, 101), // 100골을 다른 동작으로
+        m(2029, number, 106), // 이적 후 첫 골
+        m(2029, bow, 107), // 그 시즌 2골째 — 해트트릭일 수 없다(대표 세리머니)
+        m(2029, bow, 115, '강원'), // 친정팀 상대 골
+        m(2029, three, 120),
+        { year: 2029, t: '프로 데뷔' },
+      ];
+      const before = JSON.stringify(miles);
+      const src2 = { ...src, career, miles, trophies: [], storyLog: [] };
+      const lines = careerChapters(src2).map((c) => c.events.map((e) => [e.text, e.years]));
+      expect(lines).toEqual([
+        [
+          [`첫 리그 골 · ${first}`, [2026]],
+          ['해트트릭 1번', []],
+        ],
+        [
+          ['해트트릭 2번', []],
+          [`리그 통산 100골 · ${bow}`, [2028]],
+        ],
+        [
+          ['해트트릭 1번', []],
+          ['프로 데뷔', [2029]],
+        ],
+      ]);
+      expect(JSON.stringify(miles)).toBe(before);
+    },
+  );
+});

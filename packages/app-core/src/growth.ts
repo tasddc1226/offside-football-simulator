@@ -58,6 +58,10 @@ export function takeSeasonGrowth(s: GameState): SeasonGrowth | undefined {
   };
 }
 
+/** T-11-990 시즌 결산의 'OVR 60 → 68'. 그대로면 값 하나만, 시작 값이 없는 옛 저장이면 null. */
+export const seasonOvrLine = (from: number | undefined, to: number): string | null =>
+  from === undefined ? null : from === to ? `OVR ${to}` : `OVR ${from} → ${to}`;
+
 function boostLog(s: GameState): NonNullable<SeasonGrowth['bst']> {
   const b = boostState(s);
   return {
