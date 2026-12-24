@@ -1,4 +1,5 @@
 import { newGame } from '@offside/game/engine';
+import type { GameState } from '@offside/game/types';
 import { setStorage } from '@offside/game/storage';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createGameActions, type GameHost } from './game-actions.js';
@@ -149,4 +150,47 @@ it('결승 장면에서 멈췄다 돌아와도 끝나면 건너뛰기를 지우�
   sheet.state.buttons[0]!.fn!();
   await vi.advanceTimersByTimeAsync(0);
   expect(go).toBe(true);
+});
+
+it('T-11-990 결과 창에서 세리머니를 바로 열면 그 사이에 시트가 닫힌 채로 리포트가 보이지 않는다', async () => {
+  // 시즌 탭은 시트가 닫히고 리포트가 있으면 결과 안내를 시작하고 본 것으로 친다. 화면 갱신(마이크로태스크)마다 그 틈을 찾는다.
+  let found = 0;
+  for (let n = 0; n < 60 && !found; n++) {
+    const h = setup();
+    h.a.startCareer('QA', 9);
+    for (let i = 0; i < 2; i++) {
+      h.state.G!.pending = null;
+      const run = h.a.advance();
+      for (let k = 0; k < 40; k++) {
+        await vi.advanceTimersByTimeAsync(1000);
+        if (h.sheet.state.buttons.length) break;
+        const kind = h.sheet.state.view?.kind;
+        if (kind !== 'block' && kind !== 'steps') break;
+      }
+      const goal = (h.state.G as GameState).pending?.type === 'celebration';
+      let gap = false;
+      let open = h.sheet.state.open;
+      if (goal)
+        Object.defineProperty(h.sheet.state, 'open', {
+          get: () => open,
+          set: (v: boolean) => {
+            open = v;
+            if (!v) queueMicrotask(() => (gap ||= !open && !!h.state.report));
+          },
+        });
+      h.state.report = null;
+      h.sheet.state.buttons[0]?.fn();
+      await run;
+      await vi.dynamicImportSettled();
+      await vi.advanceTimersByTimeAsync(50);
+      if (goal) {
+        found++;
+        expect(h.sheet.state.view).toMatchObject({ kind: 'notice', eyebrow: '골 세리머니' });
+        expect(h.state.report).not.toBeNull();
+        expect(gap).toBe(false);
+        break;
+      }
+    }
+  }
+  expect(found).toBe(1);
 });

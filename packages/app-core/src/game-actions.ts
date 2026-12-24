@@ -195,6 +195,13 @@ export function createGameActions(host: GameHost) {
         ]
       : [];
   };
+  // 세리머니 · 친정팀 장면은 따로 받는다. 한 번 받으면 기다림 없이 바로 띄운다.
+  let goalScene: typeof import('./celebrations.js') | undefined;
+  let visitScene: typeof import('./former-away.js') | undefined;
+  async function loadScene(p = appState.G?.pending) {
+    if (p?.type === 'celebration') goalScene ??= await import('./celebrations.js');
+    else if (p?.type === 'formerAway') visitScene ??= await import('./former-away.js');
+  }
   let advancing = false;
   async function advance() {
     if (
@@ -365,6 +372,8 @@ export function createGameActions(host: GameHost) {
           L.stepFriendly,
           ...extras,
         ]);
+      // T-11-990 장면을 먼저 받아 두고 창을 바꾼다. 닫고 나서 받으면 그 사이에 시즌 탭의 결과 안내가 시작돼 장면에 덮인다.
+      if (goNext) await loadScene().catch(() => {});
       // 중계 도중 화면을 떠나 다른 커리어(데일리 판에서 나온 일반 커리어 등)가 열렸으면 이 구간 결과를 그리지 않는다.
       if (appState.G !== s) return;
       sheet.closeSheet();
@@ -384,10 +393,11 @@ export function createGameActions(host: GameHost) {
     if (!s) return;
     const p = s.pending;
     if (!p) return backToSeason();
-    if (p.type === 'celebration') {
-      void import('./celebrations.js').then(({ showGoal }) => {
-        if (appState.G === s && s.pending === p)
-          showGoal(
+    if (p.type === 'celebration' || p.type === 'formerAway') {
+      const open = () => {
+        if (appState.G !== s || s.pending !== p) return;
+        if (p.type === 'celebration')
+          goalScene!.showGoal(
             sheet,
             s,
             p,
@@ -396,14 +406,13 @@ export function createGameActions(host: GameHost) {
             backToSeason,
             nextButtons,
           );
-      });
-      return;
-    }
-    if (p.type === 'formerAway') {
-      void import('./former-away.js').then(({ showFormerAway }) => {
-        if (appState.G === s && s.pending === p)
-          showFormerAway(sheet, s, p, host.save, backToSeason, () => nextButtons(p.next));
-      });
+        else
+          visitScene!.showFormerAway(sheet, s, p, host.save, backToSeason, () =>
+            nextButtons(p.next),
+          );
+      };
+      if (p.type === 'celebration' ? goalScene : visitScene) open();
+      else void loadScene(p).then(open);
       return;
     }
     if (p.type === 'event') return showEvent(p.id);

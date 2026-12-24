@@ -5,7 +5,7 @@ import { sameClub, type ClubRef } from './data.js';
 import type { LegendSource } from './types.js';
 import { gRecordsText as L } from './i18n/ko/gRecords.js';
 import { tn } from './i18n/names.js';
-import { goalLine } from './goal-lines.js';
+import { goalLine, hatCount } from './goal-lines.js';
 
 export interface ChapterEvent {
   year: number;
@@ -112,13 +112,17 @@ export function careerChapters(s: LegendSource): Chapter[] {
   };
   for (const m of s.miles ?? []) {
     const g = goalLine(m, s.career);
+    const c = inYear(m.year);
+    const n = g?.kind === 'hat' ? 1 : hatCount(m.t);
+    if (n) {
+      if (!c) continue;
+      const h = hats.get(c) ?? { e: mile(c, m.year, '', []), n: 0 };
+      h.e.text = L.hatTricks({ n: (h.n += n) });
+      hats.set(c, h);
+      continue;
+    }
     if (g) {
-      const c = inYear(m.year);
-      if (g.kind === 'hat' && c) {
-        const h = hats.get(c) ?? { e: mile(c, m.year, '', []), n: 0 };
-        h.e.text = L.hatTricks({ n: ++h.n });
-        hats.set(c, h);
-      } else if (g.kind === 'first' || g.kind === 'century') {
+      if (g.kind === 'first' || g.kind === 'century') {
         const n = g.kind === 'first' ? 0 : g.n;
         if (goals.has(n)) continue;
         goals.add(n);

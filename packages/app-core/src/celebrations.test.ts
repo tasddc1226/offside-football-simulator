@@ -4,8 +4,15 @@ import type { GameState } from '@offside/game/types';
 import type { BlockResult } from '@offside/game/match';
 import fixture from '../../game/src/__fixtures__/save-fw26.json';
 import { createSheetController, initialSheetState } from './sheet-controller';
+import { LegendSnapshotSchema } from '@offside/contracts';
+import { ATTR_KEYS, LAST_PHASE, typesFor } from '@offside/game/data';
+import { newGame, resolveChoice } from '@offside/game/engine';
+import { legendSnapshot } from '@offside/game/legend';
 import { careerChapters } from '@offside/game/retirement-report';
-import { GOAL_LINE_WORDS } from '@offside/game/goal-lines';
+import { createRng, setActiveRng } from '@offside/game/rng';
+import { acceptOption, endSeason, market, retire } from '@offside/game/season';
+import { playPhase } from '@offside/game/turn';
+import { fitMiles, GOAL_LINE_WORDS } from '@offside/game/goal-lines';
 import { FANS_MS, hatLines, options, planGoal, showGoal } from './celebrations';
 import { playerStyleText } from './i18n/ko/playerStyle';
 import { playerStyle as en } from './i18n/en/playerStyle';
@@ -108,39 +115,11 @@ const hatBlock = (...rounds: number[]) =>
 /** 통산 60골을 넣은 다음 시즌. 해트트릭 구간이 50 · 100골 기록과 겹치지 않는다. */
 const scorer = () => {
   const s = career();
-  s.career = [{ year: s.year - 1, goals: 60, lgGoals: 60, clubId: s.club.id }] as never;
+  s.career = [seasonRow(s, s.year - 1, 60)];
   s.miles = [];
   s.season.goals = 6;
   return s;
 };
-it('T-11-990 해트트릭은 커리어 첫 번째만 장면이고, 그 뒤는 결과 창 한 줄과 이정표로 남는다', () => {
-  memory();
-  const s = scorer();
-  planGoal(s, hatBlock(2, 5), false);
-  expect(s.pending).toMatchObject({ type: 'celebration', reason: 'hat', rd: 2 });
-  // 장면으로 여는 경기는 결과 창에 또 적지 않는다.
-  expect(hatLines(s, hatBlock(2, 5))).toHaveLength(1);
-  s.season.goals = 9;
-  s.pending = { type: 'seasonEnd' };
-  planGoal(s, hatBlock(9), false);
-  expect(s.pending).toEqual({ type: 'seasonEnd' });
-  expect(hatLines(s, hatBlock(9))).toEqual(['9R 해트트릭! 3골 폭발 (평점 9)']);
-  expect(s.miles).toHaveLength(2);
-  // '자주 보기'를 고른 유저는 전처럼 매번 장면으로 본다.
-  setFrequency('often');
-  s.season.goals = 12;
-  planGoal(s, hatBlock(12), false);
-  expect(s.pending).toMatchObject({ type: 'celebration', reason: 'hat' });
-});
-it('T-11-990 자동으로 두면 장면은 없고 이정표에만 쌓인다', () => {
-  memory();
-  setFrequency('auto');
-  const s = scorer();
-  planGoal(s, hatBlock(2, 5), false);
-  planGoal(s, hatBlock(9), false);
-  expect(s.pending).toEqual({ type: 'seasonEnd' });
-  expect(s.miles).toHaveLength(3);
-});
 it('T-11-990 팬 반응은 고른 창에서 이어 보이고, 이어질 장면이 없으면 저절로 닫힌다', () => {
   memory();
   vi.useFakeTimers();
@@ -184,12 +163,326 @@ it('T-11-990 은퇴 여정이 읽는 세리머니 문구가 네 언어 사전과
     expect([W.first[i], W.newClub[i], W.hat[i], W.milestone[i]]).toEqual(moves.slice(16, 20));
   }
 });
-it('T-11-990 이번 규칙으로 쌓은 이정표를 은퇴 여정이 해트트릭 횟수로 묶는다', () => {
+/** 은퇴할 때 남기는 스냅샷(season.ts retire와 같다). */
+const retired = (s: GameState) => legendSnapshot(s, fitMiles(s.miles ?? [], s.career));
+/** 은퇴 여정이 말하는 구단별 해트트릭 수. 현역 상태와 은퇴 스냅샷(서버 계약)이 같아야 한다. */
+const told = (s: GameState) => {
+  const of = (x: Parameters<typeof careerChapters>[0]) =>
+    careerChapters(x).map((c) =>
+      c.events.reduce((n, e) => n + Number(/해트트릭 (\d+)번/.exec(e.text)?.[1] ?? 0), 0),
+    );
+  const snap = LegendSnapshotSchema.parse(retired(s));
+  expect(of(snap)).toEqual(of(s));
+  return of(s);
+};
+const texts = (s: GameState) =>
+  careerChapters(retired(s)).flatMap((c) => c.events.map((e) => e.text));
+/** 장면이 떠 있으면 i번째 동작을 직접 고른다. */
+const choose = (s: GameState, i: number) => {
+  const p = s.pending;
+  if (p?.type !== 'celebration') return null;
+  const sheet = createSheetController(initialSheetState(), {
+    tick: async () => {},
+    painted: async () => {},
+    motionOK: () => false,
+  });
+  showGoal(
+    sheet,
+    s,
+    p,
+    () => false,
+    () => {},
+    sheet.closeSheet,
+  );
+  sheet.state.buttons[i]!.fn();
+  return p.reason;
+};
+const seasonRow = (s: GameState, year: number, goals: number, lgGoals = goals) =>
+  ({
+    year,
+    age: 20,
+    club: s.club.name,
+    clubId: s.club.id,
+    league: 'EPL',
+    apps: 30,
+    goals,
+    lgGoals,
+    assists: 0,
+    cs: 0,
+    rating: 7,
+    rank: 1,
+    ovr: 80,
+    honors: [],
+  }) as unknown as GameState['career'][number];
+/** 이번 시즌을 결산 기록으로 남긴다(cup: 컵에서 넣은 골). */
+const settleSeason = (s: GameState, cup = 0) => {
+  s.career.push(seasonRow(s, s.year, s.season.goals + cup, s.season.goals));
+};
+
+it('T-11-990 해트트릭은 커리어 첫 번째만 장면이고, 그 뒤는 결과 창 한 줄로 알린다', () => {
   memory();
-  setFrequency('auto');
   const s = scorer();
-  s.career.push({ ...s.career[0]!, year: s.year, club: s.club.name, league: '', age: 20 });
-  planGoal(s, hatBlock(2, 5, 9), false);
-  const texts = careerChapters(s).flatMap((c) => c.events.map((e) => e.text));
-  expect(texts).toEqual(['해트트릭 3번']);
+  planGoal(s, hatBlock(2, 5), false);
+  expect(s.pending).toMatchObject({ type: 'celebration', reason: 'hat', rd: 2 });
+  // 장면으로 여는 경기는 결과 창에 또 적지 않는다.
+  expect(hatLines(s, hatBlock(2, 5))).toHaveLength(1);
+  expect(choose(s, 1)).toBe('hat');
+  s.season.goals = 9;
+  planGoal(s, hatBlock(9), false);
+  expect(s.pending).toEqual({ type: 'seasonEnd' });
+  expect(hatLines(s, hatBlock(9))).toEqual(['9R 해트트릭! 3골 폭발 (평점 9)']);
+  // '자주 보기'를 고른 유저는 전처럼 매번 장면으로 본다.
+  setFrequency('often');
+  s.season.goals = 12;
+  planGoal(s, hatBlock(12), false);
+  expect(choose(s, 1)).toBe('hat');
+  settleSeason(s);
+  expect(told(s).reduce((a, b) => a + b)).toBe(4);
 });
+it('T-11-990 해트트릭 줄은 한 시즌에 한 줄만 쌓인다', () => {
+  memory();
+  for (const mode of ['auto', 'often', 'major'] as const) {
+    setFrequency(mode);
+    const s = scorer();
+    for (let i = 1; i <= 10; i++) {
+      s.season.goals = i * 3;
+      planGoal(s, hatBlock(i), false);
+      choose(s, i % 3);
+    }
+    settleSeason(s);
+    expect(told(s).reduce((a, b) => a + b)).toBe(10);
+    // 나머지 줄은 기록 장면과 대표 세리머니(같은 동작 다섯 번)뿐이다.
+    const hat = s.miles!.filter((m) => /해트트릭/.test(m.t));
+    expect(hat).toEqual([{ year: s.year, t: '리그 해트트릭 10번' }]);
+    expect(s.miles!.length).toBeLessThanOrEqual(4);
+  }
+});
+it('T-11-990 데뷔전 해트트릭은 첫 리그 골과 해트트릭 1번으로 남고, 해트트릭 장면은 다음 번에 연다', () => {
+  memory();
+  const s = career();
+  s.miles = [];
+  s.season.goals = 3;
+  planGoal(s, hatBlock(1), false);
+  // 기본 동작이 아니라 다른 동작을 고른다.
+  expect(choose(s, 1)).toBe('first');
+  settleSeason(s, 4);
+  expect(told(s)).toEqual([1]);
+  expect(texts(s).filter((t) => t.startsWith('첫 리그 골'))).toHaveLength(1);
+  s.year++;
+  s.season.goals = 3;
+  planGoal(s, hatBlock(4), false);
+  expect(choose(s, 0)).toBe('hat');
+  settleSeason(s);
+  expect(told(s)).toEqual([2]);
+});
+it.each([
+  ['50골', 49, false],
+  ['100골', 98, false],
+  ['이적 후 첫 골', 60, true],
+])('T-11-990 %s 장면과 겹친 해트트릭도 한 번만 세고, 장면은 다음 번에 연다', (_, had, moved) => {
+  memory();
+  const s = career();
+  s.miles = [];
+  s.career = [seasonRow(s, s.year - 1, had)];
+  if (moved) Object.assign(s.career[0]!, { club: '다른 구단', clubId: 'other' });
+  s.season.goals = 3;
+  planGoal(s, hatBlock(1), false);
+  const first = choose(s, 1);
+  s.season.goals = 6;
+  planGoal(s, hatBlock(2), false);
+  // 이적 후 첫 골은 해트트릭 장면이 먼저다.
+  expect([first, choose(s, 1)]).toEqual(moved ? ['hat', null] : ['record', 'hat']);
+  settleSeason(s);
+  expect(told(s).at(-1)).toBe(2);
+});
+it('T-11-990 이적한 뒤 본 적 있는 해트트릭이 첫 골과 겹쳐도 한 번만 센다', () => {
+  memory();
+  const s = career();
+  s.miles = [];
+  s.career = [seasonRow(s, s.year - 1, 60)];
+  Object.assign(s.career[0]!, { club: '다른 구단', clubId: 'other' });
+  s.celebrations = { counts: [], last: [], hat: true };
+  s.season.goals = 3;
+  planGoal(s, hatBlock(1), false);
+  expect(choose(s, 1)).toBe('newClub');
+  settleSeason(s);
+  expect(told(s)).toEqual([0, 1]);
+});
+it('T-11-990 친정팀 원정에서 넣은 해트트릭도 세고, 해트트릭 장면은 다음 번에 연다', () => {
+  memory();
+  const s = scorer();
+  s.pending = {
+    type: 'formerAway',
+    clubId: 'pl-3',
+    rd: 3,
+    reply: 'fans',
+    result: 'goal',
+    next: null,
+  };
+  planGoal(s, hatBlock(3), false);
+  expect(choose(s, 1)).toBe('return');
+  s.season.goals += 3;
+  planGoal(s, hatBlock(4), false);
+  expect(choose(s, 1)).toBe('hat');
+  settleSeason(s);
+  expect(told(s).at(-1)).toBe(2);
+});
+it('T-11-990 다른 동작을 고른 해트트릭도 컵 골이 있는 시즌의 은퇴 스냅샷에서 그대로 센다', () => {
+  memory();
+  const s = scorer();
+  s.career = [seasonRow(s, s.year - 1, 90, 60)];
+  s.season.goals = 3;
+  planGoal(s, hatBlock(2), false);
+  expect(choose(s, 2)).toBe('hat');
+  settleSeason(s, 12);
+  expect(told(s)).toEqual([1]);
+});
+it('T-11-990 한 골 경기의 대표 세리머니 줄은 해트트릭으로 세지 않는다', () => {
+  memory();
+  setFrequency('often');
+  const s = scorer();
+  s.career = [seasonRow(s, s.year - 1, 60)];
+  s.season.goals = 20;
+  const counts = Array<number>(23).fill(4);
+  s.celebrations = { counts, last: [] };
+  planGoal(s, block, false);
+  expect(choose(s, 0)).toBe('goal');
+  expect(s.miles).toHaveLength(1);
+  settleSeason(s);
+  expect(told(s)).toEqual([0]);
+});
+it('T-11-990 옛 저장본: 손가락 세 개 줄만 해트트릭으로 세고 애매한 줄은 단정하지 않는다', () => {
+  memory();
+  for (const i of [0, 1, 2, 3]) {
+    const W = GOAL_LINE_WORDS;
+    const raw = scorer();
+    raw.career = [seasonRow(raw, raw.year - 1, 60)];
+    const line = (move: string, n: number) => ({
+      year: raw.year,
+      t: `${W.goal[i]} · ${move} · ${W.record[i]} ${n}`,
+    });
+    raw.miles = [line(W.hat[i]!, 63), line('?', 66), line('?', 67), line(W.hat[i]!, 70)];
+    const s = loadSave(JSON.parse(JSON.stringify(raw)))!.G;
+    expect(s.miles).toEqual(raw.miles);
+    // 이미 본 해트트릭 장면을 다시 열지 않는다. 새 해트트릭은 옛 줄 위에 더해진다.
+    s.season.goals = 13;
+    planGoal(s, hatBlock(20), false);
+    expect(s.pending).toEqual({ type: 'seasonEnd' });
+    settleSeason(s);
+    expect(told(s)).toEqual([3]);
+    // 네 언어 문구가 달라도 저장은 한 형식이다.
+    expect(s.miles!.at(-1)!.t).toBe('리그 해트트릭 1번');
+  }
+});
+it('T-11-990 옛 저장본: 고르기 전에 닫은 해트트릭 장면을 이어 열어 고르면 한 번 센다', () => {
+  memory();
+  const s = scorer();
+  planGoal(s, hatBlock(2), false);
+  const back = loadSave(JSON.parse(JSON.stringify(s)))!.G;
+  expect(choose(back, 1)).toBe('hat');
+  expect(loadSave(JSON.parse(JSON.stringify(back)))!.G.celebrations).toMatchObject({ hat: true });
+  settleSeason(back);
+  expect(told(back)).toEqual([1]);
+});
+it('T-11-990 이정표가 300줄을 넘는 커리어도 은퇴 기록이 서버 계약을 지키고, 여정은 그대로다', () => {
+  memory();
+  const s = scorer();
+  const y = s.year;
+  s.career = [seasonRow(s, y - 1, 400), seasonRow(s, y, 400)];
+  const W = GOAL_LINE_WORDS;
+  const line = (year: number, move: string, n: number) => ({
+    year,
+    t: `${W.goal[0]} · ${move} · ${W.record[0]} ${n}`,
+  });
+  // 예전 판이 해트트릭마다 남긴 줄 + 친정팀 · 대표 세리머니 줄.
+  s.miles = [
+    line(y - 1, W.first[0], 1),
+    { year: y - 1, t: '프로 데뷔' },
+    ...Array.from({ length: 200 }, (_, i) =>
+      line(y - 1, i % 2 ? W.hat[0] : '하늘 가리키기', 9 + i),
+    ),
+    ...Array.from({ length: 200 }, (_, i) => line(y, i % 2 ? W.hat[0] : '하늘 가리키기', 409 + i)),
+    line(y, W.milestone[0], 700),
+    // 긴 영어 구단명이 든 친정팀 줄(80자를 넘는다).
+    {
+      year: y,
+      t: 'New England Revolutionaries · Raise both hands in respect · Career league goals 640',
+    },
+    { year: y, t: '프로 통산 300골' },
+  ];
+  const before = JSON.stringify(s.miles);
+  const live = careerChapters(s).map((c) => c.events);
+  const snap = retired(s);
+  expect(LegendSnapshotSchema.safeParse(snap).success).toBe(true);
+  expect(careerChapters(snap).map((c) => c.events)).toEqual(live);
+  expect(told(s)).toEqual([200]);
+  // 저장된 기록은 건드리지 않는다.
+  expect(JSON.stringify(s.miles)).toBe(before);
+});
+it.each(['major', 'often', 'auto'] as const)(
+  'T-11-990 한 판을 끝까지 뛰면 은퇴 여정의 해트트릭 수가 실제와 같다 (%s)',
+  (mode) => {
+    memory();
+    setFrequency(mode);
+    let sum = 0;
+    let seen = 0;
+    for (const seed of [11, 12, 13]) {
+      setActiveRng(createRng(seed));
+      const s = newGame(
+        {
+          name: 'QA',
+          number: 9,
+          pos: 'FW',
+          foot: '오른발',
+          type: typesFor('FW')[0]!.id,
+          trait: 'late',
+        },
+        seed,
+      );
+      const real = new Map<number, number>();
+      let n = 0;
+      let end: ReturnType<typeof retire> | undefined;
+      for (let y = 0; y < 25 && !s.retired; y++) {
+        for (let ph = 0; ph <= LAST_PHASE; ph++) {
+          // 해트트릭이 자주 나오게 능력치를 높게 둔다.
+          for (const k of ATTR_KEYS) s.attrs[k] = Math.max(s.attrs[k], 70 + y * 2);
+          const r = playPhase(s);
+          s.pending = null;
+          if (r.block) {
+            const h = r.block.games.filter((g) => (g.g ?? 0) >= 3).length;
+            if (h) real.set(s.year, (real.get(s.year) ?? 0) + h);
+            planGoal(s, r.block, false);
+            if (choose(s, n++ % 4) === 'hat') seen++;
+          }
+          if (r.ev) resolveChoice(s, r.ev, 0);
+        }
+        endSeason(s);
+        let m = market(s);
+        for (let k = 0; k < 6; k++) {
+          const o =
+            m.options.find((x) => x.kind === 'offer' || x.kind === 'stay' || x.kind === 'renew') ??
+            m.options[0];
+          if (!o || (m.canRetire && s.age >= 34)) {
+            end = retire(s);
+            break;
+          }
+          if (!acceptOption(s, o, m.options)?.reopen) break;
+          m = market(s);
+        }
+      }
+      // 은퇴가 실제로 남긴 기록(업로드 본문)으로 센다.
+      expect(LegendSnapshotSchema.parse(end?.detail)).toEqual(retired(s));
+      const ch = careerChapters(s);
+      expect(told(s)).toEqual(
+        ch.map((c) =>
+          [...real].reduce((a, [year, h]) => a + (c.from <= year && year <= c.to ? h : 0), 0),
+        ),
+      );
+      sum += [...real.values()].reduce((a, b) => a + b, 0);
+      expect(s.miles!.length).toBeLessThan(300);
+    }
+    expect(sum).toBeGreaterThan(20);
+    if (mode === 'major') expect(seen).toBe(3);
+    if (mode === 'auto') expect(seen).toBe(0);
+  },
+);

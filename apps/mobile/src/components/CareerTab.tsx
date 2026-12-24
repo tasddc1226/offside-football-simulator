@@ -322,7 +322,7 @@ export function CareerTab({ s, chart = true }: { s: LegendSource | GameState; ch
               >
                 {m.year}
               </Txt>
-              <Txt style={{ flex: 1, fontWeight: '700' }}>{m.t}</Txt>
+              <Txt style={{ flex: 1, fontWeight: '700' }}>{tn(m.t)}</Txt>
             </View>
           ))
         ) : (

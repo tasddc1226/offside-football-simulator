@@ -7,7 +7,7 @@
     "프리시즌과 시즌 결산 앞의 진행 화면도 눌러서 넘길 수 있어요.",
     "해트트릭 세리머니는 커리어 첫 번째만 장면으로 나오고, 그 뒤는 결과 창에 한 줄로 보여요. '자주 보기'로 두면 전처럼 나와요.",
     "시즌 결산에서 한 시즌 동안 OVR이 얼마나 올랐는지 볼 수 있어요.",
-    "은퇴 여정에서 골 기록은 첫 골과 100골 단위만 남기고, 해트트릭은 구단마다 한 줄로 묶었어요."
+    "은퇴 여정에서 골 기록은 첫 골과 100골 단위만 남기고, 리그 해트트릭은 구단마다 한 줄로 묶었어요."
   ],
   "en": {
     "title": "Faster career flow",
@@ -16,7 +16,7 @@
       "Tap to skip the preseason and season review progress screens.",
       "Only your first career hat trick opens a celebration scene. Later ones show as one line in the results. Set it to 'Often' to keep every scene.",
       "The season review now shows how much your OVR changed over the season.",
-      "Your retirement story keeps the first goal and every 100th goal, and groups hat tricks into one line per club."
+      "Your retirement story keeps the first goal and every 100th goal, and groups league hat tricks into one line per club."
     ]
   },
   "ja": {
@@ -26,7 +26,7 @@
       "プレシーズンとシーズン総括前の進行画面もタップで飛ばせます。",
       "ハットトリックのゴールセレブレーションは、キャリア初回だけ場面が出ます。その後は結果画面に1行で表示します。「毎回」にすると今までどおり出ます。",
       "シーズン総括で、1シーズンのOVRの変化を確認できます。",
-      "引退後の歩みでは、初ゴールと100ゴールごとの記録だけを残し、ハットトリックはクラブごとに1行にまとめました。"
+      "引退後の歩みでは、初ゴールと100ゴールごとの記録だけを残し、リーグ戦のハットトリックはクラブごとに1行にまとめました。"
     ]
   },
   "zh": {
@@ -36,7 +36,7 @@
       "季前賽與賽季總結前的進行畫面，也能點一下跳過。",
       "帽子戲法慶祝只有生涯第一次會出現場景，之後在結果畫面顯示一行。設為「經常」時，仍會和以前一樣出現。",
       "賽季總結會顯示這一季 OVR 的變化。",
-      "退役歷程只保留首球與每 100 球的紀錄，帽子戲法則依球隊合併成一行。"
+      "退役歷程只保留首球與每 100 球的紀錄，聯賽帽子戲法則依球隊合併成一行。"
     ]
   }
 }

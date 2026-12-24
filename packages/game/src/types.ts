@@ -537,7 +537,12 @@ export interface GameState {
   story: Record<string, StoryState>;
   storyLog: { year: number; key: string; name: string; ending: string }[];
   /** Stable move IDs. Cosmetic only, never used by the match simulator. */
-  celebrations?: { counts: number[]; last: number[] };
+  celebrations?: {
+    counts: number[];
+    last: number[];
+    /** T-11-990 해트트릭 장면을 한 번 봤다. 없으면 다음 해트트릭에서 장면을 연다. */
+    hat?: boolean;
+  };
   miles?: { year: number; t: string }[];
   /** T-10-026. 획득한 칭호(획득 순). 칭호 도입 전 저장엔 없다 — 불러올 때 titles.ensureTitles()가 채운다. */
   titles?: { id: string; year: number }[] | undefined;

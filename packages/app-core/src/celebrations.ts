@@ -2,7 +2,7 @@ import type { GameState, GoalScene } from '@offside/game/types';
 import type { BlockResult } from '@offside/game/match';
 import { clubById } from '@offside/game/clubs';
 import { gTurnText } from '@offside/game/i18n/ko/gTurn';
-import { goalLine } from '@offside/game/goal-lines';
+import { addHats, goalLine } from '@offside/game/goal-lines';
 import { tn } from '@offside/game/i18n/names';
 import { careerMomentText as CM } from './i18n/ko/careerMoment';
 import { gameActionsText as A } from './i18n/ko/gameActions';
@@ -27,12 +27,6 @@ export function options(s: GameState, special: number, member: boolean, random =
 }
 /** 동작 18 '손가락 세 개 펼치기' — 해트트릭의 기본 동작. */
 const HAT_MOVE = 18;
-const mark = (s: GameState, label: string, id: number, total: number) => {
-  s.miles = [
-    ...(s.miles ?? []),
-    { year: s.year, t: [label, moveName(id), P.record + ' ' + total].join(' · ') },
-  ];
-};
 /** T-11-990 장면으로 열지 않는 해트트릭은 결과 창 한 줄로 알린다. planGoal 뒤에 부른다. */
 export const hatLines = (s: GameState, b: BlockResult): string[] =>
   b.games
@@ -47,10 +41,12 @@ export function planGoal(s: GameState, b: BlockResult, member: boolean) {
   if (s.daily || !b.goals || prev?.type === 'market' || prev?.type === 'celebration') return;
   const mode = frequency();
   // T-11-990 해트트릭은 커리어 첫 번째만 장면으로 연다('자주 보기'를 고른 유저는 전처럼 매번). 나머지는 결과 창 한 줄이다.
+  // 이 표시가 없던 저장본은 '손가락 세 개' 줄이 있으면 본 것으로 친다.
   const hatScene =
-    mode === 'often' || !(s.miles ?? []).some((m) => goalLine(m, s.career)?.kind === 'hat');
+    mode === 'often' ||
+    !(s.celebrations?.hat || s.miles?.some((m) => goalLine(m, s.career)?.kind === 'hat'));
   const visit = prev?.type === 'formerAway' ? prev : null;
-  const hats: { rd: number; total: number }[] = [];
+  let hats = 0;
   const before = s.season.goals - b.goals;
   let total = s.career.reduce((sum, r) => sum + (r.lgGoals ?? r.goals), before);
   const start = total;
@@ -63,7 +59,7 @@ export function planGoal(s: GameState, b: BlockResult, member: boolean) {
     if (!game.g) continue;
     const n = total;
     total += game.g;
-    if (game.g >= 3) hats.push({ rd: game.rd, total });
+    if (game.g >= 3) hats++;
     if (visit && visit.result !== 'goal') continue;
     if (visit && game.rd !== visit.rd) continue;
     const record = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].some(
@@ -96,9 +92,9 @@ export function planGoal(s: GameState, b: BlockResult, member: boolean) {
       next: prev?.type === 'formerAway' ? prev.next : prev,
     };
   }
-  // 장면으로 열지 않는 해트트릭도 이정표에는 남긴다(은퇴 여정의 '해트트릭 N번').
-  for (const h of hats)
-    if (!(best?.reason === 'hat' && best.rd === h.rd)) mark(s, P.goal, HAT_MOVE, h.total);
+  // 해트트릭은 시즌마다 한 줄로 센다(은퇴 여정의 '리그 해트트릭 N번'). 해트트릭 장면으로 여는 경기는 고를 때 센다.
+  if (best?.reason === 'hat') hats--;
+  if (hats) s.miles = addHats(s.miles ?? [], s.year, hats);
   if (!best || (!priority && mode === 'major')) return;
   best.picks = options(s, special, member);
   s.pending = best;
@@ -111,11 +107,17 @@ function automatic(s: GameState, p: GoalScene) {
 function finish(s: GameState, p: GoalScene, id: number, manual: boolean) {
   const counts = Array.from({ length: 23 }, (_, i) => s.celebrations?.counts[i] ?? 0);
   if (manual) counts[id]!++;
-  s.celebrations = { counts, last: p.picks };
+  s.celebrations = { ...s.celebrations, counts, last: p.picks };
+  const hat = p.reason === 'hat';
+  if (hat) s.miles = addHats(s.miles ?? [], s.year, 1);
   // Log what the player actually picked, including a quiet return to midfield.
-  if (p.reason !== 'goal' || (manual && counts[id] === 5)) {
+  // 해트트릭은 위에서 셌으니 대표 세리머니가 됐을 때만 줄을 더한다.
+  if ((p.reason !== 'goal' && !hat) || (manual && counts[id] === 5 && id !== HAT_MOVE)) {
     const label = p.reply ? tn(clubById(p.opp)?.name ?? p.opp) : P.goal;
-    mark(s, label, id, p.total);
+    s.miles = [
+      ...(s.miles ?? []),
+      { year: s.year, t: [label, moveName(id), P.record + ' ' + p.total].join(' · ') },
+    ];
   }
   s.pending = p.next;
   return manual && counts[id] === 5;
@@ -158,6 +160,7 @@ export function showGoal(
     if (s.pending !== p) return;
     if (i >= 20 && !member()) return showGoal(sheet, s, p, member, save, close, next);
     const unlocked = finish(s, p, i, manual);
+    if (p.reason === 'hat' && s.celebrations) s.celebrations.hat = true;
     save();
     if (!manual) return close();
     const quote =

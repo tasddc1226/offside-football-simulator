@@ -14,6 +14,6 @@ export const gRecords: Translation<GRecordsMsgs> = {
   msAssists: (p) => `通算${p.n}アシスト`,
   firstGoal: 'リーグ初ゴール',
   leagueGoals: (p) => `リーグ通算${p.n}ゴール`,
-  hatTricks: (p) => `ハットトリック${p.n}回`,
+  hatTricks: (p) => `リーグ戦ハットトリック${p.n}回`,
   storyEnding: (p) => `「${p.name}」 ${p.ending}`,
 };
