@@ -339,6 +339,8 @@ export async function playBlock(
       v.extras[v.extras.length - 1]!.done = true;
     }
   }
+  // 결승 장면에서 멈췄다 돌아오면 pause가 건너뛰기를 다시 켠다. 다 나왔으니 지운다(T-11-990).
+  v.skip = null;
   // 확인을 누를 때까지 busy로 두어 배경 클릭·스와이프로 닫히지 않게 한다.
   return new Promise<boolean>((resolve) => {
     const end = (go: boolean) => () => {

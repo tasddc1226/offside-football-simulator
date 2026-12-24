@@ -3,7 +3,7 @@ import { setStorage } from '@offside/game/storage';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createGameActions, type GameHost } from './game-actions.js';
 import { seasonOvrLine } from './growth.js';
-import './keyMoments.js';
+import { playBlock } from './keyMoments.js';
 import { createSheetController, initialSheetState } from './sheet-controller.js';
 import { initialAppState } from './state.js';
 
@@ -126,4 +126,27 @@ it('시즌 결산 OVR 줄', () => {
   expect(seasonOvrLine(60, 68)).toBe('OVR 60 → 68');
   expect(seasonOvrLine(80, 80)).toBe('OVR 80');
   expect(seasonOvrLine(undefined, 80)).toBeNull();
+});
+
+it('결승 장면에서 멈췄다 돌아와도 끝나면 건너뛰기를 지우고 두 버튼만 남긴다', async () => {
+  const { sheet } = setup();
+  const b = { games: [] } as unknown as Parameters<typeof playBlock>[2];
+  let go: boolean | null = null;
+  void playBlock(
+    sheet,
+    { eyebrow: '', title: '', back: false, matches: 0 },
+    b,
+    [],
+    ['x'],
+    { pause: async () => ({ b, rows: [], extras: ['x'] }) },
+    () => 'next',
+  ).then((v) => (go = v));
+  await vi.advanceTimersByTimeAsync(3000);
+  const v = sheet.state.view;
+  if (v?.kind !== 'block') throw new Error('block');
+  expect(v.skip).toBeNull();
+  expect(sheet.state.buttons).toHaveLength(2);
+  sheet.state.buttons[0]!.fn!();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(go).toBe(true);
 });
