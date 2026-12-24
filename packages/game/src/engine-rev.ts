@@ -19,6 +19,6 @@ export const ENGINE_FINGERPRINTS: Readonly<Record<number, string>> = {
   // T-11-867 새 선수 기본 외형 v2(look.base) · 피부 8 · 머리색 15 — 저널의 꾸미기 값(새 색)이 받아들여져 재현 결과가 달라질 수 있다.
   3: '2b8d2a627e6630fa',
   // 시즌 3 커리어 규칙(밸런스 bigMoments · releaseTalk · veteranRenewAge) — 끄면 결과가 같다. 이 키를 모르는 옛 앱은 켠 날의 판을
-  // 다르게 진행하므로 판을 나눈다.
-  4: '8e19c3e74700d2b1',
+  // 다르게 진행하므로 판을 나눈다. T-11-989 득점 순위표의 상대 전력 반올림(season.scoringVersion 2)도 이 판에 함께 들어간다.
+  4: '12a3d6bb2aee92a1',
 };
