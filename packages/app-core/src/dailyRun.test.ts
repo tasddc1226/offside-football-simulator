@@ -7,6 +7,7 @@ import { createRng, getActiveRng, setActiveRng } from '@offside/game/rng';
 import { setStorage } from '@offside/game/storage';
 import type { GameState, HofEntry } from '@offside/game/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { auctionView, doAuction, doAuctionRefresh } from './auction-view.js';
 import { saveGame } from './career.js';
 import { isDailyRun } from './dailyHook.js';
 import {
@@ -22,6 +23,7 @@ import {
   resumeDaily,
 } from './dailyRun.js';
 import { createGameActions, type GameHost } from './game-actions.js';
+import { buyPeek, peekView } from './potential-peek.js';
 import { createSheetController, initialSheetState } from './sheet-controller.js';
 import { initialAppState } from './state.js';
 import './keyMoments.js';
@@ -60,12 +62,15 @@ const start = (seed = 4242): DailyStartResponse => ({
  */
 async function playThroughActions(opts: {
   retireAt: number;
+  seed?: number;
   resumeAt?: number;
   /** 미니게임을 켜고 바늘 위치를 정한다(null은 시간 초과). */
   tap?: () => number | null;
+  /** 구간을 진행하기 전마다 선수 탭에서 하는 일(경매 · 평가 보기). */
+  between?: (G: GameState) => void;
 }) {
   const state = initialAppState();
-  state.G = enterDaily(start(), { name: '오늘선수', number: 10 });
+  state.G = enterDaily(start(opts.seed), { name: '오늘선수', number: 10 });
   const sheet = createSheetController(initialSheetState(), {
     tick: async () => {},
     painted: async () => {},
@@ -140,6 +145,7 @@ async function playThroughActions(opts: {
       }
     } else if (G.pending) a.nextPending();
     else {
+      opts.between?.(G);
       await pump(a.advance());
     }
     await vi.advanceTimersByTimeAsync(1000);
@@ -315,6 +321,45 @@ describe('오늘의 커리어 판 (T-11-865b)', () => {
     const rep = replayDaily(dailySpecOf(saved.challenge, saved.rev), saved.j);
     expect(rep.ok && dailyCanonical(rep.s, rep.rng)).toBe(live);
   }, 60_000);
+
+  // 앱의 경매품 광고 새로 받기와 웹의 유료 평가 보기는 저널에 남지 않아, 쓰면 서버 재현이 어긋나 정상 판이 거절됐다.
+  it('저널에 없는 입력(경매품 새로 받기 · 유료 평가 보기)은 데일리 판을 바꾸지 못한다 (T-11-989)', async () => {
+    let bought = 0;
+    const { state, retired } = await playThroughActions({
+      retireAt: 32,
+      seed: 5,
+      between: (G) => {
+        for (let round = 0; round < 2; round++) {
+          if (auctionView(G, 'free')) for (const i of [0, 1, 2]) if (doAuction(G, i)) bought++;
+          doAuctionRefresh(G);
+        }
+        buyPeek(G);
+      },
+    });
+    expect(retired).not.toBeNull();
+    expect(bought).toBeGreaterThan(0);
+    const saved = loadDaily()!;
+    const live = dailyCanonical(state.G!, getActiveRng().getState().seed);
+    leaveDaily();
+    const rep = replayDaily(dailySpecOf(saved.challenge, saved.rev), saved.j);
+    expect(rep.ok ? rep.entry.score : rep.error).toBe(saved.result!.score);
+    expect(rep.ok && dailyCanonical(rep.s, rep.rng)).toBe(live);
+  }, 60_000);
+
+  it('데일리 판에는 경매품 새로 받기 · 유료 평가 보기 버튼이 없다 (T-11-989)', () => {
+    const G = enterDaily(start(), { name: 'A', number: 1 });
+    G.contract = { years: 3, salary: 20000 };
+    G.money = 1e7;
+    G.career = [{ year: G.year - 1 } as GameState['career'][number]];
+    expect(auctionView(G, 'ad')!.adButton).toBeUndefined();
+    expect(peekView(G, null, 'pay').kind).toBe('locked');
+    // 앱의 광고 평가 보기는 화면 표시만 바꾸므로 그대로 둔다.
+    expect(peekView(G, null, 'ad').kind).toBe('available');
+    const normal = structuredClone(G);
+    delete normal.daily;
+    expect(auctionView(normal, 'ad')!.adButton).toBeTruthy();
+    expect(peekView(normal, null, 'pay').kind).toBe('available');
+  });
 
   it('저널 중간 입력을 다시 돌릴 수 없으면 그 앞까지 이어 하고 저널을 줄여 둔다 (T-11-940)', async () => {
     await playThroughActions({ retireAt: 26, resumeAt: 2 });

@@ -6,6 +6,7 @@ import { buyPeek as pay, peekCost, peekShort } from '@offside/game/peek';
 import { fmtMoney } from '@offside/game/player';
 import { potLabel, potScouted } from '@offside/game/stats';
 import type { GameState } from '@offside/game/types';
+import { isDailyRun } from './dailyHook.js';
 import { gamePotentialText as L } from './i18n/ko/gamePotential';
 import { appFormatText as W } from './i18n/ko/appFormat';
 import { gameBoostText as B } from './i18n/ko/gameBoost';
@@ -62,6 +63,8 @@ export function peekView(s: GameState, peek: PotentialPeek | null, offer: PeekOf
       label: L.peekBtnFree,
       ...(offer === 'ad' ? { badge: B.adCost } : {}),
     };
+  // 자금을 쓰는 입력이 저널에 없어 데일리 판에서는 팔지 않는다(T-11-989).
+  if (isDailyRun(s)) return { kind: 'locked', text: L.peekLocked };
   const cost = W.won({ v: fmtMoney(peekCost(s)) });
   return peekShort(s)
     ? { kind: 'short', text: L.peekShort({ cost }) }
@@ -74,5 +77,6 @@ export function peekView(s: GameState, peek: PotentialPeek | null, offer: PeekOf
       };
 }
 
-/** 웹: 자금을 내고 이번 시즌 평가를 연다. 열 수 없으면(첫 시즌 전 · 자금 부족) null, 상태를 바꾸지 않는다. */
-export const buyPeek = (s: GameState): PotentialPeek | null => (pay(s) ? peekOf(s) : null);
+/** 웹: 자금을 내고 이번 시즌 평가를 연다. 열 수 없으면(첫 시즌 전 · 자금 부족 · 데일리 판) null, 상태를 바꾸지 않는다. */
+export const buyPeek = (s: GameState): PotentialPeek | null =>
+  !isDailyRun(s) && pay(s) ? peekOf(s) : null;

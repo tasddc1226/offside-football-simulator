@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createNativeAnalytics, type NativeAnalyticsSDK } from './analytics-native.js';
+import {
+  createNativeAnalytics,
+  type NativeAnalyticsSDK,
+  type TrackingGate,
+} from './analytics-native.js';
 import { emptyLedger, type Consent, type Params } from './analytics-model.js';
 const career = (cid = 'PRIVATE-ID') => ({
   cid,
@@ -8,7 +12,14 @@ const career = (cid = 'PRIVATE-ID') => ({
   career: [] as unknown[],
   retired: false,
 });
-function setup(options: { missing?: boolean; disabled?: boolean; initial?: Consent } = {}) {
+function setup(
+  options: {
+    missing?: boolean;
+    disabled?: boolean;
+    initial?: Consent;
+    tracking?: TrackingGate;
+  } = {},
+) {
   let consent: Consent = options.initial ?? 'unknown';
   let ledger = emptyLedger();
   const events: { name: string; params: Params }[] = [];
@@ -22,6 +33,7 @@ function setup(options: { missing?: boolean; disabled?: boolean; initial?: Conse
   };
   const io = {
     enabled: () => !options.disabled,
+    ...(options.tracking ? { tracking: options.tracking } : {}),
     load: vi.fn(async () => (options.missing ? null : sdk)),
     readConsent: () => consent,
     writeConsent: (v: Consent) => {
@@ -38,6 +50,46 @@ function setup(options: { missing?: boolean; disabled?: boolean; initial?: Conse
   a.initialize('home', 'restored');
   return { a, sdk, events, io };
 }
+describe('iOS 앱 추적 허용(ATT)과 이용 분석 (T-11-988)', () => {
+  it('답을 기다리는 동안 묻지 않고, 추적 안 함이면 끝까지 묻지 않는다', async () => {
+    const h = setup({ tracking: 'pending' });
+    expect(h.a.asking()).toBe('wait');
+    h.a.setTracking('blocked');
+    await h.a.settled();
+    expect(h.a.asking()).toBe('none');
+    expect(h.a.choosable()).toBe(false);
+    h.a.setConsent('granted');
+    h.a.trackPage('game');
+    await h.a.settled();
+    expect(h.a.getConsent()).toBe('denied');
+    expect(h.io.readConsent()).toBe('unknown');
+    expect(h.sdk.collect).not.toHaveBeenCalledWith(true);
+    expect(h.events).toEqual([]);
+  });
+  it('전에 동의했어도 추적 안 함이면 수집을 끄고, 저장된 동의는 지우지 않는다', async () => {
+    const h = setup({ initial: 'granted', tracking: 'pending' });
+    await h.a.settled();
+    expect(h.sdk.collect).not.toHaveBeenCalled();
+    h.a.setTracking('blocked');
+    await h.a.settled();
+    expect(h.sdk.collect).toHaveBeenLastCalledWith(false);
+    expect(h.sdk.consent).toHaveBeenLastCalledWith(false);
+    expect(h.a.getConsent()).toBe('denied');
+    expect(h.io.readConsent()).toBe('granted');
+    expect(h.events).toEqual([]);
+  });
+  it('추적을 허용하면 전처럼 묻고, 동의한 기기는 기록을 비우지 않고 이어 보낸다', async () => {
+    const ask = setup({ tracking: 'pending' });
+    ask.a.setTracking('allowed');
+    expect(ask.a.asking()).toBe('ask');
+    const h = setup({ initial: 'granted', tracking: 'pending' });
+    h.a.setTracking('allowed');
+    await h.a.settled();
+    expect(h.sdk.reset).not.toHaveBeenCalled();
+    expect(h.events.map((e) => e.name)).toEqual(['screen_view']);
+    expect(h.a.asking()).toBe('none');
+  });
+});
 describe('native consent and transport', () => {
   it.each(['unknown', 'denied'] as const)(
     'sends nothing before explicit grant (%s)',
