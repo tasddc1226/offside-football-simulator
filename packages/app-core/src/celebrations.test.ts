@@ -1,4 +1,4 @@
-import { expect, it, vi, afterEach } from 'vitest';
+import { describe, expect, it, vi, afterEach } from 'vitest';
 import { loadSave } from '@offside/game/save';
 import type { GameState } from '@offside/game/types';
 import type { BlockResult } from '@offside/game/match';
@@ -113,10 +113,11 @@ const hatBlock = (...rounds: number[]) =>
     games: rounds.map((rd) => ({ rd, g: 3, opp: 'pl-3', gf: 3, ga: 0, rating: 9 })),
   }) as BlockResult;
 /** 통산 60골을 넣은 다음 시즌. 해트트릭 구간이 50 · 100골 기록과 겹치지 않는다. */
+const firstGoal = (s: GameState) => ({ year: s.year - 1, t: '첫 리그 골' });
 const scorer = () => {
   const s = career();
   s.career = [seasonRow(s, s.year - 1, 60)];
-  s.miles = [];
+  s.miles = [firstGoal(s)];
   s.season.goals = 6;
   return s;
 };
@@ -282,7 +283,7 @@ it.each([
 ])('T-11-990 %s 장면과 겹친 해트트릭도 한 번만 세고, 장면은 다음 번에 연다', (_, had, moved) => {
   memory();
   const s = career();
-  s.miles = [];
+  s.miles = [firstGoal(s)];
   s.career = [seasonRow(s, s.year - 1, had)];
   if (moved) Object.assign(s.career[0]!, { club: '다른 구단', clubId: 'other' });
   s.season.goals = 3;
@@ -298,7 +299,7 @@ it.each([
 it('T-11-990 이적한 뒤 본 적 있는 해트트릭이 첫 골과 겹쳐도 한 번만 센다', () => {
   memory();
   const s = career();
-  s.miles = [];
+  s.miles = [firstGoal(s)];
   s.career = [seasonRow(s, s.year - 1, 60)];
   Object.assign(s.career[0]!, { club: '다른 구단', clubId: 'other' });
   s.celebrations = { counts: [], last: [], hat: true };
@@ -347,32 +348,119 @@ it('T-11-990 한 골 경기의 대표 세리머니 줄은 해트트릭으로 세
   s.celebrations = { counts, last: [] };
   planGoal(s, block, false);
   expect(choose(s, 0)).toBe('goal');
-  expect(s.miles).toHaveLength(1);
+  expect(s.miles).toHaveLength(2);
   settleSeason(s);
   expect(told(s)).toEqual([0]);
 });
-it('T-11-990 옛 저장본: 손가락 세 개 줄만 해트트릭으로 세고 애매한 줄은 단정하지 않는다', () => {
+it('T-11-990 옛 저장본: 해트트릭 수를 알 수 없으면 횟수 없이 보여 주고, 애매한 줄은 단정하지 않는다', () => {
   memory();
   for (const i of [0, 1, 2, 3]) {
     const W = GOAL_LINE_WORDS;
-    const raw = scorer();
-    raw.career = [seasonRow(raw, raw.year - 1, 60)];
-    const line = (move: string, n: number) => ({
-      year: raw.year,
+    const line = (year: number, move: string, n: number) => ({
+      year,
       t: `${W.goal[i]} · ${move} · ${W.record[i]} ${n}`,
     });
-    raw.miles = [line(W.hat[i]!, 63), line('?', 66), line('?', 67), line(W.hat[i]!, 70)];
-    const s = loadSave(JSON.parse(JSON.stringify(raw)))!.G;
-    expect(s.miles).toEqual(raw.miles);
-    // 이미 본 해트트릭 장면을 다시 열지 않는다. 새 해트트릭은 옛 줄 위에 더해진다.
+    const old = (move: string) => {
+      const raw = scorer();
+      const y = raw.year;
+      raw.miles = [line(y - 1, W.first[i]!, 1), line(y, move, 63), line(y, '?', 67)];
+      const s = loadSave(JSON.parse(JSON.stringify(raw)))!.G;
+      expect(s.miles).toEqual(raw.miles);
+      return s;
+    };
+    const hatTexts = (s: GameState) => texts(s).filter((x) => /해트트릭/.test(x));
+    // 확실한 줄이 있으면 장면을 다시 열지 않는다. 업데이트 뒤 해트트릭을 더해도 전체 횟수는 모른다.
+    const s = old(W.hat[i]!);
     s.season.goals = 13;
-    planGoal(s, hatBlock(20), false);
+    planGoal(s, hatBlock(20, 21), false);
     expect(s.pending).toEqual({ type: 'seasonEnd' });
     settleSeason(s);
-    expect(told(s)).toEqual([3]);
-    // 네 언어 문구가 달라도 저장은 한 형식이다.
-    expect(s.miles!.at(-1)!.t).toBe('리그 해트트릭 1번');
+    expect(hatTexts(s)).toEqual(['리그 해트트릭 달성']);
+    expect(s.miles!.at(-1)!.t).toBe('리그 해트트릭 달성');
+    // 애매한 줄뿐이면 해트트릭이라고 하지 않는다. 새로 넣으면 그때부터 '달성'이다.
+    const vague = old('?');
+    expect(hatTexts(vague)).toEqual([]);
+    vague.season.goals = 13;
+    planGoal(vague, hatBlock(20), false);
+    expect(choose(vague, 1)).toBe('hat');
+    vague.season.goals = 16;
+    planGoal(vague, hatBlock(21), false);
+    settleSeason(vague);
+    expect(hatTexts(vague)).toEqual(['리그 해트트릭 달성']);
+    expect(vague.miles!.filter((m) => /해트트릭/.test(m.t))).toHaveLength(1);
   }
+});
+it('T-11-990 옛 저장본: 업데이트 전에 열린 데뷔골 장면을 이어 골라도 횟수를 센 것으로 치지 않는다', () => {
+  memory();
+  const s = career();
+  s.miles = [];
+  s.season.goals = 3;
+  planGoal(s, hatBlock(1), false);
+  s.miles = []; // 예전 판은 장면을 고르기 전에는 아무 줄도 남기지 않았다.
+  expect(choose(s, 1)).toBe('first');
+  s.season.goals = 6;
+  planGoal(s, hatBlock(2), false);
+  expect(choose(s, 1)).toBe('hat');
+  settleSeason(s);
+  expect(texts(s).filter((x) => /해트트릭/.test(x))).toEqual(['리그 해트트릭 달성']);
+  expect(texts(s).filter((x) => x.startsWith('첫 리그 골 · '))).toHaveLength(1);
+});
+describe('T-11-990 첫 골 · 100골은 넘긴 순간에 남는다', () => {
+  const goalsTold = (s: GameState) =>
+    texts(s)
+      .filter((x) => /^(첫 리그 골|리그 통산 \d+골)/.test(x))
+      .map((x) => x.split(' · ')[0]);
+  const games = (...g: [rd: number, g: number][]) =>
+    ({
+      goals: g.reduce((a, x) => a + x[1], 0),
+      games: g.map(([rd, n]) => ({ rd, g: n, opp: 'pl-3', gf: n, ga: 0, rating: 9 })),
+    }) as BlockResult;
+  const visitAt = (rd: number, result: 'goal' | 'played') =>
+    ({ type: 'formerAway', clubId: 'pl-3', rd, reply: 'fans', result, next: null }) as const;
+  it.each([
+    ['그 경기에서 첫 골', 0, games([3, 1]), 'goal', '첫 리그 골'],
+    ['같은 구간 다른 경기에서 첫 골', 0, games([2, 1], [3, 1]), 'goal', '첫 리그 골'],
+    ['친정팀 경기는 무득점, 다른 경기에서 첫 골', 0, games([2, 1]), 'played', '첫 리그 골'],
+    ['그 경기에서 100골', 99, games([3, 1]), 'goal', '리그 통산 100골'],
+    ['같은 구간 다른 경기에서 100골', 99, games([2, 1], [3, 1]), 'goal', '리그 통산 100골'],
+    ['친정팀 경기는 무득점, 다른 경기에서 200골', 199, games([2, 2]), 'played', '리그 통산 200골'],
+  ] as const)('친정팀 원정이 있는 구간: %s', (_, had, b, result, want) => {
+    memory();
+    const s = career();
+    s.miles = had ? [firstGoal(s)] : [];
+    s.career = [seasonRow(s, s.year - 1, had)];
+    s.season.goals = b.goals;
+    s.pending = visitAt(3, result);
+    planGoal(s, b, false);
+    choose(s, 1);
+    settleSeason(s, 5);
+    expect(goalsTold(s)).toEqual(had ? ['첫 리그 골', want] : [want]);
+  });
+  it('한 경기 네 골로 100골을 넘기고 다른 동작을 골라도 남고, 고른 동작을 함께 적는다', () => {
+    memory();
+    const s = scorer();
+    s.career = [seasonRow(s, s.year - 1, 99)];
+    s.season.goals = 4;
+    planGoal(s, games([2, 4]), false);
+    const p = s.pending;
+    if (p?.type !== 'celebration') throw Error('missing scene');
+    const move = playerStyleText.moves.split('/')[p.picks[1]!];
+    expect(choose(s, 1)).toBe('record');
+    settleSeason(s);
+    expect(s.miles!.map((m) => m.t)).toEqual([
+      '첫 리그 골',
+      `리그 통산 100골 · ${move}`,
+      '리그 해트트릭 1번',
+    ]);
+    expect(texts(s)).toContain(`리그 통산 100골 · ${move}`);
+  });
+  it('예전 판이 남긴 103골 줄도 100골로 읽는다', () => {
+    const s = scorer();
+    const W = GOAL_LINE_WORDS;
+    s.career = [seasonRow(s, s.year - 1, 99), seasonRow(s, s.year, 4)];
+    s.miles = [{ year: s.year, t: `${W.goal[0]} · 하늘 가리키기 · ${W.record[0]} 103` }];
+    expect(goalsTold(s)).toEqual(['리그 통산 100골']);
+  });
 });
 it('T-11-990 옛 저장본: 고르기 전에 닫은 해트트릭 장면을 이어 열어 고르면 한 번 센다', () => {
   memory();
@@ -415,9 +503,15 @@ it('T-11-990 이정표가 300줄을 넘는 커리어도 은퇴 기록이 서버 
   const snap = retired(s);
   expect(LegendSnapshotSchema.safeParse(snap).success).toBe(true);
   expect(careerChapters(snap).map((c) => c.events)).toEqual(live);
-  expect(told(s)).toEqual([200]);
+  expect(texts(s).filter((x) => /해트트릭/.test(x))).toEqual(['리그 해트트릭 달성']);
   // 저장된 기록은 건드리지 않는다.
   expect(JSON.stringify(s.miles)).toBe(before);
+  // 80자를 넘는 줄은 버리지 않고 구단 이름만 줄인다.
+  s.miles = s.miles.filter((m) => m.t.length > 80 || !m.t.startsWith(W.goal[0]));
+  const [cut] = retired(s).miles.filter((m) => m.t.includes('Raise both hands'));
+  expect(cut!.t).toBe(
+    'New England Revolutiona… · Raise both hands in respect · Career league goals 640',
+  );
 });
 it.each(['major', 'often', 'auto'] as const)(
   'T-11-990 한 판을 끝까지 뛰면 은퇴 여정의 해트트릭 수가 실제와 같다 (%s)',
@@ -478,6 +572,19 @@ it.each(['major', 'often', 'auto'] as const)(
           [...real].reduce((a, [year, h]) => a + (c.from <= year && year <= c.to ? h : 0), 0),
         ),
       );
+      // 첫 골과 100골 단위도 빠짐없이 한 번씩 남는다.
+      const goals = s.career.reduce((a, x) => a + (x.lgGoals ?? x.goals), 0);
+      expect(
+        texts(s)
+          .filter((x) => /^(첫 리그 골|리그 통산)/.test(x))
+          .map((x) => x.split(' · ')[0]),
+      ).toEqual([
+        '첫 리그 골',
+        ...Array.from(
+          { length: Math.floor(goals / 100) },
+          (_, i) => `리그 통산 ${(i + 1) * 100}골`,
+        ),
+      ]);
       sum += [...real.values()].reduce((a, b) => a + b, 0);
       expect(s.miles!.length).toBeLessThan(300);
     }

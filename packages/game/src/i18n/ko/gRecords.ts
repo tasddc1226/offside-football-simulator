@@ -15,6 +15,7 @@ const ko = {
   // 은퇴 여정의 골 줄(T-11-990)
   firstGoal: '첫 리그 골',
   leagueGoals: (p: { n: number }) => `리그 통산 ${p.n}골`,
+  hatTrickDone: '리그 해트트릭 달성',
   hatTricks: (p: { n: number }) => `리그 해트트릭 ${p.n}번`,
   /** 은퇴 리포트 챕터의 이야기 결말 줄. 이름·결말은 저장값을 지금 언어로 옮겨 넘긴다. */
   storyEnding: (p: { name: string; ending: string }) => `「${p.name}」 ${p.ending}`,

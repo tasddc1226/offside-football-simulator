@@ -113,11 +113,13 @@ export function careerChapters(s: LegendSource): Chapter[] {
   for (const m of s.miles ?? []) {
     const g = goalLine(m, s.career);
     const c = inYear(m.year);
-    const n = g?.kind === 'hat' ? 1 : hatCount(m.t);
-    if (n) {
+    // 예전 판의 줄은 일부만 남아 있어 횟수를 모른다(0). 하나라도 모르면 그 구단은 횟수 없이 보인다.
+    const n = g?.kind === 'hat' ? 0 : hatCount(m.t);
+    if (n !== null) {
       if (!c) continue;
       const h = hats.get(c) ?? { e: mile(c, m.year, '', []), n: 0 };
-      h.e.text = L.hatTricks({ n: (h.n += n) });
+      h.n = n ? h.n + n : NaN;
+      h.e.text = h.n ? L.hatTricks({ n: h.n }) : L.hatTrickDone;
       hats.set(c, h);
       continue;
     }
@@ -126,7 +128,7 @@ export function careerChapters(s: LegendSource): Chapter[] {
         const n = g.kind === 'first' ? 0 : g.n;
         if (goals.has(n)) continue;
         goals.add(n);
-        mile(c, m.year, `${n ? L.leagueGoals({ n }) : L.firstGoal} · ${g.move}`);
+        mile(c, m.year, (n ? L.leagueGoals({ n }) : L.firstGoal) + (g.move && ` · ${g.move}`));
       }
       continue;
     }

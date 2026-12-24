@@ -14,6 +14,7 @@ export const gRecords: Translation<GRecordsMsgs> = {
   msAssists: (p) => `生涯${p.n}次助攻`,
   firstGoal: '聯賽首球',
   leagueGoals: (p) => `聯賽生涯${p.n}球`,
+  hatTrickDone: '聯賽上演帽子戲法',
   hatTricks: (p) => `聯賽帽子戲法${p.n}次`,
   storyEnding: (p) => `「${p.name}」 ${p.ending}`,
 };

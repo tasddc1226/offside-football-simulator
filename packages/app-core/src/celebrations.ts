@@ -2,7 +2,7 @@ import type { GameState, GoalScene } from '@offside/game/types';
 import type { BlockResult } from '@offside/game/match';
 import { clubById } from '@offside/game/clubs';
 import { gTurnText } from '@offside/game/i18n/ko/gTurn';
-import { addHats, goalLine } from '@offside/game/goal-lines';
+import { addHats, addMove, goalLine, scoredLine } from '@offside/game/goal-lines';
 import { tn } from '@offside/game/i18n/names';
 import { careerMomentText as CM } from './i18n/ko/careerMoment';
 import { gameActionsText as A } from './i18n/ko/gameActions';
@@ -60,6 +60,10 @@ export function planGoal(s: GameState, b: BlockResult, member: boolean) {
     const n = total;
     total += game.g;
     if (game.g >= 3) hats++;
+    // 첫 골과 100골 단위는 어떤 장면을 여는지와 상관없이 넘긴 순간에 남긴다. 고른 동작은 finish가 붙인다.
+    const century = Math.floor(total / 100) * 100;
+    if (n === 0 || n < century)
+      s.miles = [...(s.miles ?? []), scoredLine(s.year, n === 0 ? 0 : century)];
     if (visit && visit.result !== 'goal') continue;
     if (visit && game.rd !== visit.rd) continue;
     const record = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].some(
@@ -112,7 +116,14 @@ function finish(s: GameState, p: GoalScene, id: number, manual: boolean) {
   if (hat) s.miles = addHats(s.miles ?? [], s.year, 1);
   // Log what the player actually picked, including a quiet return to midfield.
   // 해트트릭은 위에서 셌으니 대표 세리머니가 됐을 때만 줄을 더한다.
-  if ((p.reason !== 'goal' && !hat) || (manual && counts[id] === 5 && id !== HAT_MOVE)) {
+  const scored =
+    p.reason === 'first' ? 0 : p.reason === 'record' ? Math.floor(p.total / 100) * 100 : null;
+  const moved =
+    scored !== null &&
+    (scored || p.reason === 'first') &&
+    addMove(s.miles ?? [], s.year, scored, moveName(id));
+  if (moved) s.miles = moved;
+  else if ((p.reason !== 'goal' && !hat) || (manual && counts[id] === 5 && id !== HAT_MOVE)) {
     const label = p.reply ? tn(clubById(p.opp)?.name ?? p.opp) : P.goal;
     s.miles = [
       ...(s.miles ?? []),
