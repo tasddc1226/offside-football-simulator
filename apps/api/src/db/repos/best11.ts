@@ -17,7 +17,7 @@ import {
 } from '@offside/contracts/best11-rules';
 import type { DetailPos } from '@offside/contracts/positions';
 import { SERVICE_SEASONS, seasonById } from '@offside/contracts/service-seasons';
-import { and, desc, eq, inArray, isNotNull, isNull, lt, notExists, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { Db } from '../client.js';
@@ -447,6 +447,41 @@ export async function rewardBest11(db: Db, season: number, now: string): Promise
   return rows.length;
 }
 
+/**
+ * 세부 포지션 하나에서 살펴볼 은퇴: 아직 후보가 아닌 공개 은퇴 중 레전드 점수 상위 BEST11_SCAN명.
+ * careers_hof_dpos_idx로 상위만 읽는다. 마감 시각은 `+`를 붙여 비교한다. 그냥 비교하면 시즌 마감이 정해진 순간부터 D1이
+ * careers_status_retired_idx를 골라 은퇴 커리어 전체(2026-12-24 약 28만 행)를 세부 포지션마다 훑고 정렬한다.
+ * 동점은 먼저 은퇴한 순으로 못 박아, 어느 인덱스를 타도 BEST11_SCAN 경계의 은퇴가 같다.
+ */
+export function best11ScanQuery(
+  db: Db,
+  season: number,
+  endsAt: string | null,
+  dpos: DetailPos,
+  limit = BEST11_SCAN,
+) {
+  const cand = alias(best11Candidates, 'b11c');
+  return db
+    .select({ id: careers.id, profileId: careers.profileId, retiredAt: careers.retiredAt })
+    .from(careers)
+    .where(
+      and(
+        showable,
+        eq(careers.dpos, dpos),
+        eq(careers.serviceSeason, season),
+        endsAt ? sql`+${careers.retiredAt} < ${endsAt}` : undefined,
+        notExists(
+          db
+            .select({ x: sql`1` })
+            .from(cand)
+            .where(eq(cand.careerId, careers.id)),
+        ),
+      ),
+    )
+    .orderBy(desc(careers.legendScore), asc(careers.retiredAt), sql`${careers}.rowid`)
+    .limit(limit);
+}
+
 /** 세부 포지션 하나: 레전드 상위 BEST11_SCAN명 중 아직 후보가 아닌 은퇴를 원점수로 매겨, 순위를 바꿀 수 있는 것만 넣는다. */
 async function scanDpos(
   db: Db,
@@ -455,28 +490,7 @@ async function scanDpos(
   dpos: DetailPos,
   now: string,
 ): Promise<{ read: boolean; added: number }> {
-  const cand = alias(best11Candidates, 'b11c');
-  const rows = await retryTransientRead(() =>
-    db
-      .select({ id: careers.id, profileId: careers.profileId, retiredAt: careers.retiredAt })
-      .from(careers)
-      .where(
-        and(
-          showable,
-          eq(careers.dpos, dpos),
-          eq(careers.serviceSeason, season),
-          endsAt ? lt(careers.retiredAt, endsAt) : undefined,
-          notExists(
-            db
-              .select({ x: sql`1` })
-              .from(cand)
-              .where(eq(cand.careerId, careers.id)),
-          ),
-        ),
-      )
-      .orderBy(desc(careers.legendScore))
-      .limit(BEST11_SCAN),
-  );
+  const rows = await retryTransientRead(() => best11ScanQuery(db, season, endsAt, dpos));
   if (!rows.length) return { read: false, added: 0 };
   const [[state], seasonsById] = await Promise.all([
     retryTransientRead(() =>
