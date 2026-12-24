@@ -69,7 +69,7 @@ export function SeasonResult({ v }: { v: Extract<SheetView, { kind: 'season' }> 
         />
       </CoachTarget>
       {s.ovr ? (
-        <Txt bold center testID="season-ovr" style={{ marginTop: 14 }}>
+        <Txt bold testID="season-ovr" style={{ marginTop: 14 }}>
           {s.ovr}
         </Txt>
       ) : null}
