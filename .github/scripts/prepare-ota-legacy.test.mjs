@@ -64,19 +64,22 @@ test('each lane drops exactly the npm native modules its store build lacks', () 
   // T-11-759 Android 1.1.10 경로: expo-audio가 있다.
   assert.deepEqual(droppedModules('1.1.10', 'android'), []);
   assert.deepEqual(droppedModules('1.1.10', 'ios'), []);
+  // T-11-993 iOS 1.1.12 경로: 빠지는 모듈이 없다.
+  assert.deepEqual(droppedModules('1.1.12', 'ios'), []);
   // T-11-751 iOS 1.1.8 경로: ATT 모듈은 있고 expo-audio는 없다.
   assert.deepEqual(droppedModules('1.1.8', 'ios'), ['expo-audio']);
   assert.throws(() => droppedModules('current', 'web'), /Unknown/);
 });
 
 test('lanes for store builds before 1.1.11 install Reanimated without the ANR patch', () => {
-  // T-11-750 패치는 1.1.11 스토어 빌드부터 실린다. T-11-759부터 Android current는 1.1.11, T-11-974부터 iOS current는 1.1.12(둘 다 패치 있음).
+  // T-11-750 패치는 1.1.11 스토어 빌드부터 실린다. T-11-759부터 Android current는 1.1.11, T-11-993부터 iOS current는 1.1.13(둘 다 패치 있음).
   assert.deepEqual(droppedPatches('current', 'android'), []);
   assert.deepEqual(droppedPatches('current', 'ios'), []);
   assert.deepEqual(droppedPatches('1.1.10', 'android'), ['react-native-reanimated@4.5.1']);
   assert.deepEqual(droppedPatches('1.1.10', 'ios'), ['react-native-reanimated@4.5.1']);
   assert.deepEqual(droppedPatches('1.1.7', 'ios'), ['react-native-reanimated@4.5.1']);
   assert.deepEqual(droppedPatches('1.1.11', 'android'), []);
+  assert.deepEqual(droppedPatches('1.1.12', 'ios'), []);
   const yaml =
     'a: 1\npatchedDependencies:\n  react-native-reanimated@4.5.1: patches/r.patch\n  x@1.0.0: patches/x.patch\nb: 2\n';
   assert.equal(
