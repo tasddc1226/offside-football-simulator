@@ -6,14 +6,17 @@
 // T-11-750 Android 1.1.11 added the Reanimated ANR pnpm patch (Android first).
 // T-11-974 iOS 1.1.12 (T-11-962 Xcode 27 image and UIKit scene lifecycle, Reanimated patch included) became current on
 // 2026-12-17. iOS 1.1.10 moved to the 1.1.10 lane (prepare-ota-legacy.mjs).
+// T-11-993 iOS 1.1.13 (build 43; its fingerprint also differs from 1.1.12) became current on 2026-12-26. iOS 1.1.12 moved to
+// the 1.1.12 lane. Build 43 was built from PR #1460's branch commit ccb7aa48; `source` is that PR's squash on main, which
+// differs from it only in docs/tracking/board.md, because the deploy checkout cannot fetch the branch commit.
 // 1.1.2 and 1.1.3 OTA ended in T-11-559, 1.1.4 to 1.1.6 in T-11-719.
 // Change each platform only after its store release is available. While a newer binary is in review,
 // the disposable OTA checkout restores this exact native snapshot and keeps the latest JavaScript.
 export const STORE_BUILDS = Object.freeze({
   ios: {
-    version: '1.1.12',
-    source: 'f85bae1c981d2bda032f65a713b8b289e93f8c35',
-    runtime: '1751cd2336be74a41205d1a177c6e8a1669a4f70', // iOS build 38; public since 2026-12-17
+    version: '1.1.13',
+    source: '3114eb4b1aadfa60b24b41fd4ba1462111c6aceb',
+    runtime: 'af50e524b712f59ff819dbc6ca37aad61dd6e0bb', // iOS build 43; public since 2026-12-26
   },
   android: {
     version: '1.1.11',
