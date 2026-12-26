@@ -81,7 +81,8 @@ import { markDexSeen } from './dex.js';
 import { clearPhaseReport, keepPhaseReport, pushEvLog, seasonLabel } from './career.js';
 import { scoutHint, seasonTrend, seasonTrendLine } from './scoutHint.js';
 import { eraCard } from './era-view.js';
-import { recordPhaseOvr, takeSeasonGrowth } from './growth.js';
+import { recordPhaseOvr, seasonOvrLine, takeSeasonGrowth } from './growth.js';
+import { seasonAction } from './seasonAction.js';
 import { publicNameOf } from './namePublic.js';
 import { fmtValue, growthDirFor, seasonLabelOf } from './format.js';
 import { crossesBorder, flightHours, hubOf } from './flight.js';
@@ -181,6 +182,26 @@ export function createGameActions(host: GameHost) {
 
   // T-10-024: 구간 진행 시트(T-10-028부터 경기는 중계 시트)를 닫은 뒤, 결과를 시즌 탭 맨 위 리포트 카드로
   // 그린다. 이벤트·시즌 결산은 액션바 버튼으로 이어서 연다(nextPending).
+  // T-11-990 기다리는 장면이 있으면 그 이름, 없으면 null. 결과 창의 버튼이 바로 그 장면을 연다.
+  const nextLabel = (p = appState.G?.pending) =>
+    p ? `${seasonAction({ ...appState.G!, pending: p }).label} →` : null;
+  /** 결과 창 버튼: 다음 장면 열기 + 잠시 닫기(아래 진행 바에 그대로 남는다). 기다리는 장면이 없으면 빈 배열. */
+  const nextButtons = (p = appState.G?.pending): SheetButton[] => {
+    const label = nextLabel(p);
+    return label
+      ? [
+          { label, cls: 'btn-primary', fn: nextPending },
+          { label: L.eventLater, fn: backToSeason },
+        ]
+      : [];
+  };
+  // 세리머니 · 친정팀 장면은 따로 받는다. 한 번 받으면 기다림 없이 바로 띄운다.
+  let goalScene: typeof import('./celebrations.js') | undefined;
+  let visitScene: typeof import('./former-away.js') | undefined;
+  async function loadScene(p = appState.G?.pending) {
+    if (p?.type === 'celebration') goalScene ??= await import('./celebrations.js');
+    else if (p?.type === 'formerAway') visitScene ??= await import('./former-away.js');
+  }
   let advancing = false;
   async function advance() {
     if (
@@ -246,6 +267,8 @@ export function createGameActions(host: GameHost) {
             extras: [
               // T-11-186 대회 결과를 묶음 문구 대신 대회마다 한 줄로 띄운다.
               ...x.comp.map((c) => c.t),
+              // T-11-990 장면으로 열지 않는 해트트릭은 결과 창 한 줄로 알린다.
+              ...(x.block && km ? km.hatLines(s, x.block) : []),
               ...(x.nt ? [L.stepNat] : []),
               ...(x.ev ? [L.stepEvent] : []),
             ],
@@ -311,6 +334,7 @@ export function createGameActions(host: GameHost) {
       const first = lines(r);
       const extras = first.extras;
       let games = first.rows;
+      let goNext = false;
       // T-10-028: 경기는 중계 시트로 한 경기씩 보여 주고(승무패·스코어가 쌓이는 맛), 끝나면 리포트로 넘어간다.
       if (r.block && km) {
         const mo = moOn
@@ -325,7 +349,7 @@ export function createGameActions(host: GameHost) {
               lines,
             })
           : undefined;
-        await km.playBlock(
+        goNext = await km.playBlock(
           sheet,
           {
             eyebrow: L.phaseRunning({ year: s.year, phase: PHASES[ph]! }),
@@ -337,6 +361,7 @@ export function createGameActions(host: GameHost) {
           games,
           extras,
           mo,
+          () => nextLabel(),
         );
         if (mo) ({ cur: r, rows: games } = mo);
       } else
@@ -347,6 +372,8 @@ export function createGameActions(host: GameHost) {
           L.stepFriendly,
           ...extras,
         ]);
+      // T-11-990 장면을 먼저 받아 두고 창을 바꾼다. 닫고 나서 받으면 그 사이에 시즌 탭의 결과 안내가 시작돼 장면에 덮인다.
+      if (goNext) await loadScene().catch(() => {});
       // 중계 도중 화면을 떠나 다른 커리어(데일리 판에서 나온 일반 커리어 등)가 열렸으면 이 구간 결과를 그리지 않는다.
       if (appState.G !== s) return;
       sheet.closeSheet();
@@ -354,12 +381,8 @@ export function createGameActions(host: GameHost) {
       if (!daily) clearPhaseReport();
       appState.tab = 'season';
       host.scrollTop(true);
-      // Leave the report visible. Regular scoring choices use the same pinned action as events.
-      if (
-        s.pending?.type === 'formerAway' ||
-        (s.pending?.type === 'celebration' && s.pending.reply)
-      )
-        nextPending();
+      // '잠시 닫기'를 골랐으면 리포트를 보여 주고, 기다리는 장면은 아래 진행 바에서 연다.
+      if (goNext) nextPending();
     } finally {
       advancing = false;
     }
@@ -370,18 +393,28 @@ export function createGameActions(host: GameHost) {
     if (!s) return;
     const p = s.pending;
     if (!p) return backToSeason();
-    if (p.type === 'celebration') {
-      void import('./celebrations.js').then(({ showGoal }) => {
-        if (appState.G === s && s.pending === p)
-          showGoal(sheet, s, p, host.styleMember ?? (() => false), host.save, backToSeason);
-      });
-      return;
-    }
-    if (p.type === 'formerAway') {
-      void import('./former-away.js').then(({ showFormerAway }) => {
-        if (appState.G === s && s.pending === p)
-          showFormerAway(sheet, s, p, host.save, backToSeason);
-      });
+    sheet.hold();
+    if (p.type === 'celebration' || p.type === 'formerAway') {
+      const open = () => {
+        if (appState.G !== s || s.pending !== p) return;
+        sheet.hold();
+        if (p.type === 'celebration')
+          goalScene!.showGoal(
+            sheet,
+            s,
+            p,
+            host.styleMember ?? (() => false),
+            host.save,
+            backToSeason,
+            nextButtons,
+          );
+        else
+          visitScene!.showFormerAway(sheet, s, p, host.save, backToSeason, () =>
+            nextButtons(p.next),
+          );
+      };
+      if (p.type === 'celebration' ? goalScene : visitScene) open();
+      else void loadScene(p).then(open);
       return;
     }
     if (p.type === 'event') return showEvent(p.id);
@@ -393,6 +426,8 @@ export function createGameActions(host: GameHost) {
       const daily = isDailyRun(s);
       const res = daily ? endOf(dailyStepOf(s, { t: 'end' })) : endSeason(s);
       res.legendBefore = legendBefore;
+      // T-11-990 시즌 결산의 'OVR 60 → 68'. 프리시즌에 들어갈 때 남긴 값, 없으면 시즌 시작 기록.
+      res.ovrStart = growth?.ph[0] ?? growth?.o0;
       if (!daily) host.uploadSeason(s, res.rec, growth);
       s.pending = { type: 'market', res, m: null };
       host.save();
@@ -550,7 +585,7 @@ export function createGameActions(host: GameHost) {
         dexNew: r.dexNew,
         timing: r.timing,
       },
-      [{ label: L.ok, cls: 'btn-primary', fn: nextPending }],
+      s.pending ? nextButtons() : [{ label: L.ok, cls: 'btn-primary', fn: nextPending }],
       backToSeason,
     );
   }
@@ -637,6 +672,7 @@ export function createGameActions(host: GameHost) {
         tours: tours.map(tourView),
         gala,
         miles: miles.map(tn),
+        ovr: seasonOvrLine(res.ovrStart, rec.ovr),
         titles,
         promo: promo && { club: tn(promo.club), down: tn(promo.down) },
         era: era ? eraCard(s, era, rec) : null,
@@ -845,7 +881,6 @@ export function createGameActions(host: GameHost) {
       },
       terms: [
         { label: L.termSalary, value: fmtMoney(o.salary) },
-        ...(destination ? [destination, { label: CM.estimateNote, value: '' }] : []),
         ...(extension
           ? [
               { label: L.termLeft, value: L.termLeftValue },
@@ -857,6 +892,13 @@ export function createGameActions(host: GameHost) {
           ? [{ label: L.termFee, value: L.termFeeValue({ fee: fmtValue(o.fee) }) }]
           : []),
         ...(o.kind === 'offer' && o.role ? [{ label: L.termRole, value: tn(o.role) }] : []),
+        // T-11-990 긴 줄은 조건 뒤에서 한 줄을 다 쓴다(짧은 조건은 두 칸으로 맞춘다).
+        ...(destination
+          ? [
+              { ...destination, wide: true },
+              { label: CM.estimateNote, value: '', wide: true },
+            ]
+          : []),
       ],
       name: G.name,
       cta: extension ? L.ctaExt : rookie ? L.ctaRookie : loan ? L.ctaLoan : L.ctaTransfer,
@@ -1174,6 +1216,8 @@ export function createGameActions(host: GameHost) {
       presetAttrs,
       presetPotential,
     );
+    // T-11-990 첫 훈련을 휴식 대신 고른 주력으로 미리 골라 둔다. 엔진 기본값(휴식)은 시뮬레이터 · 데일리 판이 쓰니 그대로다.
+    appState.G.training = nextSeasonTraining(appState.G.focus?.[0] ?? '');
     if (host.wingerPlaytest && eligibleWinger(appState.G)) {
       const group = host.wingerPlaytest === 'sample' ? wingerGroup(appState.G.cid) : 'trial';
       if (group === 'trial') appState.G.wingerPath = { next: 0 };

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { API, ok, resumeWithSave } from './helpers.js';
+import { API, blockClose, ok, resumeWithSave } from './helpers.js';
 
 // T-11-267 진행 팝업 위를 뛰어가던 선수 장면을 뺐다. 진행 · 건너뛰기 · 확인은 그대로다.
 test('progress popup has no running player; skip and confirmation keep the results', async ({
@@ -43,6 +43,7 @@ test('progress popup has no running player; skip and confirmation keep the resul
   );
   const issues = await new AxeBuilder({ page }).include('#sheet').analyze();
   expect(issues.violations.map((v) => v.id)).toEqual([]);
-  await page.locator('#sheet [data-sheet="0"]').click();
+  // T-11-990 이어질 이벤트가 있으면 첫 버튼은 바로 그 장면을 연다. 닫는 버튼으로 끝낸다.
+  await blockClose(page).click();
   await expect(page.locator('#sheet')).toBeHidden();
 });

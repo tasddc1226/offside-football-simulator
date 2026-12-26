@@ -740,6 +740,10 @@ const patterns: NamePattern[] = [
   // 이정표
   [/^프로 데뷔 \((.+)\)$/, (m, tn) => `Pro debut (${tn(m[1]!)})`],
   [/^프로 통산 (\d+)경기 출전$/, (m) => `${m[1]} pro appearances`],
+  [/^리그 해트트릭 (\d+)번$/, (m) => `${m[1]} league hat-trick${m[1] === '1' ? '' : 's'}`],
+  [/^리그 해트트릭 달성$/, () => 'Scored a league hat-trick'],
+  [/^첫 리그 골( · .+)?$/, (m) => `First league goal${m[1] ?? ''}`],
+  [/^리그 통산 (\d+)골( · .+)?$/, (m) => `${m[1]} career league goals${m[2] ?? ''}`],
   [/^프로 통산 (\d+)골$/, (m) => `${m[1]} pro goals`],
   [/^유럽 무대 진출 \((.+)\)$/, (m, tn) => `Moved to Europe (${tn(m[1]!)})`],
   [/^유럽 5대 리그 입성 \((.+)\)$/, (m, tn) => `Joined a top-five European league (${tn(m[1]!)})`],

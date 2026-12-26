@@ -21,6 +21,8 @@ export interface SheetState {
   busy: boolean;
   view: SheetView | null;
   buttons: SheetButton[];
+  /** T-11-990 방금 장면을 바꿨다. 이 동안 화면은 시트의 누르기를 받지 않는다(두 번 누른 둘째 탭이 새 장면에 닿지 않게). */
+  hold: boolean;
 }
 
 /** Pending choices stay saved when the transfer list is temporarily dismissed. */
@@ -52,6 +54,7 @@ export const initialSheetState = (): SheetState => ({
   busy: false,
   view: null,
   buttons: [],
+  hold: false,
 });
 
 /** 클라이언트가 넣는 화면 쪽 동작. */
@@ -78,6 +81,8 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 // 템포 값(ms). 원래 값(단계 380·구간 2.6s)이 결과를 읽기엔 빠르다는 피드백으로 약 1.4배 늘렸다.
 /** 프리시즌 단계·구간 뒤 부가 줄(컵 결과·A매치 소집 등) 하나가 머무는 시간. */
 export const STEP_MS = 520;
+/** 장면을 바꾼 뒤 누르기를 받지 않는 시간. 두 번 누르기(보통 0.3초 안)보다 조금 길다. */
+export const HOLD_MS = 400;
 
 /** 탭 뒤 결과 장면(공이 날아가고 멈추는 연출)을 보여 주는 시간. */
 const MG_SCENE_MS = 1300;
@@ -127,6 +132,17 @@ export function createSheetController(state: SheetState, ui: SheetUi) {
     void ui.tick().then(() => ui.afterShow?.());
     return state.view as V;
   }
+  let holdTimer: ReturnType<typeof setTimeout> | undefined;
+  /** 버튼이 바로 다음 장면을 열 때 부른다. 새 장면의 버튼이 같은 자리 · 같은 순번에 놓여 둘째 탭이 그대로 눌렸다. */
+  function hold() {
+    state.hold = true;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => (state.hold = false), HOLD_MS);
+  }
+  /** 시트 아래 버튼 누르기(웹 · 앱 공용). */
+  function pressButton(i: number) {
+    if (!state.hold) state.buttons[i]?.fn();
+  }
   function closeSheet() {
     onDismiss = undefined;
     state.open = false;
@@ -143,6 +159,8 @@ export function createSheetController(state: SheetState, ui: SheetUi) {
   /** 단계 목록을 하나씩 켰다 끄며 진행률 막대를 채운다. 막대는 단계마다 그 단계 길이 동안 고르게 차오른다(T-10-123). */
   async function playSteps(title: string, steps: string[], ms = STEP_MS) {
     state.busy = true;
+    // T-11-990 화면을 누르면 남은 단계를 넘긴다. 결과는 이미 정해져 저장돼 있어 연출만 줄어든다.
+    let wake: () => void = () => {};
     const v = showSheet<ViewOf<'steps'>>({
       kind: 'steps',
       title,
@@ -150,13 +168,23 @@ export function createSheetController(state: SheetState, ui: SheetUi) {
       active: -1,
       progress: 0,
       fill: ms,
+      skip: () => {
+        v.skip = null;
+        v.fill = 150;
+        wake();
+      },
     });
     await ui.painted();
-    for (let i = 0; i < steps.length; i++) {
+    for (let i = 0; i < steps.length && v.skip; i++) {
       v.active = i;
       v.progress = (i + 1) / steps.length;
-      await wait(ms);
+      await new Promise<void>((r) => {
+        wake = r;
+        setTimeout(r, ms);
+      });
     }
+    v.skip = null;
+    v.progress = 1;
     v.active = steps.length;
     await wait(150);
     state.busy = false;
@@ -308,6 +336,8 @@ export function createSheetController(state: SheetState, ui: SheetUi) {
     showSheet,
     closeSheet,
     dismissSheet,
+    hold,
+    pressButton,
     playSteps,
     ui,
     playMinigame,

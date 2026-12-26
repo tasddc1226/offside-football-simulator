@@ -68,6 +68,11 @@ export function SeasonResult({ v }: { v: Extract<SheetView, { kind: 'season' }> 
           ]}
         />
       </CoachTarget>
+      {s.ovr ? (
+        <Txt bold testID="season-ovr" style={{ marginTop: 14 }}>
+          {s.ovr}
+        </Txt>
+      ) : null}
       {s.trophyHonors?.length ? (
         <View
           accessibilityLabel={CM.trophies}
@@ -113,8 +118,6 @@ export function SeasonResult({ v }: { v: Extract<SheetView, { kind: 'season' }> 
             </Hl>
           ))}
         </View>
-      ) : !s.trophyHonors?.length ? (
-        <Txt tone="muted">{L.noHonors}</Txt>
       ) : null}
       {s.promo ? (
         <Pop from={0.4} ms={400} delay={160}>

@@ -15,7 +15,6 @@ export const sheetPlay: Translation<SheetPlayMsgs> = {
   marketHint: '點擊卡片即可前往合約。關閉視窗後，邀約仍會保留。',
   offerA11y: (p) =>
     `${p.name}，${p.lg}${p.salary !== null ? `，年薪 ${p.salary}` : ''}${p.sub ? `，${p.sub}` : ''}${p.reason ? `，${p.reason}` : ''}`,
-  noHonors: '本賽季沒有獲得獎項。',
   promoTitle: '確定升級 K1聯賽',
   promoBodyWeb: (p) => `本賽季以第 1 名確定${p.club}升級。下賽季將在 K1聯賽出賽。`,
   promoBodyApp: (p) => `本賽季以第 1 名確定${p.club}升級。下賽季將在 K1聯賽出賽。`,

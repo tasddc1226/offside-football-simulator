@@ -141,6 +141,8 @@ export type SheetView =
       progress: number;
       /** 진행률 막대가 다음 값까지 차오르는 시간(ms) — 한 단계 길이와 같게 둬 끊김 없이 찬다(T-10-123). */
       fill: number;
+      /** T-11-990 남은 단계를 넘긴다. 다 끝났으면 null. */
+      skip: (() => void) | null;
     }
   | {
       /** T-10-028: 구간 경기를 한 경기씩 흘려보내는 중계 시트(T-10-024 전의 연출). 끝나면 리포트로 넘어간다. */
@@ -229,6 +231,8 @@ export type SheetView =
       compPaths?: { key: string; name: string; line: string }[];
       tours: TourView[];
       gala: string[];
+      /** T-11-990 시즌 시작 → 끝 OVR 한 줄. 시작 값이 없는 옛 저장은 null. */
+      ovr?: string | null;
       miles: string[];
       titles: TitleView[];
       /** T-10-110 K리그2 우승 승격. */
@@ -288,7 +292,8 @@ export type SheetView =
       title: string;
       text: string;
       club: { id: string; name: string };
-      terms: { label: string; value: string }[];
+      /** wide면 한 줄을 다 쓴다. value가 비면 label만 안내 문장으로 보인다. */
+      terms: { label: string; value: string; wide?: boolean }[];
       /** '이름 사인 사용'으로 그릴 선수 이름. */
       name: string;
       cta: string;

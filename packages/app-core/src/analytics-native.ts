@@ -90,6 +90,12 @@ const REWARD_REASON_FOLD: Partial<Record<RewardFailReason, RewardFailReason>> = 
 /** OS 권한 요청 결과. failed는 권한은 받았지만 기기 등록이 실패한 경우다. */
 export type PushAskResult = 'granted' | 'denied' | 'blocked' | 'failed';
 
+/**
+ * T-11-990 GA4 맞춤 측정기준으로 보는 값. 앱 SDK는 JS 숫자를 모두 실수(double)로 넘기고 GA4는 실수 매개변수를 측정기준에
+ * '(not set)'으로 남겨, 앱의 도달 시즌 · 밸런스 버전이 비어 있었다. 글자로 바꿔 보낸다(웹은 숫자 그대로도 값이 남는다).
+ */
+const TEXT_DIMENSIONS = ['milestone_seasons', 'balance_version'] as const;
+
 /** SDK에 넘기는 매개변수. purchase의 items(상품 목록)만 배열이다. */
 export type EventParams = Record<string, Params[string] | PurchaseParams['items']>;
 export type NativeAnalyticsSDK = {
@@ -154,7 +160,8 @@ export function createNativeAnalytics(io: IO) {
   function send(name: string, params: EventParams = {}, alive?: () => boolean) {
     if (!allowed() || screen === 'admin' || (alive && !alive())) return;
     const epoch = generation;
-    const data = { measurement_version: '2', app_version: io.appVersion, ...params };
+    const data: EventParams = { measurement_version: '2', app_version: io.appVersion, ...params };
+    for (const k of TEXT_DIMENSIONS) if (typeof data[k] === 'number') data[k] = String(data[k]);
     enqueue(async () => {
       if (epoch === generation && allowed() && (!alive || alive())) await sdk?.event(name, data);
     });

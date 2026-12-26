@@ -15,7 +15,6 @@ export const sheetPlay: Translation<SheetPlayMsgs> = {
   marketHint: 'Tap a card to see the contract. Your offers stay if you close this.',
   offerA11y: (p) =>
     `${p.name}, ${p.lg}${p.salary !== null ? `, salary ${p.salary}` : ''}${p.sub ? `, ${p.sub}` : ''}${p.reason ? `, ${p.reason}` : ''}`,
-  noHonors: 'No awards this season.',
   promoTitle: 'Promotion to K League 1 confirmed',
   promoBodyWeb: (p) =>
     `Finishing first this season earned ${p.club} promotion. Next season brings a new challenge in K League 1.`,

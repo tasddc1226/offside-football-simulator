@@ -68,6 +68,8 @@ async function playThroughActions(opts: {
   tap?: () => number | null;
   /** 구간을 진행하기 전마다 선수 탭에서 하는 일(경매 · 평가 보기). */
   between?: (G: GameState) => void;
+  /** T-11-990 결과 창에서 '잠시 닫기'를 누르고, 연출은 눌러서 넘긴다. */
+  later?: boolean;
 }) {
   const state = initialAppState();
   state.G = enterDaily(start(opts.seed), { name: '오늘선수', number: 10 });
@@ -106,12 +108,17 @@ async function playThroughActions(opts: {
     for (let k = 0; k < 400 && !done; k++) {
       await vi.advanceTimersByTimeAsync(4000);
       const v = sheet.state.view;
-      if (v?.kind === 'block') sheet.state.buttons.find((b) => b.cls === 'btn-primary')?.fn();
+      if (v?.kind === 'block') {
+        const b = sheet.state.buttons;
+        if (opts.later && b.length > 1) closed++;
+        (opts.later ? b.at(-1) : b.find((x) => x.cls === 'btn-primary'))?.fn();
+      } else if (opts.later && v?.kind === 'steps') v.skip?.();
       else if (v?.kind === 'minigame' && v.ok === null) v.onTap(opts.tap!());
     }
     if (!done) throw new Error('stuck');
   }
   let resumed: { before: string; after: string } | null = null;
+  let closed = 0;
   for (let t = 0; t < 4000 && !retired; t++) {
     const G = state.G!;
     if (
@@ -150,7 +157,13 @@ async function playThroughActions(opts: {
     }
     await vi.advanceTimersByTimeAsync(1000);
   }
-  return { milestones: host.dailyMilestone, state, retired: retired as HofEntry | null, resumed };
+  return {
+    milestones: host.dailyMilestone,
+    state,
+    retired: retired as HofEntry | null,
+    resumed,
+    closed,
+  };
 }
 
 describe('오늘의 커리어 판 (T-11-865b)', () => {
@@ -210,6 +223,35 @@ describe('오늘의 커리어 판 (T-11-865b)', () => {
     const rep = replayDaily(dailySpecOf(saved.challenge, saved.rev), saved.j);
     expect(rep.ok && dailyCanonical(rep.s, rep.rng)).toBe(live);
   }, 60_000);
+
+  // 결과 창이 다음 장면을 바로 열든, 닫아 두고 나중에 열든, 연출을 넘기든 저널과 점수가 같아야 한다.
+  it('이어 보기 · 잠시 닫기 · 연출 넘기기가 달라도 저널과 재현 점수가 같다 (T-11-990)', async () => {
+    const runs = [];
+    for (const later of [false, true]) {
+      mem.clear();
+      const { state, retired, closed } = await playThroughActions({
+        retireAt: 33,
+        seed: 77,
+        later,
+      });
+      expect(retired).not.toBeNull();
+      expect(closed > 0).toBe(later);
+      const saved = loadDaily()!;
+      const live = dailyCanonical(state.G!, getActiveRng().getState().seed);
+      leaveDaily();
+      const rep = replayDaily(dailySpecOf(saved.challenge, saved.rev), saved.j);
+      expect(rep.ok ? rep.entry.score : rep.error).toBe(saved.result!.score);
+      expect(rep.ok && dailyCanonical(rep.s, rep.rng)).toBe(live);
+      // 세리머니 장면은 데일리 판에 없다.
+      expect(state.G!.celebrations).toBeUndefined();
+      runs.push({ ops: saved.j.ops, score: saved.result!.score });
+    }
+    expect(runs[1]).toEqual(runs[0]);
+  }, 60_000);
+
+  it('첫 훈련은 데일리 판에서 휴식 그대로다 (T-11-990)', () => {
+    expect(enterDaily(start(), { name: 'A', number: 1 }).training).toBe('rest');
+  });
 
   it('판에서 나오면 구단명 · 밸런스 · 활성 RNG가 들어가기 전으로 돌아간다', () => {
     CLUBS[0]!.name = '내가 바꾼 이름';

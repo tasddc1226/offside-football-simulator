@@ -15,7 +15,7 @@ import type { CareerMoment, MomentLog, MomentPicks } from '@offside/game/moments
 import { momentHooks } from '@offside/game/moments';
 import { clamp, createRng, setActiveRng } from '@offside/game/rng';
 import { playPhase } from '@offside/game/turn';
-export { planGoal } from './celebrations.js';
+export { planGoal, hatLines } from './celebrations.js';
 export { momentHooks };
 import type { CompLine } from '@offside/game/comps';
 import type { PhaseResult } from '@offside/game/turn';
@@ -24,6 +24,7 @@ import { keyMomentText as K } from './i18n/ko/keyMoment.js';
 import type { MomentCard, MomentDriver, MomentView, SheetView, TickerRow } from './sheets.js';
 import { STEP_MS, type SheetController } from './sheet-controller.js';
 import { shellText as L } from './i18n/ko/shell.js';
+import { gameActionsText as A } from './i18n/ko/gameActions.js';
 import type { BlockResult } from '@offside/game/match';
 
 const playedFinal = (l: CompLine) => l.games.some((g) => g.stage === '결승' && g.mins > 0); // i18n-ignore 저장값
@@ -238,6 +239,7 @@ const SKIP_FILL_MS = 240;
  * 경기를 한 번에 채워 최종 기록을 보여 주고 같은 확인 버튼을 띄운다.
  * 리그 구간은 늘 이 모듈과 함께 불러오므로 첫 화면 청크에서 빼 여기 둔다(T-11-390).
  * T-11-390 mo가 있으면 결정적 장면이 걸린 경기 · 결승 줄 앞에서 멈추고 선택 카드를 띄운다(건너뛰기도 장면에서는 멈춘다).
+ * T-11-990 next가 이어질 장면의 이름을 주면 '확인' 대신 그 장면을 여는 버튼과 '잠시 닫기'를 띄운다. 바로 열기로 했으면 true.
  * 고르면 mo.decide가 구간을 다시 진행한 결과로 남은 경기 · 줄을 바꾼다.
  */
 export async function playBlock(
@@ -247,7 +249,8 @@ export async function playBlock(
   rows: TickerRow[],
   extras: string[],
   mo?: MomentDriver,
-): Promise<void> {
+  next?: () => string | null,
+): Promise<boolean> {
   c.state.busy = true;
   const n = rows.length,
     step = clamp(BLOCK_TOTAL_MS / Math.max(1, n), BLOCK_STEP_MIN, BLOCK_STEP_MAX);
@@ -324,7 +327,7 @@ export async function playBlock(
   }
   if (gone()) {
     c.state.busy = false;
-    return;
+    return false;
   }
   v.skip = null;
   v.rated = b.games;
@@ -336,18 +339,21 @@ export async function playBlock(
       v.extras[v.extras.length - 1]!.done = true;
     }
   }
+  // 결승 장면에서 멈췄다 돌아오면 pause가 건너뛰기를 다시 켠다. 다 나왔으니 지운다(T-11-990).
+  v.skip = null;
   // 확인을 누를 때까지 busy로 두어 배경 클릭·스와이프로 닫히지 않게 한다.
-  await new Promise<void>((resolve) => {
-    c.state.buttons = [
-      {
-        label: L.confirm,
-        cls: 'btn-primary',
-        fn: () => {
-          c.state.busy = false;
-          resolve();
-        },
-      },
-    ];
+  return new Promise<boolean>((resolve) => {
+    const end = (go: boolean) => () => {
+      c.state.busy = false;
+      resolve(go);
+    };
+    const label = next?.();
+    c.state.buttons = label
+      ? [
+          { label, cls: 'btn-primary', fn: end(true) },
+          { label: A.eventLater, fn: end(false) },
+        ]
+      : [{ label: L.confirm, cls: 'btn-primary', fn: end(false) }];
     void c.ui.tick().then(() => c.ui.focusFirstButton?.());
   });
 }
