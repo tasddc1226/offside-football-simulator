@@ -62,8 +62,9 @@ export interface SeasonComp {
 }
 
 export interface Season {
-  /** Fixed league scoring rules from this season onward. Absent in legacy saves. */
-  scoringVersion?: 1;
+  /** Fixed league scoring rules from this season onward. Absent in legacy saves.
+   * 2 = 상대 전력을 소수 6자리로 반올림해 해시한다(scoring-table.ts). 1로 시작한 시즌은 그 시즌이 끝날 때까지 1로 읽는다. */
+  scoringVersion?: 1 | 2;
   /** 결산 때 고정한 순위표. 이전 저장에는 없으며 이미 끝난 시즌의 승점을 추정해 채우지 않는다. */
   finalTable?: TableRow[];
   apps: number;
@@ -661,4 +662,8 @@ export interface EventDef {
   stage?: number;
   chain?: boolean;
   expireEnding?: string;
+  /** 큰 무대 장면. 밸런스 bigMoments가 켜지면 자격을 갖춘 뒤 처음 한 번은 추첨 없이 나온다(event-runner rollEvent). */
+  bigMoment?: true;
+  /** 답을 받지 않으면 결과가 조용히 정해지는 장면. 참이면 추첨 없이 먼저 나온다(차출 협상 — realevents.ts). */
+  mustAsk?: (s: GameState) => boolean;
 }

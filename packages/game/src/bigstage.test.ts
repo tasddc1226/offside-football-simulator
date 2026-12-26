@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import './index.js';
+import { applyBalance } from './balance.js';
 import { CLUBS } from './data.js';
-import { eventById } from './events-data.js';
+import { EVENTS, eventById } from './events-data.js';
 import { newGame, newSeason, resolveChoice, rollEvent, turnNo } from './engine.js';
 import { natInit, natSeasonEnd, oaFlag } from './national.js';
 import { createRng, setActiveRng } from './rng.js';
@@ -230,5 +231,116 @@ describe('구단 무대 (T-11-543)', () => {
     expect(cond('testimonial', s)).toBe(true);
     s.career[3] = { ...s.career[3]!, loan: true };
     expect(cond('testimonial', s)).toBe(false);
+  });
+});
+
+describe('큰 무대 장면 첫 회 보장 (밸런스 bigMoments)', () => {
+  afterEach(() => applyBalance());
+  // 선수를 만들면 밸런스가 최신값(테스트에선 기본값)으로 맞춰지므로 applyBalance는 그 뒤에 부른다.
+  /** 발롱도르 후보이면서 월드컵 해 전반기인 선수 — 두 장면의 자격이 겹친다. */
+  const both = (seed: number) => {
+    const s = player(seed, { leagueId: 'pl', year: 2030, phase: 1 });
+    s.ballon = [{ year: 2029, rank: 7 }];
+    s.chains = [];
+    return s;
+  };
+  const on = () => applyBalance({ bigMoments: 1 });
+
+  it('켜면 이벤트 확률이 0이어도 처음 한 번은 나오고, 한 구간에 하나씩 차례로 나온다', () => {
+    const s = both(31);
+    applyBalance({ bigMoments: 1, eventRateSeason: 0, eventRatePreseason: 0 });
+    const due = EVENTS.filter((e) => e.bigMoment && e.cond(s)).map((e) => e.id);
+    expect(due).toEqual(expect.arrayContaining(['wc-road-1', 'ballon-gala']));
+    const got = due.map(() => rollEvent(s));
+    expect([...got].sort()).toEqual([...due].sort());
+    expect(rollEvent(s)).toBeNull();
+    for (const id of due) expect(s.flags.evSeen![id]).toEqual({ t: turnNo(s), n: 1 });
+  });
+
+  it('끄면(기본값) 예전처럼 추첨한다', () => {
+    const s = both(32);
+    applyBalance({ eventRateSeason: 0, eventRatePreseason: 0 });
+    expect(rollEvent(s)).toBeNull();
+  });
+
+  it('이미 본 장면은 보장하지 않는다(보장 전에 본 옛 저장 포함)', () => {
+    const s = both(33);
+    applyBalance({ bigMoments: 1, eventRateSeason: 0, eventRatePreseason: 0 });
+    s.flags.evSeen = Object.fromEntries(
+      EVENTS.filter((e) => e.bigMoment).map((e) => [e.id, { t: 0, n: 1 }]),
+    );
+    expect(rollEvent(s)).toBeNull();
+  });
+
+  it('운영에서 가중치 0으로 끈 장면은 보장하지 않는다', () => {
+    const s = both(36);
+    applyBalance({
+      bigMoments: 1,
+      eventRateSeason: 0,
+      eventRatePreseason: 0,
+      eventWeight: Object.fromEntries(EVENTS.filter((e) => e.bigMoment).map((e) => [e.id, 0])),
+    });
+    expect(rollEvent(s)).toBeNull();
+  });
+
+  it('예정된 연쇄 이벤트가 먼저 나온다', () => {
+    const s = both(34);
+    on();
+    const chain = EVENTS.find((e) => e.chain && !e.story && e.cond(s));
+    expect(chain).toBeDefined();
+    s.chains = [{ id: chain!.id, at: turnNo(s), until: turnNo(s) + 1 }];
+    expect(rollEvent(s)).toBe(chain!.id);
+    expect(eventById(rollEvent(s)!)!.bigMoment).toBe(true);
+  });
+
+  it('보장 장면을 고를 때 난수를 쓰지 않는다', () => {
+    const s = both(35);
+    on();
+    const [used, fresh] = [createRng(9), createRng(9)];
+    setActiveRng(used);
+    expect(eventById(rollEvent(s)!)!.bigMoment).toBe(true);
+    expect(used.next()).toBe(fresh.next());
+  });
+});
+
+describe('차출 협상 장면 보장 (밸런스 releaseTalk)', () => {
+  afterEach(() => applyBalance());
+  const quiet = { eventRateSeason: 0, eventRatePreseason: 0 };
+  /** 아시안게임 해(2030) 프리시즌, 잉글랜드에서 뛰는 스물두 살 대한민국 미필 선수. */
+  const abroad = (o: Partial<GameState> = {}) => {
+    const s = player(41, { leagueId: 'pl', year: 2030, phase: 0, age: 22, ...o });
+    s.chains = [];
+    return s;
+  };
+
+  it('켜면 뽑힐 실력의 선수에게 꼭 묻고, 답하면 다시 묻지 않는다', () => {
+    const s = abroad();
+    applyBalance({ ...quiet, releaseTalk: 1 });
+    expect(rollEvent(s)).toBe('ag-release');
+    resolveChoice(s, 'ag-release', 2);
+    expect(s.flags.agRel2030).toBe(false);
+    expect(rollEvent(s)).toBeNull();
+  });
+
+  it('운영에서 가중치 0으로 끄면 꼭 묻지 않는다', () => {
+    const s = abroad();
+    applyBalance({ ...quiet, releaseTalk: 1, eventWeight: { 'ag-release': 0 } });
+    expect(rollEvent(s)).toBeNull();
+  });
+
+  it('끄거나, 국내에서 뛰거나, 병역을 마쳤거나, 실력이 모자라면 보장하지 않는다', () => {
+    const none = (s: GameState, on = 1) => {
+      applyBalance({ ...quiet, releaseTalk: on });
+      expect(rollEvent(s)).toBeNull();
+    };
+    none(abroad(), 0);
+    none(abroad({ leagueId: 'k1' }));
+    const served = abroad();
+    served.mil.served = true;
+    none(served);
+    const weak = abroad();
+    for (const k of Object.keys(weak.attrs) as (keyof typeof weak.attrs)[]) weak.attrs[k] = 60;
+    for (const k of Object.keys(weak.sub)) weak.sub[k] = 60;
+    none(weak);
   });
 });

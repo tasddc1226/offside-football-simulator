@@ -537,7 +537,7 @@ function universityShelf(s: GameState, offers: MarketOption[], o: number): Shelf
 
 /**
  * 프로: 계약 중이면 잔류 + 제의, 만료면 재계약(전력 차 7 이내·38세 미만) + 제의, 아무것도 없으면 하부 리그 재기 도전.
- * T-11-045 41세부터(은퇴 나이가 더 높은 선수만 닿는다)는 지난 시즌에 뛴 만큼 1년 재계약(VETERAN_RENEW).
+ * T-11-045 41세(밸런스 veteranRenewAge)부터(은퇴 나이가 더 높은 선수만 닿는다)는 지난 시즌에 뛴 만큼 1년 재계약(VETERAN_RENEW).
  */
 function proShelf(
   s: GameState,
@@ -578,7 +578,8 @@ function proShelf(
       note: T.contractLeftNote({ club: tn(s.club.name), years: contract.years }),
     };
   }
-  const veteran = isVeteran(s);
+  // 성적으로 재계약하는 나이. 기본(41)은 38~40세 공백을 그대로 두고, 낮추면 그 나이부터 같은 기준을 쓴다.
+  const veteran = s.age >= BAL.veteranRenewAge;
   if (o >= s.club.str - 7 && (veteran ? veteranSeasonOk(s) : s.age < 38)) {
     const sal = renewalSalary(s, o);
     options.push({

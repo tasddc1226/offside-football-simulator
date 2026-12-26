@@ -15,6 +15,8 @@ export function dexRules(): (readonly [string, string])[] {
     .join(' / ');
   return [
     [L.ruleRateTerm, L.ruleRate({ pre: pct(R.rate.preseason), season: pct(R.rate.season) })],
+    ...(R.bigMoments ? [[L.ruleBigTerm, L.ruleBig] as const] : []),
+    ...(R.releaseTalk ? [[L.ruleTalkTerm, L.ruleTalk] as const] : []),
     [L.ruleSameTerm, L.ruleSame({ n: R.cooldown })],
     [L.ruleRollTerm, L.ruleRoll],
     [L.ruleMiniTerm, L.ruleMini],

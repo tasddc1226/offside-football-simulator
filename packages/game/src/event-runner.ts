@@ -60,6 +60,14 @@ export const EVENT_RULES = {
       return BAL.eventRateSeason;
     },
   },
+  /** 큰 무대 장면(EventDef.bigMoment)을 자격을 갖춘 커리어에 처음 한 번 꼭 보여 주는지(밸런스 bigMoments). */
+  get bigMoments() {
+    return BAL.bigMoments >= 1;
+  },
+  /** 해외 구단이 막을 수 있는 아시안게임 · 올림픽 차출을 꼭 묻는지(밸런스 releaseTalk). */
+  get releaseTalk() {
+    return BAL.releaseTalk >= 1;
+  },
   /** 같은 이벤트가 다시 나오기까지 최소 구간 수. 이미 본 이벤트는 가중치가 1/(1+본 횟수)로 준다. */
   cooldown: 9,
   /** 선택 뒤 반전이 붙을 확률. 안전한 선택은 먼저 이 확률로 대가를 치른다. */
@@ -139,6 +147,11 @@ export function rollEvent(s: GameState, games: readonly MatchGame[] = []): strin
     s.flags.lastEvent = due.id;
     return due.id;
   }
+  // 운영에서 가중치 0으로 끈 이벤트는 보장하지 않는다(문제가 난 장면 하나만 끌 수 있게).
+  const sure =
+    EVENTS.find((e) => e.mustAsk?.(s) && eventWeight(e.id) > 0 && e.cond(s)) ??
+    (EVENT_RULES.bigMoments ? firstBigMoment(s) : undefined);
+  if (sure) return markSeen(s, sure, t);
   if (!chance(s.phase === 0 ? EVENT_RULES.rate.preseason : EVENT_RULES.rate.season)) return null;
   // 대입식의 값(원본 객체)이 아니라 다시 읽은 값을 쓴다 — s가 Svelte $state 프록시면 원본에 쓴 값이 반영되지 않을 수 있다.
   if (!s.flags.evSeen) s.flags.evSeen = {};
@@ -160,9 +173,22 @@ export function rollEvent(s: GameState, games: readonly MatchGame[] = []): strin
     (e.w * eventWeight(e.id)) / (1 + (seen[e.id] ? seen[e.id]!.n : 0));
   const ev = pool[Math.max(0, weightedIndex(pool, weightOf))]!;
   if (ev.id === 'df-marking' && marking) s.markingFixture = marking;
+  return markSeen(s, ev, t);
+}
+/** 이번 구간에 나온 이벤트로 적는다(같은 이벤트 간격 · 가중치 감소에 쓴다). */
+function markSeen(s: GameState, ev: EventDef, t: number): string {
+  // 대입식의 값이 아니라 다시 읽은 값에 쓴다(위 rollEvent의 $state 프록시 주의와 같다).
+  if (!s.flags.evSeen) s.flags.evSeen = {};
+  const seen = s.flags.evSeen;
   s.flags.lastEvent = ev.id;
-  seen[ev.id] = { t, n: (seen[ev.id] ? seen[ev.id]!.n : 0) + 1 };
+  seen[ev.id] = { t, n: (seen[ev.id]?.n ?? 0) + 1 };
   return ev.id;
+}
+/** 자격을 갖췄지만 이 커리어에서 아직 못 본 큰 무대 장면. 겹치면 가중치가 큰 쪽, 같으면 정의 순서가 먼저다. 난수를 쓰지 않는다. */
+function firstBigMoment(s: GameState): EventDef | undefined {
+  return EVENTS.filter(
+    (e) => e.bigMoment && !s.flags.evSeen?.[e.id] && eventWeight(e.id) > 0 && e.cond(s),
+  ).reduce<EventDef | undefined>((best, e) => (!best || e.w > best.w ? e : best), undefined);
 }
 export interface ResolveResult {
   ok: boolean;
