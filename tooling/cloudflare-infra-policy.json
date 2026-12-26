@@ -31,5 +31,5 @@
   },
   "storageWarningFraction": 0.9,
   "d1IncludedStorageBytes": 5000000000,
-  "r2StandardIncludedStorageBytes": 10000000000
+  "r2StorageReviewBytes": 40000000000
 }
