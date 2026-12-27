@@ -484,6 +484,8 @@ function buildTournaments(side: NatSide): Record<string, TournamentDef> {
   };
 }
 
+/** 23세 이하 대회(아시안게임 · 올림픽)에 뽑히는 선발 점수. */
+export const YOUTH_CALLUP = 68;
 /** 차출 협상이 필요한 대회: 협상 결과 플래그 접두어와, 협상 이벤트 없이 해외 구단이 허락할 확률. */
 export const RELEASE: Record<string, { flag: string; p: () => number }> = {
   ag: { flag: 'agRel', p: () => BAL.agRelease },
@@ -505,7 +507,7 @@ function squadRole(
     const oa = young ? undefined : s.flags[oaFlag(key, s.year)];
     if (oa === false) return { role: 'none', why: '' };
     if (oa === true) return { role: 'starter', why: L.whyWildcard };
-    const need = young ? 68 : 84;
+    const need = young ? YOUTH_CALLUP : 84;
     if (sc < need + gauss() * 1.5) return { role: 'none', why: young ? L.whyCut : '' };
     // 아시안게임·올림픽 남자축구는 의무 차출 대회가 아니라 해외 구단은 거절할 수 있다(T-10-016 올림픽 추가).
     // 올림픽은 7~8월이라 유럽 프리시즌과 겹쳐 시즌 중인 아시안게임(9월)보다 조금 더 잘 보내 준다.

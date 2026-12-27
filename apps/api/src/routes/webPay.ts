@@ -47,7 +47,15 @@ import { reqLang } from '../lang.js';
 import { WEB_PAY_WEBHOOK_PATH } from '../middleware/originGuard.js';
 import { getSessionOrThrow, requireProfile } from '../middleware/requireProfile.js';
 import { requireOwner } from '../middleware/requireOwner.js';
-import { enforceLimit, NO_STORE, notFoundError, nowIso, ok, readBody } from './shared.js';
+import {
+  enforceLimit,
+  NO_STORE,
+  notFoundError,
+  nowIso,
+  ok,
+  readBody,
+  requestCountry,
+} from './shared.js';
 
 // T-11-454 웹 결제(엑솔라 Pay Station). 웹이 주문을 부탁하면 서버가 엑솔라 결제 토큰을 만들어 결제창 주소를 돌려준다. 나라별
 // 가격 · 통화 · 세금 · 결제 수단(해외 카드 · PayPal 등)은 엑솔라가 정한다. 결제가 끝나면 엑솔라 웹훅(order_paid)으로 인앱 구매와
@@ -124,7 +132,7 @@ export function registerWebPayRoutes(app: Hono<AppEnv>) {
       enabled &&
       c.req.query('portrait') === '1' &&
       c.env.WEB_PAY_PORTRAIT_ENABLED === '1' &&
-      (await switches(c.env, me.id, nowIso())).sales;
+      (await switches(c.env, me.id, nowIso(), requestCountry(c))).sales;
     const physique = enabled && c.req.query('physique') === '1' && (await physiqueOpen(getDb(c)));
     const now = nowIso();
     return ok(
@@ -157,7 +165,7 @@ export function registerWebPayRoutes(app: Hono<AppEnv>) {
     if (
       !itemOnSale(c.env, productId) ||
       (productId.startsWith('com.offsidelab.app.portrait_') &&
-        !(await switches(c.env, me.id, now)).sales) ||
+        !(await switches(c.env, me.id, now, requestCountry(c))).sales) ||
       (productId === PHYSIQUE_SKU && !(await physiqueOpen(db))) ||
       (productId === SEASON_PASS_PRODUCT_ID && !passOnSale(c.env, now)) ||
       (productId === MEMBERSHIP_PRODUCT_ID && !memberOnSale(c.env))
@@ -170,11 +178,7 @@ export function registerWebPayRoutes(app: Hono<AppEnv>) {
     const orderId = `wp_${crypto.randomUUID().replaceAll('-', '')}`;
     // Origin은 originGuard가 허용한 웹 주소다. 결제창이 끝나면 이 주소의 `/?webpay=<주문>`으로 돌아온다.
     const origin = c.req.header('Origin') ?? new URL(c.req.url).origin;
-    const cf = (c.req.raw as { cf?: { country?: unknown } }).cf;
-    // 요청 객체의 나라가 없으면 Cloudflare가 덮어쓰는 CF-IPCountry 헤더를 본다(사용자가 바꿀 수 없다).
-    const cfCountry = typeof cf?.country === 'string' ? cf.country : c.req.header('CF-IPCountry');
-    const country =
-      cfCountry && /^[A-Z]{2}$/.test(cfCountry) && cfCountry !== 'XX' ? cfCountry : null;
+    const country = requestCountry(c);
     const picked = method ? XSOLLA_METHODS[method] : null;
     const tokenInput = {
       profileId: me.id,

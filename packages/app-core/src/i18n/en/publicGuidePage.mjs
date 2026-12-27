@@ -46,7 +46,7 @@ export default (guideCopy) => {
       [
         guideCopy.datingRumor,
         guideCopy.partyFollowUp,
-        'A random event can appear each time you advance a phase. Each option shows its success chance, and some events continue across several seasons.',
+        'A random event can appear each time you advance a phase. Each option shows its success chance, and some events continue across several seasons. From service season 3, scenes from the biggest stages, such as the Ballon d’Or ceremony or the road to the World Cup, always appear the first time you qualify in a career. If a club abroad can block an Asian Games or Olympics call-up, players aged 23 or under who are good enough to be picked get the negotiation scene first (except players who have finished or been exempted from military service). For careers in progress, this applies from the first season you start after season 3 opens.',
         'Options that put you in a match scene, such as penalty kicks, one-on-ones and shootouts, are decided by a timing gauge. The better your attributes, the wider the success zone, and success is decided at the moment you stop the needle. The Odds guide shows each event’s range of success chances and the factors that raise or lower them. Story and special events open in the guide only after you have met them once.',
       ],
     ],
@@ -73,7 +73,7 @@ export default (guideCopy) => {
         guideCopy.loan,
         'The second league meeting with your previous club in the season after a move is your first trip back. Answer the pre-match interview and choose a celebration if you score. The moment stays in your career journey.',
         'When the season ends, you decide your next destination from staying, renewing or transfer offers. Depending on your results and reputation, offers also arrive from overseas leagues, and each offer shows its evaluation factors and playing-time conditions. Contract length does not guarantee playing time.',
-        'With one year left on your contract, the club may propose an early extension (up to age 37). You can also decline and stay on your current terms, or transfer to another club. From age 38 to 40, your club does not offer a renewal when your contract ends, so you need a transfer offer from another club to keep playing, and you retire if none comes. From age 41 you only receive one-year contracts, and renewal depends on last season’s performance.',
+        'With one year left on your contract, the club may propose an early extension (up to age 37). You can also decline and stay on your current terms, or transfer to another club. Through service season 2, your club does not offer a renewal when your contract ends at age 38 to 40, so you retire unless another club makes a transfer offer. From season 3, players aged 38 to 40 can also be offered a one-year renewal if they played at least 10 matches last season with an average rating of 6.8 or higher (unless they are far below the club’s level; careers in progress follow this from the first season started after season 3 opens). From age 41 you only receive one-year contracts, and renewal depends on last season’s performance.',
         'After returning from loan, promise your manager five league starts or 450 league minutes. At midseason, review what you actually achieved.',
       ],
     ],

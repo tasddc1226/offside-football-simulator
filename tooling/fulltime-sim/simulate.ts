@@ -36,6 +36,7 @@ import { setLatestBalance } from '@offside/game/balance';
 import { claimSeasonAdBonus } from '@offside/game/adBonus';
 import { tryPrime } from '@offside/game/prime';
 import { AUCTION, buyLot } from '@offside/game/auction';
+import { milDone } from '@offside/game/military';
 import { BODY_DEFAULT, BODY_LIMITS } from '../../packages/contracts/src/body.js';
 import type { EventDef, GameState, MarketOption, OfferOption } from '@offside/game/types';
 
@@ -49,10 +50,14 @@ if (typeof (globalThis as Record<string, unknown>).localStorage === 'undefined')
   };
 }
 
+/** 답에 따라 아시안게임 · 올림픽 차출이 갈리는 장면(MILPOL). */
+const CALLUP_EVENTS = new Set(['ag-release', 'oly-release', 'oa-wildcard']);
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // STRICT=1: 커리어 하나라도 예외가 나면 즉시 실패한다.
 // SEED=<정수>: 같은 시드면 같은 결과(코드 변경 전후를 잡음 없이 비교할 때).
+// MILPOL=1: 병역이 남은 선수가 차출 장면에서 차출을 고른다(병역 특례 비율을 비교할 때).
 // BALANCE=<json 파일>: 그 밸런스 값으로 돌린다 — 어드민 초안의 values(또는 {values}) 그대로(T-10-016).
 const DETAIL = !!process.env.DPOS;
 // T-11-012 INVEST=1: 자금으로 자기 투자를 한다(다치거나 지쳤으면 메디컬, 사기가 낮으면 멘탈, 아니면 약점 보강 특훈 —
@@ -470,6 +475,12 @@ function run(N: number, policy: 'random' | 'smart'): { rows: Row[]; agg: Agg } {
     );
   }
   function pickChoice(s: GameState, E: EventDef): number {
+    // MILPOL=1: 병역이 남은 대한민국 선수는 차출 장면에서 나갈 확률이 가장 높은 선택을 한다. value()에는 병역 특례가 없어서
+    // 기본 정책은 차출을 거의 다 거절한다 — 특례 비율을 재는 비교에는 이 정책을 함께 본다.
+    if (process.env.MILPOL === '1' && CALLUP_EVENTS.has(E.id) && !milDone(s)) {
+      const p = E.choices.map((c) => (c.fail && c.p ? c.p(s) : -1));
+      return p.indexOf(Math.max(...p));
+    }
     if (!smart) return ri(0, E.choices.length - 1);
     const snap = JSON.stringify(s);
     let best = 0,

@@ -110,6 +110,7 @@ export const BIGSTAGE_EVENTS: EventDef[] = [
   // ── 월드컵 가는 길 1: 월드컵 해 전반기, 명단 경쟁이 시작된다 ──
   {
     id: 'wc-road-1',
+    bigMoment: true,
     story: 'worldcup',
     stage: 1,
     get title() {
@@ -271,6 +272,7 @@ export const BIGSTAGE_EVENTS: EventDef[] = [
   // ── 대표팀 대회 우승 뒤 퍼레이드(월드컵 · 대륙컵 · 올림픽 · 아시안게임) ──
   {
     id: 'nat-parade',
+    bigMoment: true,
     get title() {
       return L.paradeTitle;
     },
@@ -359,6 +361,7 @@ export const BIGSTAGE_EVENTS: EventDef[] = [
   // ── 대륙컵(유로 · 코파 아메리카 · 아시안컵 · 네이션스컵 · 골드컵) 해의 조기 소집 ──
   {
     id: 'cont-cup-eve',
+    bigMoment: true,
     get title() {
       return L.contEveTitle;
     },
@@ -400,6 +403,7 @@ export const BIGSTAGE_EVENTS: EventDef[] = [
   // ── 올림픽 · 아시안게임 와일드카드(24세 이상). 답은 national.ts squadRole이 읽는다 ──
   {
     id: 'oa-wildcard',
+    bigMoment: true,
     get title() {
       return L.oaTitle;
     },
@@ -462,6 +466,7 @@ export const BIGSTAGE_EVENTS: EventDef[] = [
   // ── 발롱도르 시상식(지난 시즌 30인 후보) ──
   {
     id: 'ballon-gala',
+    bigMoment: true,
     get title() {
       return L.galaTitle;
     },
@@ -497,6 +502,7 @@ export const BIGSTAGE_EVENTS: EventDef[] = [
   // ── 챔피언스리그 첫 경기, 앤섬 ──
   {
     id: 'ucl-anthem',
+    bigMoment: true,
     get title() {
       return L.anthemTitle;
     },
@@ -594,6 +600,7 @@ export const BIGSTAGE_EVENTS: EventDef[] = [
   // ── 대륙 대회 결승에서 진 밤의 준우승 메달 ──
   {
     id: 'cont-final-medal',
+    bigMoment: true,
     get title() {
       return L.medalTitle;
     },
@@ -686,6 +693,7 @@ export const BIGSTAGE_EVENTS: EventDef[] = [
   // ── 리그 최종전의 득점왕 경쟁 ──
   {
     id: 'golden-boot',
+    bigMoment: true,
     get title() {
       return L.bootTitle;
     },
@@ -732,6 +740,7 @@ export const BIGSTAGE_EVENTS: EventDef[] = [
   // ── 한 구단 오래 뛴 베테랑의 기념 경기 ──
   {
     id: 'testimonial',
+    bigMoment: true,
     get title() {
       return L.testiTitle;
     },
@@ -768,6 +777,7 @@ export const BIGSTAGE_EVENTS: EventDef[] = [
   // ── FIFA 클럽 월드컵(4년마다 여름, 2029년부터) ──
   {
     id: 'club-wc',
+    bigMoment: true,
     get title() {
       return L.cwcTitle;
     },

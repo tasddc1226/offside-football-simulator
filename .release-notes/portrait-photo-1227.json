@@ -1,0 +1,30 @@
+{
+  "id": "portrait-photo-1227",
+  "availability": "web-app",
+  "title": "AI 초상화 사진 오류 수정",
+  "items": [
+    "안드로이드에서 찍은 HDR 사진과 흑백 사진도 AI 초상화로 만들 수 있어요.",
+    "중국 · 홍콩 · 마카오 등 일부 지역에서는 AI 초상화 생성을 지원하지 않아요. 남은 생성권과 이미 만든 초상화는 그대로예요."
+  ],
+  "en": {
+    "title": "AI portrait photo fix",
+    "items": [
+      "HDR photos from Android and black-and-white photos now work for AI portraits.",
+      "AI portraits can't be created in some regions, including mainland China, Hong Kong and Macau. Your remaining tickets and saved portraits are unchanged."
+    ]
+  },
+  "ja": {
+    "title": "AIポートレートの写真エラーを修正",
+    "items": [
+      "Androidで撮ったHDR写真や白黒写真でもAIポートレートを作れるようになりました。",
+      "中国本土・香港・マカオなど一部の地域ではAIポートレートの作成に対応していません。残りの作成券と作成済みの画像はそのまま残ります。"
+    ]
+  },
+  "zh": {
+    "title": "修正 AI 肖像的照片錯誤",
+    "items": [
+      "Android 拍攝的 HDR 照片與黑白照片現在也能製作 AI 肖像。",
+      "中國大陸、香港、澳門等部分地區不支援生成 AI 肖像。剩餘的生成券與已完成的肖像都會保留。"
+    ]
+  }
+}
