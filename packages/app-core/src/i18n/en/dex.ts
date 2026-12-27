@@ -30,6 +30,12 @@ export const dex: Translation<DexMsgs> = {
   ruleRateTerm: 'Chance of an event',
   ruleRate: (p) =>
     `Each phase: ${p.pre} in the preseason, ${p.season} in the first and second halves. The next stage of a storyline arrives separately, at its scheduled time.`,
+  ruleBigTerm: 'Big-stage scenes',
+  ruleBig:
+    'Scenes from the biggest stages, such as the Ballon d’Or ceremony or the road to the World Cup, always appear the first time you qualify in a career. If two are due at once they come one at a time, and one you no longer qualify for by then is skipped.',
+  ruleTalkTerm: 'Call-up talks',
+  ruleTalk:
+    'If a club abroad can block an Asian Games or Olympics call-up, players aged 23 or under who are good enough to be picked get the negotiation scene first. It does not appear for players who have finished or been exempted from military service.',
   ruleSameTerm: 'Repeat events',
   ruleSame: (p) =>
     `An event that has appeared won't come back for at least ${p.n} phases, and the more you see it, the less often it shows (weight 1/(1 + times seen)).`,
