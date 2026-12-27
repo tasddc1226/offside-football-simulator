@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createTestD1, type TestD1 } from '../test/d1.js';
 import { callJson, issueGoogleCookie, putJson, seasonBody, deleteProfile } from '../test/http.js';
@@ -48,10 +49,52 @@ it('requires a square game JPEG and rebuilds without client metadata', () => {
   const clean = cleanPhoto(image);
   expect(atob(clean.slice(23))).not.toContain('untrusted-exif');
 });
-const generate = (cookie: string, body: object, key = crypto.randomUUID()) =>
+// T-11-994 안드로이드 15에서 HDR 사진을 앱과 같은 순서(자르기 → 512 줄이기 → JPEG)로 저장한 파일. 뒤에 게인맵 JPEG가 붙는다.
+const ultraHdr = readFileSync(new URL('../test/fixtures/ultra-hdr-512.jpg', import.meta.url));
+const uri = (b: Buffer) => 'data:image/jpeg;base64,' + jpeg64(b);
+it('reads only the photo from an Android Ultra HDR JPEG and rejects other trailing data', () => {
+  const cut = ultraHdr.indexOf(Buffer.from([0xff, 0xd9, 0xff, 0xd8])) + 2;
+  expect(cut).toBeGreaterThan(2);
+  const photo = ultraHdr.subarray(0, cut);
+  const clean = cleanPhoto(uri(ultraHdr));
+  expect(clean).toBe(cleanPhoto(uri(photo)));
+  const out = Buffer.from(clean.slice(23), 'base64');
+  expect(out.indexOf(Buffer.from([0xff, 0xd9]))).toBe(out.length - 2);
+  const tail = Buffer.concat([photo, Buffer.from('private'), Buffer.from([0xff, 0xd9])]);
+  expect(() => cleanPhoto(uri(tail))).toThrow();
+  expect(() => cleanPhoto(uri(photo.subarray(0, cut - 2)))).toThrow();
+});
+it('accepts a grayscale photo', () => {
+  // jpeg-js는 컬러만 쓰므로 휘도 스캔 하나짜리 최소 512×512 흑백 JPEG를 직접 만든다(모든 블록이 DC 0 · EOB).
+  const seg = (marker: number, data: number[]) => [
+    0xff,
+    marker,
+    (data.length + 2) >> 8,
+    (data.length + 2) & 255,
+    ...data,
+  ];
+  const oneCode = (id: number) => [id, 1, ...Array<number>(15).fill(0), 0];
+  const gray = Buffer.from([
+    ...[0xff, 0xd8],
+    ...seg(0xdb, [0, ...Array<number>(64).fill(1)]),
+    ...seg(0xc0, [8, 2, 0, 2, 0, 1, 1, 0x11, 0]),
+    ...seg(0xc4, oneCode(0x00)),
+    ...seg(0xc4, oneCode(0x10)),
+    ...seg(0xda, [1, 1, 0, 0, 63, 0]),
+    ...Array<number>((64 * 64 * 2) / 8).fill(0),
+    ...[0xff, 0xd9],
+  ]);
+  expect(cleanPhoto(uri(gray))).toMatch(/^data:image\/jpeg;base64,/);
+});
+const generate = (
+  cookie: string,
+  body: object,
+  key = crypto.randomUUID(),
+  headers: Record<string, string> = {},
+) =>
   callJson(ctx.env, 'POST', '/v1/portraits/generate', {
     cookie,
-    headers: { 'Idempotency-Key': key },
+    headers: { 'Idempotency-Key': key, ...headers },
     body: { image, consent: 'screen-and-generate', ...body },
   });
 const good = () => new Response(JSON.stringify({ data: [{ b64_json: '/9j/4QAB/9k=' }] }));
@@ -272,6 +315,40 @@ it('blocks sensitive inputs, enforces pauses, restricts review to reports and pr
   expect(await open(cookie)).toMatchObject({ gift: 0, entries: [] });
   await ctx.env.DB.prepare('UPDATE portrait_events SET mills=25000').run();
   expect(await open(cookie)).toMatchObject({ enabled: false, sales: false });
+});
+
+it('closes generation and sales where the provider is not offered, before using a ticket or sending the photo', async () => {
+  ctx.env.PORTRAIT_SALES = '1';
+  const { cookie, profileId } = await issueGoogleCookie(ctx);
+  await ctx.env.DB.prepare("INSERT INTO portrait_grants(profile_id,period,qty) VALUES (?,'test',1)")
+    .bind(profileId)
+    .run();
+  const from = async (country: string) => {
+    const headers = { 'CF-IPCountry': country };
+    const page = await callJson(ctx.env, 'GET', '/v1/portraits?screen=1', { cookie, headers });
+    const items = await callJson(ctx.env, 'GET', '/v1/items?portrait=1', { cookie, headers });
+    const { enabled, sales, gift } = successEnvelope(PortraitPage).parse(await page.json()).data;
+    const shop = ((await items.json()) as { data: { portraitSales?: boolean } }).data;
+    return { enabled, sales, gift, shop: !!shop.portraitSales };
+  };
+  const fetcher = vi.fn();
+  vi.stubGlobal('fetch', fetcher);
+  for (const country of ['HK', 'MO', 'CN']) {
+    expect(await from(country)).toEqual({ enabled: false, sales: false, gift: 1, shop: false });
+    const r = await generate(cookie, { kind: 'gift', version: 0 }, undefined, {
+      'CF-IPCountry': country,
+    });
+    expect(r.status).toBe(409);
+    expect(await r.json()).toMatchObject({
+      error: { details: { reason: 'PORTRAIT_LIMITED' } },
+    });
+  }
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(await ctx.env.DB.prepare('SELECT count(*) FROM portrait_events').first('count(*)')).toBe(
+    0,
+  );
+  for (const country of ['KR', 'TW', 'JP', 'XX'])
+    expect(await from(country)).toEqual({ enabled: true, sales: true, gift: 1, shop: true });
 });
 
 it('deduplicates milestones by account and rejects arbitrary photo metadata', async () => {

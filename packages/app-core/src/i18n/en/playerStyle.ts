@@ -31,7 +31,8 @@ export const playerStyle: Translation<typeof playerStyleText> = {
   usePortrait: 'Use for this player',
   rendering: 'Creating your portrait. You can check your library later.',
   saved: 'Saved. Choose a portrait to use.',
-  paused: 'New portraits are unavailable right now.',
+  paused:
+    'New portraits are unavailable right now. Some regions, including mainland China, Hong Kong and Macau, are not supported.',
   cost: 'Changing photos is free. Only generating a new portrait uses a ticket.',
   photo: 'Player photo',
   add: 'Add photo',

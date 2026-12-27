@@ -112,6 +112,7 @@ import {
   nowIso,
   ok,
   readBody,
+  requestCountry,
 } from './shared.js';
 import { registerCupPredictionRoutes } from './cupPredictions.js';
 import { cupKo } from '../cupText.js';
@@ -759,7 +760,7 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
         c.env.PORTRAIT_API_KEY &&
         c.env.PORTRAIT_SALES === '1' &&
         c.req.query('portrait') === '1' &&
-        (await switches(c.env, me.id, nowIso())).sales
+        (await switches(c.env, me.id, nowIso(), requestCountry(c))).sales
           ? { portraitSales: true }
           : {}),
         ...(c.req.query('physique') === '1' && (await physiqueOpen(getDb(c)))

@@ -31,7 +31,7 @@ export const playerStyle: Translation<typeof playerStyleText> = {
   usePortrait: 'この選手に使う',
   rendering: '作成中です。後で保管庫で確認できます。',
   saved: '保存しました。画像を選んでください。',
-  paused: '現在、新規作成はできません。',
+  paused: '現在、新規作成はできません。中国本土・香港・マカオなど一部の地域には対応していません。',
   cost: '写真の変更は無料です。新規作成時のみ券を使います。',
   photo: '選手の写真',
   add: '写真を追加',
