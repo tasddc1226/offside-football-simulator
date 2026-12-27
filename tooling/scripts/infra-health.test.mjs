@@ -35,10 +35,18 @@ describe('read-only infrastructure monitoring', () => {
   it('distinguishes current R2 capacity warnings from missing data and monthly billing', () => {
     const row = {
       dimensions: { datetime: new Date(NOW).toISOString() },
-      max: { payloadSize: 9e9 },
+      max: { payloadSize: 40e9 },
     };
     expect(inspectR2Storage(row, NOW)).toMatchObject({ failed: false, warning: true });
+    expect(inspectR2Storage(row, NOW).summary).toContain('100.0% of the 40 GB review threshold');
     expect(inspectR2Storage(row, NOW).summary).toContain('not GB-month');
+    expect(inspectR2Storage(row, NOW).summary).toContain('STORAGE REVIEW DUE');
+    // The steady 30-day backup set stays quiet, right up to the threshold.
+    for (const payloadSize of [30.6e9, 39.999e9]) {
+      const steady = inspectR2Storage({ ...row, max: { payloadSize } }, NOW);
+      expect(steady).toMatchObject({ failed: false, warning: false });
+      expect(steady.summary).not.toContain('STORAGE REVIEW DUE');
+    }
     expect(() => inspectR2Storage(row, NOW + 3 * 3600000)).toThrow();
     expect(() => inspectR2Storage(undefined, NOW)).toThrow();
   });

@@ -1,10 +1,20 @@
 import { Best11ResponseSchema, successEnvelope } from '@offside/contracts';
-import { BEST11_REWARD } from '@offside/contracts/best11-rules';
+import {
+  BEST11_REWARD,
+  BEST11_SLOTS,
+  best11Gate,
+  best11Keep,
+  best11Raw,
+  rankBest11,
+  type Best11Candidate,
+} from '@offside/contracts/best11-rules';
+import type { DetailPos } from '@offside/contracts/positions';
 import { applySeasonSchedule, closeSeasonSchedule } from '@offside/contracts/service-seasons';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import {
+  best11ScanQuery,
   offerRetiredBest11,
   readBest11,
   recomputeBest11,
@@ -14,6 +24,7 @@ import { storedSeasonsOf } from '../db/repos/careers.js';
 import {
   best11Candidates,
   best11Changes,
+  best11Seasons,
   best11Slots,
   careerSeasons,
   careers,
@@ -268,5 +279,184 @@ describe('T-11-463 시즌 BEST 11', () => {
     expect(res.status).toBe(200);
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.filter((q) => /"sessions"|"profiles"/.test(q))).toEqual([]);
+  });
+});
+
+describe('T-11-991 매일 단계가 읽는 은퇴 줄이기', () => {
+  const ENDS = '2026-10-30T15:00:00.000Z';
+  /** 마감 시각이 정해진 열린 시즌(마감 확정과 개막 사이). */
+  const announceClose = () => applySeasonSchedule(closeSeasonSchedule(1, ENDS, false));
+
+  /** 고치기 전 쿼리가 고르던 순서(은퇴 시각 인덱스로 전체를 읽고 레전드 점수로 정렬). 비교 기준으로만 둔다. */
+  const oldScan = async (dpos: string, limit: number) =>
+    (
+      await ctx.env.DB.prepare(
+        `SELECT id FROM careers INDEXED BY careers_status_retired_idx
+         WHERE status = 'retired' AND legend_score IS NOT NULL AND retire_age >= 30 AND hidden = 0
+           AND public_name IS NOT NULL AND name_hidden_at IS NULL AND dpos = ? AND service_season = 1
+           AND retired_at < ? AND NOT EXISTS (SELECT 1 FROM best11_candidates b WHERE b.career_id = careers.id)
+         ORDER BY legend_score DESC LIMIT ?`,
+      )
+        .bind(dpos, ENDS, limit)
+        .all<{ id: string }>()
+    ).results.map((r) => r.id);
+
+  it('마감이 정해져도 포지션 인덱스로 상위만 읽는다(은퇴 커리어 전체를 훑지 않는다)', async () => {
+    for (const endsAt of [null, ENDS]) {
+      const q = best11ScanQuery(ctx.db, 1, endsAt, 'ST').toSQL();
+      const { results } = await ctx.env.DB.prepare(`EXPLAIN QUERY PLAN ${q.sql}`)
+        .bind(...q.params)
+        .all<{ detail: string }>();
+      const plan = results.map((r) => r.detail).join('\n');
+      expect(plan).toMatch(
+        /careers_hof_dpos_idx \(status=\? AND hidden=\? AND dpos=\? AND service_season=\?/,
+      );
+      expect(plan).not.toContain('careers_status_retired_idx');
+      expect(plan).not.toContain('USE TEMP B-TREE FOR ORDER BY');
+    }
+  });
+
+  it('동점 · 마감 뒤 은퇴가 섞여도 상한 안의 은퇴와 순서가 옛 쿼리와 같다', async () => {
+    const { profileId } = await issueCookie(ctx);
+    // 레전드 점수 20가지 · 은퇴 시각 7가지라 상한이 늘 동점 무리를 가른다. 11번마다 한 명은 마감 뒤에 은퇴했다.
+    await ctx.db.run(sql`
+      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 600)
+      INSERT INTO careers (id, profile_id, pos, dpos, foot, type, trait, start_year, status, app_version,
+        created_at, updated_at, retired_at, retire_age, legend_score, public_name, service_season, hidden)
+      SELECT printf('c%04d', (i * 379) % 601), ${profileId}, 'FW', CASE WHEN i % 5 = 0 THEN 'CF' ELSE 'ST' END,
+        '오른발', 'poacher', 'late', 2026, 'retired', '1.0.0', ${NOW}, ${NOW},
+        CASE WHEN i % 11 = 0 THEN ${ENDS} ELSE printf('2026-10-%02dT03:00:00.000Z', 10 + (i * 5) % 7) END,
+        38, 1000 + (i * 7) % 20, 'QA', 1, i % 13 = 0 FROM n`);
+    for (const dpos of ['ST', 'CF', 'GK'] as const)
+      for (const limit of [1, 37, 90, 400]) {
+        const rows = await best11ScanQuery(ctx.db, 1, ENDS, dpos, limit);
+        expect(rows.map((r) => r.id)).toEqual(await oldScan(dpos, limit));
+      }
+    expect(await oldScan('ST', 37)).toHaveLength(37);
+  });
+
+  const DPOS: DetailPos[] = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'ST', 'CF'];
+  /** 세부 포지션마다 두 명(구단주 12명이 섞여 한 구단주 한 자리 규칙도 걸린다). */
+  async function seedField() {
+    const owners = [];
+    for (let i = 0; i < 12; i++) owners.push((await issueCookie(ctx)).profileId);
+    for (const [i, dpos] of DPOS.entries())
+      for (const j of [0, 1])
+        await addCareer(owners[(i * 5 + j * 3) % 12]!, {
+          dpos,
+          rating: 6.5 + ((i * 3 + j * 4) % 10) / 5,
+          honors: (i + j) % 3 ? ['발롱도르'] : ['UEFA 챔피언스리그 우승'],
+        });
+  }
+  /** 공개 은퇴 전부를 규칙(contracts)으로 바로 매긴 정답: 11자리 · 남길 후보 · 정규화 기준. */
+  async function expected() {
+    const rows = await ctx.db.select().from(careers);
+    const seasons = await storedSeasonsOf(
+      ctx.db,
+      rows.map((r) => r.id),
+    );
+    const all: Best11Candidate[] = rows.map((r) => ({
+      careerId: r.id,
+      ownerId: r.profileId,
+      dpos: r.dpos as DetailPos,
+      retiredAt: r.retiredAt!,
+      raw: best11Raw(r.dpos as DetailPos, seasons.get(r.id)!)!,
+    }));
+    const { pick } = rankBest11(all);
+    const keep = best11Keep(all);
+    return {
+      slots: Object.fromEntries(
+        BEST11_SLOTS.flatMap((s) => (pick[s] ? [[s, [pick[s].c.careerId, pick[s].index]]] : [])),
+      ),
+      candidates: [...keep].sort(),
+      gate: best11Gate(all.filter((c) => keep.has(c.careerId))),
+    };
+  }
+  async function stored() {
+    const slots = await ctx.db.select().from(best11Slots);
+    const [state] = await ctx.db.select().from(best11Seasons);
+    return {
+      slots: Object.fromEntries(slots.map((s) => [s.slot, [s.careerId, s.score]])),
+      candidates: (await ctx.db.select().from(best11Candidates)).map((c) => c.careerId).sort(),
+      gate: JSON.parse(state!.gateJson!) as unknown,
+    };
+  }
+  type Cursor = Parameters<typeof runBest11Daily>[2];
+  const toEnd = async (now: string, cursor?: Cursor) => {
+    for (let i = 0; i < 20; i++) {
+      const r = await runBest11Daily(ctx.db, now, cursor);
+      if (r.done) return;
+      cursor = r.cursor;
+    }
+    throw new Error('not done');
+  };
+
+  it('끊김 없이 · 도중 실패 뒤 이어서 · 날이 바뀌어 처음부터 다시 해도 11자리 · 후보 · 기준이 같다', async () => {
+    announceClose();
+    await seedField();
+    const want = await expected();
+    expect(Object.keys(want.slots)).toHaveLength(11);
+    const reset = async () => {
+      for (const t of [best11Candidates, best11Slots, best11Seasons, best11Changes])
+        await ctx.db.delete(t);
+    };
+
+    await toEnd(NOW);
+    expect(await stored()).toEqual(want);
+
+    // 두 번째 틱이 세부 포지션 하나를 마친 뒤 D1 오류로 끝난다. 커서는 첫 틱 자리 그대로라 그 틱을 다시 한다.
+    await reset();
+    const first = await runBest11Daily(ctx.db, NOW);
+    expect(first.done).toBe(false);
+    const real = ctx.db.select.bind(ctx.db);
+    let scans = 0;
+    ctx.db.select = ((fields: Record<string, unknown>) => {
+      if (fields && Object.keys(fields).join() === 'id,profileId,retiredAt' && ++scans === 2)
+        throw new Error('Too many resources consumed within a 10 second window');
+      return real(fields as never);
+    }) as never;
+    await expect(runBest11Daily(ctx.db, NOW, first.cursor)).rejects.toThrow('Too many resources');
+    ctx.db.select = real as never;
+    await toEnd(NOW, first.cursor);
+    expect(await stored()).toEqual(want);
+
+    // 하루 단계가 끝나지 않은 채 다음 날이 되면 커서 없이 처음부터 돈다(dailyRunner가 results를 비운다).
+    await reset();
+    await runBest11Daily(ctx.db, NOW);
+    await toEnd('2026-10-21T19:00:00.000Z');
+    expect(await stored()).toEqual(want);
+  });
+
+  it('커서가 남은 채 시즌이 마감돼도 확정 · 보상은 한 번이고, 다음 시즌은 처음부터 살핀다', async () => {
+    announceClose();
+    await seedField();
+    await toEnd(NOW);
+    const before = await stored();
+    const cursor = { season: 1, dpos: 9 };
+    // 마감 전에는 마감 시각이 정해졌어도 확정 · 보상이 없다.
+    expect(await runBest11Daily(ctx.db, NOW, cursor)).toMatchObject({ finalized: [], rewarded: 0 });
+    expect(await ctx.db.select().from(ownerItems)).toEqual([]);
+
+    // 마감 시각 정각부터 확정한다. 시즌 2에만 은퇴가 있는 포지션을 앞쪽(GK)에 둬 커서를 이어 쓰지 않는지 본다.
+    const next = await issueCookie(ctx);
+    const gk2 = await addCareer(next.profileId, { dpos: 'GK', season: 2 });
+    await ctx.db
+      .update(careers)
+      .set({ retiredAt: '2026-10-30T16:00:00.000Z' })
+      .where(eq(careers.id, gk2));
+    expect(await runBest11Daily(ctx.db, ENDS, cursor)).toMatchObject({
+      finalized: [1],
+      rewarded: 11,
+    });
+    expect((await runBest11Daily(ctx.db, ENDS, cursor)).rewarded).toBe(0);
+    const s1 = (await ctx.db.select().from(best11Slots)).filter((s) => s.season === 1);
+    expect(Object.fromEntries(s1.map((s) => [s.slot, [s.careerId, s.score]]))).toEqual(
+      before.slots,
+    );
+    const rerolls = (await ctx.db.select().from(ownerItems)).filter((i) => i.item === 'reroll');
+    expect(rerolls).toHaveLength(11);
+    expect(rerolls.every((i) => i.qty === BEST11_REWARD.rerolls)).toBe(true);
+    expect(await ctx.db.select().from(notifications)).toHaveLength(11);
+    expect((await readBest11(ctx.db, 2)).slots[0]?.player?.careerId).toBe(gk2);
   });
 });
