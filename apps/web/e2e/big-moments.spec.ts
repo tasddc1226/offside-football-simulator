@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { resumeWithSave, settleBlock } from './helpers.js';
+import { blockClose, resumeWithSave, settleBlock } from './helpers.js';
 
 // 시즌 3 커리어 규칙(밸런스 bigMoments): 자격을 갖춘 큰 무대 장면은 일반 이벤트 확률이 0이어도 처음 한 번 나온다.
 // 본 기록(flags.evSeen)이 화면 상태를 거쳐 저장까지 가야 다음 구간에 또 나오지 않는다.
@@ -43,7 +43,7 @@ test('큰 무대 장면 보장을 켜면 발롱도르 시상식이 한 번 나�
   await resumeWithSave(page, save({ bigMoments: 1 }));
   await page.locator('[data-act="advance"]').click();
   await settleBlock(page);
-  await page.locator('#sheet [data-sheet="0"]').click();
+  await blockClose(page).click();
   await page.locator('[data-act="resume"]').click();
   const sheet = page.locator('#sheet');
   await expect(sheet).toContainText('7위');
@@ -66,7 +66,7 @@ test('끄면 자격이 있어도 추첨에 맡긴다', async ({ page }) => {
   await resumeWithSave(page, save({}));
   await page.locator('[data-act="advance"]').click();
   await settleBlock(page);
-  await page.locator('#sheet [data-sheet="0"]').click();
+  await blockClose(page).click();
   await expect(page.locator('[data-act="advance"]')).toBeVisible();
   await expect(page.locator('[data-act="resume"]')).toHaveCount(0);
   const seen = await page.evaluate(
