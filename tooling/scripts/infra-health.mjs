@@ -42,12 +42,14 @@ export function inspectR2Storage(row, now = Date.now()) {
     bytes < 0
   )
     throw new Error('R2 storage observation missing or stale.');
-  // Current bytes are an early warning, not this month's GB-month invoice.
-  const fraction = bytes / policy.r2StandardIncludedStorageBytes;
+  // Current bytes are an early warning, not this month's GB-month invoice. The review line sits above
+  // the steady ~30 GB of daily backups (30 days plus monthly copies), so it fires only on real growth.
+  const limit = policy.r2StorageReviewBytes;
+  const due = bytes >= limit;
   return {
     failed: false,
-    warning: fraction >= policy.storageWarningFraction,
-    summary: `R2 current payload: ${(bytes / 1e9).toFixed(3)} GB (${(fraction * 100).toFixed(1)}% of 10 GB reference; not GB-month usage).${fraction >= policy.storageWarningFraction ? ' STORAGE REVIEW DUE.' : ''}\n`,
+    warning: due,
+    summary: `R2 current payload: ${(bytes / 1e9).toFixed(3)} GB (${((bytes / limit) * 100).toFixed(1)}% of the ${limit / 1e9} GB review threshold; not GB-month usage).${due ? ' STORAGE REVIEW DUE.' : ''}\n`,
   };
 }
 

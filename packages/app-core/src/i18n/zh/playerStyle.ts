@@ -31,7 +31,7 @@ export const playerStyle: Translation<typeof playerStyleText> = {
   usePortrait: '套用到球員',
   rendering: '生成中，稍後可在收藏中查看。',
   saved: '已儲存，請選擇肖像。',
-  paused: '目前無法生成新肖像。',
+  paused: '目前無法生成新肖像。中國大陸、香港、澳門等部分地區不支援此功能。',
   cost: '更換照片免費，只有生成新肖像才會消耗券。',
   photo: '球員照片',
   add: '新增照片',
