@@ -230,3 +230,44 @@ it('T-11-990 결과 창 버튼을 두 번 눌러도 둘째 탭이 새 장면의 
   sheet.pressButton(0);
   expect(sheet.state.open).toBe(false);
 });
+
+it("T-11-990 '건너뛰기'를 두 번 눌러도 그 자리에 생긴 버튼이 결과 창을 닫지 않는다", async () => {
+  const { sheet } = setup();
+  const b = { games: [] } as unknown as Parameters<typeof playBlock>[2];
+  let go: boolean | null = null;
+  void playBlock(
+    sheet,
+    { eyebrow: '', title: '', back: false, matches: 0 },
+    b,
+    [],
+    [],
+    undefined,
+    () => 'next',
+  ).then((v) => (go = v));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(sheet.state.buttons).toHaveLength(2);
+  sheet.pressButton(1); // 둘째 탭
+  await vi.advanceTimersByTimeAsync(0);
+  expect(go).toBeNull();
+  await vi.advanceTimersByTimeAsync(HOLD_MS);
+  sheet.pressButton(1);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(go).toBe(false);
+});
+
+it('T-11-990 이벤트 선택지를 두 번 눌러도 결과를 건너뛰고 시즌 결산으로 가지 않는다', async () => {
+  const { state, sheet, a } = setup();
+  a.startCareer('QA', 9);
+  const s = state.G!;
+  s.pending = { type: 'event', id: 'golden-boot', then: 'seasonEnd' };
+  a.nextPending();
+  await vi.advanceTimersByTimeAsync(HOLD_MS);
+  await a.chooseEvent(1); // 안전한 선택: 판정 연출 없이 결과가 바로 뜬다
+  expect(sheet.state.view?.kind).toBe('eventResult');
+  sheet.pressButton(0); // 둘째 탭
+  expect(sheet.state.view?.kind).toBe('eventResult');
+  expect(s.pending).toMatchObject({ type: 'seasonEnd' });
+  await vi.advanceTimersByTimeAsync(HOLD_MS);
+  sheet.pressButton(0);
+  expect(s.pending).toMatchObject({ type: 'market' });
+});

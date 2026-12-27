@@ -243,7 +243,7 @@ const SKIP_FILL_MS = 240;
  * 고르면 mo.decide가 구간을 다시 진행한 결과로 남은 경기 · 줄을 바꾼다.
  */
 export async function playBlock(
-  c: Pick<SheetController, 'state' | 'ui' | 'showSheet'>,
+  c: Pick<SheetController, 'state' | 'ui' | 'showSheet' | 'hold'>,
   head: { eyebrow: string; title: string; back: boolean; matches: number },
   b: BlockResult,
   rows: TickerRow[],
@@ -348,6 +348,7 @@ export async function playBlock(
       resolve(go);
     };
     const label = next?.();
+    c.hold(); // T-11-990 '건너뛰기' 자리에 닫는 버튼이 생긴다. 두 번 누른 둘째 탭이 결과를 닫지 않게.
     c.state.buttons = label
       ? [
           { label, cls: 'btn-primary', fn: end(true) },

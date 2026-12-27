@@ -568,6 +568,7 @@ export function createGameActions(host: GameHost) {
       if (r.p < 1) await sheet.playJudge(label, r.p, r.roll);
     }
     if (appState.G !== s) return;
+    sheet.hold(); // T-11-990 선택지를 두 번 누른 둘째 탭이 결과를 넘기지 않게.
     sheet.showSheet(
       {
         kind: 'eventResult',
