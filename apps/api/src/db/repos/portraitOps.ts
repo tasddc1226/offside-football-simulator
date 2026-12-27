@@ -5,7 +5,15 @@ export const monthStart = (now: string) => now.slice(0, 7) + '-01T00:00:00.000Z'
 const cost = 56; // USD mills, conservative estimate including screening
 export const limit = 50000;
 const spent = 'coalesce((SELECT sum(mills) FROM portrait_events WHERE created>=?1),0)';
-export async function switches(env: Bindings, id: string, now: string) {
+/**
+ * T-11-994 OpenAI 지원 국가 목록(developers.openai.com/api/docs/supported-countries, 2026-12-27)에 없는 곳. 여기서 온 요청은
+ * 안전 검사가 403으로 거절돼 한 번도 만들 수 없었다(12-21~27 홍콩 · 마카오 · 중국 94건 모두 실패). 지원하지 않는 곳에 제공하면
+ * 계정이 정지될 수 있으므로 다른 나라를 거쳐 보내지 않고, 생성과 판매를 닫는다. 이미 만든 초상화는 그대로 본다.
+ */
+const BLOCKED = new Set(['CN', 'HK', 'MO', 'RU', 'BY', 'IR', 'KP', 'SY', 'CU', 'VE']);
+export const portraitBlockedIn = (country: string | null) => !!country && BLOCKED.has(country);
+export async function switches(env: Bindings, id: string, now: string, country: string | null) {
+  if (portraitBlockedIn(country)) return { enabled: false, sales: false };
   const r = await env.DB.prepare(
     `SELECT ${spent} spent,
  EXISTS(SELECT 1 FROM portrait_stops WHERE scope IN ('generation',?2)) stopped,
