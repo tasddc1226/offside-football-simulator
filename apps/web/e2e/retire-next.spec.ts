@@ -102,11 +102,14 @@ async function noOverflow(page: Page) {
 test('꺼짐(기본): 서버 값을 못 받으면 두 번째 은퇴도 지금 화면(공유 바의 홈 버튼)이다', async ({
   page,
 }) => {
-  await stub(page, { profile: PROFILE_ID });
+  const calls = await stub(page, { profile: PROFILE_ID });
   await retire(page);
+  const atRetire = calls.profile;
   await expect(page.locator('[data-act="share-home"]')).toBeVisible();
   await page.waitForTimeout(800);
   await expect(nextBtn(page)).toHaveCount(0);
+  // 은퇴 업로드 큐의 세션 확인(outbox.ts) 한 번 말고는 묻지 않는다.
+  expect(calls.profile - atRetire).toBeLessThanOrEqual(1);
 });
 
 test('스위치 0이면 두 번째 은퇴도 지금 화면이다', async ({ page }) => {

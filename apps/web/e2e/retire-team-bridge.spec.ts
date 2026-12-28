@@ -182,6 +182,22 @@ test('로그인했고 이번 시즌 팀이 없으면 내 팀 만들기 버튼으
   expect(calls.ownerTeam).toBe(1);
 });
 
+test('계정 확인이 늦어도 다음 선수가 먼저 보였다가 카드에 밀려 사라지지 않는다', async ({
+  page,
+}) => {
+  await stub(page, {});
+  await page.route(`${API}/v1/profile`, async (r) => {
+    await new Promise((done) => setTimeout(done, 4000));
+    await r.fallback();
+  });
+  await retire(page);
+  // 확인이 끝나기 전에는 버튼을 정하지 않는다.
+  await page.waitForTimeout(3300);
+  await expect(page.locator('[data-act="next-run"]')).toHaveCount(0);
+  await expect(card(page)).toHaveAttribute('data-retire-bridge', 'login');
+  await expect(page.locator('[data-act="next-run"]')).toHaveCount(0);
+});
+
 test('이번 시즌 팀이 있으면 카드가 없고 다음 선수 버튼은 그대로다', async ({ page }) => {
   await stub(page, { google: true, team: true });
   await retire(page);

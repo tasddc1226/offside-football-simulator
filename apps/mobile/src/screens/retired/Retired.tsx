@@ -72,6 +72,7 @@ function useTeamBridge(cid: string, retires: number) {
   const [team, setTeam] = useState<BridgeTeam>('unknown');
   const [, setTick] = useState(0);
   const load = useRef<Promise<BridgeTeam> | null>(null);
+  const accountRefresh = useRef<Promise<void> | null>(null);
   const loadTeam = () =>
     (load.current ??= fetchOwnerTeam().then((r) => {
       const t = bridgeTeamOf(r.ok ? r.data : 'error');
@@ -82,7 +83,8 @@ function useTeamBridge(cid: string, retires: number) {
     }));
   useEffect(() => {
     if (!on) return;
-    if (accountCache.value === undefined || accountCache.value === 'error') void refreshAccount();
+    if (accountCache.value === undefined || accountCache.value === 'error')
+      accountRefresh.current = refreshAccount();
     return onUploadStatus(() => setTick((n) => n + 1));
   }, [on]);
   useEffect(() => {
@@ -95,17 +97,15 @@ function useTeamBridge(cid: string, retires: number) {
     upload: retirementUploadStatus(cid).state,
     retires,
   });
-  /** '다음 선수'를 정하기 전에 이번 은퇴에서 카드가 먼저인지 본다(계정과 팀을 각각 최대 3초 기다린다). */
+  /**
+   * '다음 선수'를 정하기 전에 이번 은퇴에서 카드가 먼저인지 본다. 계정 · 팀 확인이 끝난 뒤에 정한다(먼저 정하면 느린
+   * 망에서 버튼이 보였다가 카드에 밀려 사라진다). 조회는 제한 시간(15초)이 있어 언젠가 끝난다.
+   */
   const firstNow = async (): Promise<boolean> => {
     if (!on || retires > BRIDGE_FIRST_RETIRES) return false;
-    await Promise.race([freshAccount(), new Promise((r) => setTimeout(r, 3000))]);
+    await (accountRefresh.current ?? freshAccount());
     const acc = retireAccount(accountCache.value);
-    let t: BridgeTeam = team;
-    if (acc === 'member')
-      t = await Promise.race([
-        loadTeam(),
-        new Promise<BridgeTeam>((r) => setTimeout(() => r('unknown'), 3000)),
-      ]);
+    const t = acc === 'member' ? await loadTeam() : team;
     return !!retireTeamBridge({
       on,
       account: acc,

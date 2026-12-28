@@ -113,13 +113,16 @@
     }
   }
 
-  /** 팀 카드가 '다음 선수'보다 먼저일 수 있는 은퇴면 계정 · 팀을 확인한 뒤에 정한다(각각 최대 3초). */
+  let accountRefresh: Promise<void> | null = null;
+  /**
+   * 팀 카드가 '다음 선수'보다 먼저일 수 있는 은퇴면 계정 · 팀 확인이 끝난 뒤에 정한다. 먼저 정해 버리면 느린 망에서
+   * 버튼이 보였다가 카드에 밀려 사라진다. 조회는 제한 시간(15초)이 있어 언젠가 끝난다.
+   */
   async function showNext() {
     if (!nextOn || !cid) return;
     if (bridgeOn && retires <= BRIDGE_FIRST_RETIRES) {
-      await Promise.race([freshAccount(), new Promise((r) => setTimeout(r, 3000))]);
-      if (alive && account === 'member')
-        await Promise.race([loadBridgeTeam(), new Promise((r) => setTimeout(r, 3000))]);
+      await (accountRefresh ?? freshAccount());
+      if (alive && account === 'member') await loadBridgeTeam();
     }
     // 카드가 먼저면 노출을 남기지 않는다.
     if (!alive || bridgeFirst) return;
@@ -171,7 +174,7 @@
     const met=takeGoalResult(cid,{pos:v.pos,...v.totals});
     if(met!==null)trackFunnel({kind:'impact',action:'goal_checked'});
     if(met)trackFunnel({kind:'impact',action:'goal_met'});
-    if (bridgeOn && (accountCache.value === undefined || accountCache.value === 'error')) void refreshAccount();
+    if (bridgeOn && (accountCache.value === undefined || accountCache.value === 'error')) accountRefresh = refreshAccount();
     void showNext();
     void decide();
     document.addEventListener('visibilitychange', onHide);
