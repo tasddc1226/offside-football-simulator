@@ -104,7 +104,7 @@ export function metaClient(env, fetcher = fetch) {
   }
   return { account, get, list };
 }
-const fmt = (n) => Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+export const fmt = (n) => Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
 const number = (v) => {
   const n = Number(v);
   if (v == null || !Number.isFinite(n) || n < 0) throw new Error('Invalid insight metric');
@@ -116,7 +116,7 @@ const lpvOf = (actions) => {
     .filter((a) => a.action_type === 'landing_page_view')
     .reduce((n, a) => n + number(a.value), 0);
 };
-const change = (cur, prev) =>
+export const change = (cur, prev) =>
   prev ? `${cur >= prev ? '+' : ''}${Math.round(((cur - prev) / prev) * 100)}%` : '전주 없음';
 const per = (spend, n, currency) => (n ? `${fmt(Math.round(spend / n))} ${currency}` : '-');
 /**
@@ -218,6 +218,8 @@ async function weeklyReport(db, env, api, info, prefix, link, now, fetcher) {
       [link],
     ),
     fetcher,
+    // T-11-1000 구글 보고(google-ads-report.mjs)의 합계 줄이 읽는다.
+    { spend: t.spend, prevSpend: p.spend, currency: c },
   );
 }
 export async function metaAds(db, env, mode, now = Date.now(), fetcher = fetch) {
@@ -293,6 +295,7 @@ export async function metaAds(db, env, mode, now = Date.now(), fetcher = fetch) 
         [link],
       ),
       fetcher,
+      { spend: total.spend, currency: info.currency },
     );
   } else if (mode === 'weekly') {
     await weeklyReport(db, env, api, info, prefix, link, now, fetcher);
