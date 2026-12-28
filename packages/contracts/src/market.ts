@@ -91,6 +91,11 @@ export const MarketRulesSchema = z.strictObject({
   feeRate: z.number(),
   priceMin: z.number(),
   priceMax: z.number(),
+  /**
+   * T-11-1001 집중 훈련(새 방식)이 켜졌을 때만 true로 있다(꺼져 있으면 필드가 없다). 판매 등록 화면이 '팔리면 집중력과 횟수가
+   * 사라져요'를 보일지 이 값으로 고른다.
+   */
+  focusTraining: z.literal(true).optional(),
 });
 export type MarketRules = z.infer<typeof MarketRulesSchema>;
 

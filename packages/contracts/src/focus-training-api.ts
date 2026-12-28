@@ -110,7 +110,7 @@ export const FocusTryResponseSchema = z.strictObject({
   end: z.enum(FOCUS_ENDS).nullable(),
   balance: z.number().int(),
   focus: FocusStateSchema,
-  /** 이 시도로 새로 받은 칭호(없으면 생략). */
+  /** 훈련이 끝난 시도(end)에서 새로 받은 칭호(없으면 생략). */
   titles: z.array(z.string()).optional(),
 });
 export type FocusTryResponse = z.infer<typeof FocusTryResponseSchema>;
@@ -121,6 +121,8 @@ export type FocusStopBody = z.infer<typeof FocusStopBodySchema>;
 export const FocusStopResponseSchema = z.strictObject({
   balance: z.number().int(),
   focus: FocusStateSchema,
+  /** 이번 훈련으로 새로 받은 칭호(없으면 생략). 칭호는 시도마다가 아니라 훈련이 끝날 때 한 번 본다. */
+  titles: z.array(z.string()).optional(),
 });
 export type FocusStopResponse = z.infer<typeof FocusStopResponseSchema>;
 
