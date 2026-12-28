@@ -86,7 +86,8 @@ const nearLevels = (to: number) =>
 const DPR = PixelRatio.get();
 /** 카드 해상도 단계. 화면 배율 2를 넘겨 그리지 않고, 1보다 낮아지면 정지 그림으로 간다. */
 const Q0 = Math.min(1, 2 / DPR);
-const SLOW_MS = 27;
+/** 이보다 느리면 한 칸 낮춘다. 아이폰 저전력 모드(초당 30장, 33ms)는 느린 것으로 치지 않는다. */
+const SLOW_MS = 40;
 const SLOW_N = 24;
 /** 이 앱을 켠 동안 정한 해상도. 0이면 정지 그림(다시 열 때마다 버벅이지 않게). */
 let quality = Q0;
@@ -260,8 +261,10 @@ export function ForgeScene({
     }
     state.set(next);
     runFrom.set(t);
-    clock.set(t);
-    if (!still && q && end > t && AppState.currentState !== 'background')
+    // 뒤에 있는 동안 온 결과는 끝 장면으로 둔다(돌아왔을 때 맞는 순간에 멈춰 있지 않게).
+    const hidden = AppState.currentState === 'background';
+    clock.set(hidden ? Math.max(t, end) : t);
+    if (!still && q && end > t && !hidden)
       clock.set(
         withTiming(end, {
           duration: end - t,

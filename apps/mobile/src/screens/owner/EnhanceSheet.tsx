@@ -142,7 +142,8 @@ export function EnhanceSheet({
     // 옛 화면을 연 채 새 방식으로 바뀌었다(자정 전환). 새 화면으로 갈아타며 알려 준다.
     if (r.data.focus && infoRef.current && !infoRef.current.focus) toast(LF.changed);
     infoRef.current = r.data;
-    setError(null);
+    // 거절된 이유는 숫자를 새로 받은 뒤에도 남긴다. 새 화면으로 갈아탈 때만 지운다.
+    if (r.data.focus) setError(null);
     setInfo(r.data);
     setStatus('ready');
   }

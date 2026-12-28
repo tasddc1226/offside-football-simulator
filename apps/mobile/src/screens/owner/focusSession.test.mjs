@@ -116,6 +116,7 @@ function open(sv, extra = {}) {
     now: () => Date.now(),
     sound: vi.fn(),
     buzz: vi.fn(),
+    track: vi.fn(),
     toast: vi.fn(),
     onView: vi.fn(),
     onLevel: vi.fn(),
@@ -276,6 +277,39 @@ describe('focus session', () => {
     expect(steps(sv)).toEqual(['start', 'try', 'try', 'try', 'stop']);
     expect(ses.view).toMatchObject({ auto: false, busy: false });
     expect(ses.view.focus.card.level).toBe(5);
+  });
+
+  it('auto on a training already under way counts from where auto began', async () => {
+    const sv = server();
+    sv.kinds.push('great', 'keep', 'up', 'up');
+    const { ses, d } = open(sv);
+    await run(ses.press(false));
+    await run(ses.autoRun(2, true));
+    expect(steps(sv)).toEqual(['start', 'try', 'try', 'try', 'stop']);
+    expect(ses.view.focus.card.level).toBe(7);
+    expect(d.track.mock.calls.map((c) => c[2])).toEqual([false, true, true, true]);
+  });
+
+  it('a slow refetch never overwrites a hit made after it was asked', async () => {
+    const sv = server();
+    sv.kinds.push('up');
+    const old = { card: { level: 3 }, balance: sv.s.balance, focus: sv.state() };
+    const fetch = () => new Promise((r) => setTimeout(() => r({ ok: true, data: old }), 5000));
+    const { ses, d } = open(sv, { fetch });
+    const back = ses.reload();
+    await run(ses.press(false));
+    await run(back);
+    expect(ses.view.focus.card.level).toBe(4);
+    expect(d.onLevel).toHaveBeenLastCalledWith(4);
+  });
+
+  it('plays the entering sound only when the card was not already in the zone', async () => {
+    const sv = server({ zone: 2, miss: 15 });
+    sv.kinds.push('up');
+    const { ses, d } = open(sv);
+    await run(ses.press(false));
+    expect(ses.view.focus.card.zone).toBeGreaterThan(0);
+    expect(d.sound).not.toHaveBeenCalledWith('forge-zone');
   });
 
   it('auto stops when the club cannot pay for the next hit', async () => {

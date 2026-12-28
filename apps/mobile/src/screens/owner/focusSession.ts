@@ -66,6 +66,8 @@ export type FocusDeps = {
   now: () => number;
   sound: (id: ForgeSfx) => void;
   buzz: (kind: FocusKind) => void;
+  /** 시도 계측(판정이 끝난 시도마다 한 번). miss는 치기 전 횟수. */
+  track: (o: FocusTryResponse, miss: number, auto: boolean) => void;
   toast: (text: string) => void;
   onView: (v: FocusView) => void;
   /** 그 카드의 새 단계(창을 닫은 뒤에 와도 부른다). */
@@ -96,6 +98,8 @@ export function createFocusSession(
   let pending: Pending | null = null;
   const told = new Set<string>();
   let zoneSeq = 0;
+  /** 치기 · 멈추기를 시작한 횟수. 그 전에 보낸 조회가 늦게 오면 버린다. */
+  let moves = 0;
   let view: FocusView = {
     focus: first.focus,
     balance: first.balance,
@@ -133,8 +137,9 @@ export function createFocusSession(
   };
 
   async function reload(): Promise<void> {
+    const at = moves;
     const r = await d.fetch();
-    if (!alive || !r.ok) return;
+    if (!alive || !r.ok || at !== moves) return;
     pending = null;
     d.onLevel(r.data.card.level);
     const focus = r.data.focus;
@@ -176,11 +181,16 @@ export function createFocusSession(
   /** 한 번 치기. 이어 갈 수 있으면 응답을, 못 쳤거나 창이 닫혔으면 null을 돌려준다. */
   async function hit(fast: boolean) {
     const t0 = d.now();
-    const beat = fast ? BEAT.fast : inZone(view.focus) ? BEAT.zone : BEAT.normal;
+    const before = view.focus.card;
+    const wasZone = inZone(view.focus);
+    const beat = fast ? BEAT.fast : wasZone ? BEAT.zone : BEAT.normal;
     d.scene()?.lift(beat.wind - DROP_MS);
     d.sound('forge-lift');
     const [r] = await Promise.all([send(), d.sleep(beat.wind - DROP_MS)]);
-    if (r?.ok) d.onLevel(r.data.focus.card.level);
+    if (r?.ok) {
+      d.onLevel(r.data.focus.card.level);
+      d.track(r.data, before.miss, view.auto);
+    }
     if (!alive) return null;
     if (!r?.ok) {
       d.scene()?.lower();
@@ -214,8 +224,8 @@ export function createFocusSession(
     d.sound(o.kind === 'down' ? (o.end ? 'forge-down' : 'forge-nick') : `forge-${o.kind}`);
     d.buzz(o.kind);
     const on = inZone(o.focus);
-    if (on && !o.zone) d.sound('forge-zone');
-    zoneTo(on, on || !o.zone ? 0 : 520);
+    if (on && !wasZone) d.sound('forge-zone');
+    zoneTo(on, on || !wasZone ? 0 : 520);
     titles(o.titles);
     await d.sleep(beat.free);
     return alive ? { o, rest: Math.max(0, beat.gap - (d.now() - t0)) } : null;
@@ -271,6 +281,7 @@ export function createFocusSession(
       held = hold;
       if (view.busy || !ready()) return;
       stopAsked = false;
+      moves++;
       set({ busy: true, error: null });
       try {
         for (;;) {
@@ -301,6 +312,7 @@ export function createFocusSession(
         stopAsked = true;
         return;
       }
+      moves++;
       set({ busy: true, error: null });
       try {
         await stopRun();
@@ -311,6 +323,9 @@ export function createFocusSession(
     /** 자동: 훈련 한 번을 이어서 친다. want만큼 오르면 멈춘다(null이면 끝날 때까지). */
     async autoRun(want: number | null, fast: boolean): Promise<void> {
       if (view.busy || !ready()) return;
+      moves++;
+      // 이어 치던 훈련이면 지금 단계부터 센다.
+      const base = view.focus.card.level;
       set({ busy: true, auto: true, autoStopping: false, error: null });
       try {
         for (;;) {
@@ -318,7 +333,7 @@ export function createFocusSession(
           if (!h || h.o.end || view.autoStopping) break;
           const run = view.focus.run;
           if (!run) break;
-          if (want !== null && run.level - run.start >= want) {
+          if (want !== null && run.level - base >= want) {
             await stopRun();
             break;
           }
@@ -334,7 +349,13 @@ export function createFocusSession(
       if (view.busy || view.focus.run) return;
       set({ coach });
       // 앞 시도의 응답을 못 받은 채 코치를 바꾸면, 그 시도가 이미 판정됐는지 먼저 확인한다.
-      if (pending) await reload();
+      if (!pending) return;
+      set({ busy: true });
+      try {
+        await reload();
+      } finally {
+        set({ busy: false });
+      }
     },
     close() {
       alive = false;

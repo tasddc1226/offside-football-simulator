@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import {
   AccessibilityInfo,
   AppState,
+  Platform,
   Pressable,
   ScrollView,
   View,
@@ -55,13 +56,20 @@ import { ForgeScene, type ForgeHandle } from '../../components/forge/ForgeScene'
 import { goFairness } from '../../game/nav';
 import { hapticsOn, toast } from '../../game/host';
 import { playSfx, primeSfx } from '../../platform/sfx';
+import { enhanceTry } from '../../platform/enhanceMetrics';
 import { offerHint } from '../../platform/offerHint';
 import { prefs } from '../../store';
 import { num } from '../../theme/type';
 import { Press, Skeleton, Txt } from '../../ui';
 import { useComposedAvatar } from '../../ui/avatarCompose';
 import { useSideInsets } from '../../ui/sideInsets';
-import { createFocusSession, inZone, type FocusSession, type FocusView } from './focusSession';
+import {
+  createFocusSession,
+  inZone,
+  type FocusSession,
+  type FocusView,
+  type Said,
+} from './focusSession';
 
 const C = {
   ink: '#f4efe0',
@@ -640,6 +648,9 @@ export default function FocusTraining({
   useEffect(() => {
     const id = player.careerId;
     const saved = loadKey<FocusCoach>(COACH_KEY);
+    let spoken: Said | null = null;
+    /** 방식이 바뀌어 옛 화면으로 돌아갔다. */
+    let left = false;
     const s = createFocusSession(
       {
         focus: info.focus,
@@ -664,35 +675,48 @@ export default function FocusTraining({
           void impactAsync(style).catch(() => {});
         },
         toast,
+        track: (o, miss, auto) =>
+          enhanceTry({
+            level: o.from,
+            gauge: miss,
+            max: FOCUS_RULES.sure[o.from] ?? 1,
+            success: o.to > o.from,
+            sure: o.sure,
+            mode: auto ? 'auto' : 'one',
+          }),
         onView: (v) => {
-          setView((old) => {
-            if (v.said !== old.said && v.said.kind !== 'info')
-              AccessibilityInfo.announceForAccessibility(
-                [v.said.text, v.said.gain].filter(Boolean).join(', '),
-              );
-            return v;
-          });
+          // 안드로이드는 결과 칸(accessibilityLiveRegion)이 읽는다.
+          if (Platform.OS === 'ios' && v.said !== spoken && v.said.kind !== 'info')
+            AccessibilityInfo.announceForAccessibility(
+              [v.said.text, v.said.gain].filter(Boolean).join(', '),
+            );
+          spoken = v.said;
+          setView(v);
         },
         onLevel: (lv) => call.current.onLevel(lv),
-        onLeave: (i) => call.current.onLeave(i),
+        onLeave: (i) => {
+          left = true;
+          toast(L.changed);
+          call.current.onLeave(i);
+        },
       },
     );
     session.current = s;
     setView(s.view);
     primeSfx(['forge-lift', 'forge-keep', 'forge-up', 'forge-great', 'forge-nick', 'forge-down']);
-    let left = 0;
+    let away = 0;
     const sub = AppState.addEventListener('change', (st) => {
       if (st !== 'active') {
         s.release();
-        left ||= Date.now();
+        away ||= Date.now();
         return;
       }
-      if (left && Date.now() - left > AWAY_MS) void s.reload();
-      left = 0;
+      if (away && Date.now() - away > AWAY_MS) void s.reload();
+      away = 0;
     });
     return () => {
       sub.remove();
-      if (s.view.focus.run) toast(L.expires);
+      if (!left && s.view.focus.run) toast(L.expires);
       s.close();
     };
     // 창 하나는 연 카드만 다룬다. 조회값은 처음 것만 쓰고 그 뒤는 session이 들고 있다.
@@ -711,6 +735,8 @@ export default function FocusTraining({
   const { focus, coach, busy, auto, said } = view;
   const { card, run } = focus;
   const maxed = card.sureLeft === null;
+  // 다시 조회했더니 하던 훈련이 있으면 코치 칸을 닫는다(훈련이 끝난 뒤 저절로 다시 열리지 않게).
+  if (run && panel === 'coach') setPanel(null);
   const next = focusNextOf(focus, coach);
   const zone = inZone(focus);
   const sure = !!next?.sure;
