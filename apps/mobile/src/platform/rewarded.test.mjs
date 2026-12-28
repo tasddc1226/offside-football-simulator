@@ -9,8 +9,26 @@ const f = vi.hoisted(() => ({
   countReward: vi.fn(),
   funnel: vi.fn(),
   poolCreate: vi.fn(),
+  appState: null,
 }));
-vi.mock('react-native', () => ({ Platform: { select: (units) => units[f.platform] } }));
+/** SDK 풀 흉내. available을 바꾸고 emit으로 풀 이벤트를 보낸다. */
+const fakePool = (poll, state = { available: false }) => {
+  const fns = [];
+  return {
+    poll,
+    getAvailability: vi.fn(async () => ({
+      available: state.available,
+      observedCount: Number(state.available),
+    })),
+    addListener: (fn) => fns.push(fn),
+    emit: (type) => fns.forEach((fn) => fn({ type })),
+    state,
+  };
+};
+vi.mock('react-native', () => ({
+  Platform: { select: (units) => units[f.platform] },
+  AppState: { addEventListener: (_, fn) => (f.appState = fn) },
+}));
 vi.mock('react-native-google-mobile-ads', () => ({
   AdEventType: { OPENED: 'opened', CLOSED: 'closed', ERROR: 'error' },
   RewardedAdEventType: { LOADED: 'loaded', EARNED_REWARD: 'earned' },
@@ -232,7 +250,7 @@ describe('T-11-558 preloaded rewarded ads', () => {
     };
   }
   it('prepares one non-personalized pool per unit and skips ad-free purchasers', async () => {
-    f.poolCreate.mockResolvedValue({ poll: vi.fn() });
+    f.poolCreate.mockResolvedValue(fakePool(vi.fn()));
     const { prepareReward } = await import('./rewarded');
     prepareReward('boost');
     prepareReward('boost');
@@ -249,7 +267,7 @@ describe('T-11-558 preloaded rewarded ads', () => {
   });
   it('shows a preloaded ad right away and grants after earning', async () => {
     const ad = pooledAd();
-    f.poolCreate.mockResolvedValue({ poll: vi.fn().mockResolvedValue({ status: 'filled', ad }) });
+    f.poolCreate.mockResolvedValue(fakePool(vi.fn().mockResolvedValue({ status: 'filled', ad })));
     const { prepareReward } = await import('./rewarded');
     prepareReward('candidates');
     const { grant, result } = await begin();
@@ -267,7 +285,7 @@ describe('T-11-558 preloaded rewarded ads', () => {
     ['empty', { status: 'empty' }],
     ['no-fill', { status: 'no-fill', error: {} }],
   ])('loads on demand when the pool is %s', async (_, polled) => {
-    f.poolCreate.mockResolvedValue({ poll: vi.fn().mockResolvedValue(polled) });
+    f.poolCreate.mockResolvedValue(fakePool(vi.fn().mockResolvedValue(polled)));
     const { grant, result } = await begin();
     expect(f.create).toHaveBeenCalledOnce();
     f.listeners.get('loaded')();
@@ -279,7 +297,7 @@ describe('T-11-558 preloaded rewarded ads', () => {
   });
   it('drops a stale preloaded ad and loads on demand', async () => {
     const ad = { ...pooledAd(), isStaleByPolicy: () => true };
-    f.poolCreate.mockResolvedValue({ poll: vi.fn().mockResolvedValue({ status: 'filled', ad }) });
+    f.poolCreate.mockResolvedValue(fakePool(vi.fn().mockResolvedValue({ status: 'filled', ad })));
     const { result } = await begin();
     expect(ad.destroy).toHaveBeenCalledOnce();
     expect(ad.show).not.toHaveBeenCalled();
@@ -290,7 +308,7 @@ describe('T-11-558 preloaded rewarded ads', () => {
   it('falls back to loading on demand when the preloaded ad cannot be shown', async () => {
     const ad = pooledAd();
     ad.show.mockRejectedValue(new Error('declined'));
-    f.poolCreate.mockResolvedValue({ poll: vi.fn().mockResolvedValue({ status: 'filled', ad }) });
+    f.poolCreate.mockResolvedValue(fakePool(vi.fn().mockResolvedValue({ status: 'filled', ad })));
     const { result } = await begin();
     await flush();
     expect(ad.destroy).toHaveBeenCalledOnce();
@@ -359,7 +377,8 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
   it('pauses for two minutes after three failures in a row, then tries again', async () => {
     let clock = 1_000_000;
     vi.spyOn(Date, 'now').mockImplementation(() => clock);
-    const { FAIL_STREAK, PAUSE_MS } = await import('./rewarded');
+    const { FAIL_STREAK } = await import('./rewarded');
+    const { PAUSE_MS } = await import('./rewardPause');
     expect(FAIL_STREAK).toBe(3);
     expect(await fail()).toBe('unavailable');
     expect(await fail('attendance')).toBe('unavailable');
@@ -400,13 +419,14 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
       },
     };
     const poll = vi.fn().mockResolvedValue({ status: 'empty' });
-    f.poolCreate.mockResolvedValue({ poll });
+    f.poolCreate.mockResolvedValue(fakePool(poll));
     expect(await fail()).toBe('unavailable');
     expect(await fail()).toBe('unavailable');
     expect(await fail()).toBe('paused');
     expect(f.create).toHaveBeenCalledTimes(3);
     // 준비된 광고가 없으면 그대로 쉰다. 풀을 만든 적 없는 곳도 쉰다(새로 만들지 않는다).
-    const { claimReward, PAUSE_MS } = await import('./rewarded');
+    const { claimReward } = await import('./rewarded');
+    const { PAUSE_MS } = await import('./rewardPause');
     expect(await claimReward('boost', vi.fn(), 'skipped')).toBe('paused');
     expect(await claimReward('season', vi.fn(), 'skipped')).toBe('paused');
     expect(f.poolCreate).toHaveBeenCalledOnce();
@@ -443,8 +463,9 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
       addAdEventListener: () => () => {},
     };
     const poll = vi.fn().mockResolvedValue({ status: 'empty' });
-    await pauseWith({ poll });
-    const { claimReward, PAUSE_MS } = await import('./rewarded');
+    await pauseWith(fakePool(poll));
+    const { claimReward } = await import('./rewarded');
+    const { PAUSE_MS } = await import('./rewardPause');
     poll.mockResolvedValue({ status: 'filled', ad });
     // 세 번 연달아 못 띄워도 쉬는 중 안내 그대로이고, 쉬는 시간이 늘지 않는다.
     for (let i = 0; i < 3; i++) {
@@ -464,7 +485,7 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
     vi.useFakeTimers();
     try {
       const poll = vi.fn().mockResolvedValue({ status: 'empty' });
-      f.poolCreate.mockResolvedValue({ poll });
+      f.poolCreate.mockResolvedValue(fakePool(poll));
       const { claimReward, PAUSED_POLL_MS } = await import('./rewarded');
       const failOnce = async () => {
         const result = claimReward('boost', vi.fn(), 'skipped');
@@ -508,7 +529,7 @@ describe('T-11-811 failure reasons and pause after repeated failures', () => {
     expect(f.poolCreate).not.toHaveBeenCalled();
     f.consent.mockResolvedValue(true);
     f.consentErrored = false;
-    f.poolCreate.mockResolvedValue({ poll: vi.fn().mockResolvedValue({ status: 'empty' }) });
+    f.poolCreate.mockResolvedValue(fakePool(vi.fn().mockResolvedValue({ status: 'empty' })));
     // 화면이 다시 떠도 동의 확인 · 풀 만들기를 되풀이하지 않고, 누를 때 다시 만든다.
     const before = f.consent.mock.calls.length;
     prepareReward('boost');
@@ -563,7 +584,7 @@ it('ignores repeated load notifications and prevents overlapping requests', asyn
   expect(second).not.toHaveBeenCalled();
 });
 it('falls back to a direct request if the preloader rejects', async () => {
-  f.poolCreate.mockResolvedValue({ poll: vi.fn().mockRejectedValue(new Error('pool failed')) });
+  f.poolCreate.mockResolvedValue(fakePool(vi.fn().mockRejectedValue(new Error('pool failed'))));
   const { result } = await begin();
   expect(f.create).toHaveBeenCalledOnce();
   f.listeners.get('error')({ reason: 'network' });
@@ -602,4 +623,110 @@ it('cleans up if loading fails synchronously', async () => {
   expect(await result).toBe('unavailable');
   expect(f.listeners.size).toBe(0);
   expect(grant).not.toHaveBeenCalled();
+});
+
+describe('T-11-998 the pause every ad button reads', () => {
+  const BOOST = 'ca-app-pub-3797087216173591/9962450572';
+  let mod, pause;
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    mod = await import('./rewarded');
+    pause = await import('./rewardPause');
+  });
+  afterEach(() => vi.useRealTimers());
+  async function failTimes(n) {
+    for (let i = 0; i < n; i++) {
+      const result = mod.claimReward('boost', vi.fn(), 'skipped');
+      await vi.advanceTimersByTimeAsync(0);
+      f.listeners.get('error')({ reason: 'no-fill', phase: 'load' });
+      await result;
+    }
+  }
+  const left = () => pause.rewardPause.left;
+  const ready = () => pause.rewardPause.ready;
+
+  it('counts down from two minutes after the third failure and then opens by itself', async () => {
+    await failTimes(2);
+    expect(left()).toBe(0);
+    await failTimes(1);
+    expect(left()).toBe(120);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(left()).toBe(119);
+    await vi.advanceTimersByTimeAsync(118_000);
+    expect(left()).toBe(1);
+    expect(pause.rewardPaused()).toBe(true);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(left()).toBe(0);
+    expect(pause.rewardPaused()).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('shows the right time when the app returns from the background', async () => {
+    await failTimes(3);
+    const start = Date.now();
+    // 뒤에 있는 동안 타이머는 멈추고 시각만 흐른다.
+    vi.setSystemTime(start + 75_400);
+    f.appState('background');
+    expect(left()).toBe(120);
+    f.appState('active');
+    expect(left()).toBe(45);
+    vi.setSystemTime(start + 300_000);
+    f.appState('active');
+    expect(left()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('follows the ready ad without taking it: at the start, by event and on return', async () => {
+    const pool = fakePool(vi.fn().mockResolvedValue({ status: 'empty' }), { available: true });
+    f.poolCreate.mockResolvedValue(pool);
+    await failTimes(3);
+    pool.poll.mockClear();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ready()[BOOST]).toBe(true);
+    pool.emit('exhausted');
+    expect(ready()[BOOST]).toBe(false);
+    pool.emit('available');
+    expect(ready()[BOOST]).toBe(true);
+    pool.state.available = false;
+    f.appState('active');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ready()[BOOST]).toBe(false);
+    expect(pool.poll).not.toHaveBeenCalled();
+    expect(f.poolCreate).toHaveBeenCalledOnce();
+  });
+  it('drops a late answer when an event arrived while asking', async () => {
+    const pool = fakePool(vi.fn().mockResolvedValue({ status: 'empty' }), { available: true });
+    f.poolCreate.mockResolvedValue(pool);
+    await failTimes(3);
+    pool.emit('exhausted');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ready()[BOOST]).toBe(false);
+  });
+  it('locks the button when the ad that looked ready is gone, and keeps the paused reason', async () => {
+    const pool = fakePool(vi.fn().mockResolvedValue({ status: 'empty' }), { available: true });
+    f.poolCreate.mockResolvedValue(pool);
+    await failTimes(3);
+    await vi.advanceTimersByTimeAsync(0);
+    f.funnel.mockClear();
+    expect(await mod.claimReward('boost', vi.fn(), 'skipped')).toBe('paused');
+    expect(f.funnel.mock.calls).toEqual([
+      ['press', 'boost'],
+      ['failed', 'boost', 'paused'],
+    ]);
+    expect(ready()[BOOST]).toBe(false);
+  });
+  it('counts a locked button once per place per pause', async () => {
+    await failTimes(3);
+    f.funnel.mockClear();
+    pause.noteLocked('boost');
+    pause.noteLocked('boost');
+    pause.noteLocked('peek');
+    expect(f.funnel.mock.calls).toEqual([
+      ['locked', 'boost'],
+      ['locked', 'peek'],
+    ]);
+    await vi.advanceTimersByTimeAsync(pause.PAUSE_MS);
+    await failTimes(3);
+    f.funnel.mockClear();
+    pause.noteLocked('boost');
+    expect(f.funnel.mock.calls).toEqual([['locked', 'boost']]);
+  });
 });

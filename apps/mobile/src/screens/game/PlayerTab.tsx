@@ -52,6 +52,7 @@ import { fundsText } from '@offside/app-core/funds';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
 import { Btn } from '../../ui/Btn';
+import { RewardBtn } from '../../ui/RewardBtn';
 import { Card } from '../../ui/Card';
 import { Txt } from '../../ui/Txt';
 import { AttrCard } from './AttrCard';
@@ -252,7 +253,8 @@ function BoostCard({ s }: { s: GameState }) {
             </Txt>
           ) : null}
           {v.adButton ? (
-            <Btn
+            <RewardBtn
+              place="boost"
               kind="tonal"
               disabled={adBusy}
               testID="boost-ad-btn"
@@ -261,7 +263,7 @@ function BoostCard({ s }: { s: GameState }) {
               onPress={() => void onAdBoost()}
             >
               {adBusy ? B.adLoading : v.label!}
-            </Btn>
+            </RewardBtn>
           ) : null}
           {boostAd ? <MemberAdHint place="boost" /> : null}
           {club.offer ? (
@@ -417,7 +419,8 @@ function PrimeCard({ s }: { s: GameState }) {
           <Txt v="sm" tone="muted" testID="prime-ad-note">
             {adMessage || v.adNote}
           </Txt>
-          <Btn
+          <RewardBtn
+            place="prime"
             kind="tonal"
             disabled={adBusy}
             testID="prime-ad-btn"
@@ -425,7 +428,7 @@ function PrimeCard({ s }: { s: GameState }) {
             onPress={() => void onAdPrime()}
           >
             {adBusy ? B.adLoading : v.adButton}
-          </Btn>
+          </RewardBtn>
         </View>
       ) : adMessage ? (
         <Txt v="sm" tone="muted">
@@ -707,7 +710,8 @@ export function PlayerTab({ s }: { s: GameState }) {
               {peek.message || pot.text}
             </Txt>
             {canAd && pot.kind === 'available' ? (
-              <Btn
+              <RewardBtn
+                place="peek"
                 sm
                 block
                 disabled={peek.busy}
@@ -718,7 +722,7 @@ export function PlayerTab({ s }: { s: GameState }) {
                 onPress={() => void openPeek(s)}
               >
                 {peek.busy ? B.adLoading : pot.label}
-              </Btn>
+              </RewardBtn>
             ) : null}
             {club.offer ? (
               <Btn

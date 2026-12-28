@@ -25,6 +25,15 @@ import { adRequestOptions, askConsent, consentErrored } from './adConsent';
 import { adFree, adsOff } from './adFree';
 import { countReward } from './adUsage';
 import { rewardFunnel } from './adFunnel';
+import {
+  addPool,
+  beginPause,
+  checkReady,
+  endPause,
+  livePool,
+  rewardPaused,
+  setReady,
+} from './rewardPause';
 
 /** AdMob 보상형 광고 단위. 단위가 없는 플랫폼은 광고 제거 구매자만 보상을 받는다. */
 const UNITS = {
@@ -73,8 +82,11 @@ const UNITS = {
     android: 'ca-app-pub-3797087216173591/8363317467',
   },
 };
-type RewardPlacement = keyof typeof UNITS;
+export type RewardPlacement = keyof typeof UNITS;
 const unitOf = (p: RewardPlacement) => (__DEV__ ? TestIds.REWARDED : Platform.select(UNITS[p]));
+
+/** 이 자리의 광고 단위(같은 단위를 쓰는 자리는 준비된 광고도 같이 쓴다). */
+export const rewardUnit = unitOf;
 
 /** 광고를 볼 수 있거나(단위 있음) 광고 없이 받을 수 있으면(광고 제거) 버튼을 보인다. */
 export const rewardAvailable = (p: RewardPlacement) => adsOff(adFree) || !!unitOf(p);
@@ -246,8 +258,6 @@ const within = <T>(p: Promise<T>, ms: number, late?: (v: T) => void) =>
   });
 
 const retryable = new Set<string>();
-/** 다 만들어진 풀. 쉬는 동안에는 이것만 본다(만드는 중인 풀을 기다리지 않는다). */
-const live = new Map<string, AdPool>();
 
 function poolOf(unit: string, retry = false) {
   let pool = pools.get(unit);
@@ -266,7 +276,7 @@ function poolOf(unit: string, retry = false) {
       })
       .catch(() => null);
     void made.then((p) => {
-      if (p && pools.get(unit) === made) live.set(unit, p);
+      if (p && pools.get(unit) === made) addPool(unit, p);
     });
     pool = made;
     pools.set(unit, pool);
@@ -277,7 +287,7 @@ function poolOf(unit: string, retry = false) {
 /** 보상 버튼이 보일 때 부른다. 광고 제거 구매자 · 단위 없음은 부르지 않는다. 이미 준비 중이면 아무것도 하지 않는다. */
 export function prepareReward(p: RewardPlacement) {
   const unit = unitOf(p);
-  if (!unit || adsOff(adFree) || now() < pausedUntil) return;
+  if (!unit || adsOff(adFree) || rewardPaused()) return;
   rewardFunnel('view', p);
   void poolOf(unit);
 }
@@ -310,7 +320,7 @@ async function watchPooled(made: Promise<AdPool | null>): Promise<Watched | null
 export const PAUSED_POLL_MS = 500;
 /** 쉬는 동안: 다 만들어진 풀에 준비된 광고가 있을 때만 띄운다. 없으면 null. */
 async function watchReady(unit: string | undefined): Promise<Watched | null> {
-  const pool = unit && live.get(unit);
+  const pool = unit && livePool(unit);
   const ad = pool && (await takePooled(pool, PAUSED_POLL_MS));
   if (!ad) return null;
   const watched = await play(ad);
@@ -320,12 +330,7 @@ async function watchReady(unit: string | undefined): Promise<Watched | null> {
 
 /** 이만큼 연달아 실패하면(곳 상관없이) 잠시 광고를 부르지 않는다. 보상을 받거나 광고가 열리면 처음부터 센다. */
 export const FAIL_STREAK = 3;
-/** 연속 실패 뒤 다시 부르지 않는 시간. 안내 문구(rewardedPaused)의 '2분'과 맞춘다. */
-export const PAUSE_MS = 2 * 60_000;
 let failStreak = 0;
-let pausedUntil = 0;
-
-const now = () => Date.now();
 
 /**
  * 보상을 받으면 onEarned를 부르고 ''를, 못 받으면 보여 줄 안내를 돌려준다(동의·불러오기 실패 = 불러올 수 없음,
@@ -357,12 +362,15 @@ async function claimOnce(
     const unit = unitOf(p);
     rewardFunnel('press', p);
     let watched: Watched;
-    if (now() < pausedUntil) {
+    if (rewardPaused()) {
       // 쉬는 동안에는 앱이 광고를 부르지 않는다. 다 만들어진 풀에 준비된 광고가 있을 때만 띄운다.
       const ready = await watchReady(unit);
       if (!ready || ready.result === 'failed') {
         // 준비된 광고가 있었는데 못 띄웠으면 그 까닭을 남긴다. 쉬는 시간과 연속 실패 횟수는 그대로 둔다.
         rewardFunnel('failed', p, ready?.reason ?? 'paused');
+        // 준비된 줄 알았는데 없었으면(그사이 낡음) 버튼을 잠근다. 다시 채워지면 풀 이벤트로 풀린다.
+        if (unit && ready) void checkReady(unit);
+        else if (unit) setReady(unit, false);
         return adText.rewardedPaused;
       }
       watched = ready;
@@ -376,12 +384,12 @@ async function claimOnce(
       failStreak += 1;
       if (failStreak < FAIL_STREAK) return adText.rewardedUnavailable;
       failStreak = 0;
-      pausedUntil = now() + PAUSE_MS;
+      beginPause();
       return adText.rewardedPaused;
     }
     rewardFunnel(result, p, undefined, watched.openMs);
     failStreak = 0;
-    pausedUntil = 0;
+    endPause();
     if (result === 'closed') return skipped;
   }
   // 광고 이용 요약(시즌 업로드)은 커리어 화면의 자리만 센다(구단 화면의 상대 다시 찾기 · 경기 수입은 GA4로 본다).

@@ -98,6 +98,7 @@ import { useColors, useIsDark } from '../../theme/useColors';
 import {
   ActionBar,
   Btn,
+  RewardBtn,
   Card,
   DisclosureRow,
   Opt,
@@ -1345,7 +1346,8 @@ export default function Create() {
                     ) : null}
                     {/* 접근성 이름은 전체 문구. */}
                     {offer && adLeft > 0 ? (
-                      <Btn
+                      <RewardBtn
+                        place="candidates"
                         block
                         kind="tonal"
                         testID="candidate-ad-reroll"
@@ -1363,7 +1365,7 @@ export default function Create() {
                         }
                       >
                         {rerolling ? CL.rerollBusy : adText.adRerollShort}
-                      </Btn>
+                      </RewardBtn>
                     ) : null}
                   </ToolGroup>
                 ) : null}
@@ -1374,7 +1376,8 @@ export default function Create() {
                     testID="tools-potential"
                   >
                     {offer && !s.candidatePotentialOpen ? (
-                      <Btn
+                      <RewardBtn
+                        place="candidates"
                         block
                         kind="tonal"
                         testID="candidate-potential-reward"
@@ -1384,7 +1387,7 @@ export default function Create() {
                         badge={rewardBusy || offer === 'free' ? undefined : B.adCost}
                       >
                         {rewardBusy ? L.potentialBusy : L.potentialShort}
-                      </Btn>
+                      </RewardBtn>
                     ) : null}
                     {s.candidatePotentialOpen ? (
                       <Txt v="sm" tone="muted">

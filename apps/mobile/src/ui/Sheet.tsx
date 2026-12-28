@@ -12,6 +12,7 @@ import { SheetBody } from '../sheets/SheetBody';
 import { CoachLayer, Coachmark } from '../components/Coachmark';
 import { countTouch } from '../platform/playSignals';
 import { Btn } from './Btn';
+import { RewardBtn } from './RewardBtn';
 import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
 import { useSideInsets } from './sideInsets';
 
@@ -115,20 +116,26 @@ export function Sheet() {
             {s.view?.kind === 'market' && s.buttons.length > 0 ? (
               <View style={{ borderTopWidth: 1, borderColor: c.line, marginTop: 4 }} />
             ) : null}
-            {s.buttons.map((b, i) => (
-              <Btn
-                key={i}
-                block
-                cls={b.cls}
-                testID={`sheet-${i}`}
-                onPress={() => {
+            {s.buttons.map((b, i) => {
+              const btn = {
+                block: true,
+                cls: b.cls,
+                testID: `sheet-${i}`,
+                onPress: () => {
                   buzz();
                   sheetState.buttons[i]?.fn();
-                }}
-              >
-                {b.label}
-              </Btn>
-            ))}
+                },
+              };
+              return b.reward ? (
+                <RewardBtn key={i} place={b.reward} {...btn}>
+                  {b.label}
+                </RewardBtn>
+              ) : (
+                <Btn key={i} {...btn}>
+                  {b.label}
+                </Btn>
+              );
+            })}
           </ScrollView>
         </Pressable>
         {/* T-11-473 시트는 다른 창이라 첫 커리어 안내도 시트 안에 따로 둔다. */}

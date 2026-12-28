@@ -2,6 +2,7 @@
 export { Txt } from './Txt';
 export { Press } from './Press';
 export { Btn } from './Btn';
+export { RewardBtn, RewardPauseNote } from './RewardBtn';
 export { Card, PitchCard, useShadow } from './Card';
 export { Row, Pill, Opt } from './bits';
 export { Screen } from './Screen';
