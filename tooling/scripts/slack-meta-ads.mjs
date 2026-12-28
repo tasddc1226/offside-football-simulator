@@ -15,6 +15,11 @@ const statusNames = {
   DELETED: '삭제됨',
 };
 const problems = new Set(['DISAPPROVED', 'WITH_ISSUES', 'PENDING_BILLING_INFO']);
+// T-11-999 계정에 오프사이드가 아닌 캠페인이 함께 있다. 이 글자로 시작하는 캠페인(대소문자 구분)은 집계 · 알림에서 빼고,
+// 이름이 없거나 읽히지 않으면 빼지 않는다. 같은 규칙이 apps/agents/src/metaAds.ts에도 있으니 함께 고친다.
+const EXCLUDED_CAMPAIGN_PREFIX = 'MONOLABS';
+const isExcludedCampaign = (name) =>
+  typeof name === 'string' && name.startsWith(EXCLUDED_CAMPAIGN_PREFIX);
 export function accountYesterday(zone, now = Date.now()) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', {
@@ -125,24 +130,26 @@ async function weeklyReport(db, env, api, info, prefix, link, now, fetcher) {
   const ads = async (since, until) =>
     (
       await api.list('/insights', {
-        fields: 'ad_id,ad_name,adset_name,spend,actions,date_start,date_stop',
+        fields: 'campaign_name,ad_id,ad_name,adset_name,spend,actions,date_start,date_stop',
         level: 'ad',
         time_range: JSON.stringify({ since, until }),
       })
-    ).map((r) => {
-      if (
-        !/^\d+$/.test(r.ad_id ?? '') ||
-        typeof r.ad_name !== 'string' ||
-        r.date_start !== since ||
-        r.date_stop !== until
-      )
-        throw new Error('Invalid insight period');
-      return {
-        name: `${String(r.adset_name ?? '').slice(0, 40)} / ${r.ad_name.slice(0, 40)}`,
-        spend: number(r.spend),
-        lpv: lpvOf(r.actions),
-      };
-    });
+    )
+      .filter((r) => !isExcludedCampaign(r.campaign_name))
+      .map((r) => {
+        if (
+          !/^\d+$/.test(r.ad_id ?? '') ||
+          typeof r.ad_name !== 'string' ||
+          r.date_start !== since ||
+          r.date_stop !== until
+        )
+          throw new Error('Invalid insight period');
+        return {
+          name: `${String(r.adset_name ?? '').slice(0, 40)} / ${r.ad_name.slice(0, 40)}`,
+          spend: number(r.spend),
+          lpv: lpvOf(r.actions),
+        };
+      });
   const visits = async (since, until) => {
     const rows = await db.query(
       `SELECT campaign, count(*) n, sum(started_at IS NOT NULL) started, sum(store_clicked_at IS NOT NULL) store
@@ -241,22 +248,24 @@ export async function metaAds(db, env, mode, now = Date.now(), fetcher = fetch) 
       level: 'campaign',
       time_range: JSON.stringify({ since: day, until: day }),
     });
-    const records = rows.map((r) => {
-      if (
-        !/^\d+$/.test(r.campaign_id ?? '') ||
-        typeof r.campaign_name !== 'string' ||
-        r.date_start !== day ||
-        r.date_stop !== day
-      )
-        throw new Error('Invalid insight period');
-      return {
-        name: r.campaign_name.slice(0, 100),
-        spend: number(r.spend),
-        impressions: number(r.impressions),
-        clicks: number(r.clicks),
-        lpv: lpvOf(r.actions),
-      };
-    });
+    const records = rows
+      .filter((r) => !isExcludedCampaign(r.campaign_name))
+      .map((r) => {
+        if (
+          !/^\d+$/.test(r.campaign_id ?? '') ||
+          typeof r.campaign_name !== 'string' ||
+          r.date_start !== day ||
+          r.date_stop !== day
+        )
+          throw new Error('Invalid insight period');
+        return {
+          name: r.campaign_name.slice(0, 100),
+          spend: number(r.spend),
+          impressions: number(r.impressions),
+          clicks: number(r.clicks),
+          lpv: lpvOf(r.actions),
+        };
+      });
     const total = records.reduce(
       (s, r) => ({
         spend: s.spend + r.spend,
@@ -291,12 +300,13 @@ export async function metaAds(db, env, mode, now = Date.now(), fetcher = fetch) 
   } else if (mode === 'weekly') {
     await weeklyReport(db, env, api, info, prefix, link, now, fetcher);
   } else {
-    const rows = await api.list('/ads', { fields: 'id,name,effective_status' });
+    const rows = await api.list('/ads', { fields: 'id,name,effective_status,campaign{name}' });
     const current = {};
     const alerts = [];
     const key = `${prefix}:status`,
       previous = await db.get(key);
-    for (const r of rows) {
+    // 뺀 광고는 current에 넣지 않는다. 알림은 current만 보므로 previous.ads에 남아 있어도 알리지 않는다.
+    for (const r of rows.filter((x) => !isExcludedCampaign(x.campaign?.name))) {
       if (
         !/^\d+$/.test(r.id ?? '') ||
         typeof r.name !== 'string' ||
