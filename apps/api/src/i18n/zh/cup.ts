@@ -87,6 +87,10 @@ export const CUP_ZH: Record<CupTextKey, string> = {
   cardLocked: '參加 OFFSIDE 盃期間，先發球員無法上架。',
   cardReleaseLocked: '參加 OFFSIDE 盃期間，先發球員無法釋出。',
   cardManager: '參加 OFFSIDE 盃期間，先發球員無法開始總教練生涯。',
+  // T-11-1001 집중 훈련(훈련 중인 카드 · 본 상태가 다름 · 방식이 바뀜)
+  focusTraining: '這名球員正在訓練。請先停下訓練再試一次。',
+  focusStale: '訓練狀態已改變，請再確認一次。',
+  focusClosed: '強化方式已改變，請重新開啟畫面。',
   cardEnhance: 'OFFSIDE 盃比賽開始前 1 小時到比賽結束，盃賽陣容球員無法強化。',
   pastCards: '本屆 OFFSIDE 盃只限賽季 {season} 球員參加。請將往季球員移出盃賽陣容。',
   enhanceCap: '強化成功後盃賽陣容 OVR 會超過{division}上限 {n}。請調整盃賽陣容後再試。',

@@ -142,7 +142,7 @@ export async function checkFocusTraining(
   now: string,
 ) {
   if (on && (await anyFocusTraining(db, careerIds, now)))
-    throw conflictError('훈련 중인 선수예요. 훈련을 멈춘 뒤 다시 시도해 주세요.', 'FOCUS_TRAINING');
+    throw conflictError(cupKo('focusTraining'), 'FOCUS_TRAINING');
 }
 
 /** T-11-145 판매 등록 검사(R2): 컵 참가 중이면 선발에 든 선수는 내놓을 수 없다. */

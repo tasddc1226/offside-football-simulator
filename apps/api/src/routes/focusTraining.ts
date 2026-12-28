@@ -18,6 +18,7 @@ import {
 } from '@offside/contracts/focus-training';
 import { teamSeasonAt } from '@offside/contracts/service-seasons';
 import type { Context, Hono } from 'hono';
+import { cupKo } from '../cupText.js';
 import { newId } from '../db/ids.js';
 import { enhanceRulesFor, enhanceSnapshot } from '../db/repos/cardEnhance.js';
 import {
@@ -59,9 +60,8 @@ import {
 // 첫 시도가 곧 훈련 시작이라 돈을 쓰지 않은 빈 훈련이 카드를 묶는 일이 없다. 판정은 여기서만 하고, 화면이 본 단계 · 집중력 · 남은
 // 집중 · 횟수 · 차례 · 비용 · 확률 가운데 하나라도 지금과 다르면 판정하지 않는다. 같은 Idempotency-Key는 한 번만 판정한다.
 
-const stale = () => conflictError('훈련 상태가 바뀌었어요. 다시 확인해 주세요.', 'FOCUS_STALE');
-const closed = () =>
-  conflictError('강화 방식이 바뀌었어요. 화면을 다시 열어 주세요.', 'FOCUS_CLOSED');
+const stale = () => conflictError(cupKo('focusStale'), 'FOCUS_STALE');
+const closed = () => conflictError(cupKo('focusClosed'), 'FOCUS_CLOSED');
 
 type Input = { start: FocusStartBody } | { again: FocusTryBody };
 

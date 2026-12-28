@@ -28,6 +28,7 @@ import {
   ownerTeams,
 } from '../db/schema.js';
 import { claimExchange } from '../db/repos/cardExchanges.js';
+import { deleteCareersStatements } from '../db/repos/careers.js';
 import { buyListing, insertListing, releaseCards } from '../db/repos/market.js';
 import { careersByIds, eligibleMap } from '../db/repos/ownerTeams.js';
 import { buildLineup, lineupOvr } from '../team/sim.js';
@@ -271,11 +272,11 @@ describe('집중 훈련 (T-11-1001)', () => {
   it('두 기기가 같은 상태로 동시에 치면 하나만 판정하고 나머지는 거절한다', async () => {
     const o = await ready();
     const s = await focus(o);
-    const starts = await Promise.all([1, 2, 3].map(() => post(o, 'start', startBody(s))));
+    const starts = await Promise.all([1, 2, 3].map(async () => post(o, 'start', startBody(s))));
     expect(starts.map((r) => r.status).sort()).toEqual([200, 409, 409]);
     expect(await logsOf(o.id)).toHaveLength(1);
     const s1 = await focus(o);
-    const tries = await Promise.all([1, 2, 3].map(() => post(o, 'try', tryBody(s1))));
+    const tries = await Promise.all([1, 2, 3].map(async () => post(o, 'try', tryBody(s1))));
     expect(tries.map((r) => r.status).sort()).toEqual([200, 409, 409]);
     for (const r of [...starts, ...tries].filter((x) => x.status === 409))
       expect(await reason(r)).toBe('FOCUS_STALE');
@@ -419,9 +420,10 @@ describe('집중 훈련 (T-11-1001)', () => {
       const enhance = (await cardOf(id)).enhance;
       const base = { id: lst, careerId: id, sellerId: seller, price: 100_000 };
       expect(await insertListing(ctx.db, { ...base, enhance, focusOn, now: NOW })).toBe(true);
-      const { careerId: _c, ...b } = base;
       const res = await buyListing(ctx.db, {
-        ...b,
+        id: lst,
+        sellerId: seller,
+        price: base.price,
         buyerId: buyer.profileId,
         fee: 0,
         focusOn,
@@ -680,5 +682,16 @@ describe('집중 훈련 (T-11-1001)', () => {
     const stats = await loadEnhanceStats(ctx.env.DB, Date.parse(NOW), 1_000_000, 0);
     expect(stats.focus!.sure).toBe(stats.focus!.sureSuccess);
     expect(stats.focus!.sure).toBeGreaterThan(0);
+  });
+
+  it('프로필을 지우면 내 카드의 훈련 행만 지운다', async () => {
+    const o = await ready();
+    const other = await ready();
+    await hit(o, await focus(o), KEEP);
+    await hit(other, await focus(other), KEEP);
+    const [first, ...rest] = deleteCareersStatements(ctx.db, o.profileId);
+    await ctx.db.batch([first, ...rest]);
+    expect(await runOf(o.id)).toBeUndefined();
+    expect(await runOf(other.id)).toBeDefined();
   });
 });

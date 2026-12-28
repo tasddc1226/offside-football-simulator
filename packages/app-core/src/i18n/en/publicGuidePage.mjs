@@ -1,3 +1,6 @@
+import { FOCUS_GUIDE } from '../publicFocus.mjs';
+import focusTraining from './publicFocusTraining.mjs';
+
 // T-11-588 Body text for the public game guide (/guide/) and FAQ (/faq/). Plain ESM read only by the Node SEO build (apps/web/scripts/seo.mjs); not an app runtime namespace.
 // The en, ja and zh files must have the same shape (number of sections, paragraphs and questions) (apps/web/scripts/seo.test.mjs). A PR that changes game rules or numbers must update all four languages.
 /** guideCopy: publicGuide.mjs in the same language. */
@@ -130,11 +133,13 @@ export default (guideCopy) => {
     ['Offside League', [guideCopy.league]],
     [
       'Card enhancement',
-      [
-        'You enhance a player card with club funds in the owner team locker room. Players you raised and retired and players signed from the transfer market can reach +10, and each level adds 1 enhancement OVR. Attempts are available only while the feature is open. Manager cards and cards listed for sale cannot be enhanced. If you release an enhanced card or hand it in for a card challenge, its level and the funds spent on enhancing are not returned. Each level’s enhancement value (half the average cost to reach it) is added to your club value and to the card’s transfer market price range. With auto enhance, you set a target level and a spending limit, and it keeps trying at the same odds and cost as single attempts until the card reaches the target, your club funds drop below the next attempt, or the next attempt would go over the limit.',
-        'An attempt ends in success (+1), no change, or failure (-1). A card never drops below +0 and is never destroyed. From +0 upward, the success chances are 90%, 75%, 60%, 45%, 30%, 25%, 20%, 15%, 10%, 10% and the failure chances are 0%, 5%, 10%, 15%, 20%, 20%, 20%, 20%, 20%, 20%; the rest is no change. Each attempt at +5 or higher that does not succeed (no change or failure) adds 1 to the card’s enhance gauge. When the gauge reaches 8, the next attempt is a guaranteed success. A success resets the gauge to 0, and the shown odds stay the same.',
-        "Cards with a peak OVR of 90 to 94 have 0.9x the success chance and 95 or higher have 0.8x. The failure chance stays the same, and the difference becomes no change. Legend score does not affect the odds. Attempts cost ₩1 billion, ₩2 billion, ₩4 billion, ₩7 billion, ₩10 billion, ₩15 billion, ₩20 billion, ₩30 billion, ₩50 billion, ₩100 billion, paid with club funds only. Nothing sold for real money changes the odds or grants attempts. Odds and fairness in the odds guide compares each shown rate with the actual success rate and attempt count across all owners' recent attempts. Signed-in owners pay half the cost for +1 to +4 attempts for 30 days after making their first team (new owner discount; odds and enhancement value stay the same). The days left are shown in the enhance window.",
-      ],
+      FOCUS_GUIDE
+        ? focusTraining.guide
+        : [
+            'You enhance a player card with club funds in the owner team locker room. Players you raised and retired and players signed from the transfer market can reach +10, and each level adds 1 enhancement OVR. Attempts are available only while the feature is open. Manager cards and cards listed for sale cannot be enhanced. If you release an enhanced card or hand it in for a card challenge, its level and the funds spent on enhancing are not returned. Each level’s enhancement value (half the average cost to reach it) is added to your club value and to the card’s transfer market price range. With auto enhance, you set a target level and a spending limit, and it keeps trying at the same odds and cost as single attempts until the card reaches the target, your club funds drop below the next attempt, or the next attempt would go over the limit.',
+            'An attempt ends in success (+1), no change, or failure (-1). A card never drops below +0 and is never destroyed. From +0 upward, the success chances are 90%, 75%, 60%, 45%, 30%, 25%, 20%, 15%, 10%, 10% and the failure chances are 0%, 5%, 10%, 15%, 20%, 20%, 20%, 20%, 20%, 20%; the rest is no change. Each attempt at +5 or higher that does not succeed (no change or failure) adds 1 to the card’s enhance gauge. When the gauge reaches 8, the next attempt is a guaranteed success. A success resets the gauge to 0, and the shown odds stay the same.',
+            "Cards with a peak OVR of 90 to 94 have 0.9x the success chance and 95 or higher have 0.8x. The failure chance stays the same, and the difference becomes no change. Legend score does not affect the odds. Attempts cost ₩1 billion, ₩2 billion, ₩4 billion, ₩7 billion, ₩10 billion, ₩15 billion, ₩20 billion, ₩30 billion, ₩50 billion, ₩100 billion, paid with club funds only. Nothing sold for real money changes the odds or grants attempts. Odds and fairness in the odds guide compares each shown rate with the actual success rate and attempt count across all owners' recent attempts. Signed-in owners pay half the cost for +1 to +4 attempts for 30 days after making their first team (new owner discount; odds and enhancement value stay the same). The days left are shown in the enhance window.",
+          ],
     ],
     [
       'Transfer market and club funds',
@@ -450,7 +455,9 @@ export default (guideCopy) => {
     ],
     [
       'Can I lose a card if an enhancement fails?',
-      'No. Cards are never destroyed. A failure drops the card one level (never below +0). After 8 attempts at +5 or higher that do not succeed, the next attempt is a guaranteed success. Odds and costs for each level are in the Card enhancement section of the game guide and on the odds and fairness page.',
+      FOCUS_GUIDE
+        ? focusTraining.faq
+        : 'No. Cards are never destroyed. A failure drops the card one level (never below +0). After 8 attempts at +5 or higher that do not succeed, the next attempt is a guaranteed success. Odds and costs for each level are in the Card enhancement section of the game guide and on the odds and fairness page.',
     ],
     [
       'What do I do with spare retired player cards?',
