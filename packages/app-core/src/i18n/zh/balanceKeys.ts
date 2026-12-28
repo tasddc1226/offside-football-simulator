@@ -99,6 +99,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   onboardingOpen: '前 3 天新手指引卡',
   retireTeamBridge: '退役畫面的建立球隊卡片',
   enhanceOpen: '開放卡牌強化',
+  focusTraining: '專注訓練（卡牌強化新方式）',
   tourOpen: '開放遠征巡迴賽',
   xmasEvent: '開啟聖誕活動',
   dailyOpen: '開放今日生涯',

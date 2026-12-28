@@ -14,6 +14,7 @@ import {
   ENHANCE_MAX,
   ENHANCE_TIERS,
 } from './card-enhance.js';
+import { FocusStateSchema, FocusTallySchema } from './focus-training-api.js';
 import { FUNDS_ITEMS, type FundsItem } from './cup.js';
 import { NATION_BY_CODE } from './nations.js';
 import { LEAGUE_BASE, isAmateurClubId, isDefaultClubId } from './club-names.js';
@@ -350,6 +351,11 @@ export const EnhanceStateResponseSchema = z.strictObject({
   rules: EnhanceRulesSchema,
   card: EnhanceCardStateSchema,
   balance: z.number().int(),
+  /**
+   * T-11-1001 집중 훈련(새 방식)이 켜졌을 때만 있다. 화면은 저장된 밸런스가 아니라 이 값이 있는지로 새 화면 / 지금 화면을 고른다.
+   * 있을 때 rules.open은 늘 false다(새 방식을 모르는 옛 화면이 '쉬고 있어요'로 멈춘다).
+   */
+  focus: FocusStateSchema.optional(),
 });
 export type EnhanceStateResponse = z.infer<typeof EnhanceStateResponseSchema>;
 
@@ -373,6 +379,8 @@ export const EnhanceStatsResponseSchema = z.strictObject({
   since: z.string().nullable(),
   /** 표시 확률이 높은 순. */
   rows: z.array(EnhanceStatsRowSchema),
+  /** T-11-1001 새 방식 시도의 대성공 · 확정 성공(기록이 있을 때만). rows의 success는 대성공을 합친 값이다. */
+  focus: FocusTallySchema.optional(),
 });
 export type EnhanceStatsResponse = z.infer<typeof EnhanceStatsResponseSchema>;
 
@@ -400,6 +408,8 @@ export const EnhanceMineResponseSchema = z.strictObject({
   since: z.string().nullable(),
   /** 시도 전 단계가 낮은 순. */
   steps: z.array(EnhanceMineStepSchema),
+  /** T-11-1001 새 방식 시도의 대성공 · 확정 성공(기록이 있을 때만). */
+  focus: FocusTallySchema.optional(),
 });
 export type EnhanceMineResponse = z.infer<typeof EnhanceMineResponseSchema>;
 

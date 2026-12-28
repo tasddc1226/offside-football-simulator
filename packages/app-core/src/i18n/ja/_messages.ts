@@ -41,6 +41,7 @@ export { fairness } from './fairness';
 export { firstGuide } from './firstGuide';
 export { firsts } from './firsts';
 export { firstsTab } from './firstsTab';
+export { focusTraining } from './focusTraining';
 export { friend } from './friend';
 export { fundsHistory } from './fundsHistory';
 export { game } from './game';
