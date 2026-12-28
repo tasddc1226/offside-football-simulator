@@ -45,7 +45,8 @@ export const PUSH_ASK_PLACES = [
 export type PushAskPlace = (typeof PUSH_ASK_PLACES)[number];
 /**
  * T-11-731 앱 보상형 광고 깔때기. view(버튼이 보임, 실행마다 곳별 한 번) → press(광고를 보려고 누름) → earned(끝까지 봄) ·
- * closed(보다가 닫음) · failed(동의 · 불러오기 · 보여 주기 실패). 광고 제거 · 멤버십은 광고가 없어 보내지 않는다.
+ * closed(보다가 닫음) · failed(동의 · 불러오기 · 보여 주기 실패). locked(T-11-998)는 연속 실패로 쉬는 동안 잠긴 버튼이 보인 것으로,
+ * 쉼 한 번에 곳마다 한 번이다(앱 rewardPause). press · failed와 겹치지 않는다. 광고 제거 · 멤버십은 광고가 없어 보내지 않는다.
  */
 export const REWARD_PLACES = [
   'candidates',
@@ -59,7 +60,7 @@ export const REWARD_PLACES = [
   'income',
 ] as const;
 export type RewardPlace = (typeof REWARD_PLACES)[number];
-export type RewardAction = 'view' | 'press' | 'earned' | 'closed' | 'failed';
+export type RewardAction = 'view' | 'press' | 'earned' | 'closed' | 'failed' | 'locked';
 /**
  * T-11-811 보상형 광고 실패 까닭(reward_ad_failed의 reason). 광고 없음(no_fill) · 네트워크 · 시간 초과(SDK 또는 앱의 20초) ·
  * 보여 주기 실패(show) · 동의 없음 · 단위 없음 · 연속 실패로 잠시 쉼(paused) · 그 밖(other).

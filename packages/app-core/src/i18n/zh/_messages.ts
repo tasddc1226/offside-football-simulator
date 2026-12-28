@@ -2,6 +2,7 @@
 // 직접 고치지 않는다: node tooling/scripts/i18n-index.mjs
 export { account } from './account';
 export { ad } from './ad';
+export { adPause } from './adPause';
 export { adminPush } from './adminPush';
 export { appFlight } from './appFlight';
 export { appFormat } from './appFormat';

@@ -1,9 +1,5 @@
-import {
-  REMOVE_ADS_PRICE_BEFORE_KRW,
-  REMOVE_ADS_PRICE_CHANGED_AT,
-  type KpiReport,
-} from '@offside/contracts';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { type KpiReport } from '@offside/contracts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clientErrors } from '../db/opsSchema.js';
 import { billingAlerts, iapPurchases, memberships } from '../db/schema.js';
 import {
@@ -14,9 +10,12 @@ import {
   runKpiDaily,
   type KpiDailyResult,
 } from '../db/repos/kpi.js';
-import { MEMBER_INTRO_START, membershipIntroGroup } from '../iap/memberIntro.js';
+import { membershipIntroGroup } from '../iap/memberIntro.js';
 import { createTestD1, type TestD1 } from '../test/d1.js';
 import { ADMIN_EMAIL, callJson, issueAdminCookie, issueCookie } from '../test/http.js';
+
+// 시각을 고정한다 — 가격 인상 · 첫 달 할인 실험 시작일을 지났는지에 따라 기대값이 실행일마다 갈리지 않게.
+const NOW = Date.parse('2026-12-28T05:00:00.000Z');
 
 describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572)', () => {
   let ctx: TestD1;
@@ -32,10 +31,12 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
     r.rows.find((x) => x.day === day && x.metric === metric && x.dim === dim)?.value;
 
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     ctx = await createTestD1();
     env = { ...ctx.env, ADMIN_EMAILS: ADMIN_EMAIL, KPI_INGEST_TOKEN: 'kpi-secret' };
   });
   afterEach(async () => {
+    vi.useRealTimers();
     await ctx.dispose();
   });
 
@@ -141,10 +142,8 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
         until: mid,
         autoRenew: false,
         verifiedAt: mid,
-        // 실행일이 바뀌어도 기존 구독은 할인 실험 시작 전이어야 한다.
-        createdAt: new Date(
-          Math.min(Date.parse(mid) - 30 * 86_400_000, Date.parse(MEMBER_INTRO_START) - 1),
-        ).toISOString(),
+        // 기존 구독은 할인 실험 시작(2026-11-21 KST) 전이다.
+        createdAt: '2026-11-20T10:00:00.000Z',
       },
       // T-11-774 어제 처음 구독한 다른 구단주(실험 대상). 위 관리자는 앞선 구독이 있어 대상이 아니다.
       {
@@ -338,10 +337,8 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
     expect(value(r, yesterday!, 'iap_krw_region', 'kr')).toBe(1100);
     expect(value(r, yesterday!, 'iap_count_region', 'kr')).toBe(1);
     expect(value(r, yesterday!, 'ad_free_count', 'apple')).toBe(1);
-    // T-11-574 판매 시각의 정가(인상 전 3,300원, 뒤 6,600원).
-    expect(value(r, yesterday!, 'ad_free_krw', 'apple')).toBe(
-      mid >= REMOVE_ADS_PRICE_CHANGED_AT ? 6600 : REMOVE_ADS_PRICE_BEFORE_KRW,
-    );
+    // T-11-574 판매 시각의 정가(2026-10-29 인상 뒤 6,600원).
+    expect(value(r, yesterday!, 'ad_free_krw', 'apple')).toBe(6600);
     expect(value(r, yesterday!, 'members_new', 'apple')).toBe(1);
     expect(value(r, yesterday!, 'members_renewed', 'google')).toBe(1);
     expect(value(r, yesterday!, 'members_krw', 'google')).toBe(4900 + 2900);
@@ -356,9 +353,7 @@ describe('운영 지표 대시보드 /v1/admin/kpi · /v1/internal/kpi (T-11-572
     const introNew = [`google_offer_new`, `google_control_new`].map((d) =>
       value(r, yesterday!, 'member_intro', d),
     );
-    if (mid >= MEMBER_INTRO_START)
-      expect(introNew).toEqual(introGroup === 'offer' ? [1, undefined] : [undefined, 1]);
-    else expect(introNew).toEqual([undefined, undefined]);
+    expect(introNew).toEqual(introGroup === 'offer' ? [1, undefined] : [undefined, 1]);
     expect(value(r, yesterday!, 'member_intro', `google_${introGroup}_off`)).toBeUndefined();
     expect(value(r, yesterday!, 'client_errors', 'android')).toBe(7);
     expect(value(r, yesterday!, 'items_held', 'boost')).toBe(12);
