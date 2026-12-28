@@ -653,7 +653,7 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
     // T-11-410 'current'로 신청하면(구간을 모르는 옛 앱) 내 OVR로 들어갈 가장 낮은 구간에 넣는다.
     const cup = await myDivision(db, picked.cup, all, me.id, c.req.param('cupId') === 'current');
     const now = nowIso();
-    const entries = await cupEntriesOf(db, cup.id);
+    const [entries, focusOn] = await Promise.all([cupEntriesOf(db, cup.id), focusOnOf(db)]);
     if (entries.some((e) => e.profileId === me.id && e.status !== 'withdrawn'))
       return c.body(null, 204);
     const el = await eligibility(db, cup, me.id, now, entries, all);
@@ -675,7 +675,6 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
     }
     const t = el.team;
     // T-11-1001 훈련 중인 선수가 컵 명단에 있으면 훈련을 멈춘 뒤 신청한다.
-    const focusOn = await focusOnOf(db);
     const lineup = slotIdsOf(t).filter((x): x is string => !!x);
     await checkFocusTraining(db, focusOn, lineup, now);
     // 정원 검사와 넣기를 한 문장으로(동시에 마지막 자리를 노려도 정원을 넘지 않는다). 예전에 취소한 행은 되살린다.

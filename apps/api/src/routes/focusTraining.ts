@@ -20,7 +20,7 @@ import { teamSeasonAt } from '@offside/contracts/service-seasons';
 import type { Context, Hono } from 'hono';
 import { cupKo } from '../cupText.js';
 import { newId } from '../db/ids.js';
-import { enhanceRulesFor, enhanceSnapshot } from '../db/repos/cardEnhance.js';
+import { enhanceRulesFor, enhanceSnapshot, type FocusMode } from '../db/repos/cardEnhance.js';
 import {
   attemptFocus,
   focusByRequestKey,
@@ -72,17 +72,16 @@ async function strike(c: Context<AppEnv>, read: () => Input) {
   const requestKey = requestKeyOf(c);
   const input = read();
   const now = nowIso();
-  const [snap, { focus: mode }, done] = await Promise.all([
+  const [snap, { rules, focus: mode }, done] = await Promise.all([
     enhanceSnapshot(db, me.id, careerId),
     enhanceRulesFor(db, me.id, now),
     focusByRequestKey(db, me.id, requestKey),
   ]);
   const card = snap.card;
   if (!card || card.ownerId !== me.id) throw cardMissing();
-  if (!mode) throw closed();
 
   /** 이미 끝난 시도의 결과를 지금 상태와 함께 돌려준다(응답을 받지 못한 재시도). */
-  const replay = (d: NonNullable<typeof done>, s: typeof snap) => {
+  const replay = (d: NonNullable<typeof done>, s: typeof snap, m: FocusMode) => {
     if (d.careerId !== careerId || !d.kind || !s.card) throw stale();
     return ok(
       c,
@@ -96,13 +95,16 @@ async function strike(c: Context<AppEnv>, read: () => Input) {
         cost: d.cost,
         end: focusEndOf(d.kind, d.to, d.runTry ?? 1),
         balance: s.balance,
-        focus: focusStateOf(s.card, mode, now),
+        focus: focusStateOf(s.card, m, now),
       },
       200,
       NO_STORE,
     );
   };
-  if (done) return replay(done, snap);
+  // 돈을 낸 시도의 결과는 그사이 새 방식을 껐어도 돌려준다(상태는 닫힌 것으로 보인다).
+  if (done && (mode || done.kind))
+    return replay(done, snap, mode ?? { open: false, gaugeMax: rules.gauge?.max ?? 0, rules });
+  if (!mode) throw closed();
   checkEnhanceable(card, mode);
 
   const live = focusRunLive(card.run, card, now) ? card.run : null;
@@ -183,7 +185,7 @@ async function strike(c: Context<AppEnv>, read: () => Input) {
     // 같은 키가 동시에 먼저 끝났으면 그 결과를, 아니면(다른 기기에서 시도 · 판매 등록 · 자금 사용) 다시 확인을 돌려준다.
     const raced = await focusByRequestKey(db, me.id, requestKey);
     if (!raced) throw stale();
-    return replay(raced, await enhanceSnapshot(db, me.id, careerId));
+    return replay(raced, await enhanceSnapshot(db, me.id, careerId), mode);
   }
   if (teamChange && season !== null) purgeEdge(c, STALE.teamSaved(season));
   // 칭호는 그 구단주의 강화 기록 전체를 세므로 시도마다가 아니라 훈련이 끝날 때만 본다(멈추면 stop이 본다).

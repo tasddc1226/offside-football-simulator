@@ -267,6 +267,13 @@ describe('집중 훈련 (T-11-1001)', () => {
     const [x, y] = await Promise.all(both.map(data));
     expect(x).toEqual(y);
     expect(await logsOf(o.id)).toHaveLength(3);
+    // 응답을 받기 전에 새 방식을 껐어도 돈을 낸 시도의 결과는 돌려준다.
+    await setBalance(OFF);
+    const off = await data(await post(o, 'try', body, 'ft-twin-key'));
+    expect(off).toMatchObject({ kind: x!.kind, from: x!.from, to: x!.to, cost: x!.cost });
+    expect(off.focus.open).toBe(false);
+    expect(await reason(await post(o, 'try', body, 'ft-off-key'))).toBe('FOCUS_CLOSED');
+    expect(await logsOf(o.id)).toHaveLength(3);
   });
 
   it('두 기기가 같은 상태로 동시에 치면 하나만 판정하고 나머지는 거절한다', async () => {
@@ -684,14 +691,18 @@ describe('집중 훈련 (T-11-1001)', () => {
     expect(stats.focus!.sure).toBeGreaterThan(0);
   });
 
-  it('프로필을 지우면 내 카드의 훈련 행만 지운다', async () => {
+  it('프로필을 지우면 내가 한 훈련 행만 지운다(판 카드의 것도)', async () => {
     const o = await ready();
     const other = await ready();
+    const sold = await addCard(o.profileId);
     await hit(o, await focus(o), KEEP);
+    await hit({ ...o, id: sold }, await focus({ ...o, id: sold }), KEEP);
+    await ctx.db.update(cards).set({ ownerId: other.profileId }).where(eq(cards.careerId, sold));
     await hit(other, await focus(other), KEEP);
     const [first, ...rest] = deleteCareersStatements(ctx.db, o.profileId);
     await ctx.db.batch([first, ...rest]);
     expect(await runOf(o.id)).toBeUndefined();
+    expect(await runOf(sold)).toBeUndefined();
     expect(await runOf(other.id)).toBeDefined();
   });
 });

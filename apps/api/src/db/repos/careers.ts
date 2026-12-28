@@ -49,6 +49,7 @@ import { firstsQueries, type FirstsSnapshot, honorsOf, hideCareerStatements } fr
 import {
   appMeta,
   cards,
+  cardEnhanceLog,
   focusRuns,
   careers,
   careerSeasons,
@@ -1009,13 +1010,19 @@ export function deleteCareersStatements(db: Db, profileId: string) {
   return [
     db.delete(careerSeasons).where(inArray(careerSeasons.careerId, ownedCareerIds)),
     db.delete(careers).where(eq(careers.profileId, profileId)),
-    // T-11-1001 지금 가진 카드의 집중 훈련 행(카드를 지우기 전에, 카드 PK로 찾는다).
+    // T-11-1001 내가 한 집중 훈련 행. 팔거나 방출한 카드의 것도 남지 않게 내 강화 기록(구단주 인덱스)에서 찾는다.
     db
       .delete(focusRuns)
       .where(
-        inArray(
-          focusRuns.careerId,
-          db.select({ id: cards.careerId }).from(cards).where(eq(cards.ownerId, profileId)),
+        and(
+          eq(focusRuns.profileId, profileId),
+          inArray(
+            focusRuns.careerId,
+            db
+              .select({ id: cardEnhanceLog.careerId })
+              .from(cardEnhanceLog)
+              .where(eq(cardEnhanceLog.profileId, profileId)),
+          ),
         ),
       ),
     // T-11-080 지금 가진 카드도 지운다. 다른 구단주에게 넘어간 카드는 그 구단주의 것이라 남는다.
