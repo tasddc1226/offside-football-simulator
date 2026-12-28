@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { API, resumeWithSave } from './helpers.js';
 
 // T-11-898 은퇴 화면 → 팀 다리(밸런스 retireTeamBridge, 기본 켬). 이번 시즌 팀이 없는 사람의 은퇴 첫 화면에 '이 선수로 내 팀 만들기'
-// 카드를 두고, 첫 은퇴 1~3회에는 '다음 선수' 실험 버튼보다 먼저 보인다. 판정 규칙은 app-core retireTeamBridge.test.ts가 고정한다.
-const TREATMENT_ID = 'e2e-next-0'; // retire-next.spec과 같은 '다음 선수' 실험군 ID
+// 카드를 두고, 은퇴 1~3회에는 '다음 선수' 버튼(두 번째 은퇴부터)보다 먼저 보인다. 판정 규칙은 app-core retireTeamBridge.test.ts가 고정한다.
+const PROFILE_ID = 'e2e-next-0';
 
 const json = (body: unknown, status = 200) => ({
   status,
@@ -40,7 +40,7 @@ async function stub(
     r.fulfill(
       json({
         data: {
-          id: TREATMENT_ID,
+          id: PROFILE_ID,
           linked: { google: !!(o.state?.google ?? o.google), toss: false, apple: false },
           googleEmailMasked: (o.state?.google ?? o.google) ? 'e***@example.com' : null,
           recoveryCodeIssuedAt: null,
@@ -87,11 +87,30 @@ async function stub(
   return calls;
 }
 
-async function retire(page: Page, age = 34) {
+async function retire(page: Page, { first = false } = {}) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  if (!first)
+    await page.addInitScript(() => {
+      // 앞서 은퇴한 선수 한 명(이번이 두 번째 은퇴). 화면을 다시 열어도 덮어쓰지 않는다.
+      if (!localStorage.getItem('ft_hof'))
+        localStorage.setItem(
+          'ft_hof',
+          JSON.stringify([
+            {
+              id: 'e2e-old',
+              name: '앞선 선수',
+              pos: 'DF',
+              score: 10,
+              apps: 1,
+              goals: 0,
+              assists: 0,
+            },
+          ]),
+        );
+    });
   await resumeWithSave(page, {
     pending: { type: 'market', res: null, m: null },
-    age,
+    age: 34,
     pos: 'DF',
     dpos: 'CB',
     focus: ['def', 'phy'],
@@ -104,7 +123,7 @@ async function retire(page: Page, age = 34) {
 
 const card = (page: Page) => page.locator('[data-retire-bridge]');
 
-test('로그인하지 않은 첫 은퇴: 첫 화면에 로그인 카드가 먼저 오고 아래 다음 선수는 숨긴다', async ({
+test('로그인하지 않은 두 번째 은퇴: 첫 화면에 로그인 카드가 먼저 오고 아래 다음 선수는 숨긴다', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -114,7 +133,7 @@ test('로그인하지 않은 첫 은퇴: 첫 화면에 로그인 카드가 먼�
   await expect(card(page)).toBeInViewport();
   await expect(card(page).getByRole('heading')).toHaveText('이 선수로 내 팀 만들기');
   await expect(card(page).locator('[data-act="bridge-login"]')).toBeVisible();
-  // 다음 선수 실험군이라도 이번에는 카드가 먼저다. 카드 안 글자 버튼으로 같은 길을 둔다.
+  // 다음 선수를 받는 사람이라도 이번에는 카드가 먼저다. 카드 안 글자 버튼으로 같은 길을 둔다.
   await page.waitForTimeout(600);
   await expect(page.locator('[data-act="next-run"]')).toHaveCount(0);
   await expect(card(page).locator('[data-act="bridge-next"]')).toBeVisible();
@@ -124,6 +143,15 @@ test('로그인하지 않은 첫 은퇴: 첫 화면에 로그인 카드가 먼�
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(over).toBeLessThanOrEqual(0);
   await page.screenshot({ path: test.info().outputPath('retire-bridge-login-390.png') });
+});
+
+test('로그인하지 않은 첫 은퇴: 카드만 있고 다음 선수 길은 없다', async ({ page }) => {
+  await stub(page, {});
+  await retire(page, { first: true });
+  await expect(card(page)).toHaveAttribute('data-retire-bridge', 'login');
+  await page.waitForTimeout(600);
+  await expect(page.locator('[data-act="next-run"]')).toHaveCount(0);
+  await expect(card(page).locator('[data-act="bridge-next"]')).toHaveCount(0);
 });
 
 test('로그인을 마치면 은퇴 선수 상세가 아니라 내 팀 만들기 화면으로 간다', async ({ page }) => {

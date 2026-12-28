@@ -32,7 +32,12 @@ import {
   viewFromGame,
 } from '../../game/host';
 import { go, openHof, goNew, goNextRun } from '../../game/nav';
-import { nextRunArm, nextRunExpShare } from '@offside/app-core/retireNext';
+import {
+  nextRunEligible,
+  nextRunOn,
+  retireOrder,
+  type RetireOrder,
+} from '@offside/app-core/retireNext';
 import { ActionBar } from '../../ui/ActionBar';
 import { takeGoalResult, careerGoal, youthRole } from '@offside/app-core/careerGoal';
 import { hofText } from '@offside/app-core/i18n/ko/hof';
@@ -90,9 +95,10 @@ function useTeamBridge(cid: string, retires: number) {
     upload: retirementUploadStatus(cid).state,
     retires,
   });
-  /** '다음 선수' 실험 배정 전에 이번 은퇴에서 카드가 먼저인지 정한다(로그인한 사람은 팀 여부를 최대 3초 기다린다). */
+  /** '다음 선수'를 정하기 전에 이번 은퇴에서 카드가 먼저인지 본다(계정과 팀을 각각 최대 3초 기다린다). */
   const firstNow = async (): Promise<boolean> => {
     if (!on || retires > BRIDGE_FIRST_RETIRES) return false;
+    await Promise.race([freshAccount(), new Promise((r) => setTimeout(r, 3000))]);
     const acc = retireAccount(accountCache.value);
     let t: BridgeTeam = team;
     if (acc === 'member')
@@ -115,28 +121,17 @@ function useTeamBridge(cid: string, retires: number) {
  * T-11-669 은퇴 화면 실험(기본 꺼짐, 웹 Retired.svelte와 같은 규칙). 서버 최신 밸런스의 retireExpShare가 0이면 아무것도
  * 하지 않는다(계정도 묻지 않는다). 켜져 있으면 프로필 ID로 고정 배정하고 실험군만 맨 위 대표 장면 · 다음 행동을 본다.
  */
-function useRetireExperiment(
-  cid: string,
-  firstRetire: boolean,
-  bridgeFirst: () => Promise<boolean>,
-) {
+function useRetireExperiment(cid: string, order: RetireOrder) {
   const t0 = useRef(Date.now());
   const [arm, setArm] = useState<RetireArm | null>(null);
   const [scenes, setScenes] = useState<RetireScene[]>([]);
-  // T-11-856 '다음 판' 실험(기본 꺼짐). 실험군만 아래 고정 줄에 '다음 선수'를 본다. 대조군은 노출만 남긴다.
-  const [nextArm, setNextArm] = useState<RetireArm | null>(null);
-  // T-11-898 '다음 선수' 실험군인데 이번에 팀 카드에 밀린 사람(카드 안 글자 버튼으로 같은 길을 둔다, 실험 노출은 남기지 않는다).
-  const [bridgedNext, setBridgedNext] = useState(false);
-  const bridgeFirstRef = useRef(bridgeFirst);
-  bridgeFirstRef.current = bridgeFirst;
   const st = useRef({ left: false, interacted: false, arm: null as RetireArm | null });
   const { value: profile } = useSnapshot(accountCache);
   const account = retireAccount(profile as typeof accountCache.value);
 
   useEffect(() => {
     const share = retireExpShare(latestBalance());
-    const nextShare = nextRunExpShare(latestBalance());
-    if ((share <= 0 && nextShare <= 0) || !cid) return;
+    if (share <= 0 || !cid) return;
     let alive = true;
     void (async () => {
       // 처음이거나 5분 지난 캐시면 다시 확인이 끝날 때까지(최대 3초) 기다린다. 못 받았거나 옛 캐시만 남았거나
@@ -146,14 +141,6 @@ function useRetireExperiment(
       if (!alive || !accountFresh()) return;
       const p = accountCache.value;
       const id = p && p !== 'error' ? p.id : null;
-      const n = nextRunArm(id, nextShare);
-      const bridged = n ? await bridgeFirstRef.current() : false;
-      if (!alive) return;
-      if (n && bridged) setBridgedNext(n === 'treatment');
-      else if (n && gen === accountGeneration()) {
-        setNextArm(n);
-        retireNext.view({ arm: n, cid, order: firstRetire ? 'first' : 'repeat' });
-      }
       const a = retireArm(id, share);
       if (!a || !id) return;
       let picked: RetireScene[] = [];
@@ -172,7 +159,7 @@ function useRetireExperiment(
         retireExp.view({
           arm: a,
           cid,
-          order: firstRetire ? 'first' : 'repeat',
+          order,
           upload: retirementUploadStatus(cid).state,
           account: retireAccount(accountCache.value),
           scenes: picked.length,
@@ -194,7 +181,6 @@ function useRetireExperiment(
     return () => {
       alive = false;
       sub.remove();
-      retireNext.end();
       const s = st.current;
       if (s.arm && !s.left)
         retireExp.leave(s.arm, {
@@ -204,12 +190,42 @@ function useRetireExperiment(
         });
       else retireExp.end();
     };
-  }, [cid, firstRetire]);
+  }, [cid, order]);
 
   const touched = () => {
     st.current.interacted = true;
   };
-  return { arm, scenes, account, touched, nextArm, bridgedNext };
+  return { arm, scenes, account, touched };
+}
+
+/**
+ * T-11-856 '다음 판'(밸런스 nextRunExpShare, 0이면 끔, 웹 Retired.svelte와 같은 규칙). 두 번째 은퇴부터 아래 고정 줄에
+ * '다음 선수'를 둔다. 첫 은퇴는 노출만 남기고, 팀 카드가 먼저면 노출도 남기지 않는다.
+ */
+function useNextRun(cid: string, retires: number, bridgeFirst: () => Promise<boolean>) {
+  const latest = useMemo(() => latestBalance(), []);
+  const on = nextRunOn(latest);
+  const order = retireOrder(retires);
+  const [shown, setShown] = useState(false);
+  const bridgeFirstRef = useRef(bridgeFirst);
+  bridgeFirstRef.current = bridgeFirst;
+  useEffect(() => {
+    if (!on || !cid) return;
+    let alive = true;
+    void (async () => {
+      const bridged = await bridgeFirstRef.current();
+      if (!alive || bridged) return;
+      setShown(true);
+      retireNext.view({ cid, order });
+    })();
+    return () => {
+      alive = false;
+      retireNext.end();
+    };
+  }, [on, cid, order]);
+  /** eligible: 버튼을 받는 사람(팀 카드 안 글자 버튼) · shown: 아래 고정 줄에 그릴 때. */
+  const eligible = nextRunEligible(latest, retires);
+  return { eligible, shown: eligible && shown };
 }
 
 export default function Retired() {
@@ -219,11 +235,13 @@ export default function Retired() {
   const v = useMemo(() => (hasG ? viewFromGame(appState.G!) : null), [snap.G]);
   // T-11-611 첫 은퇴에만 내 구단으로 가는 길을 함께 보여 준다(서버 요청 없이 기기 기록으로 판단).
   const history = useMemo(() => loadHOF(), [snap.G?.cid]);
-  const firstRetire = history.length <= 1;
+  const order = retireOrder(history.length);
+  const firstRetire = order === 'first';
   const cid = appState.G?.cid ?? '';
   const retires = history.length;
   const bridge = useTeamBridge(cid, retires);
-  const exp = useRetireExperiment(cid, firstRetire, bridge.firstNow);
+  const exp = useRetireExperiment(cid, order);
+  const nextRun = useNextRun(cid, retires, bridge.firstNow);
   const bridgeFirst = !!bridge.view?.first;
   const observed = useRef<string | null>(null);
   useEffect(() => {
@@ -247,11 +265,11 @@ export default function Retired() {
   };
   const onNext = () => {
     exp.touched();
-    retireNext.click('treatment', 'next');
-    goNextRun((cta) => retireNext.click('treatment', cta));
+    retireNext.click('next');
+    goNextRun((cta) => retireNext.click(cta));
   };
-  const next = exp.nextArm === 'treatment' && !bridgeFirst ? onNext : undefined;
-  // T-11-856 실험군은 아래 고정 줄에 '다음 선수'. 공유 바가 있으면 홈 버튼 자리에 넣고(공유 버튼은 그대로), 없으면 이 버튼만.
+  const next = nextRun.shown && !bridgeFirst ? onNext : undefined;
+  // T-11-856 두 번째 은퇴부터 아래 고정 줄에 '다음 선수'. 공유 바가 있으면 홈 버튼 자리에 넣고(공유 버튼은 그대로), 없으면 이 버튼만.
   const footer = v.shareId ? (
     <ShareBar id={v.shareId} next={next} />
   ) : next ? (
@@ -273,7 +291,7 @@ export default function Retired() {
             go('team');
           }}
           onNext={
-            bridge.view.first && exp.bridgedNext
+            bridge.view.first && nextRun.eligible
               ? () => {
                   exp.touched();
                   goNextRun(() => {});

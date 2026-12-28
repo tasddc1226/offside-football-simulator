@@ -187,6 +187,10 @@ GA4(속성 OFFSIDE - Production, 2026-11-16~11-29, 14일)와 ops D1 `kpi_daily`�
 
 ### 1.7a PR-1 구현 메모 (T-11-856)
 
+> **T-11-996(2026-12-28): 실험은 끝났다.** 지금 규칙은 `nextRunExpShare`가 0보다 크면 두 번째 은퇴(`retire_order=repeat`)부터 모두에게
+> '다음 선수'를 보이고, 첫 은퇴는 옛 대조군 화면이다. 배정 코드(`nextRunArm` · `expArm`)는 지웠고 계측은
+> `exp_id=retire_next_repeat` · `arm=rollout`이다. 아래는 실험 당시의 기록이다.
+
 - 실험 배정은 `expArm`(`retireExperiment.ts`)로 실험 이름 `retire_next_v1`, 밸런스 키 `nextRunExpShare`(기본 0). T-11-669의
   `retireArmOf`는 FNV-1a 결과의 `% 2`로 군을 정해 맨 아래 비트가 글자 코드 홀짝만 따랐다. 그대로 쓰면 실험 이름을 바꿔도 군이
   T-11-669와 같아지므로, 새 실험은 FNV-1a 뒤에 murmur3 fmix32로 섞는다(옛 실험 배정은 그대로).
