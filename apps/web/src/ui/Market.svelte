@@ -97,6 +97,7 @@
   import { tradeValue } from '@offside/contracts/card-enhance';
   import { RELEASE_MAX } from '@offside/contracts/market-value';
   import { enhanceLossNote, enhanceSellNote } from '@offside/app-core/cardEnhance';
+  import { focusTrainingText } from '@offside/app-core/i18n/ko/focusTraining';
 
   const local = localCareerNames();
   // T-11-442 상점의 '방출하러 가기'로 오면 방출 화면부터 연다.
@@ -556,6 +557,7 @@
             </dl>
             <p class="muted fs-sm">{L.sellHelp}</p>
             {#if enhanceSellNote(selling.enhance)}<p class="muted fs-sm" data-sell-enhance>{enhanceSellNote(selling.enhance)}</p>{/if}
+            {#if me.rules.focusTraining}<p class="muted fs-sm" data-sell-focus>{focusTrainingText.sellLoses}</p>{/if}
             {#if error}<p class="mk-err" role="alert">{error}</p>{/if}
             <button class="btn btn-primary btn-block" data-act="list" disabled={busy || !!quote.error} onclick={() => run(() => createListing(selling!.careerId, sellPrice), MARKET_TOAST.listed)}>
               {L.listFor({ price: fmtValue(sellPrice) })}

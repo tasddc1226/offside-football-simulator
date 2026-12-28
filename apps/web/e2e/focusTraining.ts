@@ -1,6 +1,5 @@
 import {
   FOCUS_COACHES,
-  FOCUS_RULES,
   focusApply,
   focusFreshRun,
   focusNext,
@@ -41,6 +40,12 @@ export type Opt = {
   /** 옛 방식으로 시작한다(자정에 열린 창). go()로 새 방식이 된다. */
   legacy?: boolean;
   rookie?: { until: string; scale: number };
+  /** 훈련이 끝난 시도 · 멈추기 응답에 싣는 새 칭호. */
+  titles?: string[];
+  /** 카드 셰이더까지 그린다. 기본은 WebGL 없이 정지 그림으로 돌려 소프트웨어 렌더링을 기다리지 않는다. */
+  gl?: boolean;
+  /** 카드 이름(캡처용). */
+  name?: string;
 };
 const err = (reason: string, status = 409) => ({
   status,
@@ -50,6 +55,17 @@ const err = (reason: string, status = 409) => ({
 
 /** 집중 훈련 서버 모형. */
 export async function serve(page: Page, opt: Opt = {}) {
+  if (!opt.gl)
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
+      (HTMLCanvasElement.prototype as { getContext: unknown }).getContext = function (
+        this: HTMLCanvasElement,
+        type: string,
+        ...rest: unknown[]
+      ) {
+        return type === 'webgl2' ? null : real.call(this, type, ...rest);
+      };
+    });
   let level = opt.run?.level ?? opt.level ?? 0;
   let card: FocusCard = { focus: 0, zone: 0, miss: 0, ...opt.card };
   let run: ({ id: string; coach: FocusCoach } & FocusRunState) | null = opt.run
@@ -131,6 +147,7 @@ export async function serve(page: Page, opt: Opt = {}) {
         end: out.end,
         balance,
         focus: focus(),
+        ...(out.end && opt.titles ? { titles: opt.titles } : {}),
       });
     }
     if (s.delay) await new Promise((done) => setTimeout(done, s.delay));
@@ -163,7 +180,13 @@ export async function serve(page: Page, opt: Opt = {}) {
           current: 1,
           seasons: [{ id: 1, name: '시즌 1' }],
           team: null,
-          players: [{ ...PLAYER, ...(level ? { enhance: level } : {}) }],
+          players: [
+            {
+              ...PLAYER,
+              ...(opt.name ? { publicName: opt.name } : {}),
+              ...(level ? { enhance: level } : {}),
+            },
+          ],
           lastManager: null,
           matchesLeft: 10,
           matchesPerDay: 10,
@@ -207,7 +230,9 @@ export async function serve(page: Page, opt: Opt = {}) {
     if (path === `${base}/focus/stop`) {
       s.stops++;
       run = null;
-      return r.fulfill(ok({ balance, focus: focus() }));
+      return r.fulfill(
+        ok({ balance, focus: focus(), ...(opt.titles ? { titles: opt.titles } : {}) }),
+      );
     }
     return r.fulfill({ status: 503, body: '' });
   });

@@ -274,6 +274,7 @@
       return;
     }
     info = { ...info, balance: r.data.balance, focus: r.data.focus };
+    titles = enhanceTitleText(r.data.titles);
     const now = r.data.focus.card.level;
     last = { why: 'stop', from: start, to: now };
     say(at > start ? 'up' : 'keep', at > start ? L.fixedAt({ lv: now }) : L.stopped, gainText(start, now));
@@ -405,7 +406,7 @@
       : next.fallTo < level
         ? { text: L.firstDown({ lv: next.fallTo }), bad: true }
         : { text: L.firstDownSame({ lv: next.fallTo }) };
-    return [...(last ? [{ text: `${LAST[last.why]()} (+${last.from} → +${last.to})` }] : []), first];
+    return [...(last ? [{ text: last.from === last.to ? LAST[last.why]() : `${LAST[last.why]()} (+${last.from} → +${last.to})` }] : []), first];
   });
   const goText = $derived.by(() => {
     if (maxed || !next) return { main: L.endMax, sub: '', list: '' };
@@ -525,102 +526,102 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <dialog class="tr" bind:this={dialog} aria-label={L.sceneAria} {onclose} onkeydown={keydown} onkeyup={keyup} data-training data-scene={sceneKind} data-busy={busy ? '' : undefined} data-zone={hot ? '' : undefined} data-sure={next?.sure ? '' : undefined}>
-  <div class="cam" bind:this={cam}>
-    <div class="stage" bind:this={stage} aria-hidden="true"></div>
-    <section class="board" bind:this={board} aria-label={L.boardAria}>
-      <div class="r1"><h2>{name}</h2><b class="num lv" data-training-level>+{level}</b><button type="button" class="x" aria-label={CE.close} onclick={() => dialog.close()} data-act="training-close">×</button></div>
-      <div class="r2"><span>{L.value}</span><b class="num" data-training-value>{fmtValue(value)}</b></div>
-      <div class="r3">
-        <div class="res"><b role="status" data-k={msg.kind || undefined} data-training-result={msg.kind}>{msg.text}</b><small class="num">{msg.gain}</small></div>
-        <div class="fo">
-          <span>{L.focus} <b class="num" data-training-focus>{maxed ? '' : inZone ? L.zoneReady({ n: focus.card.zone }) : L.focusCount({ n: focus.card.focus, max: FOCUS_RULES.focusMax })}</b></span>
-          <div class="cells" role="meter" aria-label={L.focus} aria-valuemin={0} aria-valuemax={FOCUS_RULES.focusMax} aria-valuenow={inZone ? FOCUS_RULES.focusMax : focus.card.focus}>{#each { length: FOCUS_RULES.focusMax }, i (i)}<i class:on={inZone || i < focus.card.focus}></i>{/each}</div>
-          <small class="sure" data-training-sure={focus.card.sureLeft ?? ''}>{maxed || focus.card.sureLeft === null ? '' : next?.sure ? L.sureNow : L.sureLeft({ n: focus.card.sureLeft })}</small>
+  <div class="t-cam" bind:this={cam}>
+    <div class="t-stage" bind:this={stage} aria-hidden="true"></div>
+    <section class="t-board" bind:this={board} aria-label={L.boardAria}>
+      <div class="t-r1"><h2>{name}</h2><b class="t-num t-lv" data-training-level>+{level}</b><button type="button" class="t-x" aria-label={CE.close} onclick={() => dialog.close()} data-act="training-close">×</button></div>
+      <div class="t-r2"><span>{L.value}</span><b class="t-num" class:t-long={fmtValue(value).length > 9} data-training-value>{fmtValue(value)}</b></div>
+      <div class="t-r3">
+        <div class="t-res"><b role="status" data-k={msg.kind || undefined} data-training-result={msg.kind}>{msg.text}</b><small class="t-num">{msg.gain}</small></div>
+        <div class="t-fo">
+          <span>{L.focus} <b class="t-num" data-training-focus>{maxed ? '' : inZone ? L.zoneReady({ n: focus.card.zone }) : L.focusCount({ n: focus.card.focus, max: FOCUS_RULES.focusMax })}</b></span>
+          <div class="t-cells" role="meter" aria-label={L.focus} aria-valuemin={0} aria-valuemax={FOCUS_RULES.focusMax} aria-valuenow={inZone ? FOCUS_RULES.focusMax : focus.card.focus}>{#each { length: FOCUS_RULES.focusMax }, i (i)}<i class:t-on={inZone || i < focus.card.focus}></i>{/each}</div>
+          <small class="t-sure" data-training-sure={focus.card.sureLeft ?? ''}>{maxed || focus.card.sureLeft === null ? '' : next?.sure ? L.sureNow : L.sureLeft({ n: focus.card.sureLeft })}</small>
         </div>
       </div>
       {#if next}
-        <dl class="odds">
+        <dl class="t-odds">
           {#each ORDER as k (k)}
-            <div style:--c="var(--{k})"><dt>{k === 'great' ? L.greatStep({ n: next.greatTo - level }) : focusKindName(k)}</dt><dd class:lit={(k === 'up' || k === 'great') && next.odds[k] > next.base[k]} data-training-odds={k}>{focusPct(next.odds[k])}</dd></div>
+            <div style:--c="var(--{k})"><dt>{k === 'great' ? L.greatStep({ n: next.greatTo - level }) : focusKindName(k)}</dt><dd class:t-lit={(k === 'up' || k === 'great') && next.odds[k] > next.base[k]} data-training-odds={k}>{focusPct(next.odds[k])}</dd></div>
           {/each}
         </dl>
-        <div class="line" aria-hidden="true">{#each ORDER as k (k)}<i style:background="var(--{k})" style:width="{next.odds[k] / 100}%"></i>{/each}</div>
+        <div class="t-line" aria-hidden="true">{#each ORDER as k (k)}<i style:background="var(--{k})" style:width="{next.odds[k] / 100}%"></i>{/each}</div>
       {/if}
-      <div class="foot" data-training-foot>
-        {#if block}<p><b class="dn" data-training-block>{block}</b></p>{:else}<p>{#each foot as f, i (i)}{#if i}{DOT}{/if}<span class:dn={f.bad}>{f.text}</span>{/each}</p>{/if}
-        {#if !maxed}<p>{focusCoachName(coachNow)}{#if run}{DOT}{L.triesOf({ n: run.tries, max: FOCUS_RULES.maxTries })}{:else if rookieText}{DOT}<span data-training-rookie>{rookieText}</span>{/if}</p>{/if}
+      <div class="t-foot" data-training-foot>
+        {#if block}<p><b class="t-dn" data-training-block>{block}</b></p>{:else}<p>{#each foot as f, i (i)}{#if i}{DOT}{/if}<span class:t-dn={f.bad}>{f.text}</span>{/each}</p>{/if}
+        {#if !maxed}<p>{focusCoachName(coachNow)}{#if run}{DOT}{L.triesOf({ n: run.tries, max: FOCUS_RULES.maxTries })}{:else if rookieText && next?.listCost}{DOT}<span data-training-rookie>{rookieText}</span>{/if}</p>{/if}
       </div>
-      <div class="why" role="status">
-        {#if titles}<p class="title" data-training-title>{titles}</p>
-        {:else if rankHint}<p data-enhance-rank="rank_short">{rankHint} <button type="button" class="link" onclick={goRank} data-act="enhance-rank">{CE.rankIncomeGo} ›</button></p>
+      <div class="t-why" role="status">
+        {#if titles}<p class="t-title" data-training-title>{titles}</p>
+        {:else if rankHint}<p data-enhance-rank="rank_short">{rankHint} <button type="button" class="t-link" onclick={goRank} data-act="enhance-rank">{CE.rankIncomeGo} ›</button></p>
         {:else}{#each why as w (w.why)}<p data-training-why><b>{w.why}</b> <span data-k={w.good ? 'up' : 'down'}>{w.change}</span></p>{/each}{/if}
       </div>
     </section>
-    <div class="arena" bind:this={arena}>
+    <div class="t-arena" bind:this={arena}>
       <!-- 카드를 눌러 치기. 키보드(Enter · Space)는 창의 keydown이 받는다. -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->
-      <div class="hit" bind:this={hitArea} role="button" tabindex="0" aria-label={L.cardAria({ name, ovr: card.peak, lv: level })} aria-disabled={!canHit} onpointerdown={press} onclick={() => void go()} oncontextmenu={(e) => e.preventDefault()} data-training-hit data-act="training-card"></div>
+      <div class="t-hit" bind:this={hitArea} role="button" tabindex="0" aria-label={L.cardAria({ name, ovr: card.peak, lv: level })} aria-disabled={!canHit} onpointerdown={press} onclick={() => void go()} oncontextmenu={(e) => e.preventDefault()} data-training-hit data-act="training-card"></div>
     </div>
   </div>
-  <footer class="hud">
-    <div class="funds"><small>{CE.balance}</small><b class="num" data-training-funds>{fundsText(info.balance)}</b></div>
-    <div class="btns">
-      <button type="button" class="tb" onclick={() => void stop()} data-act="training-stop">
+  <footer class="t-hud">
+    <div class="t-funds"><small>{CE.balance}</small><b class="t-num" data-training-funds>{fundsText(info.balance)}</b></div>
+    <div class="t-btns">
+      <button type="button" class="t-tb" onclick={() => void stop()} data-act="training-stop">
         {#if autoOn}{L.autoStop}{:else if run}{@render strike(L.stop, `+${level} ${gained > 0 ? L.fixed : L.same}`, '')}{:else}{@render strike(L.coachChange, focusCoachName(coach), '')}{/if}
       </button>
-      <button type="button" class="tb main" aria-disabled={!canHit} onpointerdown={press} onclick={() => void go()} oncontextmenu={(e) => e.preventDefault()} data-training-hit data-act="training-go">{@render strike(goText.main, goText.sub, goText.list)}</button>
+      <button type="button" class="t-tb t-main" aria-disabled={!canHit} onpointerdown={press} onclick={() => void go()} oncontextmenu={(e) => e.preventDefault()} data-training-hit data-act="training-go">{@render strike(goText.main, goText.sub, goText.list)}</button>
     </div>
-    <div class="tips">
+    <div class="t-tips">
       <button type="button" onclick={openMenu} data-act="training-menu">{L.menu}</button>
       <button type="button" aria-pressed={sound} onclick={toggleSound} data-act="training-sound">{sound ? L.soundOn : L.soundOff}</button>
-      <span class="keys">{L.keys}</span>
+      <span class="t-keys">{L.keys}</span>
     </div>
   </footer>
 
-  <dialog class="sheet" bind:this={setup} aria-labelledby="training-setup" data-training-setup>
+  <dialog class="t-pane" bind:this={setup} aria-labelledby="training-setup" data-training-setup>
     <h2 id="training-setup">{L.title}</h2>
-    <p class="mut">{L.lead}</p>
-    {#if rookieText}<p class="mut">{rookieText}</p>{/if}
+    <p class="t-mut">{L.lead}</p>
+    {#if rookieText}<p class="t-mut">{rookieText}</p>{/if}
     <fieldset>
       <legend>{L.coachLabel}</legend>
       {#each FOCUS_COACHES as c (c)}
         {@const o = focus.coaches.find((x) => x.coach === c)?.next.odds}
-        <label class="coach">
+        <label class="t-coach">
           <input type="radio" name="training-coach" value={c} bind:group={coach} data-training-coach={c} />
           <span>
             <b>{focusCoachName(c)}</b>
-            {#if o}<em>{#if o.great}{focusKindName('great')} {focusPct(o.great)} · {/if}{focusKindName('up')} {focusPct(o.up)} · {focusKindName('down')} {focusPct(o.down)}</em>{/if}
+            {#if o}<em>{#if o.great}{focusKindName('great')} {focusPct(o.great)}{DOT}{/if}{focusKindName('up')} {focusPct(o.up)} · {focusKindName('down')} {focusPct(o.down)}</em>{/if}
             {focusCoachNote(c)}
           </span>
         </label>
       {/each}
     </fieldset>
-    <button type="button" class="tb main" onclick={() => void pickCoach()} data-act="training-coach-ok">{L.coachPick}</button>
+    <button type="button" class="t-tb t-main" onclick={() => void pickCoach()} data-act="training-coach-ok">{L.coachPick}</button>
   </dialog>
 
-  <dialog class="sheet side" bind:this={menu} aria-label={L.menu} onclose={() => (mineOpen = false)} data-training-menu>
-    <div class="tabs" role="tablist" tabindex="-1" onkeydown={moveTab}>
+  <dialog class="t-pane t-side" bind:this={menu} aria-label={L.menu} onclose={() => (mineOpen = false)} data-training-menu>
+    <div class="t-tabs" role="tablist" tabindex="-1" onkeydown={moveTab}>
       {#each TABS as t (t)}<button type="button" role="tab" aria-selected={tab === t} tabindex={tab === t ? 0 : -1} onclick={() => openTab(t)} data-training-tab={t}>{tabName(t)}</button>{/each}
     </div>
-    <div role="tabpanel" aria-label={tabName(tab)} class="panel">
+    <div role="tabpanel" aria-label={tabName(tab)} class="t-panel">
       {#if tab === 'auto'}
         <p>{L.autoNote}</p>
-        <label class="pick">{L.autoStopAt}
+        <label class="t-pick">{L.autoStopAt}
           <select bind:value={autoUntil} data-training-until>
             {#each [1, 2, 3] as n (n)}<option value={n}>{L.autoUntil({ n })}</option>{/each}
             <option value={99}>{L.autoUntilEnd}</option>
           </select>
         </label>
-        <label class="chk"><input type="checkbox" bind:checked={fast} data-training-fast />{L.autoFast}</label>
-        {#if block}<p class="dn">{block}</p>{/if}
-        <button type="button" class="tb main" disabled={busy || !canHit} onclick={() => void auto()} data-act="training-auto">{run ? L.autoResume : L.autoStart}</button>
+        <label class="t-chk"><input type="checkbox" bind:checked={fast} data-training-fast />{L.autoFast}</label>
+        {#if block}<p class="t-dn">{block}</p>{/if}
+        <button type="button" class="t-tb t-main" disabled={busy || !canHit} onclick={() => void auto()} data-act="training-auto">{run ? L.autoResume : L.autoStart}</button>
       {:else if tab === 'record'}
         {#if mine === null}
           <Skeleton height={96} />
         {:else if mine === 'error'}
-          <p class="mut">{CE.statsFail}</p>
+          <p class="t-mut">{CE.statsFail}</p>
         {:else if !mine.view}
-          <p class="mut" data-training-mine-empty>{CE.mineEmpty}</p>
+          <p class="t-mut" data-training-mine-empty>{CE.mineEmpty}</p>
         {:else}
           <p data-training-mine>{mine.view.summary}</p>
           {#each mine.tally as t (t)}<p>{t}</p>{/each}
@@ -628,16 +629,16 @@
             <thead><tr><th>{CE.mineStep}</th><th>{CE.mineTries}</th><th>{CE.mineSuccess}</th><th>{CE.mineExpected}</th></tr></thead>
             <tbody>{#each mine.view.lines as l (l.from)}<tr><td>+{l.from}</td><td>{l.tries}</td><td>{l.success}</td><td>{l.expected}</td></tr>{/each}</tbody>
           </table>
-          <p class="mut">{mine.view.spent}<br />{CE.mineNote}{#if mine.view.since} {mine.view.since}{/if}</p>
+          <p class="t-mut">{mine.view.spent}<br />{CE.mineNote}{mine.view.since ? ` ${mine.view.since}` : ''}</p>
         {/if}
-        <button type="button" class="link" onclick={openOdds} data-act="enhance-odds">{CE.statsMore} ›</button>
+        <button type="button" class="t-link" onclick={openOdds} data-act="enhance-odds">{CE.statsMore} ›</button>
       {:else}
         <p>{CE.effectNote}</p>
         {#each focusRuleLines() as line (line)}<p>{line}</p>{/each}
         <p>{L.gaugeMoved}</p>
         {#each FOCUS_COACHES as c (c)}
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <div class="wide" tabindex="0" role="group" aria-label={focusCoachName(c)}>
+          <div class="t-wide" tabindex="0" role="group" aria-label={focusCoachName(c)}>
             <table>
               <thead><tr><th>{focusCoachName(c)} (%)</th>{#each { length: ENHANCE_MAX }, i (i)}<th>+{i}</th>{/each}</tr></thead>
               <tbody>
@@ -650,115 +651,117 @@
         {/each}
       {/if}
     </div>
-    <button type="button" class="tb" onclick={() => menu.close()} data-act="training-menu-close">{CE.close}</button>
+    <button type="button" class="t-tb" onclick={() => menu.close()} data-act="training-menu-close">{CE.close}</button>
   </dialog>
 </dialog>
 
 <style>
   /* 밤의 훈련장: 화면 전체를 쓰고 밝은 테마에서도 어둡게 둔다. */
   .tr{--ink:#f4efe0;--mut:#b7ad95;--great:#ffc94d;--up:#6fe3a8;--keep:#c9cfc9;--down:#ff7a6b;--main:#d99a12;--main-ink:#241700;--panel:#171d1a;--edge:#ffffff24;--hud:116px;--cell:#ffd98a;color-scheme:dark;
-    position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;overscroll-behavior:contain;background:#121313;color:var(--ink);font-size:15px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none;touch-action:manipulation;}
+    position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:clip;overscroll-behavior:contain;background:#121313;color:var(--ink);font-size:15px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none;touch-action:manipulation;}
   .tr:not([open]){display:none;}
   .tr::backdrop{background:#121313;}
   .tr :global(*){box-sizing:border-box;}
   .tr button,.tr select{font:inherit;color:inherit;}
   .tr p,.tr h2,.tr dl,.tr dd{margin:0;}
   .tr :focus-visible{outline:3px solid #ffe08a;outline-offset:2px;}
-  .num{font-family:var(--display);font-variant-numeric:tabular-nums;}
-  .mut{color:var(--mut);font-size:13px;}
-  .dn{color:var(--down);}
+  .t-num{font-family:var(--display);font-variant-numeric:tabular-nums;}
+  .t-mut{color:var(--mut);font-size:13px;}
+  .t-dn{color:var(--down);}
   [data-k='great']{color:var(--great);}
   [data-k='up']{color:var(--up);}
   [data-k='keep']{color:var(--keep);}
   [data-k='down']{color:var(--down);}
-  .cam{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) calc(var(--hud) + env(safe-area-inset-bottom));}
+  .t-cam{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) calc(var(--hud) + env(safe-area-inset-bottom));}
 
   /* 정보판: 검게 칠한 쇠판 */
-  .board{position:relative;z-index:2;margin:calc(12px + env(safe-area-inset-top)) 12px 0;padding:12px 16px 10px;border-radius:3px;background:linear-gradient(176deg,#1d2722,#141b17);border:1px solid #38423c;border-bottom-color:#0a0e0c;box-shadow:0 10px 18px #0009;}
-  .r1,.r2,.r3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
-  .r1 h2{flex:1;min-width:0;font:700 21px/1.15 var(--body);color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .lv{font-size:32px;font-weight:700;line-height:1;}
-  .x{flex:none;align-self:center;width:44px;height:44px;margin:-12px -14px -10px -6px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer;}
-  .r2 span,.fo>span{font-size:12px;color:var(--mut);}
-  .r2 b{font-size:36px;font-weight:700;line-height:1.08;color:#fff6da;}
-  .r3{align-items:flex-start;min-height:42px;margin-top:2px;}
-  .res{min-width:0;}
-  .res b{display:block;font-size:16px;line-height:1.3;min-height:21px;}
-  .res small{display:block;font-size:15px;color:var(--mut);font-weight:600;line-height:1.2;min-height:18px;}
-  .fo{flex:none;max-width:58%;text-align:right;}
-  .fo>span b{font-size:16px;font-weight:600;color:var(--ink);}
-  .cells{display:flex;gap:4px;margin-top:4px;justify-content:flex-end;}
-  .cells i{width:15px;height:8px;background:#0b1510;box-shadow:inset 0 0 0 1px #ffffff26;}
-  .cells i.on{background:var(--cell);}
-  [data-zone] .cells i.on{background:#ff7a2a;}
-  .sure{display:block;margin-top:4px;font-size:12px;line-height:1.2;color:var(--ink);}
-  [data-sure] .sure{color:#ffd75e;font-weight:700;}
-  .odds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 8px !important;text-align:center;}
-  .odds div{min-width:0;border-top:2px solid var(--c);padding-top:5px;}
-  .odds dt{font-size:12px;color:var(--c);line-height:1.2;}
-  .odds dd{font:700 21px/1.1 var(--display);font-variant-numeric:tabular-nums;color:var(--ink);}
-  .odds dd.lit{color:var(--great);}
-  [data-sure] .odds dd[data-training-odds='up']{color:#ffd75e;}
-  .line{display:flex;height:4px;overflow:hidden;background:#0008;}
-  .line i{height:100%;transition:width .18s;}
-  .foot{margin-top:7px;font-size:13px;line-height:1.4;min-height:37px;color:#e3dcc6;}
-  .why{min-height:27px;margin-top:6px;padding-top:6px;border-top:1px solid var(--edge);font-size:13px;line-height:1.4;color:#d8d1bd;}
-  .why b{color:var(--ink);}
-  .why span{font-weight:700;}
-  .title{color:var(--great);font-weight:700;}
-  .link{min-height:32px;padding:0;border:0;background:none;color:#ffdf8f;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer;text-align:left;}
+  .t-board{position:relative;z-index:2;margin:calc(12px + env(safe-area-inset-top)) 12px 0;padding:12px 16px 10px;border-radius:3px;background:linear-gradient(176deg,#1d2722,#141b17);border:1px solid #38423c;border-bottom-color:#0a0e0c;box-shadow:0 10px 18px #0009;}
+  .t-r1,.t-r2,.t-r3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+  .t-r1 h2{flex:1;min-width:0;font:700 21px/1.15 var(--body);color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .t-lv{font-size:32px;font-weight:700;line-height:1;}
+  .tr .t-x{flex:none;align-self:center;width:44px;height:44px;margin:-12px -14px -10px -6px;border:0;background:none;font:400 28px/1 var(--body);cursor:pointer;}
+  .t-r2 span,.t-fo>span{font-size:12px;color:var(--mut);}
+  .t-r2 b{font-size:36px;font-weight:700;line-height:1.08;color:#fff6da;white-space:nowrap;}
+  .t-r2 span{white-space:nowrap;}
+  .t-r2 b.t-long{font-size:30px;}
+  .t-r3{align-items:flex-start;min-height:42px;margin-top:2px;}
+  .t-res{min-width:0;}
+  .t-res b{display:block;font-size:16px;line-height:1.3;min-height:21px;}
+  .t-res small{display:block;font-size:15px;color:var(--mut);font-weight:600;line-height:1.2;min-height:18px;}
+  .t-fo{flex:none;max-width:58%;text-align:right;}
+  .t-fo>span b{font-size:16px;font-weight:600;color:var(--ink);}
+  .t-cells{display:flex;gap:4px;margin-top:4px;justify-content:flex-end;}
+  .t-cells i{width:15px;height:8px;background:#0b1510;box-shadow:inset 0 0 0 1px #ffffff26;}
+  .t-cells i.t-on{background:var(--cell);}
+  [data-zone] .t-cells i.t-on{background:#ff7a2a;}
+  .t-sure{display:block;margin-top:4px;font-size:12px;line-height:1.2;color:var(--ink);}
+  [data-sure] .t-sure{color:#ffd75e;font-weight:700;}
+  .t-odds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 8px !important;text-align:center;}
+  .t-odds div{display:flex;flex-direction:column;justify-content:space-between;min-width:0;border-top:2px solid var(--c);padding-top:5px;}
+  .t-odds dt{font-size:12px;color:var(--c);line-height:1.2;}
+  .t-odds dd{font:700 21px/1.1 var(--display);font-variant-numeric:tabular-nums;color:var(--ink);}
+  .t-odds dd.t-lit{color:var(--great);}
+  [data-sure] .t-odds dd[data-training-odds='up']{color:#ffd75e;}
+  .t-line{display:flex;height:4px;overflow:hidden;background:#0008;}
+  .t-line i{height:100%;transition:width .18s;}
+  .t-foot{margin-top:7px;font-size:13px;line-height:1.4;min-height:37px;color:#e3dcc6;}
+  .t-why{min-height:27px;margin-top:6px;padding-top:6px;border-top:1px solid var(--edge);font-size:13px;line-height:1.4;color:#d8d1bd;}
+  .t-why b{color:var(--ink);}
+  .t-why span{font-weight:700;}
+  .t-title{color:var(--great);font-weight:700;}
+  .t-link{min-height:32px;padding:0;border:0;background:none;color:#ffdf8f;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer;text-align:left;}
 
   /* 작업대: 미리 그린 바탕과 받침, 셰이더로 그리는 카드, 미리 그린 망치(scene.ts가 채운다) */
-  .stage{position:absolute;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none;will-change:transform;}
-  .stage>:global(img),.stage>:global(canvas){position:absolute;max-width:none;}
-  .stage :global(.tr-hot){opacity:0;transition:opacity .45s;}
-  .stage:global([data-hot]) :global(.tr-hot){opacity:1;}
-  .stage :global(.tr-tool){position:absolute;transition:filter .45s;}
-  .stage :global(.tr-tool img){position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;max-width:none;will-change:transform;}
-  .stage:global([data-hot]) :global(.tr-tool){filter:brightness(.42) sepia(.5) saturate(1.5);}
-  .arena{position:relative;z-index:3;min-height:0;}
-  .hit{position:absolute;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation;}
-  .hit[aria-disabled='true']{cursor:default;}
+  .t-stage{position:absolute;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none;will-change:transform;}
+  .t-stage>:global(img),.t-stage>:global(canvas){position:absolute;max-width:none;}
+  .t-stage :global(.tr-hot){opacity:0;transition:opacity .45s;}
+  .t-stage:global([data-hot]) :global(.tr-hot){opacity:1;}
+  .t-stage :global(.tr-tool){position:absolute;transition:filter .45s;}
+  .t-stage :global(.tr-tool img){position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;max-width:none;will-change:transform;}
+  .t-stage:global([data-hot]) :global(.tr-tool){filter:brightness(.42) sepia(.5) saturate(1.5);}
+  .t-arena{position:relative;z-index:3;min-height:0;}
+  .t-hit{position:absolute;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation;}
+  .t-hit[aria-disabled='true']{cursor:default;}
 
   /* 아래 조작 */
-  .hud{position:absolute;z-index:6;left:0;right:0;bottom:0;padding:0 12px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template:'b b' auto 'f t' auto/auto 1fr;gap:6px 10px;align-items:center;}
-  .hud::before{content:'';position:absolute;inset:-26px 0 0;background:linear-gradient(transparent,#050806e6 38%);z-index:-1;pointer-events:none;}
-  .funds{grid-area:f;line-height:1.1;}
-  .funds small{display:block;font-size:11px;color:var(--mut);}
-  .funds b{font-size:20px;font-weight:700;color:#ffdf8f;white-space:nowrap;}
-  .btns{grid-area:b;display:grid;grid-template-columns:1fr 1.6fr;gap:8px;}
-  .tb{min-height:54px;padding:6px 12px;border-radius:3px;border:1px solid #47524b;background:#1f2823;font-weight:700 !important;line-height:1.2 !important;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none;}
-  .tb small{display:block;font-weight:400;font-size:12px;opacity:.92;}
-  .tb:active:not([aria-disabled='true']){transform:translateY(2px);}
-  .tb.main{background:var(--main);color:var(--main-ink);border-color:#f0b437;}
-  .tb[aria-disabled='true'],.tb:disabled{background:#262c28;color:#a9aea7;border-color:#ffffff1f;cursor:default;}
-  .tips{grid-area:t;display:flex;justify-content:flex-end;gap:4px;align-items:center;}
-  .tips button{min-height:44px;padding:0 8px;background:none;border:0;font-size:13px;color:#ddd6c2;text-decoration:underline;text-decoration-color:#ffffff4d;text-underline-offset:4px;cursor:pointer;}
-  .keys{display:none;font-size:12px;color:var(--mut);}
+  .t-hud{position:absolute;z-index:6;left:0;right:0;bottom:0;padding:0 12px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template:'b b' auto 'f t' auto/auto 1fr;gap:6px 10px;align-items:center;}
+  .t-hud::before{content:'';position:absolute;inset:-26px 0 0;background:linear-gradient(transparent,#050806e6 38%);z-index:-1;pointer-events:none;}
+  .t-funds{grid-area:f;line-height:1.1;}
+  .t-funds small{display:block;font-size:11px;color:var(--mut);}
+  .t-funds b{font-size:20px;font-weight:700;color:#ffdf8f;white-space:nowrap;}
+  .t-btns{grid-area:b;display:grid;grid-template-columns:1fr 1.6fr;gap:8px;}
+  .t-tb{min-height:54px;padding:6px 12px;border-radius:3px;border:1px solid #47524b;background:#1f2823;font-weight:700 !important;line-height:1.2 !important;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none;}
+  .t-tb small{display:block;font-weight:400;font-size:12px;opacity:.92;}
+  .t-tb:active:not([aria-disabled='true']){transform:translateY(2px);}
+  .t-tb.t-main{background:var(--main);color:var(--main-ink);border-color:#f0b437;}
+  .t-tb[aria-disabled='true'],.t-tb:disabled{background:#262c28;color:#a9aea7;border-color:#ffffff1f;cursor:default;}
+  .t-tips{grid-area:t;display:flex;justify-content:flex-end;gap:4px;align-items:center;}
+  .t-tips button{min-height:44px;padding:0 8px;background:none;border:0;font-size:13px;color:#ddd6c2;text-decoration:underline;text-decoration-color:#ffffff4d;text-underline-offset:4px;cursor:pointer;}
+  .t-keys{display:none;font-size:12px;color:var(--mut);}
 
   /* 코치 고르기 · 자동 · 기록 · 규칙 */
-  .sheet{margin:auto auto 0;width:min(100%,520px);max-width:none;max-height:92svh;overflow:auto;overscroll-behavior:contain;border:0;border-top:1px solid #ffffff2e;border-radius:0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px #0a0e0c;}
-  .sheet::backdrop{background:#04070699;}
-  .sheet h2{font-size:22px;margin-bottom:4px;color:inherit;}
-  .sheet>.tb{width:100%;}
+  .t-pane{margin:auto auto 0;width:min(100%,520px);max-width:none;max-height:92svh;overflow:auto;overscroll-behavior:contain;border:0;border-top:1px solid #ffffff2e;border-radius:0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px #0a0e0c;}
+  .t-pane::backdrop{background:#04070699;}
+  .t-pane h2{font-size:22px;margin-bottom:4px;color:inherit;}
+  .t-pane>.t-tb{width:100%;}
   fieldset{display:grid;gap:8px;border:0;padding:0;margin:14px 0;min-width:0;}
   legend{font-weight:700;padding:0;margin-bottom:6px;}
-  .coach{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer;}
-  .coach input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;}
-  .coach span{display:block;padding:10px 12px;border-radius:3px;border:1px solid var(--edge);font-size:13px;color:#cfc8b4;background:#1c2420;}
-  .coach b{font-size:16px;color:var(--ink);}
-  .coach em{display:block;font:600 15px/1.5 var(--display);color:var(--great);}
-  .coach input:checked+span{border-color:var(--main);box-shadow:inset 0 0 0 1px var(--main);background:#29271a;}
-  .coach input:focus-visible+span{outline:3px solid #ffe08a;outline-offset:2px;}
-  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-bottom:1px solid var(--edge);margin-bottom:14px;}
-  .tabs button{min-height:44px;border:0;background:none;color:var(--mut);font-size:14px;cursor:pointer;border-bottom:3px solid transparent;padding:0 2px;}
-  .tabs [aria-selected='true']{color:var(--ink);font-weight:700;border-color:var(--main);}
-  .panel{display:grid;gap:12px;font-size:14px;margin-bottom:14px;}
-  .pick{display:block;font-size:13px;color:var(--mut);}
-  .pick select{display:block;width:100%;min-height:44px;margin-top:3px;padding:0 8px;border-radius:3px;border:1px solid #47524b;background:#101813;color:var(--ink);font-size:16px;}
-  .chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink);}
-  .chk input{width:20px;height:20px;accent-color:var(--main);}
-  .wide{min-width:0;overflow-x:auto;}
+  .t-coach{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer;}
+  .t-coach input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;}
+  .t-coach span{display:block;padding:10px 12px;border-radius:3px;border:1px solid var(--edge);font-size:13px;color:#cfc8b4;background:#1c2420;}
+  .t-coach b{font-size:16px;color:var(--ink);}
+  .t-coach em{display:block;font:600 15px/1.5 var(--display);color:var(--great);}
+  .t-coach input:checked+span{border-color:var(--main);box-shadow:inset 0 0 0 1px var(--main);background:#29271a;}
+  .t-coach input:focus-visible+span{outline:3px solid #ffe08a;outline-offset:2px;}
+  .t-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-bottom:1px solid var(--edge);margin-bottom:14px;}
+  .t-tabs button{min-height:44px;border:0;background:none;color:var(--mut);font-size:14px;cursor:pointer;border-bottom:3px solid transparent;padding:0 2px;}
+  .t-tabs [aria-selected='true']{color:var(--ink);font-weight:700;border-color:var(--main);}
+  .t-panel{display:grid;gap:12px;font-size:14px;margin-bottom:14px;}
+  .t-pick{display:block;font-size:13px;color:var(--mut);}
+  .t-pick select{display:block;width:100%;min-height:44px;margin-top:3px;padding:0 8px;border-radius:3px;border:1px solid #47524b;background:#101813;color:var(--ink);font-size:16px;}
+  .t-chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink);}
+  .t-chk input{width:20px;height:20px;accent-color:var(--main);}
+  .t-wide{min-width:0;overflow-x:auto;}
   table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
   th,td{padding:6px 4px;border-bottom:1px solid var(--edge);text-align:right;white-space:nowrap;}
   th:first-child,td:first-child{text-align:left;}
@@ -766,46 +769,55 @@
 
   @media (max-height:760px) and (max-width:859px){
     .tr{--hud:112px;}
-    .board{margin-top:calc(8px + env(safe-area-inset-top));padding:8px 14px 6px;}
-    .r1 h2{font-size:17px;}
-    .lv{font-size:26px;}
-    .r2{margin-top:-2px;}
-    .r2 b{font-size:26px;}
-    .r3{min-height:36px;}
-    .odds{margin:3px 0 6px !important;}
-    .odds div{padding-top:3px;}
-    .odds dd{font-size:19px;}
-    .foot{margin-top:5px;line-height:1.35;min-height:35px;}
-    .why{margin-top:4px;padding-top:4px;min-height:23px;}
+    .t-board{margin-top:calc(8px + env(safe-area-inset-top));padding:8px 14px 6px;}
+    .t-r1 h2{font-size:17px;}
+    .t-lv{font-size:26px;}
+    .t-r2{margin-top:-2px;}
+    .t-r2 b,.t-r2 b.t-long{font-size:26px;}
+    .t-r3{min-height:36px;}
+    .t-odds{margin:3px 0 6px !important;}
+    .t-odds div{padding-top:3px;}
+    .t-odds dd{font-size:19px;}
+    .t-foot{margin-top:5px;line-height:1.35;min-height:35px;}
+    .t-why{margin-top:4px;padding-top:4px;min-height:23px;}
   }
   @media (max-width:350px){
-    .cells i{width:11px;}
-    .tips button{padding:0 4px;font-size:12px;}
-    .funds b{font-size:17px;}
+    .t-cells i{width:11px;}
+    .t-tips button{padding:0 4px;font-size:12px;}
+    .t-funds b{font-size:17px;}
+  }
+  /* 가로로 든 휴대폰: 높이가 모자라 정보판을 왼쪽에 두고 넘치면 그 안에서 스크롤한다. */
+  @media (max-width:859px) and (max-height:500px){
+    .t-cam{grid-template:minmax(0,1fr) calc(var(--hud) + env(safe-area-inset-bottom))/minmax(300px,46%) minmax(0,1fr);}
+    .t-board{align-self:start;max-height:calc(100% - 8px);overflow:auto;margin-right:0;}
+    .tr{--hud:64px;}
+    .t-hud{grid-template:'f b t' auto/auto 1fr auto;}
+    .t-tb{min-height:46px;}
   }
   /* 넓은 화면: 정보판은 왼쪽, 작업대는 오른쪽. 카드와 든 망치가 정보판 쪽으로 넘어오지 않는다. */
   @media (min-width:860px){
     .tr{--hud:84px;}
-    .cam{grid-template:minmax(0,1fr) calc(var(--hud) + env(safe-area-inset-bottom))/minmax(400px,38%) minmax(0,1fr);max-width:1500px;margin:0 auto;}
-    .board{align-self:center;margin:0 0 0 26px;padding:20px 24px 14px;}
-    .r1 h2{font-size:26px;}
-    .lv{font-size:44px;}
-    .r2 b{font-size:50px;}
-    .res b{font-size:19px;}
-    .res small{font-size:17px;}
-    .r3{min-height:50px;margin-top:6px;}
-    .cells i{width:18px;height:9px;}
-    .odds{margin:12px 0 10px !important;}
-    .odds dd{font-size:28px;}
-    .odds dt{font-size:13px;}
-    .foot{margin-top:12px;font-size:14px;}
-    .why{margin-top:12px;padding-top:10px;font-size:14px;min-height:50px;}
-    .hud{grid-template:'f b t' auto/1fr 440px 1fr;padding:0 26px calc(14px + env(safe-area-inset-bottom));}
-    .funds b{font-size:28px;}
-    .tips{flex-wrap:wrap;gap:0 6px;}
-    .keys{display:block;width:100%;text-align:right;}
-    .sheet{margin:auto;border:1px solid #47524b;padding:24px;}
-    .side{margin:0 0 0 auto;height:100svh;max-height:none;width:420px;}
+    .t-cam{grid-template:minmax(0,1fr) calc(var(--hud) + env(safe-area-inset-bottom))/minmax(400px,38%) minmax(0,1fr);max-width:1500px;margin:0 auto;}
+    .t-board{align-self:center;margin:0 0 0 26px;padding:20px 24px 14px;}
+    .t-r1 h2{font-size:26px;}
+    .t-lv{font-size:44px;}
+    .t-r2 b{font-size:50px;}
+    .t-r2 b.t-long{font-size:38px;}
+    .t-res b{font-size:19px;}
+    .t-res small{font-size:17px;}
+    .t-r3{min-height:50px;margin-top:6px;}
+    .t-cells i{width:18px;height:9px;}
+    .t-odds{margin:12px 0 10px !important;}
+    .t-odds dd{font-size:28px;}
+    .t-odds dt{font-size:13px;}
+    .t-foot{margin-top:12px;font-size:14px;}
+    .t-why{margin-top:12px;padding-top:10px;font-size:14px;min-height:50px;}
+    .t-hud{grid-template:'f b t' auto/1fr 440px 1fr;padding:0 26px calc(14px + env(safe-area-inset-bottom));}
+    .t-funds b{font-size:28px;}
+    .t-tips{flex-wrap:wrap;gap:0 6px;}
+    .t-keys{display:block;width:100%;text-align:right;}
+    .t-pane{margin:auto;border:1px solid #47524b;padding:24px;}
+    .t-side{margin:0 0 0 auto;height:100svh;max-height:none;width:420px;}
   }
   @media (prefers-reduced-motion:reduce){
     .tr :global(*){transition:none !important;animation:none !important;}

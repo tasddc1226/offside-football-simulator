@@ -11,8 +11,9 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    const s = await serve(page, { kinds: ['up', 'keep', 'great'] });
+    const s = await serve(page, { gl: true, kinds: ['up', 'keep', 'great'] });
     const t = await open(page, 'burst');
+    await expect(t).toHaveAttribute('data-scene', 'gl');
     await expect(t.locator('[data-training-odds="great"]')).toHaveText('8%');
     await expect(t.locator('[data-training-odds="up"]')).toHaveText('74%');
     await expect(t.locator('[data-training-odds="keep"]')).toHaveText('18%');
@@ -48,9 +49,9 @@ for (const [width, height] of [
     // 정보판 · 카드 · 조작이 서로 겹치지 않고 가로로 넘치지 않는다.
     const box = async (sel: string) => (await t.locator(sel).boundingBox())!;
     const [board, hit, hud] = [
-      await box('.board'),
+      await box('.t-board'),
       await box('[data-act="training-card"]'),
-      await box('.btns'),
+      await box('.t-btns'),
     ];
     if (width < 860) expect(hit.y).toBeGreaterThanOrEqual(board.y + board.height - 6);
     else expect(hit.x).toBeGreaterThanOrEqual(board.x + board.width);
@@ -264,23 +265,30 @@ test('동작 줄이기: 연출 없이 결과가 나온다', async ({ page }) => 
   await idle(t);
 });
 
-test('WebGL이 없거나 끊겨도 정지 그림으로 이어진다', async ({ page }) => {
-  await page.addInitScript(() => {
-    const real = HTMLCanvasElement.prototype.getContext;
-    (HTMLCanvasElement.prototype as { getContext: unknown }).getContext = function (
-      this: HTMLCanvasElement,
-      type: string,
-      ...rest: unknown[]
-    ) {
-      if (type === 'webgl2') return null;
-      return (real as (...a: unknown[]) => unknown).call(this, type, ...rest);
-    };
-  });
+test('WebGL이 없으면 정지 그림으로 친다', async ({ page }) => {
   await serve(page, { kinds: ['up'] });
   const t = await open(page);
   await expect(t).toHaveAttribute('data-scene', 'still');
   await go(t).click();
   await result(t, 'up');
+});
+
+test('치는 도중 WebGL이 끊겨도 정지 그림으로 이어진다', async ({ page }) => {
+  await serve(page, { gl: true, kinds: ['up', 'up'] });
+  const t = await open(page);
+  await expect(t).toHaveAttribute('data-scene', 'gl');
+  await t
+    .locator('canvas.tr-card')
+    .evaluate((c) =>
+      (c as HTMLCanvasElement)
+        .getContext('webgl2')!
+        .getExtension('WEBGL_lose_context')!
+        .loseContext(),
+    );
+  await expect(t).toHaveAttribute('data-scene', 'still');
+  await go(t).click();
+  await result(t, 'up');
+  await expect(t.locator('[data-training-level]')).toHaveText('+1');
 });
 
 test('옛 화면을 연 채 방식이 바뀌면 새 화면으로 넘어간다', async ({ page }) => {
@@ -325,4 +333,24 @@ test('집중 상태는 7칸이 차면 켜지고 두 번 치면 꺼진다', async
   await go(t).click();
   await expect(t.locator('[data-training-focus]')).toHaveText('0 / 7');
   await expect(t).not.toHaveAttribute('data-zone', '');
+});
+
+test('새 칭호는 훈련이 끝난 시도와 멈추기에서 한 번씩만 알린다', async ({ page }) => {
+  await serve(page, { level: 5, kinds: ['up', 'down', 'up'], titles: ['event-xmas-2026'] });
+  const t = await open(page);
+  const title = t.locator('[data-training-title]');
+  await go(t).click();
+  await result(t, 'up');
+  await expect(title).toHaveCount(0);
+  await idle(t);
+  await go(t).click();
+  await result(t, 'down');
+  await expect(title).toHaveText(/^새 칭호를 받았어요: \S/);
+  await idle(t);
+  await go(t).click();
+  await result(t, 'up');
+  await expect(title).toHaveCount(0);
+  await idle(t);
+  await t.locator('[data-act="training-stop"]').click();
+  await expect(title).toHaveText(/^새 칭호를 받았어요: \S/);
 });
