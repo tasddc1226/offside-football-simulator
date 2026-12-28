@@ -271,3 +271,48 @@ it('T-11-990 이벤트 선택지를 두 번 눌러도 결과를 건너뛰고 시
   sheet.pressButton(0);
   expect(s.pending).toMatchObject({ type: 'market' });
 });
+
+it('시즌 결산 광고 버튼은 두 번 눌러도 한 번만 부르고, 못 보고 돌아오면 다시 누를 수 있다', async () => {
+  // T-11-990(두 번 누르기 막기)과 T-11-998(광고 버튼 잠금)이 결산 창에서 같이 돈다.
+  const { state, sheet, host, a } = setup();
+  let finish: (msg: string) => void = () => {};
+  const claim = vi.fn((_: 'season', onEarned: () => void) =>
+    new Promise<string>((r) => (finish = r)).then((msg) => {
+      if (!msg) onEarned();
+      return msg;
+    }),
+  );
+  host.reward = { offer: () => 'ad', claim };
+  a.startCareer('QA', 9);
+  const s = state.G!;
+  s.pending = { type: 'seasonEnd' };
+  a.nextPending();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(sheet.state.view?.kind).toBe('season');
+  expect(sheet.state.buttons.map((b) => b.reward)).toEqual(['season', undefined]);
+  const money = s.money;
+
+  // 창이 막 바뀐 동안의 둘째 탭은 광고도 부르지 않는다.
+  sheet.hold();
+  sheet.pressButton(0);
+  expect(claim).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(HOLD_MS);
+
+  sheet.pressButton(0);
+  sheet.pressButton(0);
+  expect(claim).toHaveBeenCalledTimes(1);
+  expect(sheet.state.busy).toBe(true);
+  finish('광고를 불러오지 못했어요');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(sheet.state).toMatchObject({ busy: false, hold: false, open: true });
+  expect(sheet.state.buttons).toHaveLength(2);
+  expect(s.money).toBe(money);
+
+  sheet.pressButton(0);
+  expect(claim).toHaveBeenCalledTimes(2);
+  finish('');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(s.money).toBeGreaterThan(money);
+  expect(sheet.state.buttons.map((b) => b.reward)).toEqual([undefined]);
+  expect(sheet.state.view?.kind).toBe('season');
+});
