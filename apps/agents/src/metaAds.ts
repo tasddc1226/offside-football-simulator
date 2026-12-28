@@ -11,15 +11,16 @@ export const isExcludedCampaign = (name: unknown) =>
 const MAX_PAGES = 20;
 
 /**
- * insights 행을 끝까지 읽고 뺄 캠페인을 거른다. 부르는 쪽은 fields에 campaign_name을 넣는다.
- * Graph API filtering은 대소문자 · 앞부분 일치를 보장하지 않아 받은 뒤에 거른다. 그래서 계정 수준 대신 캠페인 수준 이하로
- * 받아야 하고, 뺄 행이 섞여 늘어난 만큼 뒤 쪽을 마저 읽는다. next URL은 토큰이 들 수 있어 따라가지 않는다.
+ * insights 행을 끝까지 읽고 뺄 캠페인을 거른다(fields에 campaign_name이 없는 계정 수준 행은 그대로 남는다).
+ * Graph API filtering은 이름의 대소문자 · 앞부분 일치를 보장하지 않아 받은 뒤에 거른다. 뺄 행이 섞여 늘어난 만큼 뒤 쪽을
+ * 마저 읽는다. next URL은 토큰이 들 수 있어 따라가지 않는다.
  */
 export async function metaInsights<T>(
   url: URL,
   token: string | undefined,
   fetcher: typeof fetch,
   label: string,
+  keep: (campaignName: unknown) => boolean = (name) => !isExcludedCampaign(name),
 ): Promise<T[]> {
   const rows: (T & { campaign_name?: string })[] = [];
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -32,7 +33,7 @@ export async function metaInsights<T>(
     if (!r.ok || data.error)
       throw new Error(`${label} ${r.status} ${data.error?.message ?? ''}`.trim());
     rows.push(...(data.data ?? []));
-    if (!data.paging?.next) return rows.filter((x) => !isExcludedCampaign(x.campaign_name));
+    if (!data.paging?.next) return rows.filter((x) => keep(x.campaign_name));
     const after = data.paging.cursors?.after;
     if (!after || after === url.searchParams.get('after')) break;
     url.searchParams.set('after', after);

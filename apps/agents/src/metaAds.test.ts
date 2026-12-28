@@ -30,9 +30,9 @@ function graph(campaigns: (string | undefined)[]) {
           },
         })),
       });
-    expect(u.searchParams.get('fields')).toContain('campaign_name');
-    const level = u.searchParams.get('level');
-    expect(level).not.toBe('account');
+    // 계정 수준은 캠페인 이름 없이 전부 더한 한 행이다.
+    const account = u.searchParams.get('level') === 'account';
+    if (!account) expect(u.searchParams.get('fields')).toContain('campaign_name');
     const all = campaigns.map((campaign_name, i) => ({
       campaign_name,
       campaign_id: String(i + 1),
@@ -48,6 +48,21 @@ function graph(campaigns: (string | undefined)[]) {
       clicks: '2',
       actions: lpv(1),
     }));
+    const n = campaigns.length;
+    if (account)
+      return Response.json({
+        data: n
+          ? [
+              {
+                country: 'KR',
+                publisher_platform: 'instagram',
+                spend: `${100 * n}`,
+                clicks: `${2 * n}`,
+                actions: lpv(n),
+              },
+            ]
+          : [],
+      });
     const from = Number(u.searchParams.get('after') ?? 0);
     const more = from + 2 < all.length;
     return Response.json({
@@ -88,6 +103,13 @@ describe('MONOLABS 캠페인 빼기 (T-11-999)', () => {
     const funnel = await metaFunnelRows(env, '2026-12-27', graph(mixed).fetcher);
     expect(funnel).toContainEqual({ metric: 'ad_spend_platform_krw', dim: 'meta:ig', value: 400 });
     expect(funnel).toContainEqual({ metric: 'ad_lpv_platform', dim: 'meta:ig', value: 4 });
+  });
+
+  it('뺄 캠페인만 있던 날은 나라 행이 없고, 계정 합계에서 뺄 때 보관된 것까지 읽는다', async () => {
+    const x = graph(OTHER);
+    expect(await metaCountryRows(env, '2026-12-27', x.fetcher)).toEqual([]);
+    const sub = x.asked.find((u) => u.searchParams.get('level') === 'campaign')!;
+    expect(sub.searchParams.get('filtering')).toContain('ARCHIVED');
   });
 
   it('meta_ads 도구도 뺀다', async () => {

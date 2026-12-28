@@ -4,7 +4,7 @@ import { themes } from './themes.ts';
 // 서버는 그 날 · 원천의 보낸 지표만 바꾼다(같은 날 다른 지표는 그대로).
 import type { Env } from './env.ts';
 import { serviceAccountToken } from './google.ts';
-import { metaInsights } from './metaAds.ts';
+import { isExcludedCampaign, metaInsights } from './metaAds.ts';
 import { ascReady, ascToken, playAccount, playReady, storeApi, type StoreApi } from './reviews.ts';
 
 export type Row = { metric: string; dim: string; value: number };
@@ -111,7 +111,6 @@ export async function ga4RetentionBatches(
 
 /**
  * Meta 국가별 지출 · 설치 · 클릭(계정 전체를 국가로 나눔). 나눔 = 국가 코드 소문자(kr · jp · tw · hk …).
- * 캠페인 이름으로 거를 수 있게 캠페인 × 국가로 받아 국가별로 더한다.
  */
 export async function metaCountryRows(
   env: Env,
@@ -119,28 +118,71 @@ export async function metaCountryRows(
   fetcher: Fetch = fetch,
 ): Promise<Row[]> {
   const u = new URL(`${META_GRAPH}/act_${env.META_AD_ACCOUNT_ID}/insights`);
-  u.searchParams.set('level', 'campaign');
+  u.searchParams.set('level', 'account');
   u.searchParams.set('breakdowns', 'country');
-  u.searchParams.set('fields', 'campaign_name,spend,clicks,actions');
+  u.searchParams.set('fields', 'spend,clicks,actions');
   u.searchParams.set('time_range', JSON.stringify({ since: day, until: day }));
   u.searchParams.set('limit', '200');
-  const data = await metaInsights<{
+  return accountMinusExcluded<{
     country?: string;
     spend?: string;
     clicks?: string;
     actions?: MetaAction[];
-  }>(u, env.META_ADS_ACCESS_TOKEN, fetcher, 'Meta country');
-  const rows: Row[] = [];
-  for (const a of data) {
-    const dim = (a.country ?? '').toLowerCase().replace(/[^a-z]/g, '') || 'unknown';
-    const installs = (a.actions ?? [])
-      .filter((x) => x.action_type === 'mobile_app_install')
-      .reduce((n, x) => n + Number(x.value), 0);
-    addRow(rows, 'ad_spend_country_krw', dim, Number(a.spend) || 0);
-    addRow(rows, 'ad_clicks_country', dim, Number(a.clicks) || 0);
-    addRow(rows, 'ad_installs_country', dim, installs);
+  }>(u, env.META_ADS_ACCESS_TOKEN, fetcher, 'Meta country', (data) => {
+    const rows: Row[] = [];
+    for (const a of data) {
+      const dim = (a.country ?? '').toLowerCase().replace(/[^a-z]/g, '') || 'unknown';
+      const installs = (a.actions ?? [])
+        .filter((x) => x.action_type === 'mobile_app_install')
+        .reduce((n, x) => n + Number(x.value), 0);
+      addRow(rows, 'ad_spend_country_krw', dim, Number(a.spend) || 0);
+      addRow(rows, 'ad_clicks_country', dim, Number(a.clicks) || 0);
+      addRow(rows, 'ad_installs_country', dim, installs);
+    }
+    return rows;
+  });
+}
+
+const CAMPAIGN_STATUSES = ['ACTIVE', 'PAUSED', 'DELETED', 'ARCHIVED', 'IN_PROCESS', 'WITH_ISSUES'];
+
+/**
+ * 계정 합계에서 뺄 캠페인의 값을 뺀다. 캠페인 목록을 더하지 않는 것은 insights의 level=campaign 목록이 보관 · 삭제된
+ * 캠페인을 빠뜨리고 계정 합계에는 들어 있기 때문이다. 그래서 뺄 캠페인이 없으면 계정 합계 그대로다.
+ * 뺀 뒤 값이 모두 0인 나눔은 뺄 캠페인만 있던 곳이라 행을 남기지 않는다. 삭제한 뺄 캠페인은 목록에 안 나와 못 뺀다.
+ */
+async function accountMinusExcluded<T>(
+  url: URL,
+  token: string | undefined,
+  fetcher: Fetch,
+  label: string,
+  toRows: (data: T[]) => Row[],
+): Promise<Row[]> {
+  const rows = toRows(await metaInsights<T>(url, token, fetcher, label));
+  if (!rows.length) return rows;
+  const u = new URL(url);
+  u.searchParams.delete('after');
+  u.searchParams.set('level', 'campaign');
+  u.searchParams.set('fields', `campaign_name,${url.searchParams.get('fields')}`);
+  u.searchParams.set(
+    'filtering',
+    JSON.stringify([
+      { field: 'campaign.effective_status', operator: 'IN', value: CAMPAIGN_STATUSES },
+    ]),
+  );
+  const excluded = toRows(
+    await metaInsights<T>(u, token, fetcher, label, (name) => isExcludedCampaign(name)),
+  );
+  const touched = new Set<string>();
+  for (const x of excluded) {
+    const hit = rows.find((r) => r.metric === x.metric && r.dim === x.dim);
+    if (!hit) continue;
+    // 소수 통화의 뺄셈 찌꺼기를 없앤다.
+    hit.value = Math.max(0, Math.round((hit.value - x.value) * 1e6) / 1e6);
+    touched.add(x.dim);
   }
-  return rows;
+  return rows.filter(
+    (r) => !touched.has(r.dim) || rows.some((o) => o.dim === r.dim && o.value > 0),
+  );
 }
 
 /** 같은 지표 · 나눔은 더한다. */
@@ -286,22 +328,26 @@ export async function metaFunnelRows(
   }
   // T-11-769 게재 플랫폼별 지출 · 랜딩 조회. 나눔은 광고 링크 utm_term의 앞부분({{site_source_name}})과 같게 'meta:ig' 꼴로 맞춘다.
   const p = new URL(`${META_GRAPH}/act_${env.META_AD_ACCOUNT_ID}/insights`);
-  p.searchParams.set('level', 'campaign');
-  p.searchParams.set('fields', 'campaign_name,spend,actions');
+  p.searchParams.set('level', 'account');
+  p.searchParams.set('fields', 'spend,actions');
   p.searchParams.set('breakdowns', 'publisher_platform');
   p.searchParams.set('time_range', JSON.stringify({ since: day, until: day }));
   p.searchParams.set('limit', '200');
-  const platforms = await metaInsights<{
+  const platforms = await accountMinusExcluded<{
     publisher_platform?: string;
     spend?: string;
     actions?: MetaAction[];
-  }>(p, env.META_ADS_ACCESS_TOKEN, fetcher, 'Meta platforms');
-  for (const r of platforms) {
-    const short =
-      PLATFORM_SOURCE[r.publisher_platform ?? ''] ?? dimName(r.publisher_platform ?? '', 'etc');
-    addRow(rows, 'ad_spend_platform_krw', `meta:${short}`, Number(r.spend) || 0);
-    addRow(rows, 'ad_lpv_platform', `meta:${short}`, lpvOf(r.actions));
-  }
+  }>(p, env.META_ADS_ACCESS_TOKEN, fetcher, 'Meta platforms', (data) => {
+    const out: Row[] = [];
+    for (const r of data) {
+      const short =
+        PLATFORM_SOURCE[r.publisher_platform ?? ''] ?? dimName(r.publisher_platform ?? '', 'etc');
+      addRow(out, 'ad_spend_platform_krw', `meta:${short}`, Number(r.spend) || 0);
+      addRow(out, 'ad_lpv_platform', `meta:${short}`, lpvOf(r.actions));
+    }
+    return out;
+  });
+  rows.push(...platforms);
   return rows;
 }
 /** 인사이트의 publisher_platform → 광고 링크 동적 값 {{site_source_name}}. */
