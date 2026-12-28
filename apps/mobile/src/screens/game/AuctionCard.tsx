@@ -23,6 +23,7 @@ import { alpha } from '../../theme/colors';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
 import { Btn } from '../../ui/Btn';
+import { RewardBtn } from '../../ui/RewardBtn';
 import { Card } from '../../ui/Card';
 import { Press } from '../../ui/Press';
 import { Txt } from '../../ui/Txt';
@@ -165,7 +166,8 @@ export function AuctionCard({ s }: { s: GameState }) {
           <Txt v="sm" tone="muted">
             {adMessage || v.adNote}
           </Txt>
-          <Btn
+          <RewardBtn
+            place="auction"
             kind="tonal"
             disabled={adBusy}
             testID="auction-ad-btn"
@@ -173,7 +175,7 @@ export function AuctionCard({ s }: { s: GameState }) {
             onPress={() => void onRefresh()}
           >
             {adBusy ? B.adLoading : v.adButton}
-          </Btn>
+          </RewardBtn>
         </View>
       ) : adMessage ? (
         <Txt v="sm" tone="muted">

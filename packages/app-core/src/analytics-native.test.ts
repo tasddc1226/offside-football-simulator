@@ -501,6 +501,7 @@ describe('T-11-731 rewarded ad funnel', () => {
     h.a.rewarded('press', 'season');
     h.a.rewarded('earned', 'season');
     h.a.rewarded('failed', 'attendance');
+    h.a.rewarded('locked', 'boost');
     h.a.rewarded('view', 'PRIVATE' as never);
     await h.a.settled();
     const events = h.events.filter((e) => e.name.startsWith('reward_ad_'));
@@ -509,7 +510,10 @@ describe('T-11-731 rewarded ad funnel', () => {
       ['reward_ad_press', 'season'],
       ['reward_ad_earned', 'season'],
       ['reward_ad_failed', 'attendance'],
+      ['reward_ad_locked', 'boost'],
     ]);
+    // 잠금은 누름 · 실패 집계(adslot_* · reward_reason_*)에 들어가지 않는다.
+    expect(h.events.filter((e) => e.name.endsWith('_boost'))).toEqual([]);
     expect(JSON.stringify(h.events)).not.toContain('PRIVATE');
   });
 });
