@@ -1,8 +1,16 @@
 import { FOCUS_RULES } from '@offside/contracts/focus-training';
-import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
 import { go, idle, open, result, serve } from './focusTraining.js';
 
 // T-11-1001 집중 훈련 화면(카드 강화의 새 방식).
+async function expectNoA11yViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).include('[data-training]').analyze();
+  expect(
+    violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+}
+
 for (const [width, height] of [
   [390, 844],
   [1280, 800],
@@ -202,6 +210,7 @@ test('새 구단주 할인: 할인 전 값과 할인 안내를 함께 보인다'
   });
   const t = await open(page);
   await expect(t.locator('[data-training-list-cost]')).toBeVisible();
+  await expectNoA11yViolations(page);
   await expect(t.locator('[data-training-rookie]')).toContainText('40%');
 });
 
@@ -226,6 +235,7 @@ test('기록은 기록 탭을 열 때만 받고, 규칙은 요청 없이 보인�
   await t.locator('[data-training-tab="rules"]').click();
   const menu = t.locator('[data-training-menu]');
   await expect(menu).toContainText('15번 연속으로 못 오르면');
+  await expectNoA11yViolations(page);
   expect(s.mine).toBe(0);
   await t.locator('[data-training-tab="record"]').click();
   await expect(menu.locator('[data-training-mine]')).toBeVisible();
