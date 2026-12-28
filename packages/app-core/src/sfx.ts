@@ -167,9 +167,9 @@ export function encodeWav(samples: Float32Array, sampleRate: number): Uint8Array
 }
 
 /** 같은 소리를 짧은 간격으로 겹쳐 틀지 않게(강화 연타). 틀어도 되면 true. */
-export function createSfxGate(minGapMs = 120) {
-  const last = new Map<SfxId, number>();
-  return (id: SfxId, now: number): boolean => {
+export function createSfxGate<T extends string = SfxId>(minGapMs = 120) {
+  const last = new Map<T, number>();
+  return (id: T, now: number): boolean => {
     const prev = last.get(id);
     if (prev !== undefined && now - prev < minGapMs) return false;
     last.set(id, now);
