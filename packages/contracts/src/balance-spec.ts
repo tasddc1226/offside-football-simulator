@@ -646,6 +646,9 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-1001 집중 훈련(카드 강화 새 방식, focus-training.ts). 1이면 서버의 강화 조회 · 판정이 새 방식으로 바뀌고 옛 강화 주소는 쉰다.
+  // 확률 · 코치비 · 확정 횟수는 contracts 표에 고정한다. enhanceOpen = 0이면 새 방식도 시도를 닫는다.
+  focusTraining: { def: 0, min: 0, max: 1, step: 1 },
   // T-11-864b 가입 3일 안 홈 '오늘 할 3가지' 단계 카드. 0이면 끈다(보상 없음).
   onboardingOpen: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-898 은퇴 화면 → 팀 다리. 1이면 이번 시즌 팀이 없는 사람의 은퇴 첫 화면에 '이 선수로 내 팀 만들기' 카드를 둔다. 게임 엔진은 읽지 않는다.
