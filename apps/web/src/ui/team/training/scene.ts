@@ -523,16 +523,7 @@ export function createScene(o: SceneOptions): Scene {
     raf = 0;
     if (!ready || dead || document.hidden) return;
     const t = now();
-    if (act.ph === 'hit' && t - act.t > HIT[act.kind].hold + 430) act = { ph: 'rest', t };
-    if (act.ph === 'rest' && act.from && t - act.t > 300) act = { ph: 'rest', t };
-    const tp = drawTool(still ? { ...REST, y: thick(t), roll: 0 } : pose(t));
-    if (gl) drawCardGl(gl, t, tp);
-    else drawCardStill(t);
-    drawSparks(t);
-    const j = jolt(t);
-    o.stage.style.transform = `translate(${(cx + j * 2.2).toFixed(2)}px,${(cy + j * 5).toFixed(2)}px)`;
-    o.board.style.transform = j ? `translateY(${(j * 1.6).toFixed(2)}px)` : '';
-    // 느린 기기에서는 카드 해상도를 낮춘다.
+    // 느린 기기에서는 카드 해상도를 낮춘다(크기를 바꾸면 캔버스가 비므로 그리기 전에).
     if (lastFrame) {
       slow.push(t - lastFrame);
       if (slow.length > 24) {
@@ -544,6 +535,15 @@ export function createScene(o: SceneOptions): Scene {
         }
       }
     }
+    if (act.ph === 'hit' && t - act.t > HIT[act.kind].hold + 430) act = { ph: 'rest', t };
+    if (act.ph === 'rest' && act.from && t - act.t > 300) act = { ph: 'rest', t };
+    const tp = drawTool(still ? { ...REST, y: thick(t), roll: 0 } : pose(t));
+    if (gl) drawCardGl(gl, t, tp);
+    else drawCardStill(t);
+    drawSparks(t);
+    const j = jolt(t);
+    o.stage.style.transform = `translate(${(cx + j * 2.2).toFixed(2)}px,${(cy + j * 5).toFixed(2)}px)`;
+    o.board.style.transform = j ? `translateY(${(j * 1.6).toFixed(2)}px)` : '';
     if (!still && live(t)) {
       lastFrame = t;
       raf = requestAnimationFrame(frame);
@@ -708,8 +708,8 @@ export function createScene(o: SceneOptions): Scene {
         soot: r.kind === 'down' ? 0.85 : 0,
       });
       if (r.kind === 'down') {
-        warp = { from: 0, a: 1.1, t: t + H.hold };
-        tilt = { from: 0, a: 0.09, t: t + H.hold };
+        warp = { from: warp.a, a: 1.1, t: t + H.hold };
+        tilt = { from: tilt.a, a: 0.09, t: t + H.hold };
         hop = still ? FAR : t + H.hold;
       } else if (warp.a) {
         warp = { from: warp.a, a: 0, t };

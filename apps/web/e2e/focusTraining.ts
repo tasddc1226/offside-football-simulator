@@ -10,6 +10,13 @@ import {
   type FocusKind,
   type FocusRunState,
 } from '@offside/contracts/focus-training';
+import {
+  EnhanceStateResponseSchema,
+  FocusStartBodySchema,
+  FocusStopResponseSchema,
+  FocusTryBodySchema,
+  FocusTryResponseSchema,
+} from '@offside/contracts';
 import { ENHANCE_MAX } from '@offside/contracts/card-enhance';
 import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { API, ok } from './helpers.js';
@@ -88,6 +95,8 @@ export async function serve(page: Page, opt: Opt = {}) {
     delay: 0,
     drop: 0,
     stale: false,
+    /** 상태 조회를 끊는다. */
+    stateDown: false,
     get level() {
       return level;
     },
@@ -120,6 +129,7 @@ export async function serve(page: Page, opt: Opt = {}) {
     const body = r.request().postDataJSON() as Record<string, unknown>;
     s.keys.push(key);
     s.bodies.push(body);
+    (start ? FocusStartBodySchema : FocusTryBodySchema).parse(body);
     if (s.stale) {
       s.stale = false;
       return r.fulfill(err('FOCUS_STALE'));
@@ -155,7 +165,7 @@ export async function serve(page: Page, opt: Opt = {}) {
       s.drop--;
       return r.abort('connectionreset');
     }
-    return r.fulfill(ok(seen.get(key)));
+    return r.fulfill(ok(FocusTryResponseSchema.parse(seen.get(key))));
   }
   await page.route(`${API}/**`, async (r) => {
     const path = new URL(r.request().url()).pathname;
@@ -210,18 +220,21 @@ export async function serve(page: Page, opt: Opt = {}) {
     }
     if (path === `${base}/enhance` && r.request().method() === 'GET') {
       s.state++;
+      if (s.stateDown) return r.abort('connectionreset');
       return r.fulfill(
-        ok({
-          rules: {
-            open: !s.focusOn,
-            costScale: 1,
-            rateScale: 1,
-            ...(opt.rookie ? { rookie: opt.rookie } : {}),
-          },
-          card: { level, fails: 0, tier: 'normal' },
-          balance,
-          ...(s.focusOn ? { focus: focus() } : {}),
-        }),
+        ok(
+          EnhanceStateResponseSchema.parse({
+            rules: {
+              open: !s.focusOn,
+              costScale: 1,
+              rateScale: 1,
+              ...(opt.rookie ? { rookie: opt.rookie } : {}),
+            },
+            card: { level, fails: 0, tier: 'normal' },
+            balance,
+            ...(s.focusOn ? { focus: focus() } : {}),
+          }),
+        ),
       );
     }
     if (path === `${base}/enhance`) return r.fulfill(err('ENHANCE_CLOSED'));
@@ -231,7 +244,13 @@ export async function serve(page: Page, opt: Opt = {}) {
       s.stops++;
       run = null;
       return r.fulfill(
-        ok({ balance, focus: focus(), ...(opt.titles ? { titles: opt.titles } : {}) }),
+        ok(
+          FocusStopResponseSchema.parse({
+            balance,
+            focus: focus(),
+            ...(opt.titles ? { titles: opt.titles } : {}),
+          }),
+        ),
       );
     }
     return r.fulfill({ status: 503, body: '' });

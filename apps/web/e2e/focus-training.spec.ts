@@ -364,3 +364,84 @@ test('새 칭호는 훈련이 끝난 시도와 멈추기에서 한 번씩만 알
   await t.locator('[data-act="training-stop"]').click();
   await expect(title).toHaveText(/^새 칭호를 받았어요: \S/);
 });
+
+test('첫 시도를 기다리는 동안 코치 바꾸기를 눌러도 훈련이 닫히지 않는다', async ({ page }) => {
+  const s = await serve(page, { kinds: ['up'] });
+  s.delay = 1500;
+  const t = await open(page);
+  await go(t).click();
+  await t.locator('[data-act="training-stop"]').click();
+  await result(t, 'up');
+  await idle(t);
+  expect(s.stops).toBe(0);
+  await expect(go(t)).toContainText('한 번 더');
+});
+
+test('자동 멈추기를 두 번 눌러도 훈련은 남고, 다음 한 번을 친 뒤에도 닫히지 않는다', async ({
+  page,
+}) => {
+  const s = await serve(page, { kinds: ['keep', 'keep', 'keep'] });
+  s.delay = 800;
+  const t = await open(page);
+  await t.locator('[data-act="training-menu"]').click();
+  await t.locator('[data-act="training-auto"]').click();
+  await expect.poll(() => s.tries).toBe(1);
+  const stop = t.locator('[data-act="training-stop"]');
+  await stop.click();
+  await expect(stop).toHaveText('자동 멈추는 중');
+  await stop.click();
+  await idle(t);
+  await expect(stop).toContainText('멈추기');
+  const n = s.tries;
+  await go(t).click();
+  await expect.poll(() => s.tries).toBe(n + 1);
+  await idle(t);
+  expect(s.stops).toBe(0);
+});
+
+test('하던 훈련을 자동으로 이으면 그때 단계부터 센다', async ({ page }) => {
+  const s = await serve(page, {
+    run: { coach: 'steady', start: 1, level: 3, stack: 0, tries: 2 },
+    kinds: ['up', 'up'],
+  });
+  const t = await open(page, null);
+  await t.locator('[data-act="training-menu"]').click();
+  await t.locator('[data-act="training-auto"]').click();
+  await expect(t.locator('[data-training-result]')).toHaveText('+5 확정', { timeout: 15_000 });
+  expect(s.tries).toBe(2);
+});
+
+test('첫 시도의 응답을 잃은 채 코치를 바꾸면, 확인하지 못한 동안은 처음 코치로 보인다', async ({
+  page,
+}) => {
+  const s = await serve(page, { kinds: ['up'] });
+  const t = await open(page, 'steady');
+  s.drop = 2;
+  await go(t).click();
+  await expect(t.locator('[data-training-result]')).toContainText('응답을 받지 못했어요');
+  await idle(t);
+  s.stateDown = true;
+  await t.locator('[data-act="training-stop"]').click();
+  // 첫 시도가 서버에는 닿았는지 모르므로 버튼은 코치 바꾸기다.
+  await t.locator('[data-training-coach="burst"]').check();
+  await t.locator('[data-act="training-coach-ok"]').click();
+  await idle(t);
+  await expect(t.locator('[data-training-result]')).toContainText('응답을 받지 못했어요');
+  await expect(t.locator('[data-act="training-stop"]')).toContainText('안정형');
+  await go(t).click();
+  await result(t, 'up');
+  expect(new Set(s.keys).size).toBe(1);
+});
+
+test('기록을 펼친 채 자동으로 쳐도 끝나면 새 숫자가 보인다', async ({ page }) => {
+  const s = await serve(page, { kinds: ['keep', 'down'], level: 5 });
+  const t = await open(page);
+  await t.locator('[data-act="training-menu"]').click();
+  await t.locator('[data-act="training-auto"]').click();
+  await t.locator('[data-act="training-menu"]').click();
+  await t.locator('[data-training-tab="record"]').click();
+  await expect(t.locator('[data-training-mine]')).toBeVisible();
+  await idle(t);
+  await expect(t.locator('[data-training-mine]')).toBeVisible();
+  expect(s.mine).toBeLessThanOrEqual(2);
+});

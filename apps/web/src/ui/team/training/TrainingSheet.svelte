@@ -105,6 +105,8 @@
 
   let busy = $state(false);
   let autoOn = $state(false);
+  /** 자동이 마지막 한 번을 끝내는 동안까지 참. 멈추는 중에 한 번 더 눌러도 훈련을 닫지 않는다. */
+  let autoLoop = $state(false);
   let stopping = $state(false);
   let held = false;
   let closed = false;
@@ -142,7 +144,7 @@
   }
 
   // ───────── 치기 ─────────
-  type Attempt = { first: boolean; key: string; send: (key: string) => Promise<ApiResult<FocusTryResponse>> };
+  type Attempt = { coach: FocusCoach; key: string; send: (key: string) => Promise<ApiResult<FocusTryResponse>> };
   /** 응답을 받지 못한 시도. 다시 치면 이 시도를 같은 키로 보낸다(서버가 이미 판정했으면 그 결과가 온다). */
   let pending: Attempt | null = null;
   function attempt(): Attempt | null {
@@ -150,9 +152,9 @@
     if (!canHit) return null;
     const key = crypto.randomUUID();
     const cont = focusTryBody(focus);
-    if (cont) return { first: false, key, send: (k) => focusTry(careerId, cont, k) };
+    if (cont) return { coach: coachNow, key, send: (k) => focusTry(careerId, cont, k) };
     const start = focusStartBody(focus, coach);
-    return start && { first: true, key, send: (k) => focusStart(careerId, start, k) };
+    return start && { coach, key, send: (k) => focusStart(careerId, start, k) };
   }
 
   /** 상태를 다시 받는다. 방식이 옛것으로 돌아갔으면 옛 화면에 넘긴다. */
@@ -183,8 +185,12 @@
     }
     pending = null;
     const { text, reload: again } = focusErrorText(e);
-    say('', text);
-    if (again) await reload();
+    await tell(text, again, L.tryFail, e.reason);
+  }
+  /** 거절 안내. '새로 불러왔어요'는 정말 불러왔을 때만 적는다. */
+  async function tell(text: string, again: boolean, failText: string, reason: string | undefined) {
+    const loaded = again && (await reload());
+    say('', !again || loaded || reason === 'ENHANCE_CLOSED' ? text : failText);
   }
 
   type Hit = { end: FocusTryResponse['end']; t0: number; gap: number };
@@ -229,7 +235,6 @@
     if (still) value = enhanceValue(out.to);
     else setTimeout(() => (value = enhanceValue(focus.card.level)), VALUE_LAG);
     if (out.kind !== 'keep') buzz(out.kind === 'great' ? 30 : 10);
-    if (mineOpen) mine = null;
     await sleep(beat.free);
     return closed ? null : { end: out.end, t0, gap: beat.gap };
   }
@@ -239,6 +244,7 @@
     if (busy || autoOn || dialogOpen()) return;
     if (!pending && !canHit) return;
     busy = true;
+    stopping = false;
     for (;;) {
       const out = await hit();
       if (!out) break;
@@ -255,10 +261,10 @@
   }
   /** 치기가 끝난 뒤: 그사이 멈추기를 눌렀으면 멈춘다. */
   async function rest() {
-    autoOn = false;
     if (!closed && stopping && run && !pending) await stopNow();
     stopping = false;
     busy = false;
+    refreshMine();
   }
 
   // ───────── 멈추기 ─────────
@@ -269,8 +275,7 @@
     if (closed) return;
     if (!r.ok) {
       const { text, reload: again } = focusErrorText(r.error);
-      say('', r.error.retryable ? L.stopFail : text);
-      if (again) await reload();
+      await tell(r.error.retryable ? L.stopFail : text, again, L.stopFail, r.error.reason);
       return;
     }
     info = { ...info, balance: r.data.balance, focus: r.data.focus };
@@ -285,18 +290,26 @@
     held = false;
     if (busy) {
       // 치는 중이면 이번 결과를 보인 뒤에 멈춘다. 자동은 이어 치기만 멈추고 훈련은 남긴다.
-      if (autoOn) autoOn = false;
-      else stopping = true;
+      // 첫 시도의 응답을 기다리는 동안에는 버튼이 '코치 바꾸기'이므로 아무 일도 하지 않는다.
+      if (autoLoop) autoOn = false;
+      else if (run) stopping = true;
       return;
     }
     if (!run) return openSetup();
     busy = true;
     // 응답을 받지 못한 시도가 있으면 먼저 지금 상태부터 확인한다.
-    if (pending) {
-      await reload();
-      say('', idleText());
-    } else await stopNow();
+    if (pending) await settle();
+    else await stopNow();
     busy = false;
+  }
+
+  /** 응답을 받지 못한 시도가 있을 때 지금 상태부터 확인한다. 확인하지 못하면 그 시도(와 그 코치)를 그대로 둔다. */
+  async function settle() {
+    if (await reload()) say('', idleText());
+    else if (pending) {
+      coach = pending.coach;
+      say('', L.lost);
+    }
   }
 
   // ───────── 자동 ─────────
@@ -305,7 +318,8 @@
   async function auto() {
     if (busy || !canHit) return;
     menu.close();
-    busy = autoOn = true;
+    busy = autoOn = autoLoop = true;
+    const base = level;
     while (autoOn) {
       const out = await hit(fast);
       if (!out) break;
@@ -313,7 +327,7 @@
         await sleep(300);
         break;
       }
-      if (gained >= autoUntil) {
+      if (level - base >= autoUntil) {
         await sleep(200);
         if (!closed && autoOn) await stopNow();
         break;
@@ -322,25 +336,29 @@
       await sleep(out.gap - (performance.now() - out.t0));
       if (closed) break;
     }
-    autoOn = busy = false;
+    autoOn = autoLoop = busy = false;
+    refreshMine();
   }
 
   // ───────── 코치 · 자동 · 기록 · 규칙 창 ─────────
   function openSetup() {
     if (!setup.open) setup.showModal();
   }
-  async function pickCoach() {
+  function pickCoach() {
     setup.close();
     hitArea.focus({ preventScroll: true });
-    saveKey(COACH_KEY, coach);
     scene?.wake();
-    // 답을 못 받은 첫 시도가 있으면 새 코치로 치기 전에 지금 상태부터 확인한다.
-    if (pending) {
+  }
+  /** 버튼으로 정했든 Esc로 닫았든 화면에 보이는 코치가 고른 코치다. */
+  async function coachPicked() {
+    if (closed) return;
+    // 답을 못 받은 시도가 있으면 새 코치로 치기 전에 지금 상태부터 확인한다.
+    if (pending && !busy) {
       busy = true;
-      await reload();
+      await settle();
       busy = false;
-      say('', idleText());
     }
+    saveKey(COACH_KEY, coach);
   }
   let tab = $state<Tab>('auto');
   const tabName = (t: Tab) => (t === 'auto' ? L.tabAuto : t === 'record' ? L.tabRecord : L.tabRules);
@@ -352,6 +370,13 @@
     if (t !== 'record') return;
     mineOpen = true;
     if (mine === 'error') mine = null;
+    fetchMine();
+  }
+  /** 기록을 펼친 채 쳤으면 끝난 뒤 한 번 새 숫자로 바꾼다. */
+  const refreshMine = () => {
+    if (mineOpen && tab === 'record' && !closed) fetchMine();
+  };
+  function fetchMine() {
     void fetchEnhanceMine().then((r) => {
       if (!closed) mine = r.ok ? { view: enhanceMineView(r.data), tally: focusTallyLines(r.data.focus) } : 'error';
     });
@@ -567,7 +592,7 @@
     <div class="t-funds"><small>{CE.balance}</small><b class="t-num" data-training-funds>{fundsText(info.balance)}</b></div>
     <div class="t-btns">
       <button type="button" class="t-tb" onclick={() => void stop()} data-act="training-stop">
-        {#if autoOn}{L.autoStop}{:else if run}{@render strike(L.stop, `+${level} ${gained > 0 ? L.fixed : L.same}`, '')}{:else}{@render strike(L.coachChange, focusCoachName(coach), '')}{/if}
+        {#if autoLoop}{autoOn ? L.autoStop : L.autoStopping}{:else if run}{@render strike(L.stop, `+${level} ${gained > 0 ? L.fixed : L.same}`, '')}{:else}{@render strike(L.coachChange, focusCoachName(coach), '')}{/if}
       </button>
       <button type="button" class="t-tb t-main" aria-disabled={!canHit} onpointerdown={press} onclick={() => void go()} oncontextmenu={(e) => e.preventDefault()} data-training-hit data-act="training-go">{@render strike(goText.main, goText.sub, goText.list)}</button>
     </div>
@@ -578,7 +603,7 @@
     </div>
   </footer>
 
-  <dialog class="t-pane" bind:this={setup} aria-labelledby="training-setup" data-training-setup>
+  <dialog class="t-pane" bind:this={setup} onclose={() => void coachPicked()} aria-labelledby="training-setup" data-training-setup>
     <h2 id="training-setup">{L.title}</h2>
     <p class="t-mut">{L.lead}</p>
     {#if rookieText}<p class="t-mut">{rookieText}</p>{/if}
@@ -596,7 +621,7 @@
         </label>
       {/each}
     </fieldset>
-    <button type="button" class="t-tb t-main" onclick={() => void pickCoach()} data-act="training-coach-ok">{L.coachPick}</button>
+    <button type="button" class="t-tb t-main" onclick={pickCoach} data-act="training-coach-ok">{L.coachPick}</button>
   </dialog>
 
   <dialog class="t-pane t-side" bind:this={menu} aria-label={L.menu} onclose={() => (mineOpen = false)} data-training-menu>
