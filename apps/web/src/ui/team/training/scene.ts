@@ -1,6 +1,6 @@
 // 집중 훈련 장면: 받침 위의 카드(셰이더) · 망치(미리 그린 그림) · 불꽃 · 소리. 판정도 규칙도 모른다. 서버가 돌려준 결과(impact)만
 // 받아 따라 그린다. 서버 응답이 늦으면 망치를 든 채 기다리고(raise), 응답이 온 뒤에 내려친다(drop).
-import { SHAPE, TEX_H, TEX_W, drawFace, specOf, type CardLook } from './cardTex';
+import { SHAPE, TEX_H, TEX_W, drawFace, lightInk, specOf, type CardLook } from './cardTex';
 import { createCardGl, project, type CardGl, type Vec3 } from './cardGl';
 import { createSound } from './sound';
 import toolMeta from './toolMeta.json';
@@ -484,7 +484,7 @@ export function createScene(o: SceneOptions): Scene {
       c.restore();
     }
     // 카드 면의 기울기를 줄마다 맞춰 얹는다(원근 때문에 위아래 폭이 다르다).
-    const face = faceImage(lv, q > 0.4);
+    const face = faceImage(lv, q > 0.4 && !lightInk(lv));
     const rows = 29;
     const step = TEX_H / rows;
     for (let i = 0; i < rows; i++) {

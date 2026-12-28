@@ -184,6 +184,8 @@ export const SPEC: readonly StageSpec[] = [
   },
 ];
 export const specOf = (lv: number) => SPEC[lv] ?? SPEC[0]!;
+/** 밝은 글자로 새기는 단계(+1 · +7 · +8 · +9). 달아올라도 흰 글자로 남긴다(앱과 같다). */
+export const lightInk = (lv: number) => specOf(lv).ink > '#8';
 
 /** 그림 전용 난수(같은 단계는 늘 같은 긁힘). 게임 난수와 상관없다. */
 export const texRng = (seed: number) => {
@@ -348,6 +350,8 @@ export function drawFace(
   }
   const deep = S.txt === 'cut' ? -0.45 - lv * 0.05 : S.txt === 'raise' ? 0.75 : null;
   const [tr, tm] = S.txt === 'raise' ? [0.15, 1] : [S.txt === 'cut' ? 0.62 : 0.9, 0];
+  // 밝은 글자는 달아오른 쇠와 같은 색이 되어 안 읽힌다. 선수처럼 파란 채널에 적어 식은 채로 둔다.
+  const cool = lightInk(lv) ? 225 : 0;
   const text = (s: string, x: number, y: number, font: string, al: CanvasTextAlign, k = 1) => {
     const put = (g: Ctx, c: string) => {
       g.fillStyle = c;
@@ -359,7 +363,7 @@ export function drawFace(
     put(a, ink);
     if (!maps) return;
     if (deep !== null) put(maps.h, heightInk(deep * k));
-    put(maps.m, roughInk(tr!, tm!));
+    put(maps.m, roughInk(tr!, tm!, cool));
   };
   text(String(look.ovr), at.left, 298, `800 162px ${DISPLAY}`, 'left');
   text(look.pos, at.left + 6, 360, `700 58px ${DISPLAY}`, 'left', 0.7);
@@ -371,7 +375,7 @@ export function drawFace(
     a.fillText(look.flag, at.left + 4, 420);
     if (maps) {
       // 국기도 달아오를 때 색을 지킨다.
-      maps.m.fillStyle = roughInk(0.6, 0, 215);
+      maps.m.fillStyle = roughInk(0.5, 0, 235);
       maps.m.fillRect(at.left + 5, 382, 52, 42);
     }
   }
