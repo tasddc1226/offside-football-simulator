@@ -114,11 +114,11 @@ export async function productionDb(
     },
   };
 }
-/** Serialized by workflow concurrency. Mark only after Slack accepts; ambiguous failures may duplicate. */
-export async function deliverOnce(db, key, version, webhook, message, fetcher = fetch) {
+/** extra: 상태에 함께 남길 값. Serialized by workflow concurrency. Mark only after Slack accepts; ambiguous failures may duplicate. */
+export async function deliverOnce(db, key, version, webhook, message, fetcher = fetch, extra = {}) {
   const old = await db.get(key);
   if (old?.version === version) return false;
   await sendSlack(webhook, message, fetcher);
-  await db.set(key, { version, sentAt: new Date().toISOString() });
+  await db.set(key, { ...extra, version, sentAt: new Date().toISOString() });
   return true;
 }

@@ -2,6 +2,7 @@
 import { refreshSocialToken } from './social.ts';
 import { runAdmobBackfill, runKpiIngest, runMetaFunnelBackfill, runRegionBackfill } from './kpi.ts';
 import { enabled, type Env } from './env.ts';
+import { adsRange, googleAdsReport } from './googleAds.ts';
 import { kstDay, ledger } from './ledger.ts';
 import { collect, triagePrompt, type DcCursor, type Reaction } from './reactions.ts';
 import { devCi, devResult, type DevCi, type DevResult } from './dev.ts';
@@ -239,6 +240,18 @@ async function internalRun(req: Request, url: URL, env: Env): Promise<Response> 
         Number(url.searchParams.get('skip') ?? 0),
       ),
     });
+  // T-11-1000 광고 보고(slack-meta-ads.yml)가 읽는 Google Ads 캠페인별 합계. 읽기만 한다.
+  if (job === 'google-ads') {
+    const since = url.searchParams.get('since') ?? '';
+    const until = url.searchParams.get('until') ?? '';
+    if (!adsRange(since, until)) return new Response('bad range', { status: 400 });
+    try {
+      return Response.json({ result: await googleAdsReport(env, since, until) });
+    } catch (e) {
+      console.error('google ads report failed', String(e).slice(0, 200));
+      return new Response('google ads unavailable', { status: 502 });
+    }
+  }
   // 고객 문의: dry=1이면 커서를 옮기지 않고 새 문의 수만 돌려준다.
   if (job === 'support')
     return Response.json(

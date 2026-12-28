@@ -129,6 +129,12 @@ describe('Meta read-only reporting', () => {
     );
     expect(text).toContain('스토어 클릭당 3,000 KRW');
     expect(text).toContain('jp_reels: 방문 400');
+    expect(x.state.get('slack:ops:meta:123:weekly')).toMatchObject({
+      version: '2026-10-26',
+      spend: 60000,
+      prevSpend: 90000,
+      currency: 'KRW',
+    });
     expect(x.queries[0]).toEqual(['2026-10-25T15:00:00.000Z', '2026-11-01T15:00:00.000Z']);
     await metaAds(x.db, env, 'weekly', monday + 3600_000, x.fetcher);
     expect(x.sent).toHaveLength(1);
@@ -142,6 +148,12 @@ describe('Meta read-only reporting', () => {
     await metaAds(x.db, env, 'daily', now, x.fetcher);
     expect(x.sent[0].content).toContain('조회당 비용 150 KRW');
     expect(x.sent[0].content).toContain('가입·앱 설치·구매가 아닙니다');
+    // T-11-1000 구글 보고의 합계 줄이 읽는 값.
+    expect(x.state.get('slack:ops:meta:123:daily')).toMatchObject({
+      version: '2026-10-11',
+      spend: 1500,
+      currency: 'KRW',
+    });
     // 광고 이름에 든 멘션 문구는 글자로만 남고 알림은 가지 않는다(allowed_mentions).
     expect(x.sent[0].allowed_mentions).toEqual({ parse: [] });
     await metaAds(x.db, env, 'daily', now, x.fetcher);
