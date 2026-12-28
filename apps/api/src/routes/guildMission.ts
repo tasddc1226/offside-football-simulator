@@ -32,6 +32,7 @@ import {
 } from '../db/repos/balance.js';
 import { leftGuildSince, type GuildMemberBrief, type MemberRow } from '../db/repos/guilds.js';
 import { grantItemStatement } from '../db/repos/itemShop.js';
+import { lastSeenStale, touchLastSeen } from '../db/repos/profiles.js';
 import { waitUntil } from '../edgeCache.js';
 import { getDb, type AppEnv } from '../env.js';
 import { AppError } from '../errors.js';
@@ -75,6 +76,8 @@ export async function missionCountsNow(
 /**
  * 시즌 업로드 · 첫 은퇴 뒤 부른다(응답을 기다리지 않는다). `member`는 업로드 읽기 batch에서 받은 내 길드(guildMemberQuery)라
  * 길드원이 아니면 D1을 더 읽지 않는다. 길드원일 때만 밸런스를 읽고(`guildOpen`을 모르면) 길드 방 DO에 쓴다.
+ * T-11-995 길드원이 시즌을 올리면 앱을 쓰는 중이라 프로필 접속 기록도 남긴다(한 시간에 한 번). 앱을 오래 켜 둔 채 업로드만 하던
+ * 길드원이 '14일 넘게 접속 안 함'으로 보여 이번 주 미션에 기여하고도 자리 정리로 내보내지던 빈틈을 막는다.
  */
 export function noteGuildActivity(
   c: Context<AppEnv>,
@@ -87,9 +90,11 @@ export function noteGuildActivity(
   const ns = c.env.CHAT;
   if (!ns || !member || guildOpen === false) return;
   const now = nowIso();
+  const touch = member.lastSeenAt !== undefined && lastSeenStale(member.lastSeenAt, now);
   const counts = missionCounts({ joined_at: member.joinedAt }, now);
-  // 기본 규칙으로 안 되고 예외 주도 아님을 이미 알면 아무것도 읽지 않는다.
-  if (!counts && launch !== undefined && !guildLaunchExempt(launch, member.joinedAt, now)) return;
+  // 기본 규칙으로 안 되고 예외 주도 아님을 이미 알면 미션은 세지 않는다(접속 기록도 쓸 일이 없으면 아무것도 읽지 않는다).
+  const skip = !counts && launch !== undefined && !guildLaunchExempt(launch, member.joinedAt, now);
+  if (skip && !touch) return;
   const db = getDb(c);
   waitUntil(
     c,
@@ -100,6 +105,8 @@ export function noteGuildActivity(
         if (!guildOpenFrom(balance)) return;
         rule = guildLaunchFrom(balance);
       }
+      if (touch) await touchLastSeen(db, profileId, now).catch(() => undefined);
+      if (skip) return;
       if (!counts && !(await missionCountsNow(db, profileId, member.joinedAt, now, rule ?? null)))
         return;
       await guildRoom(ns, member.guildId).missionAdd({

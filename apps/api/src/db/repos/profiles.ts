@@ -137,6 +137,13 @@ export async function setNickname(
 export const isUniqueError = (err: unknown) =>
   `${String(err)} ${String((err as { cause?: unknown }).cause ?? '')}`.includes('UNIQUE');
 
+/** 프로필 접속 기록은 한 시간에 한 번만 쓴다(앱 · 웹 시작, T-11-995 길드원의 시즌 업로드). */
+export const LAST_SEEN_REFRESH_MS = 60 * 60 * 1000;
+
+/** 접속 기록을 새로 쓸 때인가(기록이 없거나 LAST_SEEN_REFRESH_MS 넘게 지났다). */
+export const lastSeenStale = (lastSeenAt: string | null | undefined, now: string): boolean =>
+  !lastSeenAt || Date.parse(now) - Date.parse(lastSeenAt) >= LAST_SEEN_REFRESH_MS;
+
 export async function touchLastSeen(db: Db, id: string, at: string): Promise<void> {
   await db.update(profiles).set({ lastSeenAt: at }).where(eq(profiles.id, id));
 }

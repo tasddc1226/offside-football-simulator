@@ -21,6 +21,7 @@ import {
   notifications,
   ownerItems,
   ownerTeams,
+  profiles,
 } from '../db/schema.js';
 import { fakeRoom } from '../test/chatRoom.js';
 import { createTestD1, type TestD1 } from '../test/d1.js';
@@ -405,6 +406,56 @@ describe('길드 주간 마감 · 보상 받기 (T-11-860e)', () => {
     const r = chat.named(guildRoomName(a.guildId)).room;
     expect(r.missionState(WEEK, 2, a.profileId)).toMatchObject({ progress: 1, mine: 1 });
     expect(r.missionState(WEEK, 2, b.profileId).mine).toBe(0);
+  });
+
+  // T-11-995 업로드만 하던 길드원이 '14일 넘게 접속 안 함'으로 보여 이번 주 기여에도 자리 정리로 내보내지던 빈틈.
+  it('길드원이 시즌을 올리면 프로필 접속 기록을 한 시간에 한 번 남기고, 길드원이 아니면 쓰지 않는다', async () => {
+    await balance({ guildOpen: 1 });
+    const a = await leader('가');
+    const loner = await issueGoogleCookie(ctx, { nickname: '홀로' });
+    const old = '2026-11-01T00:00:00.000Z';
+    await ctx.db.update(profiles).set({ lastSeenAt: old });
+    const seenOf = async (id: string) =>
+      (await ctx.db.select().from(profiles).where(eq(profiles.id, id)))[0]?.lastSeenAt;
+    const put = (cookie: string) =>
+      call('PUT', `/v1/careers/${crypto.randomUUID()}/seasons/2026`, {
+        cookie,
+        body: seasonBody(),
+      });
+
+    vi.setSystemTime(new Date('2026-12-02T00:00:00.000Z'));
+    expect((await put(a.cookie)).status).toBe(200);
+    expect((await put(loner.cookie)).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await seenOf(a.profileId)).toBe('2026-12-02T00:00:00.000Z');
+    expect(await seenOf(loner.profileId)).toBe(old);
+
+    // 한 시간 안의 다음 업로드는 다시 쓰지 않고, 한 시간이 지나면 다시 쓴다.
+    vi.setSystemTime(new Date('2026-12-02T00:30:00.000Z'));
+    expect((await put(a.cookie)).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await seenOf(a.profileId)).toBe('2026-12-02T00:00:00.000Z');
+    vi.setSystemTime(new Date('2026-12-02T01:00:00.000Z'));
+    expect((await put(a.cookie)).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await seenOf(a.profileId)).toBe('2026-12-02T01:00:00.000Z');
+  });
+
+  it('길드가 꺼져 있으면 업로드해도 프로필 접속 기록을 쓰지 않는다', async () => {
+    await balance({ guildOpen: 1 });
+    const a = await leader('가');
+    await ctx.db.update(balanceVersions).set({ valuesJson: JSON.stringify({ guildOpen: 0 }) });
+    const old = '2026-11-01T00:00:00.000Z';
+    await ctx.db.update(profiles).set({ lastSeenAt: old });
+    vi.setSystemTime(new Date('2026-12-02T00:00:00.000Z'));
+    const res = await call('PUT', `/v1/careers/${crypto.randomUUID()}/seasons/2026`, {
+      cookie: a.cookie,
+      body: seasonBody(),
+    });
+    expect(res.status).toBe(200);
+    await new Promise((r) => setTimeout(r, 20));
+    const [row] = await ctx.db.select().from(profiles).where(eq(profiles.id, a.profileId));
+    expect(row?.lastSeenAt).toBe(old);
   });
 
   // T-11-860i 오픈 첫 주 예외: 첫 주(월 2026-12-07 04:00 KST 시작) 12-10 04:00 KST 전에 가입한 길드원은 바로 인정한다.
