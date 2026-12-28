@@ -40,6 +40,25 @@ export type TestD1 = {
   dispose: () => Promise<void>;
 };
 
+/**
+ * 같은 SQL의 준비된 문장을 다시 쓴다. getPlatformProxy의 D1은 prepare 호출 · bind 속성 확인 · bind 호출이 저마다 workerd를
+ * 기다리는 동기 왕복(약 2.5ms)이라, 문장이 수천 개인 테스트(일일 지표 90일 채우기)는 SQL이 아니라 이 왕복에 시간을 거의 다
+ * 쓴다. bind는 새 문장을 돌려주고 원래 문장은 바꾸지 않아 나눠 써도 된다. 다시 쓰면 문장마다 왕복이 3번에서 1번으로 준다.
+ */
+function reusePrepared(db: D1Database): D1Database {
+  const cache = new Map<string, D1PreparedStatement>();
+  const prepare = (query: string) => {
+    let stmt = cache.get(query);
+    if (!stmt) cache.set(query, (stmt = db.prepare(query)));
+    return stmt;
+  };
+  // 대상은 새 객체다. db(이것도 프록시)를 대상으로 두면 속성을 읽을 때마다 JS 엔진의 속성 검사가 또 왕복한다.
+  // 테스트가 덮어쓴 속성(vi.spyOn · 대입)은 대상에 쌓이므로 대상을 먼저 본다.
+  return new Proxy({ prepare } as D1Database, {
+    get: (own, key) => Reflect.get(Object.hasOwn(own, key) ? own : db, key) as unknown,
+  });
+}
+
 /** 빈 D1(Miniflare)에 migration을 적용하고 격리된 `Db`를 돌려준다. 테스트 파일마다 새로 만든다.
  * migrate: false면 표 없는 빈 D1(백업 복구 테스트). */
 export async function createTestD1({ migrate = true } = {}): Promise<TestD1> {
@@ -54,15 +73,16 @@ export async function createTestD1({ migrate = true } = {}): Promise<TestD1> {
 
   // T-10-072 홈 라이브 허브(Durable Object)는 빼 둔다 — 업로드가 뒤에서 허브를 부르지 않게. 허브를 보는 테스트는
   // 가짜를 넣는다(routes/liveSocket.test.ts).
-  const ops = createDb(proxy.env.OPS_DB ?? proxy.env.DB);
-  const env: Bindings = { ...proxy.env };
+  const env: Bindings = { ...proxy.env, DB: reusePrepared(proxy.env.DB) };
+  if (proxy.env.OPS_DB) env.OPS_DB = reusePrepared(proxy.env.OPS_DB);
+  const ops = createDb(env.OPS_DB ?? env.DB);
   delete env.LIVE;
   // 분당 시즌 업로드 한도는 빼 둔다 — 픽스처가 한 프로필로 한 분에 60건 넘게 올린다. 한도를 보는 테스트는 가짜를 넣는다
   // (routes/careers.test.ts).
   delete env.SEASON_UPLOAD_LIMITER;
   return {
     // T-11-662 운영처럼 게임 DB에 운영 기록 DB를 짝지어 둔다(요청 횟수 제한 저장소가 opsOf로 찾는다).
-    db: linkOps(createDb(proxy.env.DB), ops),
+    db: linkOps(createDb(env.DB), ops),
     ops,
     env,
     dispose: () => proxy.dispose(),
