@@ -102,6 +102,8 @@ export const focusTraining: Translation<FocusTrainingMsgs> = {
     'Focus, remaining zone tries and the count toward a guaranteed success stay on the card for the next training. They all reset when the card is sold.',
   ruleSave:
     "The result is decided the moment you strike. Leaving doesn't change it, and you pick up where you left off. With no try for 24 hours, the level is locked in.",
+  ruleRookie: (p) =>
+    `Signed-in owners get ${p.off}% off the try cost and coach fee for +1 to +4 for ${p.days} days after making their first team. The odds stay the same.`,
   ruleTier: (p) =>
     `Cards with a peak OVR of 90 to 94 have ${p.high}x success and great success chances, and 95 or higher have ${p.top}x.`,
   downFirst: 'Drop (first try)',

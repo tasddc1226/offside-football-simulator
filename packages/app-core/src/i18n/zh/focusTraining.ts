@@ -97,6 +97,8 @@ export const focusTraining: Translation<FocusTrainingMsgs> = {
     '專注力、剩餘的專注狀態和距離必定成功的次數會留在卡片上，下次訓練繼續累積。卡片售出後會全部歸零。',
   ruleSave:
     '結果在敲擊的瞬間就已決定。中途離開也不會改變，回來後從停下的地方繼續。24 小時沒有敲擊，就會以當時的階段確定。',
+  ruleRookie: (p) =>
+    `已登入的老闆在建立第一支球隊後 ${p.days} 天內，+1~+4 的嘗試費用與教練費享 ${p.off}% 折扣，機率不變。`,
   ruleTier: (p) =>
     `最高 OVR 90~94 的卡片，成功與大成功機率為 ${p.high} 倍，95 以上為 ${p.top} 倍。`,
   downFirst: '下降（第一次）',
