@@ -114,5 +114,8 @@ export const focusTraining: Translation<FocusTrainingMsgs> = {
   stale: 'The training status changed. Loaded the latest.',
   closed: 'Card enhance is closed right now. You can still stop the training.',
   tryFail: "Couldn't strike. Please try again shortly.",
+  waiting: 'Waiting for the result.',
+  lost: 'No response. Hit again to see the result of that same try.',
+  coachPick: 'Train with this coach',
   stopFail: "Couldn't stop. Please try again shortly.",
 };
