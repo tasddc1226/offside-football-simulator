@@ -165,15 +165,15 @@ async function fromGa4(env: Env, since: string, until: string, fetcher: Fetch) {
   if (data.metadata?.currencyCode !== CURRENCY || data.metadata.timeZone !== TIME_ZONE)
     throw new Error('GA4 통화 · 시간대가 다릅니다');
   const campaigns = tidy(
-    (data.rows ?? [])
-      .filter((x) => x.dimensionValues[0]?.value !== '(not set)')
-      .map((x) => ({
-        name: x.dimensionValues[0]!.value,
-        cost: num(x.metricValues[0]?.value),
-        impressions: num(x.metricValues[1]?.value),
-        clicks: num(x.metricValues[2]?.value),
-        installs: null,
-      })),
+    (data.rows ?? []).map((x) => ({
+      // 캠페인 이름이 안 붙은 비용도 합계에서 빠지지 않게 남긴다(값이 없는 줄은 tidy가 뺀다).
+      name:
+        x.dimensionValues[0]!.value === '(not set)' ? '캠페인 미확인' : x.dimensionValues[0]!.value,
+      cost: num(x.metricValues[0]?.value),
+      impressions: num(x.metricValues[1]?.value),
+      clicks: num(x.metricValues[2]?.value),
+      installs: null,
+    })),
   );
   // 집행이 없던 것과 GA4에 아직 안 들어온 것을 가릴 수 없어 0원으로 보지 않는다.
   if (!campaigns.length) throw new Error('GA4에 Google Ads 값이 없습니다');

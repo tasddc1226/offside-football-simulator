@@ -21,7 +21,10 @@ export async function readGoogleAds(env, since, until, fetcher = fetch) {
     headers: { Authorization: `Bearer ${env.AGENTS_READ_TOKEN}` },
     signal: AbortSignal.timeout(60_000),
   });
-  if (!r.ok) throw new Error('Google Ads read request failed');
+  if (!r.ok)
+    throw Object.assign(new Error('Google Ads read request failed'), {
+      reason: `HTTP ${r.status}`,
+    });
   const x = (await r.json())?.result;
   if (
     x?.since !== since ||
@@ -60,10 +63,12 @@ const cpi = (c) =>
 const diff = (cur, prev) =>
   cur == null ? FAILED : prev == null ? '전주 조회 실패' : change(cur, prev);
 
+/** 같은 기간 메타 지출. 모르면 null. */
+const metaSpend = (meta, since) =>
+  meta?.version === since && meta.currency === 'KRW' && ok(meta.spend) ? meta.spend : null;
 /** 메타 · 구글 지출 합계 한 줄. meta는 메타 보고의 발송 상태이고 version이 그 기간의 첫날이다. 한쪽이라도 모르면 합계를 내지 않는다. */
 export function totalLine(meta, google, since, prevGoogle) {
-  const m =
-    meta?.version === since && meta.currency === 'KRW' && ok(meta.spend) ? meta.spend : null;
+  const m = metaSpend(meta, since);
   const parts = `메타 ${m === null ? FAILED : krw(m)} · 구글 ${google == null ? FAILED : krw(google)}`;
   if (m === null || google == null) return `메타+구글 지출 합계: 계산 안 함 (${parts})`;
   const before =
@@ -76,7 +81,7 @@ export function totalLine(meta, google, since, prevGoogle) {
 const notes = (x) => [
   ...(x.total.installs === null
     ? [
-        `설치는 Google Ads API에서만 읽는데 조회하지 못했습니다${x.adsError ? ` (${x.adsError})` : ''}. 지출 · 노출 · 클릭은 GA4에 연결된 Google Ads 값입니다.`,
+        `설치는 Google Ads API에서만 읽는데 조회하지 못했습니다${x.adsError ? ` (${x.adsError})` : ''}. 지출 · 노출 · 클릭은 GA4에 연결된 Google Ads 값이라 늦게 들어와 덜 잡혔을 수 있습니다.`,
       ]
     : [
         '설치는 Google Ads 전환입니다(안드로이드는 Google Play 설치, iOS는 앱 첫 실행). 광고를 누른 날짜로 세고 며칠 늦게 더 붙습니다.',
@@ -85,6 +90,8 @@ const notes = (x) => [
 const failedLines = [
   `구글 광고 ${FAILED}. 지출 · 노출 · 클릭 · 설치를 확인하지 못했습니다(0원이라는 뜻이 아닙니다).`,
 ];
+
+const more = (n, max) => (n > max ? [`그 외 캠페인 ${n - max}개는 콘솔에서 확인하세요.`] : []);
 
 function dailyLines(x) {
   const t = x.total;
@@ -98,6 +105,7 @@ function dailyLines(x) {
         (c) =>
           `- ${c.name.slice(0, 60)}: ${krw(c.cost)} · 노출 ${fmt(c.impressions)} · 클릭 ${fmt(c.clicks)}${c.installs === null ? '' : ` · ${installs(c.installs)} · 설치당 ${cpi(c)}`}`,
       ),
+    ...more(x.campaigns.length, 10),
   ];
 }
 
@@ -130,12 +138,28 @@ function weeklyLines(x, prev) {
       const b = prevOf(c);
       return `- ${c.name.slice(0, 60)}: ${krw(c.cost)} (${diff(c.cost, b?.cost)}) · 노출 ${fmt(c.impressions)} · 클릭 ${fmt(c.clicks)}${c.installs === null ? '' : ` · ${installs(c.installs)} (${diff(c.installs, b?.installs)}) · 설치당 ${cpi(c)} (전주 ${b ? cpi(b) : FAILED})`}`;
     }),
+    ...more(rows.length, 8),
   ];
 }
 
 /**
- * 구글 보고 한 통.
- * 조회에 실패한 보고도 한 번만 보내고, 다시 돌려 더 읽히면 그때 온전한 보고를 보낸다.
+ * 읽은 만큼의 점수(구글 지출 > 설치 > 메타 지출 > 전주 지출 > 전주 설치). 같은 기간은 점수가 오를 때만 다시 보낸다.
+ */
+export const FULL = 31;
+export function readScore(cur, metaKnown, prev, weekly) {
+  const past = weekly ? prev : { total: { installs: 0 } };
+  return (
+    (cur ? 16 : 0) +
+    (cur && cur.total.installs !== null ? 8 : 0) +
+    (metaKnown ? 4 : 0) +
+    (past ? 2 : 0) +
+    (past && past.total.installs !== null ? 1 : 0)
+  );
+}
+
+/**
+ * 구글 보고 한 통. 못 읽은 것이 있어도 한 번 보내고, 다시 돌려 더 읽히면 그때 새로 보낸다.
+ * 이번 기간 구글 값을 읽었는지 돌려준다(이미 온전히 보냈으면 true).
  */
 export async function googleAds(db, env, mode, now = Date.now(), fetcher = fetch) {
   if (!['daily', 'weekly'].includes(mode)) throw new Error('Unknown Google Ads mode');
@@ -143,10 +167,12 @@ export async function googleAds(db, env, mode, now = Date.now(), fetcher = fetch
   const yesterday = accountYesterday(ZONE, now);
   const w = weekly ? accountLastWeek(ZONE, now) : { since: yesterday, until: yesterday };
   const key = `${KEY}:${mode}`;
-  if ((await db.get(key))?.version === w.since) return;
+  const old = await db.get(key);
+  const sentScore = old?.since === w.since ? old.score : -1;
+  if (sentScore >= FULL) return true;
   const read = (since, until) =>
-    readGoogleAds(env, since, until, fetcher).catch(() => {
-      console.error('Google Ads read failed.');
+    readGoogleAds(env, since, until, fetcher).catch((e) => {
+      console.error(`Google Ads read failed (${since}~${until}): ${e?.reason ?? 'request error'}`);
       return null;
     });
   const [cur, prev, meta] = await Promise.all([
@@ -154,29 +180,33 @@ export async function googleAds(db, env, mode, now = Date.now(), fetcher = fetch
     weekly ? read(w.prevSince, w.prevUntil) : null,
     db.get(`slack:ops:meta:${env.META_AD_ACCOUNT_ID}:${mode}`),
   ]);
-  const complete = cur && cur.total.installs !== null && (!weekly || prev?.total.installs != null);
-  const version = complete ? w.since : `${w.since}:${cur ? 'partial' : 'failed'}`;
-  await deliverOnce(
-    db,
-    key,
-    version,
-    env.SLACK_DAILY_WEBHOOK,
-    slackMessage(
-      weekly ? `📊 ${w.since}~${w.until} 구글 광고 주간 성과` : `🔎 ${w.since} 구글 광고 요약`,
-      [
-        `OFFSIDE Google Ads · 광고 계정 시간대 ${ZONE}${weekly ? ` · 전주 ${w.prevSince}~${w.prevUntil}` : ''}`,
-        totalLine(meta, cur?.total.cost, w.since, prev?.total.cost),
-        ...(cur ? (weekly ? weeklyLines(cur, prev) : dailyLines(cur)) : failedLines),
-        ...(cur ? notes(cur) : []),
-      ],
-      [LINK],
-    ),
-    fetcher,
-  );
+  const score = readScore(cur, metaSpend(meta, w.since) !== null, prev, weekly);
+  if (score > sentScore)
+    await deliverOnce(
+      db,
+      key,
+      `${w.since}:${score}`,
+      env.SLACK_DAILY_WEBHOOK,
+      slackMessage(
+        weekly ? `📊 ${w.since}~${w.until} 구글 광고 주간 성과` : `🔎 ${w.since} 구글 광고 요약`,
+        [
+          `OFFSIDE Google Ads · 광고 계정 시간대 ${ZONE}${weekly ? ` · 전주 ${w.prevSince}~${w.prevUntil}` : ''}`,
+          totalLine(meta, cur?.total.cost, w.since, prev?.total.cost),
+          ...(cur ? (weekly ? weeklyLines(cur, prev) : dailyLines(cur)) : failedLines),
+          ...(cur ? notes(cur) : []),
+        ],
+        [LINK],
+      ),
+      fetcher,
+      { since: w.since, score },
+    );
+  return cur !== null;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    await googleAds(await productionDb(), process.env, process.argv[2]);
+    // 못 읽었으면 "조회 실패"를 보낸 뒤 실행도 실패로 남긴다.
+    if (!(await googleAds(await productionDb(), process.env, process.argv[2])))
+      process.exitCode = 1;
   } catch {
     console.error(
       'Google Ads report failed. Credentials, URLs and response bodies are not logged.',

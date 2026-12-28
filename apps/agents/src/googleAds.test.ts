@@ -105,6 +105,23 @@ describe('Google Ads 읽기 (T-11-1000)', () => {
     expect((await run(both(boom, fallback))).adsError).toBe('REQUEST_FAILED');
   });
 
+  it('GA4에서 캠페인 이름이 없는 비용도 합계에 남긴다', async () => {
+    const r = await run(
+      both(
+        () => denied('X_Y'),
+        () =>
+          ga4([
+            ['KR', 15000, 10, 2],
+            ['(not set)', 5000, 0, 0],
+          ]),
+      ),
+    );
+    expect(r.campaigns.map((c) => [c.name, c.cost])).toEqual([
+      ['KR', 15000],
+      ['캠페인 미확인', 5000],
+    ]);
+  });
+
   it('GA4도 비었거나 실패하면 0이 아니라 오류다', async () => {
     const no = () => denied('X_Y');
     await expect(run(both(no, () => ga4([])))).rejects.toThrow();

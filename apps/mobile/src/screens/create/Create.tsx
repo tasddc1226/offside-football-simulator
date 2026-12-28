@@ -98,6 +98,7 @@ import { useColors, useIsDark } from '../../theme/useColors';
 import {
   ActionBar,
   Btn,
+  RewardBtn,
   Card,
   DisclosureRow,
   Opt,
@@ -1345,10 +1346,13 @@ export default function Create() {
                     ) : null}
                     {/* 접근성 이름은 전체 문구. */}
                     {offer && adLeft > 0 ? (
-                      <Btn
+                      <RewardBtn
+                        place="candidates"
                         block
                         kind="tonal"
                         testID="candidate-ad-reroll"
+                        // 바로 아래 잠재력 보기도 잠겨 있으면 까닭은 거기 한 번만 적는다.
+                        note={!hasPotentialTools || s.candidatePotentialOpen}
                         disabled={rerolling || rewardBusy}
                         onPress={askAdReroll}
                         accessibilityLabel={(offer === 'free'
@@ -1363,7 +1367,7 @@ export default function Create() {
                         }
                       >
                         {rerolling ? CL.rerollBusy : adText.adRerollShort}
-                      </Btn>
+                      </RewardBtn>
                     ) : null}
                   </ToolGroup>
                 ) : null}
@@ -1374,7 +1378,8 @@ export default function Create() {
                     testID="tools-potential"
                   >
                     {offer && !s.candidatePotentialOpen ? (
-                      <Btn
+                      <RewardBtn
+                        place="candidates"
                         block
                         kind="tonal"
                         testID="candidate-potential-reward"
@@ -1384,7 +1389,7 @@ export default function Create() {
                         badge={rewardBusy || offer === 'free' ? undefined : B.adCost}
                       >
                         {rewardBusy ? L.potentialBusy : L.potentialShort}
-                      </Btn>
+                      </RewardBtn>
                     ) : null}
                     {s.candidatePotentialOpen ? (
                       <Txt v="sm" tone="muted">

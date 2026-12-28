@@ -131,6 +131,31 @@ describe('구글 광고 보고', () => {
     expect(x.sent[0]).not.toContain('전주 없음');
   });
 
+  it('메타가 나중에 읽히면 합계를 넣어 다시 보내고, 덜 읽힌 재실행은 보내지 않는다', async () => {
+    const x = fixture(() => [c('KR', 20000, null)]);
+    expect(await x.run('daily', tuesday)).toBe(true);
+    x.answer = () => null;
+    expect(await x.run('daily', tuesday)).toBe(false);
+    expect(x.sent).toHaveLength(1);
+    x.answer = () => [c('KR', 20000, 80)];
+    await x.run('daily', tuesday);
+    expect(x.sent[1]).toContain('메타 조회 실패');
+    x.state.set('slack:ops:meta:123:daily', { version: '2026-12-28', currency: 'KRW', spend: 1 });
+    await x.run('daily', tuesday);
+    expect(x.sent[2]).toContain('합계 20,001 KRW');
+    await x.run('daily', tuesday);
+    expect(x.sent).toHaveLength(3);
+  });
+
+  it('주간은 이번 주 설치가 새로 읽히면 전주가 실패해도 다시 보낸다', async () => {
+    const x = fixture(() => [c('KR', 20000, null)]);
+    await x.run('weekly', monday);
+    x.answer = (since) => (since === '2026-12-21' ? [c('KR', 20000, 80)] : null);
+    await x.run('weekly', monday);
+    expect(x.sent).toHaveLength(2);
+    expect(x.sent[1]).toContain('설치 80');
+  });
+
   it('긴 캠페인 이름 8개도 디스코드 2,000자 안에 들어간다', async () => {
     const x = fixture(() =>
       Array.from({ length: 12 }, (_, i) => c(`OFFSIDE ${i} ${'가'.repeat(60)}`, 1234567, 12345)),
@@ -138,6 +163,7 @@ describe('구글 광고 보고', () => {
     await x.run('weekly', monday);
     expect(x.sent[0].length).toBeLessThan(2000);
     expect(x.sent[0]).toContain('ads.google.com');
+    expect(x.sent[0]).toContain('그 외 캠페인 4개');
     await x.run('daily', tuesday);
     expect(x.sent[1].length).toBeLessThan(2000);
     expect(x.sent[1]).toContain('ads.google.com');
