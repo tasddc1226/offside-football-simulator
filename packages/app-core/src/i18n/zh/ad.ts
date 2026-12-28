@@ -22,8 +22,7 @@ export const ad: Translation<AdMsgs> = {
     '未登入就購買時，只能用這個商店帳號恢復。以球隊老闆身分登入就會綁定到帳號，其他裝置(iPhone・Android)也能延續。',
   linked: '已將移除廣告綁定到球隊老闆帳號。用同一個帳號登入的其他裝置也會關閉廣告。',
   rewardedUnavailable: '目前無法載入廣告，請稍後再試。',
-  rewardedPaused:
-    '廣告連續多次無法載入。請在 2 分鐘後再試。如果正在使用廣告攔截 App 或 VPN，關閉後可能會改善。',
+  rewardedPaused: '廣告連續多次無法載入。如果正在使用廣告攔截 App 或 VPN，關閉後可能會改善。',
   rewardedWatch: '看完廣告就能查看評價。',
   adRerollBtn: (p) => `看廣告重新抽（今天剩 ${p.n} 次）`,
   adRerollFreeBtn: (p) => `重新抽候選（今天剩 ${p.n} 次）`,
