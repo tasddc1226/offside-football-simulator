@@ -31,6 +31,7 @@ import {
   ownerTeams,
   guildWeekMembers,
   guilds,
+  profiles,
 } from '../schema.js';
 
 // T-11-860 길드 저장소. 인원 상한 · 한 사람 한 길드 · 권한 조건을 SQL 조건(가드)으로 걸어 한 batch(트랜잭션) 안에서 지킨다 —
@@ -66,7 +67,7 @@ export type MemberRow = {
   joined_at: string;
   seen_at: string;
 };
-/** last_seen_at은 프로필 접속 기록(앱 · 웹을 열 때 한 시간에 한 번 갱신). */
+/** last_seen_at은 프로필 접속 기록(앱 · 웹을 열 때와 길드원의 시즌 업로드 · 첫 은퇴 때 한 시간에 한 번 갱신). */
 export type MemberView = MemberRow & { nickname: string | null; last_seen_at: string | null };
 
 export const emblemOf = (row: Pick<GuildRow, 'emblem_json'>): GuildEmblem => {
@@ -120,16 +121,21 @@ export async function membershipOf(
   return { member: { profile_id, guild_id, role, joined_at, seen_at }, guild: guild as GuildRow };
 }
 
-/** T-11-860e 업로드 읽기 batch에 끼우는 내 길드(기본 키 한 줄). 길드원이 아니면 빈 배열. */
+/**
+ * T-11-860e 업로드 읽기 batch에 끼우는 내 길드(기본 키 한 줄). 길드원이 아니면 빈 배열.
+ * T-11-995 프로필 접속 기록도 기본 키로 같이 읽는다(업로드 뒤 접속 기록을 쓸지 쿼리 없이 고르려고).
+ */
 export const guildMemberQuery = (db: Db, profileId: string) =>
   db
     .select({
       guildId: guildMembers.guildId,
       joinedAt: guildMembers.joinedAt,
       memberCount: guilds.memberCount,
+      lastSeenAt: profiles.lastSeenAt,
     })
     .from(guildMembers)
     .innerJoin(guilds, eq(guilds.id, guildMembers.guildId))
+    .leftJoin(profiles, eq(profiles.id, guildMembers.profileId))
     .where(eq(guildMembers.profileId, profileId))
     .limit(1);
 /**
@@ -148,7 +154,13 @@ export const ownerGuildQuery = (db: Db, profileId: string) =>
       ),
     )
     .limit(1);
-export type GuildMemberBrief = { guildId: string; joinedAt: string; memberCount: number };
+export type GuildMemberBrief = {
+  guildId: string;
+  joinedAt: string;
+  memberCount: number;
+  /** 프로필 접속 기록(guildMemberQuery가 읽는다). 모르면 비운다. */
+  lastSeenAt?: string | null;
+};
 
 /** 길드원 모두(닉네임 · 프로필 접속 기록 포함, 많아야 GUILD_MAX_MEMBERS명). */
 export async function membersOf(db: Db, guildId: string): Promise<MemberView[]> {

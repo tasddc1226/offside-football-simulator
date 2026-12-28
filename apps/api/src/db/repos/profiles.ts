@@ -1,5 +1,5 @@
 import { ProfileSettingsSchema, type ProfileSettings } from '@offside/contracts';
-import { eq, isNotNull, or } from 'drizzle-orm';
+import { and, eq, isNotNull, lte, or } from 'drizzle-orm';
 import type { Db } from '../client.js';
 import { newId } from '../ids.js';
 import { profiles } from '../schema.js';
@@ -137,8 +137,20 @@ export async function setNickname(
 export const isUniqueError = (err: unknown) =>
   `${String(err)} ${String((err as { cause?: unknown }).cause ?? '')}`.includes('UNIQUE');
 
+/** 프로필 접속 기록은 한 시간에 한 번만 쓴다(앱 · 웹 시작, T-11-995 길드원의 시즌 업로드). */
+export const LAST_SEEN_REFRESH_MS = 60 * 60 * 1000;
+
+/** 접속 기록을 새로 쓸 때인가(기록이 없거나 LAST_SEEN_REFRESH_MS 넘게 지났다). */
+export const lastSeenStale = (lastSeenAt: string | null | undefined, now: string): boolean =>
+  !lastSeenAt || Date.parse(now) - Date.parse(lastSeenAt) >= LAST_SEEN_REFRESH_MS;
+
+/** 쓰는 순간에도 한 시간이 지났을 때만 쓴다(업로드가 겹쳐도 한 번, 더 이른 시각으로 덮지 않는다). */
 export async function touchLastSeen(db: Db, id: string, at: string): Promise<void> {
-  await db.update(profiles).set({ lastSeenAt: at }).where(eq(profiles.id, id));
+  const before = new Date(Date.parse(at) - LAST_SEEN_REFRESH_MS).toISOString();
+  await db
+    .update(profiles)
+    .set({ lastSeenAt: at })
+    .where(and(eq(profiles.id, id), lte(profiles.lastSeenAt, before)));
 }
 
 /** D-14: 재발급하면 이전 코드는 즉시 무효(해시를 덮어쓴다). */
