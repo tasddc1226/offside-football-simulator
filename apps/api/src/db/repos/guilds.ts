@@ -67,7 +67,7 @@ export type MemberRow = {
   joined_at: string;
   seen_at: string;
 };
-/** last_seen_at은 프로필 접속 기록(앱 · 웹을 열 때 한 시간에 한 번 갱신). */
+/** last_seen_at은 프로필 접속 기록(앱 · 웹을 열 때와 길드원의 시즌 업로드 · 첫 은퇴 때 한 시간에 한 번 갱신). */
 export type MemberView = MemberRow & { nickname: string | null; last_seen_at: string | null };
 
 export const emblemOf = (row: Pick<GuildRow, 'emblem_json'>): GuildEmblem => {

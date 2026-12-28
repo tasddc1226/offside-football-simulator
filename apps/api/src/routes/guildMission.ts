@@ -105,7 +105,12 @@ export function noteGuildActivity(
         if (!guildOpenFrom(balance)) return;
         rule = guildLaunchFrom(balance);
       }
-      if (touch) await touchLastSeen(db, profileId, now).catch(() => undefined);
+      // 미션 집계와 나란히 쓴다(D1 쓰기가 밀려도 집계가 늦어지지 않게).
+      if (touch)
+        waitUntil(
+          c,
+          touchLastSeen(db, profileId, now).catch(() => undefined),
+        );
       if (skip) return;
       if (!counts && !(await missionCountsNow(db, profileId, member.joinedAt, now, rule ?? null)))
         return;

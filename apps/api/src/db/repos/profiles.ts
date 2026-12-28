@@ -1,5 +1,5 @@
 import { ProfileSettingsSchema, type ProfileSettings } from '@offside/contracts';
-import { eq, isNotNull, or } from 'drizzle-orm';
+import { and, eq, isNotNull, lte, or } from 'drizzle-orm';
 import type { Db } from '../client.js';
 import { newId } from '../ids.js';
 import { profiles } from '../schema.js';
@@ -144,8 +144,13 @@ export const LAST_SEEN_REFRESH_MS = 60 * 60 * 1000;
 export const lastSeenStale = (lastSeenAt: string | null | undefined, now: string): boolean =>
   !lastSeenAt || Date.parse(now) - Date.parse(lastSeenAt) >= LAST_SEEN_REFRESH_MS;
 
+/** 쓰는 순간에도 한 시간이 지났을 때만 쓴다(업로드가 겹쳐도 한 번, 더 이른 시각으로 덮지 않는다). */
 export async function touchLastSeen(db: Db, id: string, at: string): Promise<void> {
-  await db.update(profiles).set({ lastSeenAt: at }).where(eq(profiles.id, id));
+  const before = new Date(Date.parse(at) - LAST_SEEN_REFRESH_MS).toISOString();
+  await db
+    .update(profiles)
+    .set({ lastSeenAt: at })
+    .where(and(eq(profiles.id, id), lte(profiles.lastSeenAt, before)));
 }
 
 /** D-14: 재발급하면 이전 코드는 즉시 무효(해시를 덮어쓴다). */
