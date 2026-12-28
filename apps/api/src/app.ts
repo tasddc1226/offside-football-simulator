@@ -60,6 +60,7 @@ import { registerTeamRoutes } from './routes/teams.js';
 import { registerTeamCommentRoutes } from './routes/teamComments.js';
 import { registerMarketRoutes } from './routes/market.js';
 import { registerCardEnhanceRoutes } from './routes/cardEnhance.js';
+import { registerFocusTrainingRoutes } from './routes/focusTraining.js';
 import { registerManagerRoutes } from './routes/managers.js';
 import { registerCardExchangeRoutes } from './routes/cardExchanges.js';
 import { registerCupRoutes } from './routes/cup.js';
@@ -126,6 +127,7 @@ export function createApp(options: { testRoutes?: boolean } = {}): Hono<AppEnv> 
   registerTeamCommentRoutes(app);
   registerMarketRoutes(app);
   registerCardEnhanceRoutes(app);
+  registerFocusTrainingRoutes(app);
   registerManagerRoutes(app);
   registerCardExchangeRoutes(app);
   registerCupRoutes(app);

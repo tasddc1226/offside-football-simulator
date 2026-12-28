@@ -24,6 +24,7 @@ import type { Bindings } from '../../env.js';
 import { displayBodyColumns } from '../displayBody.js';
 import type { Db } from '../client.js';
 import { getActiveBalance } from './balance.js';
+import { FOCUS_CLEAR, focusGuardAfter, liveRunSql } from './focusTraining.js';
 import { eventNotificationStatements } from '../../push/events.js';
 import { bodyOf, peakOf } from './ownerTeams.js';
 import {
@@ -48,6 +49,7 @@ export async function marketRules(db: Db): Promise<MarketRules> {
     feeRate: b.marketFeeRate,
     priceMin: b.marketPriceMin,
     priceMax: b.marketPriceMax,
+    ...(b.focusTraining >= 1 ? { focusTraining: true as const } : {}),
   };
 }
 
@@ -484,6 +486,8 @@ export async function insertListing(
     sellerId: string;
     price: number;
     enhance: number;
+    /** T-11-1001 새 방식이 켜졌으면 훈련 중인 카드는 넣지 않는다. */
+    focusOn: boolean;
     now: string;
   },
 ): Promise<boolean> {
@@ -492,9 +496,18 @@ export async function insertListing(
     .prepare(
       `INSERT OR IGNORE INTO market_listings (id, career_id, seller_id, season, price, enhance, status, created_at)
        SELECT ?, career_id, owner_id, service_season, ?, enhance, 'open', ? FROM cards
-       WHERE career_id = ? AND owner_id = ? AND locked = 0 AND manager = 0 AND enhance = ?`,
+       WHERE career_id = ? AND owner_id = ? AND locked = 0 AND manager = 0 AND enhance = ?
+         AND NOT ${liveRunSql()}`,
     )
-    .bind(l.id, l.price, l.now, l.careerId, l.sellerId, l.enhance)
+    .bind(
+      l.id,
+      l.price,
+      l.now,
+      l.careerId,
+      l.sellerId,
+      l.enhance,
+      focusGuardAfter(l.focusOn, l.now),
+    )
     .run();
   return res.meta.changes === 1;
 }
@@ -524,6 +537,8 @@ export async function buyListing(
     sellerId: string;
     price: number;
     fee: number;
+    /** T-11-1001 새 방식이 켜졌으면 횟수 · 옛 게이지도 비운다(집중력은 늘 비운다). */
+    focusOn: boolean;
     now: string;
     /** 시세 집계 묶음과 이 거래의 비율(라우트가 이미 읽은 카드로 계산한다). */
     daily: { season: number; posGroup: string; band: number; day: string; ratio: number };
@@ -571,11 +586,11 @@ export async function buyListing(
       .bind(b.now, ...mark),
     d1
       .prepare(
-        `UPDATE cards SET owner_id = ?, transfers = transfers + 1, updated_at = ?
+        `UPDATE cards SET owner_id = ?, transfers = transfers + 1, updated_at = ?, ${FOCUS_CLEAR}
          WHERE career_id = (SELECT career_id FROM market_listings WHERE id = ?)
            AND owner_id = (SELECT seller_id FROM market_listings WHERE id = ?) AND ${won}`,
       )
-      .bind(b.buyerId, b.now, b.id, b.id, ...mark),
+      .bind(b.buyerId, b.now, b.focusOn ? 1 : 0, b.id, b.id, ...mark),
     // 시세 집계(market_daily): 이 batch가 판 등록일 때만 그날(KST) 묶음에 한 건 더한다.
     d1
       .prepare(
@@ -622,7 +637,7 @@ export async function buyListing(
  */
 export async function releaseCards(
   db: Db,
-  r: { profileId: string; careerIds: string[]; rate: number; now: string },
+  r: { profileId: string; careerIds: string[]; rate: number; focusOn: boolean; now: string },
 ): Promise<{ released: number; amount: number; balance: number }> {
   const d1 = db.$client;
   // 이 batch가 방출한 카드는 released_value = -1로 잠깐 표시한다. D1 batch는 하나의 트랜잭션이고 서로 끼어들지 않으므로
@@ -635,12 +650,21 @@ export async function releaseCards(
   const results = await d1.batch([
     d1
       .prepare(
-        `UPDATE cards SET owner_id = NULL, released_at = ?, updated_at = ?, released_value = -1
+        `UPDATE cards SET owner_id = NULL, released_at = ?, updated_at = ?, released_value = -1, ${FOCUS_CLEAR}
          WHERE career_id IN (SELECT value FROM json_each(?)) AND owner_id = ? AND locked = 0 AND manager = 0
            AND EXISTS (SELECT 1 FROM careers c WHERE c.id = cards.career_id AND c.profile_id = ? AND c.hidden = 0)
-           AND NOT EXISTS (SELECT 1 FROM market_listings l WHERE l.career_id = cards.career_id AND l.status = 'open')`,
+           AND NOT EXISTS (SELECT 1 FROM market_listings l WHERE l.career_id = cards.career_id AND l.status = 'open')
+           AND NOT ${liveRunSql()}`,
       )
-      .bind(r.now, r.now, ids, r.profileId, r.profileId),
+      .bind(
+        r.now,
+        r.now,
+        r.focusOn ? 1 : 0,
+        ids,
+        r.profileId,
+        r.profileId,
+        focusGuardAfter(r.focusOn, r.now),
+      ),
     d1
       .prepare(
         `INSERT INTO owner_funds (profile_id, balance, updated_at)

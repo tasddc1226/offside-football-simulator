@@ -390,6 +390,9 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'enhance',
     'enhance_fails',
     'enhance_gauge',
+    'ft_focus',
+    'ft_zone',
+    'ft_miss',
   ],
   // T-11-373 카드 강화 시도 기록(구단 자금 지출 원장 · 멱등 키).
   card_enhance_log: [
@@ -406,6 +409,13 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'roll',
     'cost',
     'created_at',
+    'run_id',
+    'run_try',
+    'coach',
+    'kind',
+    'great_bp',
+    'sure',
+    'zone',
   ],
   // T-11-374 카드 과제를 낸 기록(주 · 시즌 횟수 상한).
   card_exchange_claims: [
@@ -751,6 +761,19 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
   ],
   club_customs: ['profile_id', 'clubs_json', 'updated_at', 'img_key'],
   comp_customs: ['profile_id', 'names_json', 'icons_json', 'img_key', 'updated_at'],
+  focus_runs: [
+    'career_id',
+    'run_id',
+    'profile_id',
+    'coach',
+    'start_level',
+    'level',
+    'stack',
+    'tries',
+    'over',
+    'created_at',
+    'updated_at',
+  ],
   friend_matches: [
     'id',
     'profile_id',

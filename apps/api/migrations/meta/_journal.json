@@ -1387,6 +1387,13 @@
       "when": 1797854679267,
       "tag": "0201_portrait_trash",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "6",
+      "when": 1798441682406,
+      "tag": "0202_focus_training",
+      "breakpoints": true
     }
   ]
 }

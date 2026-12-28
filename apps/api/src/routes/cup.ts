@@ -78,7 +78,8 @@ import { adFreeThanksGiftOf } from '../team/adFreeThanksGift.js';
 import { updateThanksGiftOf } from '../team/updateThanksGift.js';
 import { seasonRecordGiftOf } from '../team/seasonRecordGift.js';
 import { countOpenListingsAmong } from '../db/repos/market.js';
-import { pastCardsAmong } from '../team/competitionLineup.js';
+import { focusGuardAfter, focusOnOf, liveRunSql } from '../db/repos/focusTraining.js';
+import { checkFocusTraining, pastCardsAmong } from '../team/competitionLineup.js';
 import { newId } from '../db/ids.js';
 import { getDb, type AppEnv } from '../env.js';
 import { reqLang } from '../lang.js';
@@ -673,17 +674,37 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
       );
     }
     const t = el.team;
+    // T-11-1001 훈련 중인 선수가 컵 명단에 있으면 훈련을 멈춘 뒤 신청한다.
+    const focusOn = await focusOnOf(db);
+    const lineup = slotIdsOf(t).filter((x): x is string => !!x);
+    await checkFocusTraining(db, focusOn, lineup, now);
     // 정원 검사와 넣기를 한 문장으로(동시에 마지막 자리를 노려도 정원을 넘지 않는다). 예전에 취소한 행은 되살린다.
     const res = await db.$client
       .prepare(
         `INSERT INTO cup_entries (cup_id, team_id, profile_id, name, manager, ovr, status, created_at, updated_at)
          SELECT ?, ?, ?, ?, ?, ?, 'active', ?, ?
          WHERE (SELECT count(*) FROM cup_entries WHERE cup_id = ? AND status <> 'withdrawn') < ?
+           AND NOT EXISTS (SELECT 1 FROM cards WHERE career_id IN (SELECT value FROM json_each(?)) AND ${liveRunSql()})
          ON CONFLICT (cup_id, team_id) DO UPDATE SET status = 'active', created_at = excluded.created_at,
            updated_at = excluded.updated_at, name = excluded.name, manager = excluded.manager, ovr = excluded.ovr`,
       )
-      .bind(cup.id, t.id, me.id, t.name, t.manager, t.ovr, now, now, cup.id, cup.capacity)
+      .bind(
+        cup.id,
+        t.id,
+        me.id,
+        t.name,
+        t.manager,
+        t.ovr,
+        now,
+        now,
+        cup.id,
+        cup.capacity,
+        JSON.stringify(focusOn ? lineup : []),
+        focusGuardAfter(focusOn, now),
+      )
       .run();
+    // 확인과 신청 사이에 훈련을 시작했으면 정원이 아니라 훈련 때문이다.
+    if (!res.meta.changes) await checkFocusTraining(db, focusOn, lineup, now);
     if (!res.meta.changes) throw conflictError(cupKo('full'), 'CUP_FULL');
     // 마지막 자리였으면 접수를 닫고 일정을 당긴다.
     await pullCupIfFull(db, cup, now);

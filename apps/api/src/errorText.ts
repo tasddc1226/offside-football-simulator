@@ -151,6 +151,12 @@ const EXACT: Record<string, string> = {
     "Older records without a base value can't be enhanced.",
   '판매 등록 중인 선수는 강화할 수 없어요.': "Players on the transfer list can't be enhanced.",
   '이미 가장 높은 단계예요.': 'This card is already at the highest level.',
+  // T-11-1001 집중 훈련
+  '훈련 중인 선수예요. 훈련을 멈춘 뒤 다시 시도해 주세요.':
+    'This player is in training. Stop the training and try again.',
+  '훈련 상태가 바뀌었어요. 다시 확인해 주세요.': 'The training status changed. Please check again.',
+  '강화 방식이 바뀌었어요. 화면을 다시 열어 주세요.':
+    'Card enhance has changed. Please reopen the screen.',
   '지금은 카드 강화를 쉬고 있어요.': 'Card enhance is closed right now.',
   '강화 상태가 바뀌었어요. 다시 확인해 주세요.': 'The enhance status changed. Please check again.',
   // T-11-310 감독 커리어

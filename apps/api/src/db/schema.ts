@@ -614,6 +614,10 @@ export const cards = sqliteTable(
     enhanceFails: integer('enhance_fails').notNull().default(0),
     // T-11-939 강화 게이지(실패 누적 → 확정 성공). 밸런스 enhanceGauge*가 켜졌을 때만 쌓이고, 성공하면 0. 거래해도 카드에 남는다.
     enhanceGauge: integer('enhance_gauge').notNull().default(0),
+    // T-11-1001 집중 훈련(contracts focus-training.ts): 집중력 · 남은 집중 상태 시도 수 · 연속으로 못 오른 횟수. 주인이 바뀌면 0.
+    ftFocus: integer('ft_focus').notNull().default(0),
+    ftZone: integer('ft_zone').notNull().default(0),
+    ftMiss: integer('ft_miss').notNull().default(0),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
@@ -647,6 +651,14 @@ export const cardEnhanceLog = sqliteTable(
     roll: integer('roll').notNull(),
     cost: integer('cost').notNull(),
     createdAt: text('created_at').notNull(),
+    // T-11-1001 집중 훈련 시도에만 채운다(지금 방식의 시도는 NULL). rate_bp는 성공 + 대성공 확률이고 great_bp는 그중 대성공이다.
+    runId: text('run_id'),
+    runTry: integer('run_try'),
+    coach: text('coach', { enum: ['steady', 'comeback', 'burst'] }),
+    kind: text('kind', { enum: ['great', 'up', 'keep', 'down'] }),
+    greatBp: integer('great_bp'),
+    sure: integer('sure', { mode: 'boolean' }),
+    zone: integer('zone', { mode: 'boolean' }),
   },
   (table) => [
     uniqueIndex('card_enhance_log_request_unique').on(table.profileId, table.requestKey),
@@ -656,6 +668,25 @@ export const cardEnhanceLog = sqliteTable(
     index('card_enhance_log_career_idx').on(table.careerId, table.createdAt),
   ],
 );
+
+/**
+ * T-11-1001 집중 훈련. 카드마다 마지막 훈련 한 줄만 두고 새 훈련이 덮어쓴다(지난 훈련의 시도는 card_enhance_log.run_id에 남는다).
+ * 단계는 칠 때마다 cards.enhance에 바로 적으므로 이 행은 이어 치는 데 필요한 값만 가진다. over = 0이고 updated_at이 24시간 안이며
+ * 주인 · 단계가 카드와 같아야 진행 중이다. 24시간이 지난 행은 고치지 않아도 끝난 훈련으로 읽는다.
+ */
+export const focusRuns = sqliteTable('focus_runs', {
+  careerId: text('career_id').primaryKey(),
+  runId: text('run_id').notNull(),
+  profileId: text('profile_id').notNull(),
+  coach: text('coach', { enum: ['steady', 'comeback', 'burst'] }).notNull(),
+  startLevel: integer('start_level').notNull(),
+  level: integer('level').notNull(),
+  stack: integer('stack').notNull(),
+  tries: integer('tries').notNull(),
+  over: integer('over', { mode: 'boolean' }).notNull().default(false),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
 
 /**
  * T-11-080 이적시장 판매 등록. 팔린 등록이 곧 이적 이력이자 판매·영입 자금 내역이라 원장 테이블을 따로 두지 않는다.
