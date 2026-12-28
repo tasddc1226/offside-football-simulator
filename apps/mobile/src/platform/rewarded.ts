@@ -368,9 +368,11 @@ async function claimOnce(
       if (!ready || ready.result === 'failed') {
         // 준비된 광고가 있었는데 못 띄웠으면 그 까닭을 남긴다. 쉬는 시간과 연속 실패 횟수는 그대로 둔다.
         rewardFunnel('failed', p, ready?.reason ?? 'paused');
-        // 준비된 줄 알았는데 없었으면(그사이 낡음) 버튼을 잠근다. 다시 채워지면 풀 이벤트로 풀린다.
-        if (unit && ready) void checkReady(unit);
-        else if (unit) setReady(unit, false);
+        // 꺼내지 못했으면(그사이 낡음 · 응답이 늦음) 버튼을 잠그고 풀에 다시 물어본다. 채워지면 풀 이벤트로도 풀린다.
+        if (unit) {
+          if (!ready) setReady(unit, false);
+          void checkReady(unit);
+        }
         return adText.rewardedPaused;
       }
       watched = ready;

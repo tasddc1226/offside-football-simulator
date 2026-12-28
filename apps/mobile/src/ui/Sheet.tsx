@@ -127,7 +127,7 @@ export function Sheet() {
                 },
               };
               return b.reward ? (
-                <RewardBtn key={i} place={b.reward} {...btn}>
+                <RewardBtn key={i} place={b.reward} disabled={s.busy} {...btn}>
                   {b.label}
                 </RewardBtn>
               ) : (

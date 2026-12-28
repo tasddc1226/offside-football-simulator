@@ -1351,6 +1351,8 @@ export default function Create() {
                         block
                         kind="tonal"
                         testID="candidate-ad-reroll"
+                        // 바로 아래 잠재력 보기도 잠겨 있으면 까닭은 거기 한 번만 적는다.
+                        note={!hasPotentialTools || s.candidatePotentialOpen}
                         disabled={rerolling || rewardBusy}
                         onPress={askAdReroll}
                         accessibilityLabel={(offer === 'free'

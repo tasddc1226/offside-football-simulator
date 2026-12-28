@@ -706,12 +706,36 @@ describe('T-11-998 the pause every ad button reads', () => {
     await failTimes(3);
     await vi.advanceTimersByTimeAsync(0);
     f.funnel.mockClear();
+    pool.getAvailability.mockResolvedValue({ available: false });
     expect(await mod.claimReward('boost', vi.fn(), 'skipped')).toBe('paused');
     expect(f.funnel.mock.calls).toEqual([
       ['press', 'boost'],
       ['failed', 'boost', 'paused'],
     ]);
     expect(ready()[BOOST]).toBe(false);
+  });
+  it('opens again when a slow pool still holds an ad', async () => {
+    const pool = fakePool(vi.fn().mockResolvedValue({ status: 'empty' }), { available: true });
+    f.poolCreate.mockResolvedValue(pool);
+    await failTimes(3);
+    pool.poll.mockReturnValue(new Promise(() => {}));
+    const pressed = mod.claimReward('boost', vi.fn(), 'skipped');
+    await vi.advanceTimersByTimeAsync(mod.PAUSED_POLL_MS);
+    expect(await pressed).toBe('paused');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ready()[BOOST]).toBe(true);
+  });
+  it('already knows about a ready ad when the pause starts', async () => {
+    f.poolCreate.mockResolvedValue(
+      fakePool(vi.fn().mockResolvedValue({ status: 'empty' }), { available: true }),
+    );
+    mod.prepareReward('boost');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(left()).toBe(0);
+    expect(ready()[BOOST]).toBe(true);
+    pause.beginPause();
+    expect(left()).toBe(120);
+    expect(ready()[BOOST]).toBe(true);
   });
   it('counts a locked button once per place per pause', async () => {
     await failTimes(3);

@@ -10,7 +10,8 @@ import { rewardFunnel } from './adFunnel';
 /** 연속 실패 뒤 다시 부르지 않는 시간. */
 export const PAUSE_MS = 2 * 60_000;
 
-/** left: 남은 초(0이면 쉬지 않음). ready: 쉬는 동안 바로 볼 수 있는 광고가 있는 단위. */
+/** left: 남은 초(0이면 쉬지 않음). ready: 바로 볼 수 있는 광고가 있는 단위. 쉬기 전부터 알아 두어 쉼이 시작될 때
+ * 볼 수 있는 버튼이 잠깐 잠기지 않는다. */
 export const rewardPause = proxy<{ left: number; ready: Record<string, boolean> }>({
   left: 0,
   ready: {},
@@ -35,7 +36,6 @@ function tick() {
 export function beginPause() {
   until = Date.now() + PAUSE_MS;
   seen.clear();
-  rewardPause.ready = {};
   tick();
   checkAll();
 }
@@ -54,7 +54,7 @@ const changes = new Map<string, number>();
 
 export function setReady(unit: string, ready: boolean) {
   changes.set(unit, (changes.get(unit) ?? 0) + 1);
-  if (rewardPaused()) rewardPause.ready[unit] = ready;
+  rewardPause.ready[unit] = ready;
 }
 
 export async function checkReady(unit: string) {
@@ -74,7 +74,7 @@ export function addPool(unit: string, pool: AdPool) {
     if (e.type === 'available') setReady(unit, true);
     else if (e.type === 'exhausted') setReady(unit, false);
   });
-  if (rewardPaused()) void checkReady(unit);
+  void checkReady(unit);
 }
 
 // 뒤에 있는 동안에는 타이머와 풀 이벤트가 멈출 수 있다.
