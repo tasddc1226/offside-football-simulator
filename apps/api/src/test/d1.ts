@@ -43,7 +43,8 @@ export type TestD1 = {
 /**
  * 같은 SQL의 준비된 문장을 다시 쓴다. getPlatformProxy의 D1은 prepare 호출 · bind 속성 확인 · bind 호출이 저마다 workerd를
  * 기다리는 동기 왕복(약 2.5ms)이라, 문장이 수천 개인 테스트(일일 지표 90일 채우기)는 SQL이 아니라 이 왕복에 시간을 거의 다
- * 쓴다. bind는 새 문장을 돌려주고 원래 문장은 바꾸지 않아 나눠 써도 된다. 다시 쓰면 문장마다 왕복이 3번에서 1번으로 준다.
+ * 쓴다. bind는 새 문장을 돌려주고 원래 문장은 바꾸지 않아 나눠 써도 된다. 다시 쓰면
+ * batch로 보내는 문장은 왕복이 3번에서 1번으로 준다(바로 실행하면 run · all 같은 속성 확인이 한 번 더 있어 4번에서 2번).
  */
 function reusePrepared(db: D1Database): D1Database {
   const cache = new Map<string, D1PreparedStatement>();
