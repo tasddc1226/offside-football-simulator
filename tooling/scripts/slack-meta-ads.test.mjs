@@ -195,3 +195,68 @@ describe('Meta read-only reporting', () => {
     expect(x.sent).toHaveLength(0);
   });
 });
+
+describe('T-11-999 MONOLABS 캠페인 빼기', () => {
+  const monday = Date.parse('2026-11-02T00:15:00Z');
+  const kept = ['traffic', 'Monolabs', 'X MONOLABS'];
+  const others = ['MONOLABS', 'MONOLABS_launch'];
+  /** insights는 캠페인 이름마다 한 행으로 늘린다. */
+  function named(names) {
+    const x = fixture();
+    const fetcher = vi.fn(async (url, opts) => {
+      const res = await x.fetcher(url, opts);
+      if (!url.includes('/insights')) return res;
+      const [row] = (await res.json()).data;
+      return Response.json({ data: names.map((campaign_name) => ({ ...row, campaign_name })) });
+    });
+    return { ...x, fetcher };
+  }
+  const report = async (names, mode, at) => {
+    const x = named(names);
+    await metaAds(x.db, env, mode, at, x.fetcher);
+    return x.sent[0].content;
+  };
+  it.each([
+    ['daily', now],
+    ['weekly', monday],
+  ])('%s totals match an account without those campaigns', async (mode, at) => {
+    const only = await report(kept, mode, at);
+    const mixed = await report([...others, ...kept], mode, at);
+    expect(mixed).toBe(only);
+    expect(only).not.toMatch(/^MONOLABS/m);
+  });
+  it('daily keeps every other name in the sum', async () => {
+    expect(await report([...kept, ...others], 'daily', now)).toContain('지출 4,500 KRW');
+  });
+  const ad = (id, campaign, effective_status) => ({
+    id,
+    name: `ad${id}`,
+    effective_status,
+    ...(campaign === undefined ? {} : { campaign: { name: campaign } }),
+  });
+  it('monitor ignores their ads without a false alert on the first filtered run', async () => {
+    const x = fixture();
+    // 거르기 전에 저장된 상태에는 뺄 광고도 들어 있다.
+    x.state.set('slack:ops:meta:123:status', {
+      signature: 'old',
+      ads: { 1: 'ACTIVE', 2: 'ACTIVE' },
+      accountStatus: 1,
+    });
+    x.setAds([ad('1', 'traffic', 'ACTIVE'), ad('2', 'MONOLABS a', 'DISAPPROVED')]);
+    await metaAds(x.db, env, 'monitor', now, x.fetcher);
+    expect(x.sent).toHaveLength(0);
+    expect(x.state.get('slack:ops:meta:123:status').ads).toEqual({ 1: 'ACTIVE' });
+  });
+  it('monitor still alerts for similar or unreadable campaign names', async () => {
+    const x = fixture();
+    x.setAds([
+      ad('1', 'Monolabs', 'DISAPPROVED'),
+      ad('2', 'X MONOLABS', 'DISAPPROVED'),
+      ad('3', undefined, 'DISAPPROVED'),
+      ad('4', 'MONOLABS', 'DISAPPROVED'),
+    ]);
+    await metaAds(x.db, env, 'monitor', now, x.fetcher);
+    for (const id of ['1', '2', '3']) expect(x.sent[0].content).toContain(`ad${id}:`);
+    expect(x.sent[0].content).not.toContain('ad4:');
+  });
+});

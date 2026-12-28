@@ -34,6 +34,7 @@ import {
   voiceReady,
 } from './kpiExtra.ts';
 import { ga4RegionRetentionBatches, ga4RegionRows } from './kpiRegion.ts';
+import { metaInsights } from './metaAds.ts';
 import { reviewsReady, storeApi } from './reviews.ts';
 
 type Fetch = typeof fetch;
@@ -96,26 +97,22 @@ export async function ga4Rows(env: Env, day: string, fetcher: Fetch = fetch): Pr
 export async function metaRows(env: Env, day: string, fetcher: Fetch = fetch): Promise<Row[]> {
   const u = new URL(`${META_GRAPH}/act_${env.META_AD_ACCOUNT_ID}/insights`);
   u.searchParams.set('level', 'adset');
-  u.searchParams.set('fields', 'adset_id,adset_name,spend,impressions,clicks,actions');
+  u.searchParams.set(
+    'fields',
+    'campaign_name,adset_id,adset_name,spend,impressions,clicks,actions',
+  );
   u.searchParams.set('time_range', JSON.stringify({ since: day, until: day }));
   u.searchParams.set('limit', '100');
-  const r = await fetcher(u.toString(), {
-    headers: { Authorization: `Bearer ${env.META_ADS_ACCESS_TOKEN}` },
-  });
-  const data = (await r.json().catch(() => ({}))) as {
-    data?: {
-      adset_id: string;
-      adset_name?: string;
-      spend?: string;
-      impressions?: string;
-      clicks?: string;
-      actions?: { action_type: string; value: string }[];
-    }[];
-    error?: { message?: string };
-  };
-  if (!r.ok || data.error) throw new Error(`Meta ${r.status} ${data.error?.message ?? ''}`.trim());
+  const data = await metaInsights<{
+    adset_id: string;
+    adset_name?: string;
+    spend?: string;
+    impressions?: string;
+    clicks?: string;
+    actions?: { action_type: string; value: string }[];
+  }>(u, env.META_ADS_ACCESS_TOKEN, fetcher, 'Meta');
   const rows: Row[] = [];
-  for (const a of data.data ?? []) {
+  for (const a of data) {
     const dim = dimName(a.adset_name ?? '', a.adset_id);
     const installs = (a.actions ?? [])
       .filter((x) => x.action_type === 'mobile_app_install')

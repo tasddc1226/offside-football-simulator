@@ -4,6 +4,7 @@ import { themes } from './themes.ts';
 // 서버는 그 날 · 원천의 보낸 지표만 바꾼다(같은 날 다른 지표는 그대로).
 import type { Env } from './env.ts';
 import { serviceAccountToken } from './google.ts';
+import { metaInsights } from './metaAds.ts';
 import { ascReady, ascToken, playAccount, playReady, storeApi, type StoreApi } from './reviews.ts';
 
 export type Row = { metric: string; dim: string; value: number };
@@ -108,45 +109,45 @@ export async function ga4RetentionBatches(
   return out;
 }
 
-/** Meta 국가별 지출 · 설치 · 클릭(계정 전체를 국가로 나눔). 나눔 = 국가 코드 소문자(kr · jp · tw · hk …). */
+/**
+ * Meta 국가별 지출 · 설치 · 클릭(계정 전체를 국가로 나눔). 나눔 = 국가 코드 소문자(kr · jp · tw · hk …).
+ * 캠페인 이름으로 거를 수 있게 캠페인 × 국가로 받아 국가별로 더한다.
+ */
 export async function metaCountryRows(
   env: Env,
   day: string,
   fetcher: Fetch = fetch,
 ): Promise<Row[]> {
   const u = new URL(`${META_GRAPH}/act_${env.META_AD_ACCOUNT_ID}/insights`);
-  u.searchParams.set('level', 'account');
+  u.searchParams.set('level', 'campaign');
   u.searchParams.set('breakdowns', 'country');
-  u.searchParams.set('fields', 'spend,clicks,actions');
+  u.searchParams.set('fields', 'campaign_name,spend,clicks,actions');
   u.searchParams.set('time_range', JSON.stringify({ since: day, until: day }));
   u.searchParams.set('limit', '200');
-  const r = await fetcher(u.toString(), {
-    headers: { Authorization: `Bearer ${env.META_ADS_ACCESS_TOKEN}` },
-  });
-  const data = (await r.json().catch(() => ({}))) as {
-    data?: {
-      country?: string;
-      spend?: string;
-      clicks?: string;
-      actions?: { action_type: string; value: string }[];
-    }[];
-    error?: { message?: string };
-  };
-  if (!r.ok || data.error)
-    throw new Error(`Meta country ${r.status} ${data.error?.message ?? ''}`.trim());
+  const data = await metaInsights<{
+    country?: string;
+    spend?: string;
+    clicks?: string;
+    actions?: MetaAction[];
+  }>(u, env.META_ADS_ACCESS_TOKEN, fetcher, 'Meta country');
   const rows: Row[] = [];
-  for (const a of data.data ?? []) {
+  for (const a of data) {
     const dim = (a.country ?? '').toLowerCase().replace(/[^a-z]/g, '') || 'unknown';
     const installs = (a.actions ?? [])
       .filter((x) => x.action_type === 'mobile_app_install')
       .reduce((n, x) => n + Number(x.value), 0);
-    rows.push(
-      { metric: 'ad_spend_country_krw', dim, value: Number(a.spend) || 0 },
-      { metric: 'ad_clicks_country', dim, value: Number(a.clicks) || 0 },
-      { metric: 'ad_installs_country', dim, value: installs },
-    );
+    addRow(rows, 'ad_spend_country_krw', dim, Number(a.spend) || 0);
+    addRow(rows, 'ad_clicks_country', dim, Number(a.clicks) || 0);
+    addRow(rows, 'ad_installs_country', dim, installs);
   }
   return rows;
+}
+
+/** 같은 지표 · 나눔은 더한다. */
+function addRow(rows: Row[], metric: string, dim: string, value: number) {
+  const hit = rows.find((x) => x.metric === metric && x.dim === dim);
+  if (hit) hit.value += value;
+  else rows.push({ metric, dim, value });
 }
 
 /** 지표 나눔 이름(서버 규칙 [a-z0-9_:.-]{1,64}). 한글만 있는 이름은 fallback(id)을 쓴다. */
@@ -228,25 +229,22 @@ export async function metaFunnelRows(
   const auth = { headers: { Authorization: `Bearer ${env.META_ADS_ACCESS_TOKEN}` } };
   const u = new URL(`${META_GRAPH}/act_${env.META_AD_ACCOUNT_ID}/insights`);
   u.searchParams.set('level', 'ad');
-  u.searchParams.set('fields', 'ad_id,adset_id,adset_name,spend,impressions,clicks,actions');
+  u.searchParams.set(
+    'fields',
+    'campaign_name,ad_id,adset_id,adset_name,spend,impressions,clicks,actions',
+  );
   u.searchParams.set('time_range', JSON.stringify({ since: day, until: day }));
   u.searchParams.set('limit', '200');
-  const r = await fetcher(u.toString(), auth);
-  const data = (await r.json().catch(() => ({}))) as {
-    data?: {
-      ad_id: string;
-      adset_id: string;
-      adset_name?: string;
-      spend?: string;
-      impressions?: string;
-      clicks?: string;
-      actions?: MetaAction[];
-    }[];
-    error?: { message?: string };
-  };
-  if (!r.ok || data.error)
-    throw new Error(`Meta funnel ${r.status} ${data.error?.message ?? ''}`.trim());
-  const ads = (data.data ?? []).filter((a) => /^\d+$/.test(a.ad_id ?? ''));
+  const found = await metaInsights<{
+    ad_id: string;
+    adset_id: string;
+    adset_name?: string;
+    spend?: string;
+    impressions?: string;
+    clicks?: string;
+    actions?: MetaAction[];
+  }>(u, env.META_ADS_ACCESS_TOKEN, fetcher, 'Meta funnel');
+  const ads = found.filter((a) => /^\d+$/.test(a.ad_id ?? ''));
   if (!ads.length) return [];
   const creatives = new Map<string, MetaCreative | undefined>();
   for (let i = 0; i < ads.length; i += 50) {
@@ -275,41 +273,34 @@ export async function metaFunnelRows(
     for (const ad of got.data ?? []) creatives.set(ad.id, ad.creative);
   }
   const rows: Row[] = [];
-  const add = (metric: string, dim: string, value: number) => {
-    const hit = rows.find((x) => x.metric === metric && x.dim === dim);
-    if (hit) hit.value += value;
-    else rows.push({ metric, dim, value });
-  };
   for (const a of ads) {
     const lpv = lpvOf(a.actions);
-    add('ad_lpv', dimName(a.adset_name ?? '', a.adset_id), lpv);
+    addRow(rows, 'ad_lpv', dimName(a.adset_name ?? '', a.adset_id), lpv);
     const c = creatives.get(a.ad_id);
     const dim = utmDim(creativeUrl(c), c?.url_tags);
     if (!dim) continue;
-    add('ad_spend_content_krw', dim, Number(a.spend) || 0);
-    add('ad_impr_content', dim, Number(a.impressions) || 0);
-    add('ad_clicks_content', dim, Number(a.clicks) || 0);
-    add('ad_lpv_content', dim, lpv);
+    addRow(rows, 'ad_spend_content_krw', dim, Number(a.spend) || 0);
+    addRow(rows, 'ad_impr_content', dim, Number(a.impressions) || 0);
+    addRow(rows, 'ad_clicks_content', dim, Number(a.clicks) || 0);
+    addRow(rows, 'ad_lpv_content', dim, lpv);
   }
   // T-11-769 게재 플랫폼별 지출 · 랜딩 조회. 나눔은 광고 링크 utm_term의 앞부분({{site_source_name}})과 같게 'meta:ig' 꼴로 맞춘다.
   const p = new URL(`${META_GRAPH}/act_${env.META_AD_ACCOUNT_ID}/insights`);
-  p.searchParams.set('level', 'account');
-  p.searchParams.set('fields', 'spend,actions');
+  p.searchParams.set('level', 'campaign');
+  p.searchParams.set('fields', 'campaign_name,spend,actions');
   p.searchParams.set('breakdowns', 'publisher_platform');
   p.searchParams.set('time_range', JSON.stringify({ since: day, until: day }));
-  p.searchParams.set('limit', '50');
-  const pr = await fetcher(p.toString(), auth);
-  const pd = (await pr.json().catch(() => ({}))) as {
-    data?: { publisher_platform?: string; spend?: string; actions?: MetaAction[] }[];
-    error?: { message?: string };
-  };
-  if (!pr.ok || pd.error)
-    throw new Error(`Meta platforms ${pr.status} ${pd.error?.message ?? ''}`.trim());
-  for (const r of pd.data ?? []) {
+  p.searchParams.set('limit', '200');
+  const platforms = await metaInsights<{
+    publisher_platform?: string;
+    spend?: string;
+    actions?: MetaAction[];
+  }>(p, env.META_ADS_ACCESS_TOKEN, fetcher, 'Meta platforms');
+  for (const r of platforms) {
     const short =
       PLATFORM_SOURCE[r.publisher_platform ?? ''] ?? dimName(r.publisher_platform ?? '', 'etc');
-    add('ad_spend_platform_krw', `meta:${short}`, Number(r.spend) || 0);
-    add('ad_lpv_platform', `meta:${short}`, lpvOf(r.actions));
+    addRow(rows, 'ad_spend_platform_krw', `meta:${short}`, Number(r.spend) || 0);
+    addRow(rows, 'ad_lpv_platform', `meta:${short}`, lpvOf(r.actions));
   }
   return rows;
 }
