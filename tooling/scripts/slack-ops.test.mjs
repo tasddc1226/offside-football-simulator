@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { deliverOnce, discordMessage, sendSlack, slackMessage } from './slack-ops-client.mjs';
 import { previousKstDay, monitor, daily } from './slack-ops.mjs';
-import { parseCommunity, isFeedback, issueUpdate } from './slack-feedback.mjs';
+import { collectFeedback, failureSummary, isFeedback, issueUpdate } from './slack-feedback.mjs';
 import { storeMail } from './slack-store-mail.mjs';
 const now = Date.parse('2026-10-12T00:00:00Z');
 function dbFake(values = {}) {
@@ -197,22 +197,7 @@ describe('T-11-802 in-game voice digest', () => {
 });
 
 describe('feedback source boundaries', () => {
-  it('extracts only actual community rows; ignores ads/notices and foreign links', () => {
-    const row = (id, href, title, type = 'icon_txt') =>
-      `<tr data-no="${id}" data-type="${type}"><td class="gall_tit ub-word"><a href="${href}"><em></em>${title}</a></td></tr>`;
-    const html =
-      'gall_list' +
-      row(1, '/mgallery/board/view/?id=offsidegame&no=1', '공지', 'icon_notice') +
-      row(2, 'https://evil.test/', '버그') +
-      row(3, '/mgallery/board/view/?id=offsidegame&no=3', '버그 &amp; 문의');
-    expect(parseCommunity(html)).toEqual([
-      {
-        id: 3,
-        title: '버그 & 문의',
-        url: 'https://gall.dcinside.com/mgallery/board/view/?id=offsidegame&no=3',
-      },
-    ]);
-    expect(() => parseCommunity('blocked')).toThrow();
+  it('picks feedback comments by keyword', () => {
     expect(isFeedback('오류 문의')).toBe(true);
     expect(isFeedback('내 선수 자랑')).toBe(false);
   });
@@ -259,29 +244,59 @@ describe('store mail boundaries', () => {
   });
 });
 
-describe('feedback collection retries', () => {
-  it('baselines old posts and retries a failed new candidate without advancing', async () => {
-    const { collectFeedback } = await import('./slack-feedback.mjs');
+describe('feedback comment collection', () => {
+  const key = 'slack:ops:feedback-comments';
+  const env = { SLACK_FEEDBACK_WEBHOOK: hooks.SLACK_ALERTS_WEBHOOK };
+  const at = (n) => new Date(now - 86_400_000 + n * 1000).toISOString();
+  const comment = (n, body = '버그 있어요') => ({
+    id: `c${String(n).padStart(3, '0')}`,
+    created_at: at(n),
+    body,
+    post_id: 'p1',
+    title: '업데이트',
+    board: 'news',
+  });
+  // 조회의 커서 조건(시각 → id 순, 100개 상한)을 흉내 낸다.
+  const commentDb = (rows, cursor) => {
+    const db = dbFake({ [key]: cursor });
+    db.query.mockImplementation(async (_sql, [from, , id]) =>
+      rows.filter((x) => x.created_at > from || (x.created_at === from && x.id > id)).slice(0, 100),
+    );
+    return db;
+  };
+
+  it('continues from the stored cursor and drains a backlog without the community gallery', async () => {
+    const rows = Array.from({ length: 150 }, (_, i) =>
+      comment(i + 1, i % 50 === 0 ? '버그 있어요' : '자랑'),
+    );
+    const db = commentDb(rows, { at: at(0), id: '' });
+    const f = vi.fn(async () => ok());
+    await collectFeedback(db, env, f, now);
+    expect(db.state.get(key)).toEqual({ at: at(100), id: 'c100' });
+    await collectFeedback(db, env, f, now);
+    expect(db.state.get(key)).toEqual({ at: at(150), id: 'c150' });
+    expect(f).toHaveBeenCalledTimes(3);
+    for (const [url] of f.mock.calls) expect(url).toBe(hooks.SLACK_ALERTS_WEBHOOK);
+    expect(db.get.mock.calls.flat()).not.toContain('slack:ops:feedback-community');
+  });
+
+  it('retries a failed notice from the last accepted comment', async () => {
+    const db = commentDb([comment(1, '자랑'), comment(2)], { at: at(0), id: '' });
+    const down = vi.fn(async () => new Response('no', { status: 500 }));
+    const error = await collectFeedback(db, env, down, now).catch((e) => e);
+    expect(failureSummary(error)).toBe('step=send-notice error=Error http=500');
+    expect(db.state.get(key)).toEqual({ at: at(1), id: 'c001' });
+    await collectFeedback(db, env, async () => ok(), now);
+    expect(db.state.get(key)).toEqual({ at: at(2), id: 'c002' });
+  });
+
+  it('keeps comment text, state values and URLs out of the failure summary', async () => {
     const db = dbFake();
-    let id = 10;
-    let fail = true;
-    const fetcher = vi.fn(async (url) => {
-      if (url.includes('discord.com/api/webhooks'))
-        return new Response(fail ? 'fail' : 'ok', { status: fail ? 500 : 200 });
-      return new Response(
-        `gall_list<tr data-no="${id}"><td class="gall_tit"><a href="/mgallery/board/view/?id=offsidegame&no=${id}">버그 문의</a></td></tr><tr data-no="9"><td class="gall_tit"><a href="/mgallery/board/view/?id=offsidegame&no=9">자랑</a></td></tr>`,
-      );
-    });
-    const env = { SLACK_FEEDBACK_WEBHOOK: hooks.SLACK_ALERTS_WEBHOOK };
-    await collectFeedback(db, env, fetcher, now);
-    expect(db.state.get('slack:ops:feedback-community').lastId).toBe(10);
-    id = 11;
-    await expect(collectFeedback(db, env, fetcher, now)).rejects.toThrow();
-    expect(db.state.get('slack:ops:feedback-community').lastId).toBe(10);
-    fail = false;
-    db.query.mockResolvedValue([]);
-    await collectFeedback(db, env, fetcher, now);
-    expect(db.state.get('slack:ops:feedback-community').lastId).toBe(11);
+    db.get.mockRejectedValue(new SyntaxError('Unexpected token in "댓글 본문 https://x.test/s"'));
+    const error = await collectFeedback(db, env, async () => ok(), now).catch((e) => e);
+    expect(failureSummary(error)).toBe('step=read-cursor error=SyntaxError');
+    const network = new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+    expect(failureSummary(network)).toBe('step=unknown error=TypeError code=ECONNRESET');
   });
 });
 
