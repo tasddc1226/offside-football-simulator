@@ -14,6 +14,7 @@ import {
   slotIdsOf,
   type OwnerTeamRow,
 } from '../db/repos/ownerTeams.js';
+import { anyFocusTraining } from '../db/repos/focusTraining.js';
 import { countOpenListingsAmong } from '../db/repos/market.js';
 import { cupKo } from '../cupText.js';
 import { conflictError } from '../routes/shared.js';
@@ -131,6 +132,17 @@ export async function cupLineupIds(
 export async function checkCupManager(db: Db, profileId: string, careerId: string) {
   if ((await cupLineupIds(db, profileId)).has(careerId))
     throw conflictError(cupKo('cardManager'), 'CUP_CARD_LOCKED');
+}
+
+/** T-11-1001 진행 중인 집중 훈련이 있는 카드는 판매 등록 · 방출 · 카드 과제 · 컵 신청을 할 수 없다. 꺼져 있으면 아무것도 읽지 않는다. */
+export async function checkFocusTraining(
+  db: Db,
+  on: boolean,
+  careerIds: readonly string[],
+  now: string,
+) {
+  if (on && (await anyFocusTraining(db, careerIds, now)))
+    throw conflictError(cupKo('focusTraining'), 'FOCUS_TRAINING');
 }
 
 /** T-11-145 판매 등록 검사(R2): 컵 참가 중이면 선발에 든 선수는 내놓을 수 없다. */

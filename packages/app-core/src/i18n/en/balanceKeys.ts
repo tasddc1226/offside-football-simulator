@@ -99,6 +99,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   onboardingOpen: 'First-3-days guide card',
   retireTeamBridge: 'Retirement screen: build-team card',
   enhanceOpen: 'Card enhance: open',
+  focusTraining: 'Focus training (new card enhance)',
   tourOpen: 'Away tour: open',
   xmasEvent: 'Christmas event: on',
   dailyOpen: "Today's Career: open",
