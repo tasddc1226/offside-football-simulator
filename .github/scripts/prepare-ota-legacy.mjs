@@ -37,12 +37,21 @@ export const targets = Object.freeze({
       android: '5390fc5af2f92099eb176b14882b2989ac98e2a4', // 1.1.10 Android build 31 (T-11-738)
     },
   },
-  // T-11-993 iOS 1.1.13 became current on 2026-12-26. iOS 1.1.12 keeps receiving current JS through this lane. There is no
-  // Android 1.1.12 store build.
+  // T-11-1002 Android 1.1.13 became current. Android 1.1.11 keeps receiving current JS through this lane (Reanimated patch
+  // included). There is no iOS 1.1.11 store build.
+  '1.1.11': {
+    source: '0880b145cc2146a33f84ea693edd601424832b2e',
+    runtimes: {
+      android: '95bfcf3a45de2e324e6df073992d359fcc5e0605', // 1.1.11 Android build 32 (T-11-750)
+    },
+  },
+  // T-11-993 iOS 1.1.13 became current on 2026-12-26. iOS 1.1.12 keeps receiving current JS through this lane. T-11-1002
+  // Android 1.1.12 uses it too.
   '1.1.12': {
     source: 'f85bae1c981d2bda032f65a713b8b289e93f8c35',
     runtimes: {
       ios: '1751cd2336be74a41205d1a177c6e8a1669a4f70', // 1.1.12 iOS build 38 (T-11-962)
+      android: '3d311527e07b2afb00b8300328934e590cba642e', // 1.1.12 Android build 34
     },
   },
 });
@@ -160,6 +169,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   else if (cmd === 'prepare') prepare(process.cwd(), name, platform);
   else
     throw new Error(
-      'Usage: prepare-ota-legacy.mjs prepare <current|1.1.12|1.1.10|1.1.8|1.1.7> <platform> | check <current|1.1.12|1.1.10|1.1.8|1.1.7> <platform> <fingerprint>',
+      'Usage: prepare-ota-legacy.mjs prepare <current|1.1.12|1.1.11|1.1.10|1.1.8|1.1.7> <platform> | check <current|1.1.12|1.1.11|1.1.10|1.1.8|1.1.7> <platform> <fingerprint>',
     );
 }
