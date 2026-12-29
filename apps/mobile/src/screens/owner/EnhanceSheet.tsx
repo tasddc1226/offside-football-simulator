@@ -1,6 +1,6 @@
 // T-11-373 카드 강화 창(웹 team/EnhanceSheet.svelte). 열 때 그 카드 상태를 한 번 받고, 시도는 서버가 판정한다. 응답을 받지 못한
 // 시도는 같은 멱등 키로 다시 보내 두 번 판정되지 않는다. 결과는 열린 카드(careerId)에만 돌려준다.
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { TeamPlayer } from '@offside/app-core/api/team';
 import {
@@ -41,8 +41,10 @@ import {
 import { fmtValue } from '@offside/app-core/format';
 import { fundsText } from '@offside/app-core/funds';
 import { cardEnhanceText as L } from '@offside/app-core/i18n/ko/cardEnhance';
+import { focusTrainingText as LF } from '@offside/app-core/i18n/ko/focusTraining';
 import { EnhanceFx } from '../../components/EnhanceFx';
 import { enhanceTry } from '../../platform/enhanceMetrics';
+import { toast } from '../../game/host';
 import { goFairness } from '../../game/nav';
 import { offerHint } from '../../platform/offerHint';
 import { EnhanceStage, type EnhanceRoll } from '../../components/EnhanceStage';
@@ -50,6 +52,9 @@ import { TeamDialog } from '../../components/TeamDialog';
 import { prefs } from '../../store';
 import { useColors } from '../../theme/useColors';
 import { Btn, Skeleton, Txt } from '../../ui';
+
+// T-11-1001 시즌 3부터의 새 방식(집중 훈련). 서버가 조회 응답에 focus를 실어 줄 때만 불러온다.
+const FocusTraining = lazy(() => import('./FocusTraining'));
 
 export function EnhanceSheet({
   player,
@@ -63,7 +68,7 @@ export function EnhanceSheet({
   name: string;
   close: () => void;
   /** 성공 · 실패 모두 — 그 카드의 새 단계. */
-  onResult: (careerId: string, r: EnhanceResponse) => void;
+  onResult: (careerId: string, r: { card: { level: number } }) => void;
   /** T-11-934 오늘 남은 랭크 경기 수(팀 화면이 이미 가진 값). */
   matchesLeft?: number;
   /** T-11-934 랭크 경기로 가기. 지금 랭크 경기를 걸 수 없는 화면(지난 시즌 등)이면 넘기지 않아 줄이 빠진다. */
@@ -78,6 +83,9 @@ export function EnhanceSheet({
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<EnhanceResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const infoRef = useRef<EnhanceStateResponse | null>(null);
+  /** 새 화면이 뒤로 가기를 먼저 받는다(열린 칸 닫기). */
+  const back = useRef<(() => boolean) | null>(null);
   const requestKey = useRef(crypto.randomUUID());
   const alive = useRef(true);
   // T-11-679 자동 강화 — 목표 단계 · 쓸 금액을 고르면 서버가 연달아 판정한다. 창을 닫으면 다음 묶음을 보내지 않는다.
@@ -131,6 +139,11 @@ export function EnhanceSheet({
       setStatus((s) => (s === 'ready' ? s : 'error'));
       return;
     }
+    // 옛 화면을 연 채 새 방식으로 바뀌었다(자정 전환). 새 화면으로 갈아타며 알려 준다.
+    if (r.data.focus && infoRef.current && !infoRef.current.focus) toast(LF.changed);
+    infoRef.current = r.data;
+    // 거절된 이유는 숫자를 새로 받은 뒤에도 남긴다. 새 화면으로 갈아탈 때만 지운다.
+    if (r.data.focus) setError(null);
     setInfo(r.data);
     setStatus('ready');
   }
@@ -216,16 +229,7 @@ export function EnhanceSheet({
     const wait = motion && run.tries ? ENHANCE_CHARGE_MS - (Date.now() - started) : 0;
     if (wait > 0 && alive.current) await sleep(wait);
     // 창을 닫은 뒤에 끝나도 그 카드에는 반영한다.
-    if (run.tries)
-      onResult(careerId, {
-        success: run.card.level > from,
-        from,
-        to: run.card.level,
-        cost: run.spent,
-        balance: run.balance,
-        card: run.card,
-        ...(run.titles.length ? { titles: run.titles } : {}),
-      });
+    if (run.tries) onResult(careerId, { card: run.card });
     if (!alive.current) return;
     if (run.tries) refreshMine();
     setAutoRun(run);
@@ -256,7 +260,8 @@ export function EnhanceSheet({
       if (!alive.current) return;
       setBusy(false);
       setError(enhanceErrorText(r.error));
-      if (r.error.reason === 'ENHANCE_STALE') void load();
+      // 강화를 쉰다고 하면 새 방식으로 바뀌었을 수 있어 다시 조회한다(focus가 오면 새 화면이 열린다).
+      if (r.error.reason === 'ENHANCE_STALE' || r.error.reason === 'ENHANCE_CLOSED') void load();
       return;
     }
     requestKey.current = crypto.randomUUID();
@@ -346,12 +351,35 @@ export function EnhanceSheet({
     </View>
   ) : null;
 
+  const focus = info?.focus;
   return (
     <TeamDialog
+      full={
+        info && focus ? (
+          <Suspense fallback={<View style={{ flex: 1, backgroundColor: '#121313' }} />}>
+            <FocusTraining
+              player={player}
+              name={name}
+              info={{ ...info, focus }}
+              close={close}
+              back={back}
+              matchesLeft={matchesLeft}
+              onRank={onRank}
+              onLevel={(level) => onResult(careerId, { card: { level } })}
+              onLeave={(next) => {
+                infoRef.current = next;
+                setInfo(next);
+              }}
+            />
+          </Suspense>
+        ) : null
+      }
       pinned={pinStage ? stage : null}
       title={L.title}
-      close={close}
-      overlay={<EnhanceFx charging={busy} result={result} />}
+      close={() => {
+        if (!back.current?.()) close();
+      }}
+      overlay={focus ? null : <EnhanceFx charging={busy} result={result} />}
     >
       {pinStage ? null : stage}
       {status === 'loading' ? (

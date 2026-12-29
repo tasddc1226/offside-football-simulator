@@ -32,6 +32,7 @@ import { useSnapshot } from 'valtio';
 import { tradeValue } from '@offside/contracts/card-enhance';
 import { enhanceValue } from '@offside/contracts/card-enhance';
 import { cardEnhanceText as CE } from '@offside/app-core/i18n/ko/cardEnhance';
+import { focusTrainingText as LF } from '@offside/app-core/i18n/ko/focusTraining';
 import { detailPosOf } from '@offside/contracts/positions';
 import {
   buyListing,
@@ -988,6 +989,11 @@ export default function Market() {
                           lv: selling.enhance,
                           value: fmtValue(enhanceValue(selling.enhance)),
                         })}
+                      </Txt>
+                    ) : null}
+                    {me.rules.focusTraining ? (
+                      <Txt tone="muted" style={small} testID="market-focus-note">
+                        {LF.sellLoses}
                       </Txt>
                     ) : null}
                     {errText}
