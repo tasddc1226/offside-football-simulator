@@ -3,7 +3,8 @@
 const WEB_API_ORIGINS: Readonly<Record<string, string>> = {
   'offside-lab.com': 'https://api.offside-lab.com',
   'offside-web.tasddc1569.workers.dev': 'https://offside-api.tasddc1569.workers.dev',
-  'offside-web-staging.tasddc1569.workers.dev': 'https://offside-api-staging.tasddc1569.workers.dev',
+  'offside-web-staging.tasddc1569.workers.dev':
+    'https://offside-api-staging.tasddc1569.workers.dev',
 };
 
 export function resolveApiBaseUrl(
