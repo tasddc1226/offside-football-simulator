@@ -24,7 +24,11 @@ vi.mock('../../mobile/node_modules/react-native', () => ({
     },
   },
 }));
-vi.mock('../../mobile/node_modules/valtio', () => ({ proxy: (x) => x }));
+// 구매 시 프로필은 아래 getProfile 모의 응답으로 확인한다. 앱 전체 상태 초기화는 필요 없다.
+vi.mock('../../mobile/src/store', async () => {
+  const { proxy } = await import('../../mobile/node_modules/valtio/esm/index.mjs');
+  return { accountCache: proxy({ value: undefined, fetchedAt: 0 }) };
+});
 vi.mock('../../mobile/node_modules/expo-iap', () => ({
   ErrorCode: { UserCancelled: 'cancel' },
   fetchProducts: h.products,
