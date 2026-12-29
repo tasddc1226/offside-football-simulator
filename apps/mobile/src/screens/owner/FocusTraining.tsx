@@ -261,8 +261,19 @@ function Odds({
   );
 }
 
-/** 아래에서 올라오는 칸(코치 · 자동 · 기록 · 규칙). 모달을 겹치지 않으려고 같은 화면 안에 그린다. */
-function Panel({ children, close }: { children: ReactNode; close: () => void }) {
+/**
+ * 아래에서 올라오는 칸(코치 · 자동 · 기록 · 규칙). 모달을 겹치지 않으려고 같은 화면 안에 그린다.
+ * 닫기 단추(foot)는 스크롤 밖에 둔다. 내용이 길면 안드로이드 시스템 바 뒤에 깔려, 누르면 홈으로 나갔다.
+ */
+function Panel({
+  children,
+  foot,
+  close,
+}: {
+  children: ReactNode;
+  foot: ReactNode;
+  close: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const side = useSideInsets();
   return (
@@ -286,11 +297,10 @@ function Panel({ children, close }: { children: ReactNode; close: () => void }) 
           borderTopColor: 'rgba(255,255,255,0.18)',
         }}
       >
-        <ScrollView
-          contentContainerStyle={{ padding: 16, paddingBottom: 16 + insets.bottom, gap: 12 }}
-        >
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 12, gap: 12 }}>
           {children}
         </ScrollView>
+        <View style={{ paddingHorizontal: 16, paddingBottom: 16 + insets.bottom }}>{foot}</View>
       </View>
     </View>
   );
@@ -343,7 +353,10 @@ function CoachPanel({
   close: () => void;
 }) {
   return (
-    <Panel close={close}>
+    <Panel
+      close={close}
+      foot={<Button main label={CE.close} onPress={close} testID="focus-coach-done" />}
+    >
       <View>
         <T size={22} bold color={C.ink}>
           {L.title}
@@ -384,13 +397,20 @@ function CoachPanel({
           );
         })}
       </View>
-      <Button main label={CE.close} onPress={close} testID="focus-coach-done" />
     </Panel>
   );
 }
 
 type Tab = 'auto' | 'record' | 'rules';
-function Cells({ rows, first }: { rows: (string | number)[][]; first: number }) {
+const CELL_FIRST = 104;
+function Cells({ rows }: { rows: (string | number)[][] }) {
+  const { width, fontScale } = useWindowDimensions();
+  // 열이 칸 끝에 딱 맞게 잘리면 +8 · +9가 더 있는 줄 모른다. 열 폭을 화면에 맞춰 한 번에 보이고, 글씨가 커서 모자랄 때만 옆으로 민다.
+  const room = Math.min(width, 560) - 32 - CELL_FIRST;
+  const cell = Math.min(
+    34,
+    Math.max(22 * Math.min(Math.max(fontScale, 1), 1.3), room / (rows[0]!.length - 1)),
+  );
   return rows.map((r, i) => (
     <View
       key={i}
@@ -405,7 +425,7 @@ function Cells({ rows, first }: { rows: (string | number)[][]; first: number }) 
         <T
           key={j}
           color={i ? C.body : C.mut}
-          style={j ? { width: 34, textAlign: 'right' } : { width: first }}
+          style={j ? { width: cell, textAlign: 'right' } : { width: CELL_FIRST }}
         >
           {String(v)}
         </T>
@@ -452,7 +472,10 @@ function MenuPanel({
     ['rules', L.tabRules],
   ];
   return (
-    <Panel close={close}>
+    <Panel
+      close={close}
+      foot={<Button label={CE.close} onPress={close} testID="focus-menu-close" />}
+    >
       <View
         accessibilityRole="tablist"
         style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line }}
@@ -577,7 +600,6 @@ function MenuPanel({
               <ScrollView key={k} horizontal>
                 <View>
                   <Cells
-                    first={104}
                     rows={[
                       [`${focusCoachName(k)} (%)`, ...r.up.map((_, i) => `+${i}`)],
                       [L.great, ...r.great],
@@ -594,7 +616,6 @@ function MenuPanel({
           </Link>
         </>
       )}
-      <Button label={CE.close} onPress={close} testID="focus-menu-close" />
     </Panel>
   );
 }
