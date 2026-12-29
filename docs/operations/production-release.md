@@ -215,7 +215,7 @@ DROP + CREATE 금지)을 막는다. 큰 표 목록은 2026-11-08 운영 `max(row
 ## 새 네이티브 버전 심사 중의 OTA
 
 `STORE_BUILDS`(`.github/scripts/ota-store-runtime.mjs`)는 플랫폼별 실제 출시 버전·네이티브 기준 커밋·런타임을 기록한다.
-새 스토어 빌드가 심사 중이면 이 값을 먼저 올리지 않는다. `current`와 `1.1.7` OTA 잡은 깨끗한 일회용 체크아웃에서
+새 스토어 빌드가 심사 중이면 이 값을 먼저 올리지 않는다. `current`와 옛 버전 경로(`targets`)의 OTA 잡은 깨끗한 일회용 체크아웃에서
 해당 기준의 `app.json`·`app.config.js`·`eas.json`·플러그인·로컬 네이티브 모듈만 복원한 뒤 현재 JS를 번들링한다.
 새 Game Center/Play Games 모듈이 없는 기존 앱은 해당 UI를 숨기며, 현재 게임·저장·API 코드는 유지한다.
 복원 후에도 계산한 지문과 완료된 스토어 빌드의 지문을 검증한다. 지문을 덮어써 호환 검사를 우회하지 않는다.
@@ -242,3 +242,4 @@ PR 검사 `Native fingerprint guard`(`.github/scripts/native-guard.mjs`, 앱이 
 
 스토어에서 새 버전이 실제 제공되면 그 플랫폼의 `STORE_BUILDS`와 `APP_VERSIONS.latest`를 함께 갱신한다.
 기준 커밋은 CI의 전체 이력에서 조회할 수 있는 main 커밋을 사용한다. iOS와 Android의 승인 시점이 다르면 각각 반영한다.
+반영 전까지 새 버전 앱은 OTA를 받지 못하므로, 출시(Android는 단계적 출시 100%)를 확인한 날 바로 올린다. 밀려난 버전은 `targets`와 matrix에 경로로 옮긴다.
