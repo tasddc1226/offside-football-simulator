@@ -20,6 +20,22 @@ const hooks = {
 };
 const ok = () => new Response('ok');
 describe('operations delivery and time boundaries', () => {
+  it('waits for a short Retry-After and resends, but gives up on a long one', async () => {
+    const limited = (seconds) =>
+      new Response('slow down', { status: 429, headers: { 'retry-after': seconds } });
+    const sleep = vi.fn(async () => {});
+    const send = (f) => sendSlack(hooks.SLACK_ALERTS_WEBHOOK, slackMessage('t', ['b']), f, sleep);
+    const once = vi.fn().mockResolvedValueOnce(limited('2')).mockResolvedValue(ok());
+    await send(once);
+    expect(sleep).toHaveBeenCalledWith(2000);
+    expect(once).toHaveBeenCalledTimes(2);
+    const long = vi.fn(async () => limited('600'));
+    await expect(send(long)).rejects.toThrow('HTTP 429');
+    expect(long).toHaveBeenCalledTimes(1);
+    const always = vi.fn(async () => limited('1'));
+    await expect(send(always)).rejects.toThrow('HTTP 429');
+    expect(always).toHaveBeenCalledTimes(4);
+  });
   it('uses complete previous KST day, including year and UTC boundaries', () => {
     expect(previousKstDay(now)).toEqual({
       day: '2026-10-11',
