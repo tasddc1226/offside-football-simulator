@@ -45,3 +45,10 @@ jobs:
         env:
           MODE: ${{ matrix.mode }}
         run: node tooling/scripts/slack-meta-ads.mjs "$MODE"
+      # T-11-1000 메타 보고 뒤에 구글 광고를 따로 한 통 보낸다. 메타 단계가 실패해도 보내고, 메타 지출은 앞 단계가 남긴 발송 상태에서 읽는다.
+      - name: Read Google ads and notify
+        if: ${{ !cancelled() && ((inputs.mode == matrix.mode && matrix.mode != 'monitor') || (github.event.schedule == '5 0 * * *' && matrix.mode == 'daily') || (github.event.schedule == '15 0 * * 1' && matrix.mode == 'weekly')) }}
+        env:
+          MODE: ${{ matrix.mode }}
+          AGENTS_READ_TOKEN: ${{ secrets.AGENTS_READ_TOKEN }}
+        run: node tooling/scripts/google-ads-report.mjs "$MODE"

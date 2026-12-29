@@ -1,0 +1,26 @@
+{
+  "id": "ad-pause-lock-1228",
+  "availability": "app",
+  "title": "광고를 못 불러올 때 남은 시간 표시",
+  "items": [
+    "광고를 연달아 불러오지 못하면 2분 동안 광고 버튼을 잠그고 남은 시간을 보여 줘요. 준비된 광고가 있으면 바로 볼 수 있어요."
+  ],
+  "en": {
+    "title": "Countdown when ads fail to load",
+    "items": [
+      "If ads fail to load several times in a row, ad buttons lock for 2 minutes and show the time left. If an ad is ready, you can watch it right away."
+    ]
+  },
+  "ja": {
+    "title": "広告を読み込めないときの残り時間表示",
+    "items": [
+      "広告の読み込みに続けて失敗すると、広告ボタンを2分間ロックし、残り時間を表示します。準備できた広告があればすぐに見られます。"
+    ]
+  },
+  "zh": {
+    "title": "廣告無法載入時顯示剩餘時間",
+    "items": [
+      "廣告連續載入失敗時，廣告按鈕會鎖定 2 分鐘並顯示剩餘時間。若有準備好的廣告，可以立即觀看。"
+    ]
+  }
+}

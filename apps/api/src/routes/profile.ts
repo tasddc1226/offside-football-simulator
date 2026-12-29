@@ -28,6 +28,7 @@ import {
   getProfile,
   createProfile,
   setNickname,
+  lastSeenStale,
   touchLastSeen,
   updateSettings,
   type ProfileRecord,
@@ -54,7 +55,6 @@ import { issueRecoveryCode } from '../profile/issue-recovery-code.js';
 import { maskEmail } from '../profile/mask-email.js';
 import { recoverProfile } from '../profile/recover.js';
 
-const LAST_SEEN_REFRESH_MS = 60 * 60 * 1000;
 /** 한 주소에서 1시간에 새로 만들 수 있는 프로필 수(학교·회사 공유 주소도 넉넉히 지난다). */
 const PROFILE_CREATE_LIMIT = 30;
 
@@ -121,7 +121,7 @@ export function registerProfileRoutes(app: Hono<AppEnv>): void {
       record = await createProfile(db);
       const { token } = await issueSession(db, { profileId: record.id, channel: 'web', now });
       c.header('Set-Cookie', sessionCookie(token));
-    } else if (Date.now() - Date.parse(record.lastSeenAt) >= LAST_SEEN_REFRESH_MS) {
+    } else if (lastSeenStale(record.lastSeenAt, now)) {
       await touchLastSeen(db, record.id, now);
       record = { ...record, lastSeenAt: now };
     }

@@ -15,7 +15,13 @@ import { shellText } from './i18n/ko/shell.js';
 import type { EraCardView } from './era-view.js';
 
 export type { Chip };
-export type SheetButton = { label: string; cls?: string; fn: () => void };
+export type SheetButton = {
+  label: string;
+  cls?: string;
+  fn: () => void;
+  /** 보상형 광고 버튼(앱 전용) — 앱이 광고가 쉬는 동안 잠근다(ui/RewardBtn). */
+  reward?: 'season';
+};
 
 export type StoryTag = { name: string; stage: number; total: number };
 type StoryNote = NonNullable<ResolveResult['story']>;
