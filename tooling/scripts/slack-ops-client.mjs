@@ -44,17 +44,31 @@ export function discordMessage(message) {
  * 디스코드 웹훅으로 보낸다(T-11-576). 다른 주소는 거절한다. 이름(sendSlack · slackMessage)과 비밀값 이름(SLACK_*_WEBHOOK)은
  * 슬랙 시절 그대로 둔다(T-11-578).
  */
-export async function sendSlack(url, message, fetcher = fetch) {
+export async function sendSlack(
+  url,
+  message,
+  fetcher = fetch,
+  sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
+) {
   if (!url) throw new Error('Notify destination unavailable');
   const parsed = new URL(url);
   if (parsed.origin !== 'https://discord.com' || !DISCORD_HOOK.test(parsed.pathname))
     throw new Error('Invalid notify destination');
-  const r = await fetcher(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(discordMessage(message)),
-    signal: AbortSignal.timeout(10_000),
-  });
+  const post = () =>
+    fetcher(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(discordMessage(message)),
+      signal: AbortSignal.timeout(10_000),
+    });
+  let r = await post();
+  // T-11-1003 밀린 댓글을 몰아 보내면 디스코드가 429와 Retry-After(초)를 준다. 짧은 대기만 따르고 3번까지 다시 보낸다.
+  for (let retry = 0; retry < 3 && r.status === 429; retry++) {
+    const wait = Number(r.headers.get('retry-after'));
+    if (!(wait > 0 && wait <= 60)) break;
+    await sleep(wait * 1000);
+    r = await post();
+  }
   if (!r.ok) throw new Error(`Notify delivery failed (HTTP ${r.status})`);
 }
 /** name: 운영 D1 이름. 기본은 게임 DB(offside-production), 운영 지표 · 앱 오류는 offside-ops-production(T-11-824). */
