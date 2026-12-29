@@ -23,7 +23,7 @@
     name: string;
     onclose: () => void;
     /** 성공 · 실패 모두 — 그 카드의 새 단계. */
-    onresult: (careerId: string, r: EnhanceResponse) => void;
+    onresult: (careerId: string, r: { card: { level: number } }) => void;
     /** T-11-934 오늘 남은 랭크 경기 수(팀 화면이 이미 가진 값). */
     matchesLeft?: number;
     /** T-11-934 랭크 경기로 가기. 지금 랭크 경기를 걸 수 없는 화면(지난 시즌 등)이면 넘기지 않아 줄이 빠진다. */
@@ -46,6 +46,25 @@
   const animate = dur(1) > 0;
   // 결과 연출. 다음 시도를 누르면 result가 비워져 같은 결과가 이어져도 다시 움직인다.
   const fx = $derived(result && animate ? enhanceResultKind(result) : null);
+
+  // T-11-1001 집중 훈련(새 방식). 저장된 밸런스가 아니라 강화 조회 응답에 focus가 있는지로 화면을 고른다. 화면 · 셰이더 · 그림은 그때만 받는다.
+  let Training = $state.raw<typeof import('./training/TrainingSheet.svelte').default | null>(null);
+  let training = $state.raw<EnhanceStateResponse | null>(null);
+  let notice: string | null = null;
+  async function openTraining(state: EnhanceStateResponse) {
+    try {
+      const [m, t] = await Promise.all([import('./training/TrainingSheet.svelte'), import('@offside/app-core/i18n/ko/focusTraining')]);
+      if (closed) return;
+      // 옛 화면을 보던 중에 방식이 바뀌었으면 알린다.
+      notice = info ? t.focusTrainingText.changed : null;
+      Training = m.default;
+      training = state;
+    } catch {
+      // 화면을 받지 못했으면(끊김 · 새 배포) 다시 시도 버튼을 보인다.
+      info = null;
+      status = 'error';
+    }
+  }
 
   const view = $derived(info ? enhanceView(info.card, info.rules, info.balance, listed) : null);
 
@@ -85,6 +104,7 @@
   // T-11-758 지금 확률의 실제 성공률 한 줄. 창을 열 때 한 번 받고 6시간 메모라 다시 열어도 또 부르지 않는다. 못 받으면 줄만 빠진다.
   let statsData = $state<EnhanceStatsResponse | null>(null);
   $effect(() => {
+    if (status !== 'ready') return;
     void fetchEnhanceStats().then((r) => { if (r.ok) statsData = r.data; });
   });
   const statsNow = $derived(statsData && view && view.next !== null ? enhanceStatsNow(statsData, view.rateBp) : null);
@@ -186,11 +206,13 @@
       holdTimer = setTimeout(() => (held = false), enhanceAutoHoldMs(final));
       if (enhanceResultKind(final) !== 'keep') buzz();
       playSfx(enhanceSfx(enhanceResultKind(final)));
-      onresult(careerId, { success: run.card.level > from, from, to: run.card.level, cost: run.spent, balance: run.balance, card: run.card, ...(run.titles.length ? { titles: run.titles } : {}) });
+      onresult(careerId, { card: run.card });
       refreshMine();
     }
     if (run.stop === 'error') void load();
   }
+
+  const modal = (node: HTMLDialogElement) => node.showModal();
 
   async function load() {
     status = info ? 'ready' : 'loading';
@@ -199,12 +221,12 @@
       if (!info) status = 'error';
       return;
     }
+    if (r.data.focus) return openTraining(r.data);
     info = r.data;
     status = 'ready';
   }
 
   $effect(() => {
-    dialog.showModal();
     // load가 읽는 info를 이 effect의 의존성으로 삼으면 응답마다 다시 불러 요청이 끝없이 이어진다. 창을 열 때 한 번만 부른다.
     untrack(() => void load());
     const unlock = lockScroll();
@@ -228,7 +250,8 @@
       // 응답을 받지 못했으면 같은 키로 다시 보낸다(서버가 이미 판정했으면 그 결과가 온다). 거절이면 새 키로.
       if (!enhanceKeepKey(r.error)) requestKey = crypto.randomUUID();
       // 상태가 어긋났으면 새 상태로 다시 그린다.
-      if (r.error.reason === 'ENHANCE_STALE') void load();
+      // 새 방식으로 바뀌면 옛 주소는 닫힘으로 답한다. 다시 조회해 새 화면으로 넘어간다.
+      if (r.error.reason === 'ENHANCE_STALE' || r.error.reason === 'ENHANCE_CLOSED') void load();
       return;
     }
     requestKey = crypto.randomUUID();
@@ -253,7 +276,12 @@
   </div>
 {/snippet}
 
-<dialog bind:this={dialog} aria-labelledby="enhance-title" onclose={onclose} data-enhance-sheet>
+{#if training && Training}
+  <Training {player} {name} initial={training} {notice} {matchesLeft} {onrank} {onclose}
+    onlevel={(level) => onresult(careerId, { card: { level } })}
+    onlegacy={(state) => { training = null; info = state; status = 'ready'; }} />
+{:else}
+<dialog bind:this={dialog} use:modal aria-labelledby="enhance-title" onclose={onclose} data-enhance-sheet>
   <div class="body" data-shake={fx}>
   <header><h2 id="enhance-title">{L.title}</h2><button class="close" aria-label={L.close} onclick={() => dialog.close()}>×</button></header>
   <div class="stage" class:charging={busy && animate} class:rolling data-fx={fx} data-enhance-stage>
@@ -361,6 +389,7 @@
   </div>
   {#if animate}<EnhanceFx charging={busy} {result} />{/if}
 </dialog>
+{/if}
 
 <style>
   dialog{box-sizing:border-box;width:min(400px,calc(100% - 24px));max-width:100%;max-height:85dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--surface);color:var(--ink);}

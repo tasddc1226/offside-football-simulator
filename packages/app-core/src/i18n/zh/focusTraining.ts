@@ -109,5 +109,8 @@ export const focusTraining: Translation<FocusTrainingMsgs> = {
   stale: '訓練狀態已改變，已載入最新狀態。',
   closed: '目前暫停卡牌強化，但仍可停下訓練。',
   tryFail: '無法敲擊，請稍後再試。',
+  waiting: '正在等待結果。',
+  lost: '沒有收到回應。再敲一次會先顯示那次嘗試的結果。',
+  coachPick: '選這位教練',
   stopFail: '無法停下，請稍後再試。',
 };
