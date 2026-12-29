@@ -7,6 +7,7 @@
   import { fetchEnhanceStats } from '@offside/app-core/api/cardEnhance';
   import { enhanceStatsView, type EnhanceStatsView } from '@offside/app-core/cardEnhance';
   import { cardEnhanceText as E } from '@offside/app-core/i18n/ko/cardEnhance';
+  import { focusTallyLines } from '@offside/app-core/focusTraining';
   import { openBoard } from './nav.js';
 
   let { open = false }: { open?: boolean } = $props();
@@ -24,11 +25,16 @@
 
   // T-11-758 카드 강화 실제 결과(표시 확률별 실제 성공률). 펼칠 때만 받고, 서버가 6시간에 한 번 집계하므로 그동안 다시 부르지 않는다.
   let stats = $state<EnhanceStatsView | 'empty' | 'error' | null>(null);
+  /** T-11-1001 새 방식 시도의 대성공 · 확정 성공(기록이 있을 때만). */
+  let tally = $state<string[]>([]);
   function loadStats(e: Event) {
     if (stats !== null && stats !== 'error') return;
     if (!(e.currentTarget as HTMLDetailsElement).open) return;
     stats = null;
-    void fetchEnhanceStats().then((r) => (stats = r.ok ? (enhanceStatsView(r.data) ?? 'empty') : 'error'));
+    void fetchEnhanceStats().then((r) => {
+      stats = r.ok ? (enhanceStatsView(r.data) ?? 'empty') : 'error';
+      tally = r.ok ? focusTallyLines(r.data.focus) : [];
+    });
   }
 </script>
 
@@ -68,26 +74,45 @@
   <p class="muted fs-xs fair-note">{V.boostNote}</p>
 
   <h3 class="fair-h">{L.enhanceTitle}</h3>
-  <table data-fair-enhance>
-    <thead>
-      <tr>
-        <th>{L.enhanceColLv}</th>
-        <th class="n">{L.enhanceColUp}</th>
-        <th class="n">{L.enhanceColKeep}</th>
-        <th class="n">{L.enhanceColDown}</th>
-        <th class="n">{L.enhanceColCost}</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each V.enhance as [lv, up, keep, down, cost] (lv)}
+  {#if V.focus}
+    {#snippet grid(head: string[], rows: string[][])}
+      <table data-fair-focus>
+        <thead><tr>{#each head as h, i (i)}<th class:n={i > 0}>{h}</th>{/each}</tr></thead>
+        <tbody>
+          {#each rows as row (row[0])}
+            <tr>{#each row as cell, i (i)}<td class:n={i > 0}>{cell}</td>{/each}</tr>
+          {/each}
+        </tbody>
+      </table>
+    {/snippet}
+    {#each V.focus.coaches as c (c.name)}
+      <p class="fs-sm fair-note"><b>{c.name}</b> {c.note}</p>
+      {@render grid(V.focus.oddsHead, c.rows)}
+    {/each}
+    {@render grid(V.focus.costHead, V.focus.costs)}
+    {#each V.focus.notes as note (note)}<p class="muted fs-xs fair-note">{note}</p>{/each}
+  {:else}
+    <table data-fair-enhance>
+      <thead>
         <tr>
-          <td>{lv}</td><td class="n">{up}</td><td class="n">{keep}</td><td class="n">{down}</td>
-          <td class="n">{cost}</td>
+          <th>{L.enhanceColLv}</th>
+          <th class="n">{L.enhanceColUp}</th>
+          <th class="n">{L.enhanceColKeep}</th>
+          <th class="n">{L.enhanceColDown}</th>
+          <th class="n">{L.enhanceColCost}</th>
         </tr>
-      {/each}
-    </tbody>
-  </table>
-  {#each V.enhanceNotes as note (note)}<p class="muted fs-xs fair-note">{note}</p>{/each}
+      </thead>
+      <tbody>
+        {#each V.enhance as [lv, up, keep, down, cost] (lv)}
+          <tr>
+            <td>{lv}</td><td class="n">{up}</td><td class="n">{keep}</td><td class="n">{down}</td>
+            <td class="n">{cost}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    {#each V.enhanceNotes as note (note)}<p class="muted fs-xs fair-note">{note}</p>{/each}
+  {/if}
 
   <details class="fair-history" ontoggle={loadStats} data-fair-enhance-stats>
     <summary><b>{E.statsTitle}</b></summary>
@@ -106,6 +131,7 @@
           {/each}
         </tbody>
       </table>
+      {#each tally as line (line)}<p class="fs-xs fair-note">{line}</p>{/each}
       <p class="muted fs-xs fair-note">{stats.note}</p>
     {/if}
   </details>

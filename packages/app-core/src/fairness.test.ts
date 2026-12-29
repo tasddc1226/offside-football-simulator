@@ -25,6 +25,24 @@ import fairJa from './i18n/ja/publicFairness.mjs';
 // @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
 import fairZh from './i18n/zh/publicFairness.mjs';
 
+// @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
+import { FOCUS_NUMBERS } from './i18n/publicFocus.mjs';
+// @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
+import focusKo from './i18n/ko/publicFocusTraining.mjs';
+// @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
+import focusEn from './i18n/en/publicFocusTraining.mjs';
+// @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
+import focusJa from './i18n/ja/publicFocusTraining.mjs';
+// @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
+import focusZh from './i18n/zh/publicFocusTraining.mjs';
+import {
+  FOCUS_COACHES,
+  FOCUS_RULES,
+  focusCost,
+  focusFreshRun,
+  focusOdds,
+} from '@offside/contracts/focus-training';
+
 describe('fairness', () => {
   afterEach(() => {
     setLatestBalance(null);
@@ -181,6 +199,55 @@ describe('fairness', () => {
     expect(fairZh.cardEnhance).toContain(eok.map((c) => `${c} 億`).join(' · '));
     const billion = ENHANCE_COSTS.map((c) => `₩${c / 100_000} billion`);
     expect(fairEn.cardEnhance).toContain(billion.join(', '));
+  });
+
+  it('T-11-1001 집중 훈련을 켜면 코치별 표와 규칙이 판정과 같은 값으로 나오고, 끄면 없다', () => {
+    expect('focus' in fairnessView()).toBe(false);
+    setLatestBalance({
+      version: 9,
+      values: { focusTraining: 1, rookieEnhanceDays: 30, rookieEnhanceScale: 0.6 },
+    });
+    const { focus } = fairnessView();
+    expect(focus!.coaches).toHaveLength(3);
+    focus!.coaches.forEach((c, i) =>
+      c.rows.forEach((row, level) => {
+        const o = focusOdds(FOCUS_COACHES[i]!, 'normal', focusFreshRun(level), {
+          zone: 0,
+          miss: 0,
+        });
+        expect(row).toEqual([
+          `+${level}`,
+          ...[o.great, o.up, o.keep, o.down].map((bp) => `${bp / 100}%`),
+        ]);
+      }),
+    );
+    expect(focus!.costs[0]).toEqual(['+0', '10억', '-', '15']);
+    expect(focus!.costs[9]).toEqual(['+9', '1,000억', '800억', '25']);
+    expect(focus!.notes.join(' ')).toContain('40%');
+  });
+
+  it('T-11-1001 공개 가이드 · FAQ · 공정성의 집중 훈련 숫자는 네 언어 모두 규칙표와 같다', () => {
+    for (const coach of FOCUS_COACHES) {
+      const { great, up, down } = FOCUS_RULES.coach[coach];
+      expect(FOCUS_NUMBERS[coach]).toEqual({ great, up, down });
+    }
+    expect(FOCUS_NUMBERS.cost).toEqual(ENHANCE_COSTS.map((c) => c / 10_000));
+    expect(FOCUS_NUMBERS.fee).toEqual(FOCUS_RULES.fee.map((c) => c / 10_000));
+    expect(focusCost(9, true, { costScale: 1 })).toBe(18_000_000);
+    const R = FOCUS_RULES;
+    for (const page of [focusKo, focusEn, focusJa, focusZh]) {
+      expect(page.guide).toHaveLength(focusKo.guide.length);
+      const sep = page === focusEn ? ', ' : ' · ';
+      for (const text of [page.guide.join(' '), page.fairness]) {
+        for (const coach of FOCUS_COACHES)
+          for (const k of ['great', 'up', 'down'] as const)
+            expect(text).toContain(R.coach[coach][k].map((v) => `${v}%`).join(sep));
+        for (const n of [R.tier.high, R.tier.top, R.zoneUp, 1.3, 1.6, 1.9, R.maxTries, '40%'])
+          expect(text).toContain(String(n));
+      }
+      for (const text of [page.faq, page.fairness])
+        for (const n of [R.sure[0], R.sure[8], R.sure[9]]) expect(text).toContain(String(n));
+    }
   });
 
   it('이력은 바로 앞 버전(맨 처음은 기본값)과 달라진 항목만 보여 준다', () => {

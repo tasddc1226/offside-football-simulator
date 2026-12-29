@@ -49,6 +49,8 @@ import { firstsQueries, type FirstsSnapshot, honorsOf, hideCareerStatements } fr
 import {
   appMeta,
   cards,
+  cardEnhanceLog,
+  focusRuns,
   careers,
   careerSeasons,
   goalsPlusAssists,
@@ -528,6 +530,9 @@ export async function putRetirement(
             enhance: sql<number>`0`.as('enhance'),
             enhanceFails: sql<number>`0`.as('enhance_fails'),
             enhanceGauge: sql<number>`0`.as('enhance_gauge'),
+            ftFocus: sql<number>`0`.as('ft_focus'),
+            ftZone: sql<number>`0`.as('ft_zone'),
+            ftMiss: sql<number>`0`.as('ft_miss'),
             createdAt: sql<string>`${now}`.as('created_at'),
             updatedAt: sql<string>`${now}`.as('updated_at'),
           })
@@ -1005,6 +1010,21 @@ export function deleteCareersStatements(db: Db, profileId: string) {
   return [
     db.delete(careerSeasons).where(inArray(careerSeasons.careerId, ownedCareerIds)),
     db.delete(careers).where(eq(careers.profileId, profileId)),
+    // T-11-1001 내가 한 집중 훈련 행. 팔거나 방출한 카드의 것도 남지 않게 내 강화 기록(구단주 인덱스)에서 찾는다.
+    db
+      .delete(focusRuns)
+      .where(
+        and(
+          eq(focusRuns.profileId, profileId),
+          inArray(
+            focusRuns.careerId,
+            db
+              .select({ id: cardEnhanceLog.careerId })
+              .from(cardEnhanceLog)
+              .where(eq(cardEnhanceLog.profileId, profileId)),
+          ),
+        ),
+      ),
     // T-11-080 지금 가진 카드도 지운다. 다른 구단주에게 넘어간 카드는 그 구단주의 것이라 남는다.
     db.delete(cards).where(eq(cards.ownerId, profileId)),
     // T-11-310 감독 커리어(진행 중 · 끝낸 감독 카드)도 지운다.

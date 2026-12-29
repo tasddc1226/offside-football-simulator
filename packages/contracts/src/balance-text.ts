@@ -521,6 +521,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '카드 강화 열기',
     desc: '1이면 카드 강화 시도를 받는다. 0이면 닫는다(이미 올린 단계의 효과는 그대로다)',
   },
+  focusTraining: {
+    group: 'team',
+    label: '집중 훈련(강화 새 방식) 켜기', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
+    desc: '1이면 카드 강화를 집중 훈련(코치 · 이어 치기 · 확정 성공)으로 바꾸고 지금 방식의 시도는 닫는다. 카드 게이지는 확정 성공까지 횟수로 옮겨 읽는다. 0이면 지금 방식이다(기본). 켤 때 rookieEnhanceScale을 0.6으로 함께 바꾼다. enhanceGauge* 값은 게이지를 옮기는 기준이라 그대로 둔다', // i18n-ignore 운영 도구 설명
+  },
   tourOpen: {
     group: 'team',
     label: '원정 투어 열기',
