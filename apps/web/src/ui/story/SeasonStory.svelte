@@ -11,6 +11,7 @@
   import { num } from '@offside/app-core/teamText';
   import { trackFunnel } from '../../analytics/index.js';
   import { playStory } from '../bgm.svelte.js';
+  import storySrc from '../../assets/bgm-story.m4a?url';
   import { goNew } from '../nav.js';
   import { lockScroll } from '../scrollLock.js';
   import PixelAvatar from '../PixelAvatar.svelte';
@@ -42,7 +43,7 @@
     track('open');
     return () => { playStory(null); dialog.close(); unlock(); };
   });
-  $effect(() => { playStory(!muted); });
+  $effect(() => { playStory(muted ? '' : storySrc); });
   $effect(() => {
     const { key } = page;
     const end = last;

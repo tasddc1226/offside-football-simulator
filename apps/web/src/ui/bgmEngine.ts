@@ -10,18 +10,14 @@
 // - records: Tunetank "Deep House Lounge Music"(Pixabay 349539) — Pixabay Content License: 상업 이용 가능, 표기 불필요,
 //   곡 단독 재배포 금지. 원본이 0 dBFS를 넘게 마스터링돼 있어(피크 +1 dB) -5 dB 낮춰 인코딩했다 — 넘는 샘플을 잘라
 //   내는 디코더에서 찌그러지지 않게 하고, main 곡과 크기(RMS -15 dB)도 맞춘다.
-// - story: 시즌 결산 이야기 곡(26.7초 반복). 운영자가 OpenAI 음악 생성 도구로 직접 만들었다(T-11-1005).
+// - 시즌 결산 이야기 곡(bgm-story.m4a, 26.7초 반복): 운영자가 OpenAI 음악 생성 도구로 직접 만들었다(T-11-1005).
+//   결산을 열 때만 쓰므로 주소를 여기 두지 않고 결산 화면이 넘긴다.
 import mainSrc from '../assets/bgm-loop.m4a?url';
 import recordsSrc from '../assets/bgm-records.m4a?url';
-import storySrc from '../assets/bgm-story.m4a?url';
 
-export type BgmTrack = 'main' | 'records' | 'story';
+export type BgmTrack = 'main' | 'records';
 
-const SRC: Record<BgmTrack, string> = {
-  main: mainSrc,
-  records: recordsSrc,
-  story: storySrc,
-};
+const SRC: Record<string, string> = { main: mainSrc, records: recordsSrc };
 /** 설정 음량 100%일 때의 <audio> 음량. 효과음보다 한참 작게 — 기본 70%가 0.35다. */
 const MAX_GAIN = 0.5;
 /** 켜고 끌 때·곡을 바꿀 때 소리를 줄이고 키우는 시간(ms). */
@@ -39,16 +35,16 @@ export function volumeAdjustable() {
 }
 
 export interface Bgm {
-  /** volume은 0–1(설정 슬라이더). 이미 그 곡을 틀고 있으면 음량만 바꾼다. */
-  play(track: BgmTrack, volume: number): void;
+  /** track은 곡 이름이나 음원 주소, volume은 0–1(설정 슬라이더). 이미 그 곡을 틀고 있으면 음량만 바꾼다. */
+  play(track: string, volume: number): void;
   /** now면 페이드 없이 바로 끊는다(업무 모드 단축키). */
   pause(now?: boolean): void;
 }
 
 export function createBgm(): Bgm {
-  const els: Partial<Record<BgmTrack, HTMLAudioElement>> = {};
+  const els: Record<string, HTMLAudioElement> = {};
   const fading = new Map<HTMLAudioElement, ReturnType<typeof setInterval>>();
-  let active: BgmTrack | null = null;
+  let active: string | null = null;
 
   /** 음량을 FADE_MS 동안 to로 옮기고 done을 부른다. 새 페이드가 오면 이전 것(과 done)은 취소된다. */
   function fade(el: HTMLAudioElement, to: number, done?: () => void) {
@@ -78,7 +74,10 @@ export function createBgm(): Bgm {
     play(track, volume) {
       if (active && active !== track) stop(els[active]!);
       active = track;
-      const el = (els[track] ??= Object.assign(new Audio(SRC[track]), { loop: true, volume: 0 }));
+      const el = (els[track] ??= Object.assign(new Audio(SRC[track] ?? track), {
+        loop: true,
+        volume: 0,
+      }));
       // 못 틀면(자동 재생 제한·네트워크) 조용히 넘어간다. 다음 터치에 다시 시도한다(bgm.svelte.ts).
       void el.play().catch(() => {});
       fade(el, MAX_GAIN * volume);

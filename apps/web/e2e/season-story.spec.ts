@@ -39,6 +39,8 @@ async function openRecap(page: Page, recap: SeasonRecap) {
     calls.recap++;
     return r.fulfill(ok({ season: 2, status: 'ready', honors: [], recap }));
   });
+  // 라커룸 칸은 옆으로 움직여서, 움직임을 줄인 상태로 누른다.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.locator('[data-act="owner"]').click();
   await page.locator('[data-act="open-owner-hall"]').click();
