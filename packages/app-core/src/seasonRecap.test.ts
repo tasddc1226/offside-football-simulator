@@ -63,7 +63,7 @@ describe('T-11-128 시즌 결산 문구', () => {
     expect(rankText(null, 10)).toBe('순위 밖');
     expect(rankText(3, 1818)).toBe('3위 / 1,818');
     expect(recapCutoffText({ cutoff: '2026-10-05T15:00:00.000Z' })).toBe(
-      '2026년 10월 5일까지의 기록이에요',
+      '2026년 10월 5일까지 집계한 기록이에요',
     );
   });
 
@@ -183,7 +183,7 @@ describe('T-11-128 시즌 결산 문구', () => {
         ['caps', 202],
         ['ballon', 2],
       ]);
-      expect(recapHeadline(recap())).toBe('선수 7명이 은퇴하며 457골을 남겼어요');
+      expect(recapHeadline(recap())).toBe('은퇴 선수 7명 · 통산 457골');
       expect(recapHighlights(recap())).toEqual([
         '명예의 전당 1위',
         '발롱도르 2회',
@@ -198,7 +198,7 @@ describe('T-11-128 시즌 결산 문구', () => {
       const old = recap({ stats: null, retired: 0, hofRank: null });
       expect(recapNumbers(old).map((n) => n.key)).toEqual(['players', 'retired']);
       expect(recapTierBars(old)).toEqual([]);
-      expect(recapHeadline(old)).toBe('수영 유나이티드 팀으로 경쟁한 시즌이에요');
+      expect(recapHeadline(old)).toBe('내 팀 · 수영 유나이티드');
       expect(recapHighlights(old)).toEqual(['팀 레이팅 5위', '영구결번 2개', '7연승']);
     });
 
