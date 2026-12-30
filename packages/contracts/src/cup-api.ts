@@ -269,6 +269,10 @@ export const OwnerItemsResponseSchema = z.strictObject({
    * (시즌 3부터 92). 기기 시계 · 일정이 아니라 서버가 정한 시즌을 따른다.
    */
   scoutFloor: z.number().int().min(90).max(96).optional(),
+  /** T-11-1004 완주 도장으로 받아 아직 쓰지 않은 S 확정 수(없으면 필드도 없다). */
+  stampSure: z.number().int().min(1).optional(),
+  /** T-11-1004 스카우트권을 쓴 응답에만: 이번 장의 S 확정(scoutMode sure)이 천장이 아니라 완주 도장이다. */
+  stampUsed: z.literal(true).optional(),
   /** T-11-248 리롤권 마일리지: 마지막 스카우트권 지급 뒤 쓴 리롤권 장수(rerollMileageLeft로 남은 장수를 그린다). */
   mileage: z.number().int().min(0).optional(),
   /** T-11-248 리롤권을 쓴 응답에만: 이번 장으로 마일리지가 차 프리미엄 스카우트권 1장을 받았다. */

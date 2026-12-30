@@ -1895,7 +1895,7 @@ export const itemUseDaily = sqliteTable(
 
 /**
  * T-11-244 프리미엄 스카우트 천장 카운트. used = 누적 사용, streak = 마지막 S 뒤 S 없이 쓴 장수, elites = 받은 특급 S 수,
- * mode = 마지막 한 장의 모드(normal · sure · elite). 스카우트권을 쓰는 batch가 장수 차감과 함께 고친다(spendScout).
+ * mode = 마지막 한 장의 모드(normal · sure · elite, T-11-1004 완주 도장 확정이면 stamp). 스카우트권을 쓰는 batch가 장수 차감과 함께 고친다(spendScout).
  */
 export const scoutPity = sqliteTable('scout_pity', {
   profileId: text('profile_id')
@@ -1907,6 +1907,53 @@ export const scoutPity = sqliteTable('scout_pity', {
   mode: text('mode').notNull().default('normal'),
   updatedAt: text('updated_at').notNull(),
 });
+
+/**
+ * T-11-1004 완주 도장(프로필마다 한 줄, contracts completion-stamp.ts). 밸런스 completionStampNeed가 0이면 아무것도 쓰지 않는다.
+ * stamps = 지금 모은 수, total = 센 완주 누적, week = 마지막으로 확정권을 받은 주의 시작(월요일 0시 KST의 UTC ISO)과 그 주에 받은
+ * 장수, sure_left = 아직 쓰지 않은 S 확정, sure_used = 쓴 확정, held = 아직 열지 않은 절반이 채워 둔 확정권 수(released_at에 한 번만 준다).
+ */
+export const completionStamps = sqliteTable('completion_stamps', {
+  profileId: text('profile_id')
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  stamps: integer('stamps').notNull().default(0),
+  total: integer('total').notNull().default(0),
+  week: text('week'),
+  weekGrants: integer('week_grants').notNull().default(0),
+  sureLeft: integer('sure_left').notNull().default(0),
+  sureUsed: integer('sure_used').notNull().default(0),
+  held: integer('held').notNull().default(0),
+  releasedAt: text('released_at'),
+  updatedAt: text('updated_at').notNull(),
+});
+
+/**
+ * T-11-1004 완주 도장 기록(측정 · 중복 방지). kind: stamp(도장 1개) · grant(다 모아 확정권) · capped(그 주에 이미 받아 세지 않음) ·
+ * release(밀린 확정권) · use(확정 사용). ref는 완주면 커리어 id, release면 'release:<프로필>'이라 UNIQUE가 두 번 세는 것을 막는다(use는
+ * NULL). grp는 고정 절반(treatment · control), shown은 그때 화면과 보상이 열려 있었는지, have는 이 줄 뒤의 도장 수, qty는 준 장수.
+ */
+export const completionStampLog = sqliteTable(
+  'completion_stamp_log',
+  {
+    id: integer('id').primaryKey(),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    ref: text('ref'),
+    grp: text('grp').notNull(),
+    shown: integer('shown').notNull(),
+    have: integer('have').notNull().default(0),
+    qty: integer('qty').notNull().default(0),
+    createdAt: text('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('completion_stamp_log_ref_idx').on(t.ref),
+    index('completion_stamp_log_created_idx').on(t.createdAt),
+    index('completion_stamp_log_profile_idx').on(t.profileId),
+  ],
+);
 
 /**
  * T-11-248 리롤권 마일리지. used = 누적 사용, progress = 마지막 스카우트권 지급 뒤 쓴 장수, rewarded = 받은 스카우트권 수.

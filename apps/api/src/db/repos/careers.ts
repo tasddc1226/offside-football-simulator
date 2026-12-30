@@ -7,6 +7,7 @@ import type {
   PublicHofEntry,
   RetirementSummary,
 } from '@offside/contracts';
+import type { StampResult, StampRules } from '@offside/contracts/completion-stamp';
 import { HOF_MIN_RETIRE_AGE, WALL_OF_HONOR_TITLE_ID } from '@offside/contracts/hof-rules';
 import {
   cardValue,
@@ -41,6 +42,7 @@ import { readSnapshotJson } from '../../careerSnapshots.js';
 import type { Bindings } from '../../env.js';
 import type { Db } from '../client.js';
 import { runBatch } from './batch.js';
+import { stampResultOf, stampRowItem, stampStatements, type StampRow } from './completionStamps.js';
 import { sha256Hex } from '../hash.js';
 import { retryTransientRead, retryTransientWrite } from '../retry.js';
 import { kstDay } from '../../time.js';
@@ -325,6 +327,8 @@ export type PutRetirementInput = {
   valueRows?: ValueRow[] | undefined;
   /** T-11-311 스냅샷을 먼저 R2에 썼으면 그 키(careerSnapshots.putSnapshot). 없으면 snapshot_json에 둔다. */
   snapshotKey?: string | null | undefined;
+  /** T-11-1004 완주 도장을 셀 은퇴면 구단주와 규칙(켜졌고 35세 이상 · 시즌 3 이후일 때만 라우트가 넣는다). */
+  stamp?: { profileId: string; rules: StampRules } | undefined;
   now: string;
 };
 
@@ -340,11 +344,11 @@ export type RetiredHead = { title: string | null; wallOfHonorJson: string | null
 const retiredHead = { title: careers.title, wallOfHonorJson: careers.wallOfHonorJson };
 
 /** `PUT /v1/careers/:careerId/retirement`의 첫 은퇴. 소유권 확인과 요약 보정(plausibility.ts)은 라우트가 미리
- * 끝낸다. 다시 보낸 은퇴(이름 공개 토글·대표 칭호)는 `updateRetired`로 간다. 쓴 뒤의 칭호·명예의 벽을 돌려준다. */
+ * 끝낸다. 다시 보낸 은퇴(이름 공개 토글·대표 칭호)는 `updateRetired`로 간다. 쓴 뒤의 칭호·명예의 벽과 완주 도장 결과를 돌려준다. */
 export async function putRetirement(
   db: Db,
   input: PutRetirementInput,
-): Promise<RetiredHead | undefined> {
+): Promise<(RetiredHead & { stamp?: StampResult | undefined }) | undefined> {
   const {
     careerId,
     summary,
@@ -356,13 +360,17 @@ export async function putRetirement(
     look,
     bonusRate,
     valueRows,
+    stamp,
     now,
   } = input;
   const rows = valueRows ?? snapshot?.career ?? [];
   const value = snapshot ? cardValue(rows, summary.peak) : null;
   // T-11-163 은퇴 장려금: 기준가가 있는 카드만(스냅샷 없는 옛 기록은 거래도 하지 않는다).
   const bonus = value === null ? 0 : releasePayout(value, bonusRate);
+  // T-11-1004 완주 도장. 아래 update보다 먼저 돌아야 첫 은퇴인지 안다.
+  const stamps = stamp ? stampStatements(db, { careerId, now, ...stamp }) : [];
   const results = await runBatch(db, [
+    ...stamps,
     // 처음 은퇴할 때만 센다 — 같은 커리어의 첫 은퇴가 동시에 두 번 와도 retired_at이 이미 있으면 아무 행도 넣지
     // 않는다. 같은 트랜잭션에서 아래 update보다 먼저 돌아야 retired_at이 비어 있는 것을 본다.
     db
@@ -540,8 +548,12 @@ export async function putRetirement(
           .where(and(eq(careers.id, careerId), isNotNull(careers.peak))),
       )
       .onConflictDoNothing(),
+    ...(stamp ? [stampRowItem(db, careerId)] : []),
   ]);
-  return (results[2] as RetiredHead[])[0];
+  const head = (results[stamps.length + 2] as RetiredHead[])[0];
+  if (!head || !stamp) return head;
+  const [row] = results.at(-1) as StampRow[];
+  return { ...head, stamp: stampResultOf(row, stamp.rules, stamp.profileId, true) };
 }
 
 // ───────── T-10-005 공개 명예의 전당 (로그인 불필요 · 읽기 전용) ─────────

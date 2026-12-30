@@ -72,6 +72,8 @@ import { isHeadless } from '../db/repos/automation.js';
 import { isAcceptablePublicName, toPublicName } from '@offside/contracts/content-filter';
 import { resumeCareerDetails } from '../cron/careerRetention.js';
 import { putSnapshot, readSnapshotJson, titleIdsOf } from '../careerSnapshots.js';
+import { stampEligible, stampRules, type StampResult } from '@offside/contracts/completion-stamp';
+import { stampResultOf, stampRowOf } from '../db/repos/completionStamps.js';
 import { retireAtOf } from '@offside/contracts/service-seasons';
 import { legendScoreOfRecord } from '@offside/contracts/hof-rules';
 import { resolveBalance } from '@offside/contracts';
@@ -422,6 +424,10 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
     ]);
 
     const seasons = groupStoredSeasons(seasonRows).get(careerId) ?? [];
+    const balance = resolveBalance(balanceRow && balanceVersionOf(balanceRow).values);
+    // T-11-1004 완주 도장(밸런스 completionStampNeed, 0이면 꺼짐). 첫 은퇴를 저장하는 batch에서 센다.
+    const stampRule = stampRules(balance);
+    let stamp: StampResult | undefined;
     let written;
     // T-11-860 레전드 · 아이콘 등급 첫 은퇴는 길드 방에 알림 줄로 올린다.
     let legendTier: 'legend' | 'icon' | null = null;
@@ -435,6 +441,9 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
         title: sent.title,
         now,
       });
+      // 첫 은퇴의 응답을 못 받아 다시 보냈으면 그때 센 결과를 다시 알려 준다.
+      if (stampRule.need > 0)
+        stamp = stampResultOf(await stampRowOf(db, careerId), stampRule, session.profileId, false);
     } else {
       // 은퇴 요약은 받아 둔 시즌 기록에 맞춘다 — 보낸 숫자를 그대로 믿지 않는다.
       // T-11-187 스냅샷이 있으면 레전드 점수는 서버가 지금 공식으로 다시 매긴다. 레전드 공식을 바꾼 뒤에도 OTA를 못 받은
@@ -458,9 +467,16 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
       }
       const tier = cardTier(summary.legendScore, summary.peak);
       if (tier === 'legend' || tier === 'icon') legendTier = tier;
-      const balance = resolveBalance(balanceRow && balanceVersionOf(balanceRow).values);
-      written = await putRetirement(db, {
+      const countStamp =
+        stampRule.need > 0 &&
+        stampEligible({
+          retireAge: summary.retireAge,
+          serviceSeason: career.serviceSeason,
+          hidden: !!career.hidden,
+        });
+      const saved = await putRetirement(db, {
         careerId,
+        stamp: countStamp ? { profileId: session.profileId, rules: stampRule } : undefined,
         bonusRate: balance.marketRetireBonusRate,
         summary,
         publicName,
@@ -474,6 +490,8 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
           snapshot && boundValueRows(snapshot.career, seasons, retireAtOf(career.serviceSeason)),
         now,
       });
+      written = saved;
+      stamp = saved?.stamp;
     }
     // 은퇴 쓰기 뒤의 세 판정은 서로 다른 표를 쓰므로 나란히 돈다 — 응답은 가장 긴 결번 심사만 기다린다.
     const [judged] = await Promise.all([
@@ -549,6 +567,7 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
       ),
       ...judged,
       serviceSeason: career.serviceSeason,
+      ...(stamp ? { stamp } : {}),
     });
   });
 }

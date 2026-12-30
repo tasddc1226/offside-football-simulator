@@ -840,6 +840,11 @@ export const BALANCE_SPEC = {
     step: 0.05,
     unit: 'pct',
   },
+  // T-11-1004 완주 도장(completion-stamp.ts). 게임 엔진은 읽지 않는다. 서버가 은퇴 저장 때 읽는다. 0이면 꺼짐.
+  completionStampNeed: { def: 0, min: 0, max: 20, step: 1 },
+  completionStampWeekCap: { def: 1, min: 1, max: 7, step: 1 },
+  // 화면과 보상을 여는 비율. 0.5 = 절반, 1 = 모두(밀린 확정권을 준다).
+  completionStampShare: { def: 0.5, min: 0, max: 1, step: 0.5, unit: 'pct' },
 } as const satisfies Record<string, BalanceKnob>;
 
 export type BalanceKey = keyof typeof BALANCE_SPEC;

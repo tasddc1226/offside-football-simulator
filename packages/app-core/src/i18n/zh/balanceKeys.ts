@@ -132,6 +132,9 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   adSeasonBonusMin: '賽季結算廣告獎金下限',
   retireExpShare: '退休畫面實驗比例',
   nextRunExpShare: '退休畫面「下一位球員」實驗比例',
+  completionStampNeed: '完賽印章：所需印章數',
+  completionStampWeekCap: '完賽印章：每週可獲得的保證券上限',
+  completionStampShare: '完賽印章：開放比例',
   eventWeight: (p) => `事件出現頻率調整 ${p.n} 項`,
   choiceBonus: (p) => `選項成功機率調整 ${p.n} 項`,
 };

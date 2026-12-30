@@ -691,4 +691,23 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     // i18n-ignore 운영 도구 설명
     desc: '프로필 ID로 고정 배정해 이 비율만큼 실험군(아래 고정 다음 선수 버튼 · 같은 조건 후보 바로 보기), 같은 비율만큼 대조군(지금 화면)에 넣는다. 0이면 끈다. 게임 결과는 바꾸지 않는다',
   },
+  // T-11-1004 완주 도장.
+  completionStampNeed: {
+    group: 'experiment',
+    label: '완주 도장: 필요한 도장 수', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
+    // i18n-ignore 운영 도구 설명
+    desc: '35세 이상 은퇴를 이만큼 모으면 S 확정 프리미엄 스카우트권 1장을 준다. 0이면 꺼짐(화면 · 보상 · 쓰기 없음, 이미 준 확정권은 남는다)',
+  },
+  completionStampWeekCap: {
+    group: 'experiment',
+    label: '완주 도장: 한 주에 받는 확정권 상한', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
+    // i18n-ignore 운영 도구 설명
+    desc: '월요일 0시(한국 시간)부터 한 주에 받는 장수. 다 받은 뒤의 완주는 그 주에 세지 않는다',
+  },
+  completionStampShare: {
+    group: 'experiment',
+    label: '완주 도장: 여는 비율', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
+    // i18n-ignore 운영 도구 설명
+    desc: '50%면 계정으로 고정한 절반에게만 화면과 보상을 연다(나머지는 도장만 센다). 100%면 모두에게 열고 밀린 확정권을 한 번, 2장까지 준다. 100%로 올린 뒤에는 50%로 되돌리지 않는다',
+  },
 };

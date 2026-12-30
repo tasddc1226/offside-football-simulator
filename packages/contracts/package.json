@@ -28,6 +28,7 @@
     "./retired-numbers": "./src/retired-numbers.ts",
     "./service-seasons": "./src/service-seasons.ts",
     "./season-gauge": "./src/season-gauge.ts",
+    "./completion-stamp": "./src/completion-stamp.ts",
     "./cup": "./src/cup.ts",
     "./league": "./src/league.ts",
     "./retire-cohort": "./src/retire-cohort.ts",

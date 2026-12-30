@@ -72,7 +72,7 @@ import {
   rewardSnapshot,
   shopSnapshot,
 } from '../db/repos/itemShop.js';
-import { claimSeasonGift, ownerItemsOf, spendItem } from '../db/repos/iap.js';
+import { claimSeasonGift, openItemsOf, ownerItemsOf, spendItem } from '../db/repos/iap.js';
 import { seasonAchGiftOf } from '../team/ownerAchievements.js';
 import { adFreeThanksGiftOf } from '../team/adFreeThanksGift.js';
 import { updateThanksGiftOf } from '../team/updateThanksGift.js';
@@ -765,7 +765,7 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
   // 내 아이템 · 인앱 구매에 붙일 구단주 표시와 확인할 수 있는 스토어(T-11-174).
   app.get('/v1/items', requireProfile, async (c) => {
     const me = await requireOwner(c);
-    const items = await ownerItemsOf(getDb(c), me.id);
+    const items = await openItemsOf(getDb(c), me.id, nowIso());
     const iap = { account: iapAccount(me.id), stores: iapStores(c.env, me.id) };
     return ok(
       c,
