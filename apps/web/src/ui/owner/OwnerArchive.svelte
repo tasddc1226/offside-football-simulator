@@ -18,6 +18,8 @@
   import GradeEmblem from '../team/GradeEmblem.svelte';
   import HonorEmblem from '../HonorEmblem.svelte';
   import CupHonors from '../cup/CupHonors.svelte';
+  import { hasStory } from '@offside/app-core/seasonStory';
+  import { seasonStoryText as S } from '@offside/app-core/i18n/ko/seasonStory';
 
   const archive = new OwnerArchive();
   let view = $state(archive.state);
@@ -30,7 +32,16 @@
   const owner = $derived(view.data?.owner);
   const line = $derived(owner?.seasons.find((s) => s.season === view.season));
   const pending = $derived(view.data?.pendingSeasons.includes(view.season ?? -1));
-  const cover = $derived(!pending && line?.closed && view.detail?.status === 'ready' && view.detail.recap && view.detail.season === line.season ? recapCover(view.detail.recap) : null);
+  const closed = $derived(!pending && line?.closed && view.detail?.status === 'ready' && view.detail.season === line.season ? view.detail.recap : null);
+  const cover = $derived(closed ? recapCover(closed) : null);
+  // T-11-1005 이야기로 보는 결산. 집계가 끝난 시즌만 열 수 있다.
+  const story = $derived(closed && hasStory(closed) ? closed : null);
+  let Story = $state<typeof import('../story/SeasonStory.svelte').default>();
+  let storyOpen = $state(false);
+  function openStory() {
+    storyOpen = true;
+    void import('../story/SeasonStory.svelte').then((m) => { Story = m.default; }, () => { storyOpen = false; });
+  }
   const badges = $derived(honorViews(view.data?.honors.filter((h) => h.season === view.season) ?? []));
   const cups = $derived(owner?.cupHonors.filter((h) => h.season === view.season) ?? []);
   // T-11-489 서버가 시즌마다 정한 티어(시즌 2부터 상위 비율). 옛 응답이면 점수로 정한다.
@@ -84,6 +95,10 @@
               <div><dt>{L.archiveScore}</dt><dd>{line.achScore === null ? L.none : num(line.achScore)}</dd></div>
               <div><dt>{L.archiveTeamRank}</dt><dd>{line.teamRank === null ? L.none : L.rank({ n: line.teamRank })}</dd></div>
             </dl>
+            {#if story}
+              <p class="muted fs-sm story-lead">{S.enterLead}</p>
+              <button class="btn btn-primary btn-block" data-act="story-open" disabled={storyOpen && !Story} onclick={openStory}>{S.enter}</button>
+            {/if}
             {#if !cover}<p class="muted fs-sm">{pending ? L.archivePendingNote : line.closed ? L.archiveFinal : L.archiveLive}</p>{/if}
           </section>
           {#if line.closed && !pending}
@@ -114,7 +129,10 @@
   {/if}
 </div>
 
+{#if storyOpen && Story && story}<Story recap={story} onclose={() => (storyOpen = false)} />{/if}
+
 <style>
+  .story-lead {margin:14px 0 8px;}
   .archive,.archive-selected {display:flex;flex-direction:column;gap:16px;min-width:0;}
   .archive-totals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:12px 0;border-block:1px solid var(--line);text-align:center;}
   .archive-totals dt {font-size:12px;color:var(--muted);}.archive-totals dd {margin:4px 0 0;font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;}

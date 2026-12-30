@@ -8,6 +8,7 @@ import { grantPioneerTitles } from '../db/repos/ownerTitles.js';
 // ranks:   팀 레이팅 · 업적 · 명예의 전당 순위를 매긴다.
 // honors:  순위와 보유 기록으로 휘장을 준다.
 // specials: T-11-372 그 시즌 특별 카드(포지션별 베스트 11 · 득점왕 · 도움왕 · MVP) 표식을 카드에 붙인다(시즌 1부터).
+// story:   T-11-1005 이야기 결산에 쓰는 모두의 집계(시즌 2부터). done 뒤에 한 번 돈다(seasonStory.ts).
 // division: T-11-375 시즌 마감 디비전 휘장 · 리롤권(보상 시작 시즌부터, 휘장과 리롤권을 한 batch로).
 import { HONOR_BANDS, type RankedHonorKind } from '@offside/contracts';
 import {
@@ -47,6 +48,8 @@ import { divisionRerolls, TEAM_DIVISION_REWARD_MIN } from '@offside/contracts/te
 import { getActiveBalance } from '../db/repos/balance.js';
 
 import { CUP_PLAN_DEFAULTS } from '@offside/contracts/cup';
+import { SEASON_STORY_FIRST_SEASON } from '@offside/contracts';
+import { closeStory, storyMetaKey } from './seasonStory.js';
 
 /** T-11-375 디비전 보상을 받는 선발 은퇴 선수 수(컵 참가 자격과 같다). */
 export const DIVISION_REWARD_FILLED = CUP_PLAN_DEFAULTS.minFilled;
@@ -467,21 +470,26 @@ export async function runSeasonClose(db: Db, now: string, statsChunk = STATS_CHU
     .where(
       inArray(
         appMeta.key,
-        closed.flatMap((s) => [closeMetaKey(s), specialMetaKey(s)]),
+        closed.flatMap((s) => [closeMetaKey(s), specialMetaKey(s), storyMetaKey(s)]),
       ),
     );
   const states = new Map(metas.map((m) => [m.key, parseState(m.value)]));
-  const specialDone = new Set(metas.map((m) => m.key));
+  const metaDone = new Set(metas.map((m) => m.key));
   for (const season of closed) {
     const cutoff = teamSeasonEndsAt(season);
     if (!cutoff) continue;
     const state = states.get(closeMetaKey(season)) ?? { step: 'records' as const, cutoff };
     if (state.step === 'done') {
-      if (season >= CARD_SPECIAL_FIRST_SEASON && !specialDone.has(specialMetaKey(season))) {
+      if (season >= CARD_SPECIAL_FIRST_SEASON && !metaDone.has(specialMetaKey(season))) {
         // Supplement an already closed season without replaying ranks, honors or rewards.
         if (!(await closeSpecials(db, season, state.cutoff, now)))
           return { season, step: 'specials' as const, next: 'specials' as const };
         return { season, step: 'specials' as const, next: 'done' as const };
+      }
+      // T-11-1005 이야기 결산 집계. 이미 굳힌 시즌에도 순위 · 휘장 · 보상을 건드리지 않고 한 번만 더한다.
+      if (season >= SEASON_STORY_FIRST_SEASON && !metaDone.has(storyMetaKey(season))) {
+        await closeStory(db, season, state.cutoff);
+        return { season, step: 'story' as const, next: 'done' as const };
       }
       continue;
     }

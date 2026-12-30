@@ -215,20 +215,18 @@ describe('compact owner summary', () => {
         { ...player, id: 'mine', profileId: me.profileId },
         { ...player, id: 'other', profileId: other.profileId, hidden: 1 },
       ]);
-      await ctx.db
-        .insert(ownerTeams)
-        .values({
-          id: 'club',
-          profileId: club.profileId,
-          season: 2,
-          name: 'FC',
-          formation: '4-3-3',
-          slotsJson: '[]',
-          filled: 0,
-          ovr: 0,
-          createdAt: before,
-          updatedAt: before,
-        });
+      await ctx.db.insert(ownerTeams).values({
+        id: 'club',
+        profileId: club.profileId,
+        season: 2,
+        name: 'FC',
+        formation: '4-3-3',
+        slotsJson: '[]',
+        filled: 0,
+        ovr: 0,
+        createdAt: before,
+        updatedAt: before,
+      });
       expect(await ownerRecapStatus(ctx.db, me.profileId, before)).toEqual({ tier: null });
       expect(await ownerRecapStatus(ctx.db, me.profileId, now)).toEqual({
         tier: null,
@@ -239,18 +237,16 @@ describe('compact owner summary', () => {
         tier: null,
         pendingSeason: 2,
       });
-      await ctx.db
-        .insert(ownerSeasonRecords)
-        .values({
-          profileId: me.profileId,
-          season: 2,
-          players: 1,
-          retired: 0,
-          retiredNumbers: 0,
-          wallOfHonor: 0,
-          firsts: 0,
-          createdAt: now,
-        });
+      await ctx.db.insert(ownerSeasonRecords).values({
+        profileId: me.profileId,
+        season: 2,
+        players: 1,
+        retired: 0,
+        retiredNumbers: 0,
+        wallOfHonor: 0,
+        firsts: 0,
+        createdAt: now,
+      });
       await ctx.db
         .insert(appMeta)
         .values({ key: 'season-close:2', value: JSON.stringify({ step: 'done', cutoff: now }) });

@@ -20,12 +20,16 @@ import { CupHonors } from '../../components/CupHonors';
 import { Btn, Card, Press, Txt } from '../../ui';
 import { RecapCover } from './recap/RecapCover';
 import SeasonRecap from './SeasonRecap';
+import { SeasonStory } from './story/SeasonStory';
+import { hasStory } from '@offside/app-core/seasonStory';
+import { seasonStoryText as S } from '@offside/app-core/i18n/ko/seasonStory';
 import { trackFunnel } from '../../analytics';
 import { Skeleton } from '../../ui/Skeleton';
 
 export function OwnerArchive() {
   const [archive] = useState(() => new Archive());
   const [state, setState] = useState(archive.state);
+  const [storyOpen, setStoryOpen] = useState(false);
   const c = useColors();
   const { motionOK } = useSnapshot(prefs);
   const opacity = useRef(new Animated.Value(1)).current;
@@ -54,14 +58,16 @@ export function OwnerArchive() {
   const owner = state.data?.owner;
   const line = owner?.seasons.find((s) => s.season === state.season);
   const pending = state.data?.pendingSeasons.includes(state.season ?? -1);
-  const cover =
+  const closed =
     !pending &&
     line?.closed &&
     state.detail?.status === 'ready' &&
-    state.detail.recap &&
     state.detail.season === line.season
-      ? recapCover(state.detail.recap)
+      ? state.detail.recap
       : null;
+  const cover = closed ? recapCover(closed) : null;
+  // T-11-1005 이야기로 보는 결산. 집계가 끝난 시즌만 열 수 있다.
+  const story = closed && hasStory(closed) ? closed : null;
   const badges = honorViews(state.data?.honors.filter((h) => h.season === state.season) ?? []);
   const cups = owner?.cupHonors.filter((h) => h.season === state.season) ?? [];
   // T-11-489 서버가 시즌마다 정한 티어(시즌 2부터 상위 비율). 옛 응답이면 점수로 정한다.
@@ -225,6 +231,17 @@ export function OwnerArchive() {
                 </Txt>
               </View>
             </View>
+            {story ? (
+              <>
+                <Txt tone="muted" style={small}>
+                  {S.enterLead}
+                </Txt>
+                <Btn block kind="primary" testID="story-open" onPress={() => setStoryOpen(true)}>
+                  {S.enter}
+                </Btn>
+                {storyOpen ? <SeasonStory recap={story} close={() => setStoryOpen(false)} /> : null}
+              </>
+            ) : null}
             {!cover ? (
               <Txt tone="muted" style={small}>
                 {pending ? L.archivePendingNote : line.closed ? L.archiveFinal : L.archiveLive}

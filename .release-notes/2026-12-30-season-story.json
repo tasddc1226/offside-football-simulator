@@ -1,0 +1,30 @@
+{
+  "id": "s2-season-story",
+  "title": "이야기로 보는 시즌 2 결산",
+  "items": [
+    "명예관의 시즌 2 결산에서 내 선수들의 골, 시즌 2 스쿼드, 전체 유저 중 순위를 한 장씩 넘겨 볼 수 있어요.",
+    "최다 득점 선수나 내 스쿼드는 스토리와 피드 크기 이미지로 공유할 수 있어요."
+  ],
+  "en": {
+    "title": "Your Season 2 story",
+    "items": [
+      "Open the Season 2 recap in your hall to page through your players' goals, your Season 2 squad and where you rank among all players.",
+      "Share your top scorer or squad as a story or feed image."
+    ]
+  },
+  "ja": {
+    "title": "ストーリーで見るシーズン2",
+    "items": [
+      "名誉館のシーズン2総括で、自分の選手のゴール、シーズン2のスカッド、全ユーザー中の順位を1枚ずつ見られます。",
+      "最多得点の選手やスカッドは、ストーリーとフィードのサイズの画像で共有できます。"
+    ]
+  },
+  "zh": {
+    "title": "用故事回顧第 2 季",
+    "items": [
+      "在榮譽館的第 2 季結算中，可以逐頁查看自己球員的進球、第 2 季陣容，以及在所有玩家中的排名。",
+      "進球最多的球員和自己的陣容，可以用限時動態或貼文尺寸的圖片分享。"
+    ]
+  },
+  "availability": "web-app"
+}
