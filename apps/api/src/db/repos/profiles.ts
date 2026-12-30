@@ -45,7 +45,7 @@ const DEFAULT_SETTINGS: ProfileSettings = ProfileSettingsSchema.parse({
   defaultSimulationMode: 'CHAPTER',
 });
 
-function toRecord(row: typeof profiles.$inferSelect): ProfileRecord {
+export function toProfileRecord(row: typeof profiles.$inferSelect): ProfileRecord {
   return {
     id: row.id,
     recoveryCodeHash: row.recoveryCodeHash,
@@ -84,12 +84,12 @@ export async function createProfile(
       lastSeenAt: now,
     })
     .returning();
-  return toRecord(row!);
+  return toProfileRecord(row!);
 }
 
 export async function getProfile(db: Db, id: string): Promise<ProfileRecord | undefined> {
   const [row] = await db.select().from(profiles).where(eq(profiles.id, id));
-  return row ? toRecord(row) : undefined;
+  return row ? toProfileRecord(row) : undefined;
 }
 
 /** 기존 settings와 merge한 뒤 Zod로 검증한다. 유효하지 않으면(예: `textScale: 110`) throw한다. */
@@ -108,7 +108,7 @@ export async function updateSettings(
     .set({ settingsJson: JSON.stringify(merged) })
     .where(eq(profiles.id, id))
     .returning();
-  return toRecord(row!);
+  return toProfileRecord(row!);
 }
 
 /** T-10-028 댓글 닉네임을 정한다. 다른 프로필이 (대소문자만 달라도) 쓰고 있으면 'taken'. */
@@ -125,7 +125,7 @@ export async function setNickname(
       .set({ nickname, nicknameSetAt: now })
       .where(eq(profiles.id, id))
       .returning();
-    return toRecord(row!);
+    return toProfileRecord(row!);
   } catch (err) {
     // lower(nickname) 유니크 인덱스가 겹침을 막는다(자기 자신의 같은 닉네임은 겹치지 않는다).
     if (isUniqueError(err)) return 'taken';
@@ -171,7 +171,7 @@ export async function getProfileByRecoveryCodeHash(
   hash: string,
 ): Promise<ProfileRecord | undefined> {
   const [row] = await db.select().from(profiles).where(eq(profiles.recoveryCodeHash, hash));
-  return row ? toRecord(row) : undefined;
+  return row ? toProfileRecord(row) : undefined;
 }
 
 /**
@@ -184,7 +184,7 @@ export async function getProfileByGoogleSub(
   sub: string,
 ): Promise<ProfileRecord | undefined> {
   const [row] = await db.select().from(profiles).where(eq(profiles.googleSub, sub));
-  return row ? toRecord(row) : undefined;
+  return row ? toProfileRecord(row) : undefined;
 }
 
 /** D-21: 이미 같은 값이면 그대로 둔다(브리프: "이미 같은 값이면 그대로") — 호출자가 판단해도 되지만 항상 덮어써도 결과는 같다. */
@@ -212,7 +212,7 @@ export async function getProfileByAppleSub(
   sub: string,
 ): Promise<ProfileRecord | undefined> {
   const [row] = await db.select().from(profiles).where(eq(profiles.appleSub, sub));
-  return row ? toRecord(row) : undefined;
+  return row ? toProfileRecord(row) : undefined;
 }
 
 /** T-11-003 Sign in with Apple 연결. */
