@@ -132,6 +132,9 @@ const ko = {
   adSeasonBonusMin: '시즌 결산 광고 보너스 하한',
   retireExpShare: '은퇴 화면 실험 비율',
   nextRunExpShare: '은퇴 화면 다음 판 실험 비율',
+  completionStampNeed: '완주 도장: 필요한 도장 수',
+  completionStampWeekCap: '완주 도장: 한 주에 받는 확정권 상한',
+  completionStampShare: '완주 도장: 여는 비율',
   eventWeight: (p: { n: number }) => `이벤트 등장 빈도 조정 ${p.n}건`,
   choiceBonus: (p: { n: number }) => `선택지 성공 확률 조정 ${p.n}건`,
 };

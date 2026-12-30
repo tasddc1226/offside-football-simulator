@@ -40,6 +40,8 @@
   const v = $derived(viewFromGame(appState.G!));
   // T-11-611 첫 커리어만 끝내고 떠나는 사람이 가장 많다. 첫 은퇴에만 내 구단으로 가는 길을 함께 보여 준다(서버 요청 없이 기기 기록으로 판단).
   const history = loadHOF();
+  // T-11-1004 완주 도장(기본 꺼짐). 켜져 있을 때만 칸을 불러온다.
+  const stamps = latestBalance().values.completionStampNeed > 0;
   const firstRetire = history.length <= 1;
 
   // ───────── T-11-669 은퇴 화면 실험(기본 꺼짐) ─────────
@@ -218,6 +220,9 @@
       onteam={onBridgeTeam}
       onnext={bridge.first && bridgedNext ? onBridgeNext : undefined}
     />
+  {/if}
+  {#if stamps}
+    {#await import('./CompletionStamp.svelte') then { default: CompletionStamp }}<CompletionStamp cid={appState.G?.cid ?? ''} />{/await}
   {/if}
   <!-- T-11-675 같은 시즌 · 같은 포지션 은퇴 선수 중 내 기록의 자리(분포가 있을 때만). -->
   <RetireCohort {v} />

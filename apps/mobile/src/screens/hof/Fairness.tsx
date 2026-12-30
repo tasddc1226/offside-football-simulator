@@ -16,6 +16,10 @@ import { enhanceStatsView, type EnhanceStatsView } from '@offside/app-core/cardE
 import { cardEnhanceText as E } from '@offside/app-core/i18n/ko/cardEnhance';
 import { focusTallyLines } from '@offside/app-core/focusTraining';
 import { openBoard } from '../../game/nav';
+import { stampFairnessNote, stampNeedsAccount } from '@offside/app-core/completionStamp';
+import { ensureAccount } from '../../game/host';
+import { accountCache } from '../../store';
+import { useSnapshot } from 'valtio';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
 import { Pill } from '../../ui/bits';
@@ -245,7 +249,17 @@ function FocusTables({ focus }: { focus: FocusFairness }) {
 /** 펼쳤을 때만 그린다. */
 function FairnessBody() {
   const [V, setView] = useState(fairnessView);
-  useEffect(() => subscribeFairness(setView), []);
+  useEffect(
+    () =>
+      subscribeFairness((view) => {
+        setView(view);
+        if (stampNeedsAccount()) ensureAccount();
+      }),
+    [],
+  );
+  // T-11-1004 완주 도장(켜져 있고 이 계정에 열렸을 때만).
+  const { value: profile } = useSnapshot(accountCache);
+  const stampNote = stampFairnessNote(profile && profile !== 'error' ? profile.id : null);
   return (
     <>
       <Txt tone="muted" style={line}>
@@ -261,6 +275,7 @@ function FairnessBody() {
       {V.potNotes.map((n) => (
         <Note key={n}>{n}</Note>
       ))}
+      {stampNote ? <Note>{stampNote}</Note> : null}
 
       <H3>{L.boostTitle}</H3>
       {V.boost.map((row) => (

@@ -48,6 +48,7 @@ describe('creation input and scout item policy', () => {
       scouts: 0,
       mileage: 0,
       pity: { used: 0, streak: 0, elites: 0 },
+      stampSure: 0,
     });
   });
   it('keeps supplied counters and gives legacy item payloads the same optional defaults', () => {
@@ -57,10 +58,11 @@ describe('creation input and scout item policy', () => {
       scouts: 0,
       mileage: 0,
       pity: { used: 0, streak: 0, elites: 0 },
+      stampSure: 0,
     });
     const pity = { used: 4, streak: 2, elites: 1 };
     const result = scoutItemsView({ ok: true, data: { reroll: 2, scout: 3, mileage: 8, pity } });
-    expect(result).toEqual({ owner: true, rerolls: 2, scouts: 3, mileage: 8, pity });
+    expect(result).toEqual({ owner: true, rerolls: 2, scouts: 3, mileage: 8, pity, stampSure: 0 });
     expect(result.pity).toBe(pity);
   });
 });

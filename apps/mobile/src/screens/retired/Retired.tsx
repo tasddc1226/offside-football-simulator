@@ -50,6 +50,7 @@ import { OwnHofCards } from './OwnHofCards';
 import { PushAskCard } from '../../components/PushAskCard';
 import { GameCenterEntry } from '../../components/GameCenterEntry';
 import { RetireExp } from './RetireExp';
+import { CompletionStamp } from './CompletionStamp';
 import { RetireCohort } from './RetireCohort';
 import { RetireTeamBridge } from './RetireTeamBridge';
 import { ShareBar } from './ShareBar';
@@ -295,6 +296,8 @@ export default function Retired() {
           onCta={onCta}
         />
       ) : null}
+      {/* T-11-1004 완주 도장(기본 꺼짐, 결과가 있을 때만). */}
+      <CompletionStamp cid={cid} />
       {/* T-11-675 같은 시즌 · 같은 포지션 은퇴 선수 중 내 기록의 자리(분포가 있을 때만). */}
       <RetireCohort v={v} />
       {bestRetirement(history, snap.G?.cid, v.score) ? (

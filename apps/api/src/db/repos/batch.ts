@@ -1,3 +1,4 @@
+import type { SQL } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { Db } from '../client.js';
 
@@ -17,4 +18,13 @@ import type { Db } from '../client.js';
 export async function runBatch(db: Db, statements: BatchItem<'sqlite'>[]): Promise<unknown[]> {
   if (statements.length === 0) return [];
   return db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]);
+}
+
+/**
+ * 값이 붙은 원시 SQL을 batch에 넣는다. drizzle(0.45)의 D1 batch는 `db.run(sql`…${값}`)`에서 준비된 문장(stmt)을 찾는데 원시
+ * 쿼리에는 그것이 없어 던진다. 그래서 stmt만 붙여 준다.
+ */
+export function rawItem(db: Db, query: SQL, action: 'run' | 'all' = 'run'): BatchItem<'sqlite'> {
+  const item = action === 'run' ? db.run(query) : db.all(query);
+  return Object.assign(item, { stmt: db.$client.prepare(item.getQuery().sql) });
 }

@@ -28,6 +28,8 @@ export function useScoutItems(hasCandidates: boolean, onUsed: () => void) {
   const [scouts, setScouts] = useState(0);
   // T-11-244 천장 카운트. 다시 보낼 때는 같은 시드 계획을 같은 멱등 키와 함께 쓴다.
   const [pity, setPity] = useState<ScoutPity>(NO_PITY);
+  // T-11-1004 완주 도장으로 받은 S 확정이 남은 수.
+  const [stampSure, setStampSure] = useState(0);
   // T-11-437 쓸 도구(리롤권 · 스카우트권 · 천장 기록)가 없으면 상점 안내 · 능력치 설명을 '더 보기'로 접는다.
   useEffect(() => {
     if (!hasCandidates) return;
@@ -40,6 +42,7 @@ export function useScoutItems(hasCandidates: boolean, onUsed: () => void) {
       setScouts(next.scouts);
       setPity(next.pity);
       setMileage(next.mileage);
+      setStampSure(next.stampSure);
     });
     return () => {
       live = false;
@@ -83,6 +86,7 @@ export function useScoutItems(hasCandidates: boolean, onUsed: () => void) {
       }
       setScouts(r.data.scout);
       if (r.data.pity) setPity(r.data.pity);
+      setStampSure(r.data.stampSure ?? 0);
       const mode = r.data.scoutMode ?? 'normal';
       premiumScoutCandidates(plan.seed, mode, scoutSureFloor(r.data));
       onUsed();
@@ -101,6 +105,7 @@ export function useScoutItems(hasCandidates: boolean, onUsed: () => void) {
     mileage,
     scouts,
     pity,
+    stampSure,
     reroll,
     premiumScout,
   };

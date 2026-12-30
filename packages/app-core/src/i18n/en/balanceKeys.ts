@@ -132,6 +132,9 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   adSeasonBonusMin: 'Season-end ad bonus minimum',
   retireExpShare: 'Retirement screen experiment share',
   nextRunExpShare: 'Retirement next-run experiment share',
+  completionStampNeed: 'Completion stamps: stamps needed',
+  completionStampWeekCap: 'Completion stamps: weekly guaranteed ticket cap',
+  completionStampShare: 'Completion stamps: rollout share',
   eventWeight: (p) => `Event frequency changes: ${p.n}`,
   choiceBonus: (p) => `Choice success chance changes: ${p.n}`,
 };

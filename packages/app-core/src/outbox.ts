@@ -12,6 +12,7 @@ import type {
 } from '@offside/contracts';
 import { SEASON_GAUGE } from '@offside/contracts/season-gauge';
 import { notePassRetired } from './passNudge.js';
+import { noteStampResult } from './completionStamp.js';
 import { markAchDirty } from './achDirty.js';
 import { apiAuth, apiBaseUrl, clearApiCache, fetchWithTimeout, noteSession } from './api/client.js';
 import { retiredNumberProgressSynced } from './api/retiredNumberProgress.js';
@@ -96,16 +97,19 @@ async function ensureProfile(): Promise<boolean> {
   }
 }
 
-/** T-10-076 은퇴 응답의 영구결번 심사 결과를 UI에 알린다(배포 전 서버 응답엔 필드가 없어 알리지 않는다). */
-async function announceRetiredNumber(careerId: string, res: Response): Promise<void> {
+/** T-11-1004 은퇴 응답의 완주 도장 결과를 기기에 남기고, T-10-076 영구결번 심사 결과를 UI에 알린다(배포 전 서버 응답엔 필드가 없어 알리지 않는다). */
+async function announceRetirement(careerId: string, res: Response): Promise<void> {
   const body = (await res.json().catch(() => null)) as {
     data?: {
       retiredNumber?: RetiredNumberResult | null;
       retiredNumberMiss?: RetiredNumberMiss;
       serviceSeason?: number | null;
       title?: string | null;
+      stamp?: unknown;
     };
   } | null;
+  // 큐에서 빠지기 전에 남겨야 은퇴 화면이 업로드 끝 알림(onUploadStatus)에서 바로 읽는다.
+  noteStampResult(careerId, body?.data?.stamp);
   const result = body?.data?.retiredNumber;
   if (result === undefined) return;
   const serviceSeason = body?.data?.serviceSeason;
@@ -182,7 +186,7 @@ async function sendItem(item: OutboxItem): Promise<SendResult> {
       if (item.kind === 'retirement') {
         clearApiCache();
         markAchDirty(); // T-11-034 은퇴로 오른 업적을 다음 화면에서 알린다.
-        await announceRetiredNumber(item.careerId, res);
+        await announceRetirement(item.careerId, res);
       }
       return 'ok';
     }

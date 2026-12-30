@@ -6,6 +6,7 @@ import { NATION_BY_CODE } from './nations.js';
 import { PLAYER_NAME_MAX, PUBLIC_NAME_CHARS, PUBLIC_NAME_MAX } from './content-filter.js';
 import { STYLE_COUNTERS, STYLE_COUNT_MAX, type StyleCounter } from './play-style.js';
 import { isDefaultClubId } from './club-names.js';
+import { STAMP_STATES } from './completion-stamp.js';
 import { seasonById } from './service-seasons.js';
 import {
   DETAIL_POSITIONS,
@@ -450,6 +451,14 @@ export const RetirementResponseSchema = z.strictObject({
    * '내 선수'를 시즌별로 거른다(배포 전 응답엔 없다).
    */
   serviceSeason: z.number().int().nonnegative().nullable().optional(),
+  /** T-11-1004 완주 도장(밸런스로 켰고 이 계정에 열렸고 이 은퇴가 완주일 때만). */
+  stamp: z
+    .strictObject({
+      state: z.enum(STAMP_STATES),
+      have: z.number().int().min(0),
+      need: z.number().int().min(1),
+    })
+    .optional(),
 });
 export type RetirementResponse = z.infer<typeof RetirementResponseSchema>;
 

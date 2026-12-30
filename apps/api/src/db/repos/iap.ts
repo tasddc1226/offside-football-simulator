@@ -11,20 +11,31 @@ import {
 } from '@offside/contracts';
 import type { VerifiedPurchaseMetadata } from '../../iap/metadata.js';
 import { ACQUISITION_WINDOW_MS } from '@offside/contracts/acquisition';
+import { resolveBalance } from '@offside/contracts/balance';
+import { stampRules, stampShown } from '@offside/contracts/completion-stamp';
 import type { Db } from '../client.js';
+import { getActiveBalance } from './balance.js';
+import { releaseStatements, useStampStatements } from './completionStamps.js';
 import { grantItemStatement, itemUseStatement } from './itemShop.js';
 import { refundGate, type RefundGate } from './refundEvents.js';
 
 // T-11-145 구단주 아이템(리롤권 · T-11-174 잠재력 강화권) 읽기 · 쓰기 · 인앱 구매 지급.
 
-type Items = Record<OwnerItem, number> & { pity?: ScoutPity; mileage?: number };
+type Items = Record<OwnerItem, number> & {
+  pity?: ScoutPity;
+  mileage?: number;
+  stampSure?: number;
+};
 // T-11-244 프리미엄 스카우트 천장 카운트도 같은 왕복에 'pity.<열>' 행으로 붙인다(행이 없으면 pity 없음 = 모두 0).
+// T-11-1004 완주 도장으로 받은 S 확정('stampSure')과 아직 열지 않은 절반의 밀린 확정권('stampHeld')도 붙인다. D1은 UNION을 5개까지만
+// 받아서 같은 표의 여러 열은 json_each로 편다.
 // T-11-248 리롤권 마일리지도 'mileage' 행으로 붙인다(행이 없으면 mileage 없음 = 0).
 const ITEMS_SQL = `SELECT item, qty FROM owner_items WHERE profile_id = ?1
-  UNION ALL SELECT 'pity.used', used FROM scout_pity WHERE profile_id = ?1
-  UNION ALL SELECT 'pity.streak', streak FROM scout_pity WHERE profile_id = ?1
-  UNION ALL SELECT 'pity.elites', elites FROM scout_pity WHERE profile_id = ?1
-  UNION ALL SELECT 'mileage', progress FROM reroll_mileage WHERE profile_id = ?1`;
+  UNION ALL SELECT 'pity.' || k.value, CASE k.value WHEN 'used' THEN used WHEN 'streak' THEN streak ELSE elites END
+    FROM scout_pity, json_each('["used","streak","elites"]') k WHERE profile_id = ?1
+  UNION ALL SELECT 'mileage', progress FROM reroll_mileage WHERE profile_id = ?1
+  UNION ALL SELECT k.value, CASE WHEN k.value = 'stampSure' THEN sure_left WHEN released_at IS NULL THEN held ELSE 0 END
+    FROM completion_stamps, json_each('["stampSure","stampHeld"]') k WHERE profile_id = ?1`;
 const OWNER_SQL = `SELECT profile_id AS profileId FROM iap_purchases WHERE store = ? AND transaction_id = ?`;
 
 /** 구매 원장의 store: 앱 스토어 둘 · T-11-454 웹 결제(엑솔라). */
@@ -35,9 +46,11 @@ const foldItems = (rows: readonly { item: string; qty: number }[]): Items => {
   const pity: ScoutPity = { used: 0, streak: 0, elites: 0 };
   let hasPity = false;
   let mileage: number | undefined;
+  let stampSure = 0;
   for (const r of rows) {
     if (r.item in out) out[r.item as OwnerItem] = r.qty;
     else if (r.item === 'mileage') mileage = r.qty;
+    else if (r.item === 'stampSure') stampSure = r.qty;
     else if (r.item.startsWith('pity.')) {
       pity[r.item.slice(5) as keyof ScoutPity] = r.qty;
       hasPity = true;
@@ -47,6 +60,7 @@ const foldItems = (rows: readonly { item: string; qty: number }[]): Items => {
     ...out,
     ...(hasPity ? { pity } : {}),
     ...(mileage !== undefined ? { mileage } : {}),
+    ...(stampSure > 0 ? { stampSure } : {}),
   };
 };
 
@@ -54,18 +68,24 @@ const foldItems = (rows: readonly { item: string; qty: number }[]): Items => {
  * T-11-244 스카우트권 한 장의 천장 카운트를 고친다(장수를 뺀 같은 batch, 차감이 됐을 때만). SET의 식은 모두 고치기 전
  * 값을 읽는다. pity = 기기가 천장을 아는지(옛 앱은 확정 모드를 받지 못하니 장수만 센다), hit = 기기가 뽑은 일반 후보에
  * S가 있었는지. 규칙은 contracts scoutPityView와 같다.
+ * T-11-1004 천장이 차지 않은 장에 완주 도장 확정이 남아 있으면 mode = stamp다. S 확정이지만 천장이 아니라서 streak는 그대로 두고
+ * (0으로도 되돌리지 않고 늘리지도 않는다) 누적(used)만 센다. 천장이 찬 장이면 천장이 먼저라 도장 확정은 남는다.
  */
 // T-11-450 천장 장수는 시즌마다 다르다(scoutPityOf). 정수 두 개만 SQL에 넣는다.
 const pitySql = (cap: ScoutPityCap) => {
   const ELITE_DUE = `?2 = 1 AND (used + 1) / ${Math.trunc(cap.elite)} > elites`;
   const SURE_DUE = `?2 = 1 AND streak >= ${Math.trunc(cap.sure) - 1}`;
+  const STAMP = `?2 = 1 AND EXISTS (SELECT 1 FROM completion_stamps WHERE profile_id = ?1 AND sure_left > 0)`;
   return `INSERT INTO scout_pity (profile_id, used, streak, elites, mode, updated_at)
-  SELECT ?1, 1, CASE WHEN ?2 = 1 AND ?3 = 1 THEN 0 ELSE 1 END, 0, 'normal', ?4
+  SELECT ?1, 1, CASE WHEN (${STAMP}) OR (?2 = 1 AND ?3 = 1) THEN 0 ELSE 1 END, 0,
+    CASE WHEN ${STAMP} THEN 'stamp' ELSE 'normal' END, ?4
   WHERE EXISTS (SELECT 1 FROM owner_items WHERE profile_id = ?1 AND item = 'scout' AND updated_at = ?4)
   ON CONFLICT (profile_id) DO UPDATE SET
-    mode = CASE WHEN ${ELITE_DUE} THEN 'elite' WHEN ${SURE_DUE} THEN 'sure' ELSE 'normal' END,
+    mode = CASE WHEN ${ELITE_DUE} THEN 'elite' WHEN ${SURE_DUE} THEN 'sure'
+      WHEN ${STAMP} THEN 'stamp' ELSE 'normal' END,
     elites = elites + (CASE WHEN ${ELITE_DUE} THEN 1 ELSE 0 END),
-    streak = CASE WHEN (${ELITE_DUE}) OR (${SURE_DUE}) OR (?2 = 1 AND ?3 = 1) THEN 0 ELSE streak + 1 END,
+    streak = CASE WHEN (${ELITE_DUE}) OR (${SURE_DUE}) THEN 0 WHEN ${STAMP} THEN streak
+      WHEN ?2 = 1 AND ?3 = 1 THEN 0 ELSE streak + 1 END,
     used = used + 1,
     updated_at = excluded.updated_at
   RETURNING mode`;
@@ -98,6 +118,33 @@ export async function ownerItemsOf(db: Db, profileId: string): Promise<Items> {
 }
 
 /**
+ * T-11-1004 GET /v1/items. 완주 도장이 이 계정에도 열렸는데 밀린 확정권이 있으면 이때 한 번 준다(밀린 것이 있는 계정만 밸런스를 읽고 쓴다).
+ */
+export async function openItemsOf(db: Db, profileId: string, now: string): Promise<Items> {
+  const d1 = db.$client;
+  const read = d1.prepare(ITEMS_SQL).bind(profileId);
+  const { results } = await read.all<{ item: string; qty: number }>();
+  if (results.some((r) => r.item === 'stampHeld' && r.qty > 0)) {
+    const rules = stampRules(resolveBalance((await getActiveBalance(db))?.values));
+    if (stampShown(rules, profileId)) {
+      const out = await d1.batch<{ item: string; qty: number }>([
+        ...releaseStatements(d1, profileId, now),
+        read,
+      ]);
+      return foldItems(out.at(-1)!.results);
+    }
+  }
+  return foldItems(results);
+}
+
+type SpendResult = Items & {
+  scoutMode?: ScoutMode;
+  scoutFloor?: number;
+  stampUsed?: true;
+  mileageScout?: true;
+};
+
+/**
  * 아이템 한 장 쓰기. 한 장도 없으면 null, 아니면 쓴 뒤 장수. 한 번의 왕복으로 끝난다. T-11-244 스카우트권이면 천장
  * 카운트를 같이 고치고 이번 장의 모드(scoutMode)를 돌려준다. T-11-248 리롤권이면 마일리지를 세고, 이번 장으로 차면
  * 스카우트권 1장을 같이 주고 mileageScout를 붙인다.
@@ -108,10 +155,10 @@ export async function spendItem(
   item: OwnerItem,
   now: string,
   scout: { pity: boolean; hit: boolean } = { pity: false, hit: false },
-): Promise<(Items & { scoutMode?: ScoutMode; scoutFloor?: number; mileageScout?: true }) | null> {
+): Promise<SpendResult | null> {
   const d1 = db.$client;
   const cap = scoutPityAt(now);
-  const results = await d1.batch<{ item: string; qty: number; mode?: ScoutMode }>([
+  const results = await d1.batch<{ item: string; qty: number; mode?: ScoutMode | 'stamp' }>([
     d1
       .prepare(
         `UPDATE owner_items SET qty = qty - 1, updated_at = ?
@@ -121,7 +168,10 @@ export async function spendItem(
     // T-11-739 바로 앞 차감이 성공했을 때만 하루 사용 수를 센다(이 문장이 차감 바로 뒤여야 changes()가 맞는다).
     itemUseStatement(d1, item, now),
     ...(item === 'scout'
-      ? [d1.prepare(pitySql(cap)).bind(profileId, scout.pity ? 1 : 0, scout.hit ? 1 : 0, now)]
+      ? [
+          d1.prepare(pitySql(cap)).bind(profileId, scout.pity ? 1 : 0, scout.hit ? 1 : 0, now),
+          ...useStampStatements(d1, profileId, now),
+        ]
       : []),
     ...(item === 'reroll'
       ? [
@@ -139,6 +189,8 @@ export async function spendItem(
   if (item === 'reroll') return results[3]?.meta.changes ? { ...items, mileageScout: true } : items;
   const mode = item === 'scout' ? results[2]?.results[0]?.mode : undefined;
   if (!mode) return items;
+  // T-11-1004 완주 도장 확정은 하한 없이(S 등급 전체) sure로 돌려준다 — 천장을 아는 지금 앱이 그대로 S 확정으로 뽑는다.
+  if (mode === 'stamp') return { ...items, scoutMode: 'sure', stampUsed: true };
   // T-11-853 하한은 천장 장수와 같은 cap에서 읽는다(기기 시계 · 일정과 상관없이 서버가 센 시즌).
   return mode === 'sure' && cap.floor
     ? { ...items, scoutMode: mode, scoutFloor: cap.floor }
