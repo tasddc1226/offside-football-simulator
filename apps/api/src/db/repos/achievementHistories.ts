@@ -11,6 +11,11 @@ type Histories = AchievementSeason[][];
 // Keep cold reads sequential and below D1's 100-bind ceiling. Only cache large squads.
 const BLOCK = 80;
 const MIN_PLAYERS = 40;
+/**
+ * T-11-1007 캐시에 두는 시간(초). 키가 선수 묶음의 id · 은퇴 · 수정 시각이라 내용이 바뀌면 키도 바뀐다. 10분일 때는 경기 사이가
+ * 조금만 벌어져도 큰 구단의 묶음을 처음부터 다시 읽었다(12-30 묶음의 42%, 한 묶음 평균 120ms).
+ */
+const HISTORY_TTL_SEC = 6 * 60 * 60;
 
 async function readBlock(db: Db, ids: string[]): Promise<Histories> {
   const rows = await db
@@ -75,19 +80,31 @@ export async function achievementHistories(
     : headers;
   let hits = 0,
     loaded = 0;
+  const blocks: { ids: string[]; url: string; data?: Histories | undefined }[] = [];
   for (let i = 0; i < sorted.length; i += BLOCK) {
     const block = sorted.slice(i, i + BLOCK);
-    const ids = block.map((h) => h.id);
     // Retired seasons cannot be edited. Late season uploads update careers.updated_at
     // in the same transaction. Hidden/deleted careers disappear from the fresh header query.
     // Hash the exact ordered membership. No profile IDs or career IDs in cache URLs or bodies.
-    const url = cache
-      ? 'https://api.offside-lab.com/_internal/achievement-history/' +
-        (await sha256Hex(
-          JSON.stringify([owner, season, block.map((h) => [h.id, h.retiredAt, h.updatedAt])]),
-        ))
-      : '';
-    let data = cache && (await cached(cache, url, ids.length));
+    blocks.push({
+      ids: block.map((h) => h.id),
+      url: cache
+        ? 'https://api.offside-lab.com/_internal/achievement-history/' +
+          (await sha256Hex(
+            JSON.stringify([owner, season, block.map((h) => [h.id, h.retiredAt, h.updatedAt])]),
+          ))
+        : '',
+    });
+  }
+  // 캐시는 한꺼번에 묻고, 없는 묶음만 아래에서 차례로 읽는다(D1에 큰 조회를 몰지 않는다).
+  if (cache)
+    await Promise.all(
+      blocks.map(async (b) => {
+        b.data = await cached(cache, b.url, b.ids.length);
+      }),
+    );
+  for (const { ids, url, data: hit } of blocks) {
+    let data = hit;
     if (data) hits++;
     else {
       data = await readBlock(db, ids);
@@ -97,7 +114,10 @@ export async function achievementHistories(
           .put(
             url,
             new Response(JSON.stringify(data), {
-              headers: { 'Cache-Control': 'max-age=600', 'Content-Type': 'application/json' },
+              headers: {
+                'Cache-Control': `max-age=${HISTORY_TTL_SEC}`,
+                'Content-Type': 'application/json',
+              },
             }),
           )
           .catch(() => {});
