@@ -131,10 +131,9 @@
       ],
       "name": "offside-api",
       "workers_dev": true,
-      // T-11-385 invocation metrics already showed most fetches in SIN with Smart Placement.
-      // An explicit Singapore-region trial did not establish a material D1 round-trip benefit.
-      // Keep automatic placement so this does not pin compute if the D1 primary changes.
-      "placement": { "mode": "smart" },
+      // T-11-1006 게임 DB(D1 주 위치 싱가포르) 가까이에서 실행한다. Smart Placement는 전체 실행의 약 14%를 먼 접속 지역에 남겨
+      // 그 요청마다 D1 왕복이 수백 ms씩 쌓였다. D1 주 위치가 바뀌면 이 값도 바꾼다(cloudflare-efficiency.md "API 실행 위치").
+      "placement": { "region": "aws:ap-southeast-1" },
       "ai": { "binding": "AI" },
       "routes": [{ "pattern": "api.offside-lab.com", "custom_domain": true }],
       "observability": {
