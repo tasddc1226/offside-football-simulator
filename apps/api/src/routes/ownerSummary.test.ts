@@ -1,4 +1,4 @@
-import { ownerTierHistoryOfProfile } from '../db/repos/ownerTiers.js';
+import { ownerRecapStatus, ownerTierHistoryOfProfile } from '../db/repos/ownerTiers.js';
 import { applySeasonSchedule, seasonSchedule } from '@offside/contracts/service-seasons';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
@@ -10,7 +10,7 @@ import {
   ADMIN_EMAIL,
   TEST_CAREER,
 } from '../test/http.js';
-import { appMeta, ownerSeasonRecords, careers, retiredNumbers } from '../db/schema.js';
+import { ownerTeams, appMeta, ownerSeasonRecords, careers, retiredNumbers } from '../db/schema.js';
 import { listOwnHof } from '../db/repos/careers.js';
 import { OwnerSummaryResponseSchema } from '@offside/contracts';
 
@@ -188,5 +188,78 @@ describe('compact owner summary', () => {
       ctx.env,
     );
     expect(((await res.json()) as { data: { admin: boolean } }).data.admin).toBe(true);
+  });
+  it('시즌 3 개막 직후 본인의 시즌 2 참여 여부를 확인하고 완료 뒤 확정 행만 쓴다', async () => {
+    const old = seasonSchedule();
+    const me = await issueCookie(ctx),
+      other = await issueCookie(ctx),
+      club = await issueCookie(ctx);
+    const before = '2026-12-31T14:59:59.000Z',
+      now = '2026-12-31T15:00:00.000Z';
+    try {
+      applySeasonSchedule([
+        { ...old[0]!, endsAt: '2026-10-30T15:00:00.000Z' },
+        { id: 2, startsAt: '2026-10-30T15:00:00.000Z', endsAt: now, retireAt: 46 },
+        { id: 3, startsAt: now, endsAt: null, retireAt: 47 },
+      ]);
+      const player = {
+        ...TEST_CAREER,
+        pos: 'FW' as const,
+        foot: '오른발' as const,
+        status: 'active' as const,
+        serviceSeason: 2,
+        createdAt: before,
+        updatedAt: before,
+      };
+      await ctx.db.insert(careers).values([
+        { ...player, id: 'mine', profileId: me.profileId },
+        { ...player, id: 'other', profileId: other.profileId, hidden: 1 },
+      ]);
+      await ctx.db
+        .insert(ownerTeams)
+        .values({
+          id: 'club',
+          profileId: club.profileId,
+          season: 2,
+          name: 'FC',
+          formation: '4-3-3',
+          slotsJson: '[]',
+          filled: 0,
+          ovr: 0,
+          createdAt: before,
+          updatedAt: before,
+        });
+      expect(await ownerRecapStatus(ctx.db, me.profileId, before)).toEqual({ tier: null });
+      expect(await ownerRecapStatus(ctx.db, me.profileId, now)).toEqual({
+        tier: null,
+        pendingSeason: 2,
+      });
+      expect(await ownerRecapStatus(ctx.db, other.profileId, now)).toEqual({ tier: null });
+      expect(await ownerRecapStatus(ctx.db, club.profileId, now)).toEqual({
+        tier: null,
+        pendingSeason: 2,
+      });
+      await ctx.db
+        .insert(ownerSeasonRecords)
+        .values({
+          profileId: me.profileId,
+          season: 2,
+          players: 1,
+          retired: 0,
+          retiredNumbers: 0,
+          wallOfHonor: 0,
+          firsts: 0,
+          createdAt: now,
+        });
+      await ctx.db
+        .insert(appMeta)
+        .values({ key: 'season-close:2', value: JSON.stringify({ step: 'done', cutoff: now }) });
+      expect(await ownerRecapStatus(ctx.db, me.profileId, now)).toMatchObject({
+        tier: { season: 2 },
+      });
+      expect(await ownerRecapStatus(ctx.db, club.profileId, now)).toEqual({ tier: null });
+    } finally {
+      applySeasonSchedule(old);
+    }
   });
 });

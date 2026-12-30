@@ -267,7 +267,7 @@ export function OwnerArchive() {
           ) : null}
           {cups.length ? (
             <CupHonors honors={cups} />
-          ) : (
+          ) : pending ? null : (
             <Txt tone="muted" style={small}>
               {L.archiveCupEmpty}
             </Txt>

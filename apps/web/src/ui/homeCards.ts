@@ -1,3 +1,4 @@
+export { default as HomeRecap } from './HomeRecap.svelte';
 export { default as HomeGift } from './HomeGift.svelte';
 export { default as HomeAttendance } from './HomeAttendance.svelte';
 export { default as HomeTeamRank } from './HomeTeamRank.svelte';

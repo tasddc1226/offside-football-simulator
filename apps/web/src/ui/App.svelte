@@ -98,6 +98,7 @@
     create: () => import('./Create.svelte'),
     settings: () => import('./Settings.svelte'),
     owner: () => import('./Owner.svelte'),
+    recap: () => import('./owner/RecapScreen.svelte'),
     players: () => import('./owner/OwnerPlayers.svelte'),
     tour: () => import('./owner/SquadTour.svelte'),
     guild: () => import('./guild/Guild.svelte'),
@@ -127,7 +128,7 @@
   const Lazy = $derived(loaded[appState.screen]);
   let OwnerHonors = $state<Component<{ visitTeam?: string | null }> | null>(null);
   $effect(() => {
-    if ((appState.screen === 'honors' || appState.screen === 'recap') && !OwnerHonors) void import('./owner/OwnerHonors.svelte').then((m) => (OwnerHonors = m.default));
+    if (appState.screen === 'honors' && !OwnerHonors) void import('./owner/OwnerHonors.svelte').then((m) => (OwnerHonors = m.default));
   });
   // T-11-128: 시즌 결산도 처음 열 때 불러온다.
 
@@ -166,8 +167,6 @@
       {#if Lazy}<Lazy />{:else}{@render waiting()}{/if}
     {:else if appState.screen === 'honors'}
       {#if OwnerHonors}{#key appState.honorsVisit}<OwnerHonors visitTeam={appState.honorsVisit} />{/key}{:else}{@render waiting()}{/if}
-    {:else if appState.screen === 'recap'}
-      {#if OwnerHonors}<OwnerHonors />{:else}{@render waiting()}{/if}
     {:else if appState.screen === 'board'}
       {#if Board}{#key appState.board}<Board />{/key}{:else}{@render waiting()}{/if}
     {:else if appState.screen.startsWith('daily')}

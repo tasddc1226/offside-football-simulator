@@ -94,7 +94,7 @@
               {:else}<p class="muted fs-sm">{L.archiveNoBadges}</p>{/if}
             </section>
           {/if}
-          {#if cups.length}<CupHonors honors={cups} />{:else}<p class="muted fs-sm cup-empty">{L.archiveCupEmpty}</p>{/if}
+          {#if cups.length}<CupHonors honors={cups} />{:else if !pending}<p class="muted fs-sm cup-empty">{L.archiveCupEmpty}</p>{/if}
           <div class="archive-actions">
             <button class="btn" data-act="archive-players" onclick={players}>{L.archivePlayers}</button>
             {#if !line.closed}<button class="btn" data-act="archive-achievements" onclick={() => { appState.teamView = 'achievements'; go('team'); }}>{L.viewAchievements}</button>{/if}
