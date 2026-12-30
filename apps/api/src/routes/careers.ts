@@ -55,6 +55,7 @@ import { clubsJsonMap, clubsJsonQuery } from '../db/repos/retiredNumbers.js';
 import { boundProfile, boundRetirement, boundValueRows, sanitizeSeason } from '../plausibility.js';
 import { getProfile, isLinked } from '../db/repos/profiles.js';
 import { tryAttempt } from '../db/repos/authAttempts.js';
+import { enforceUploadLimit } from './uploadQuota.js';
 import { getDb, type AppEnv } from '../env.js';
 import { AppError, parseWithAppError } from '../errors.js';
 import { getSessionOrThrow, requireProfile } from '../middleware/requireProfile.js';
@@ -117,13 +118,13 @@ export const UPLOAD_LIMIT = {
  * 버리지 않고 남겨 뒀다가 다시 보낸다(기록 유실 없이 몇 분 늦게 올라간다). */
 export const SEASON_PER_MINUTE = 60;
 
-const uploadTooFast = () =>
-  rateLimited('기록을 너무 자주 올리고 있어요. 잠시 뒤에 다시 시도해 주세요.');
+const UPLOAD_TOO_FAST = '기록을 너무 자주 올리고 있어요. 잠시 뒤에 다시 시도해 주세요.';
+const uploadTooFast = () => rateLimited(UPLOAD_TOO_FAST);
 
 /** 검증을 통과한 업로드만 센다 — 잘못된 요청이 쿼터를 쓰지 않게, D1 쓰기 직전에 부른다. */
 async function limitUpload(
   db: ReturnType<typeof getDb>,
-  kind: keyof typeof UPLOAD_LIMIT,
+  kind: 'CAREER_NAMES' | 'CAREER_LOOK',
   profileId: string,
 ): Promise<void> {
   // Once exhausted, reject atomically without rewriting the same counter on every retry.
@@ -296,7 +297,14 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
     ]);
     const head = assertOwnable(headRow, session.profileId);
     if (!head && pruned && pruned.profileId !== session.profileId) throw careerOwnerMismatch();
-    await limitUpload(db, 'CAREER_SEASON', session.profileId);
+    await enforceUploadLimit(
+      c,
+      'CAREER_SEASON',
+      session.profileId,
+      UPLOAD_LIMIT.CAREER_SEASON,
+      nowIso(),
+      UPLOAD_TOO_FAST,
+    );
     const now = nowIso();
     await resumeCareerDetails(
       c.env,
@@ -397,7 +405,14 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
         details: { reason: 'PUBLIC_NAME_REJECTED' },
       });
     }
-    await limitUpload(db, 'CAREER_RETIRE', session.profileId);
+    await enforceUploadLimit(
+      c,
+      'CAREER_RETIRE',
+      session.profileId,
+      UPLOAD_LIMIT.CAREER_RETIRE,
+      nowIso(),
+      UPLOAD_TOO_FAST,
+    );
     const now = nowIso();
     const first = career.status !== 'retired';
     // T-11-311 상세 스냅샷은 R2에 먼저 쓴다(첫 은퇴, 또는 상세 없이 은퇴한 기록에 처음 올 때만 — 첫 상세가 정본).

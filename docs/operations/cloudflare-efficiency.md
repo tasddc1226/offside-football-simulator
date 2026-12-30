@@ -50,13 +50,19 @@ T-11-385. 설정 정본은 [정책 파일](../../tooling/cloudflare-infra-policy
 
 T-11-385 후속 관측에서 Smart Placement는 `SUCCESS`였지만 D1 추적의 APAC→SIN 호출 p95가 배포 전 103ms(추정 438개)에서 후속 176ms(148개)로 늘었다. 같은 표본의 SQL 평균 실행 시간은 0.49→0.73ms였다. 1% 트레이스·적응형 추정이고 API 요청 표본과 일대일 대응하지 않으며, 이것만으로 지연 원인을 확정하지 않는다.
 
-운영 fetch handler는 기존 `placement.mode = "smart"`를 유지한다. 싱가포르 근접 지역 힌트 `aws:ap-southeast-1`를 운영에서 시험했지만, GraphQL `workersInvocationsAdaptive.dimensions.coloCode`(스크립트 실제 실행 위치)를 확인하니 기존 Smart Placement도 대부분 SIN에서 실행 중이었다. 트레이스의 입구 `cloudflare.colo`를 실제 실행 위치로 해석하지 않는다. HTTP 연결 D1 span p95 170→164ms만으로 지역 힌트의 실질적인 이점을 입증하지 못해 복원한다. 자동 배치를 불필요하게 제한하지 않는다.
+2026년 10월에는 싱가포르 근접 지역 힌트 `aws:ap-southeast-1`를 운영에서 시험했다가 Smart Placement로 되돌렸다. 그때는 Smart Placement도 대부분 SIN에서 실행 중이라(GraphQL `workersInvocationsAdaptive.dimensions.coloCode`) HTTP 연결 D1 span p95 170→164ms만으로 이점을 입증하지 못했다. 트레이스의 입구 `cloudflare.colo`는 실제 실행 위치가 아니다.
+
+T-11-1006(2026-12-30)에서 다시 지역 힌트를 쓴다. 지금은 접속 지역에 남는 실행이 뚜렷하다. 24시간 실행의 약 14%가 접속 지역(DEL · JNB · MAA · MNL · DFW 등)에 남았고, 그곳의 D1 왕복 p50은 DEL 80ms, DFW 222ms, JNB 318ms로 SIN 실행의 한국 접속(10ms)보다 훨씬 길었다. 0.7초를 넘긴 표본 트레이스 104건 가운데 약 80%가 먼 지역이었다. 비교 기준은 실제 실행 위치 비율, 먼 지역 · 한국 접속 각각의 HTTP p50/p90, 1초 이상 비율(1.7%), 5xx다.
 
 [Placement Hints](https://developers.cloudflare.com/workers/configuration/placement/)는 지정한 클라우드 지역과 지연이 낮은 Cloudflare 데이터센터를 선택한다. D1 이전·AWS 자원 생성 기능이 아니며, cron·queue·Durable Objects 위치를 바꾸지 않는다. 재검토하려면 먼저 실제 Worker 실행 위치와 D1 응답 위치가 떨어져 있는지, HTTP 전체 지연과 호출 span을 함께 확인한다.
 
 배포 뒤 버전과 배치 상태를 확인하고, 수집 지연을 둔 동일 10분 창에서 HTTP 200 `durationMs` p95/p99·관측 5xx·D1 span `durationMS`와 `sql_duration_ms`를 비교한다. 시즌 업로드와 조회 경로 묶음은 ID별 quantile을 평균하지 않고 묶어서 계산한다. 요청 구성·트레이스 표본 차이를 명시한다. 정상 인증·공개 API·WebSocket 스모크도 확인한다.
 
 실험에서 5xx·인증/저장 계약 오류가 새로 생기거나 비슷한 부하의 연속 두 창에서 지연이 악화되면 `placement`만 `{ "mode": "smart" }`로 복원한다. 지연 감소의 근거가 없는 경우에도 불필요한 지역 고정을 제거한다. 다른 작업과 쓰기 절감을 함께 롤백하지 않는다. D1 응답 위치가 SIN에서 달라지면 이 지역 힌트를 재평가한다. 결과는 [운영 관측 기록](cloudflare-efficiency-2026-10-18.md)에 남긴다.
+
+## 업로드 횟수 제한의 대기
+
+요청 횟수 제한을 적는 `OPS_DB`의 주 위치는 HKG라, SIN에서 실행하는 API가 한 번 다녀오는 데 p50 약 82ms가 걸린다(SQL은 1ms 아래). T-11-1006부터 시즌 저장 · 은퇴 · 활동 기록은 마지막으로 센 횟수를 데이터센터 캐시(Cache API, 10분)에 두고, 한도의 절반 아래면 응답 뒤에서 센다(`routes/uploadQuota.ts`). 절반부터는 전처럼 세고 나서 통과시킨다. 값이 없거나, 뒤에서 못 셌거나, 이미 한도였으면 다음 요청이 기다린다. 로그인 · 복구 코드 · 결제 등 다른 한도는 늘 기다려 센다. D1 쓰기 횟수는 그대로다.
 
 ## 명예의 전당의 일시적 연결 끊김
 
