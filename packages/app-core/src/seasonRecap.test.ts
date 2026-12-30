@@ -9,6 +9,7 @@ import {
   rankLine,
   rankText,
   recapRanks,
+  recapCover,
   recapShareCells,
   recapCutoffText,
   recapHeadline,
@@ -105,6 +106,62 @@ describe('T-11-128 시즌 결산 문구', () => {
         scorer: null,
       },
       ...o,
+    });
+
+    it('단독 은퇴는 포지션에 맞는 통산 기록을 먼저 보여준다', () => {
+      const best = { careerId: 'a', name: 'A', score: 10, peak: 90, lastClub: null };
+      for (const [pos, value] of [
+        ['GK', '2,685'],
+        ['DF', '2,685'],
+        ['MF', '589'],
+        ['FW', '457'],
+      ] as const) {
+        expect(recapCover(recap({ retired: 1, best: { ...best, pos } }))).toMatchObject({
+          title: 'A',
+          value,
+          share: null,
+        });
+      }
+    });
+    it('최다 득점과 대표 선수가 다르면 대표 선수의 카드를 쓰지 않는다', () => {
+      const scorer = { careerId: 'b', name: null, pos: 'FW' as const, goals: 300 };
+      const stats = { ...recap().stats!, goals: 600, scorer };
+      const card = {
+        careerId: 'a',
+        pos: 'FW' as const,
+        peak: 90,
+        legendScore: 100,
+        publicName: 'A',
+        dpos: 'ST' as const,
+        roles: null,
+        number: 9,
+        attrs: { pac: 80, sho: 90, pas: 78, dri: 83, def: 31, phy: 72 },
+      };
+      const best = {
+        careerId: 'a',
+        pos: card.pos,
+        peak: 90,
+        score: 100,
+        name: 'A',
+        lastClub: null,
+        card,
+      };
+      const half = recapCover(recap({ stats, best }));
+      expect(half).toMatchObject({ value: '300', share: { ratio: 0.5 }, cards: [] });
+      expect(half?.title).not.toBe('A');
+      const squad = [{ card: { ...card, careerId: 'b' }, lastClub: null, lastClubId: null }];
+      expect(recapCover(recap({ stats, best, squad }))?.cards[0]?.careerId).toBe('b');
+      expect(
+        recapCover(recap({ stats: { ...stats, scorer: { ...scorer, goals: 299 } }, best }))?.value,
+      ).toBe('600');
+    });
+    it('0골이면 출전, 은퇴 전이면 팀 경기, 통계가 없는 옛 결산은 기존 표지를 유지한다', () => {
+      expect(recapCover(recap({ stats: { ...recap().stats!, goals: 0 } }))?.value).toBe('2,685');
+      expect(recapCover(recap({ retired: 0 }))?.value).toBe(
+        String(team.wins + team.losses + team.draws),
+      );
+      expect(recapCover(recap({ retired: 0, team: null }))).toBeNull();
+      expect(recapCover(recap({ stats: null }))).toBeNull();
     });
 
     it('상위 %는 올림, 1% 아래는 1%, 순위가 없으면 null', () => {
