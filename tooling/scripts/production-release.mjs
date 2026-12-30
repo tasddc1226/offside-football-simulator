@@ -43,6 +43,7 @@ export const EXPECTED_TABLES = Object.freeze([
   'cup_predictions',
   'cup_state',
   'cups',
+  'focus_runs',
   'friend_matches',
   'friends',
   'idempotency',

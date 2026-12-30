@@ -22,7 +22,7 @@ import {
 } from '../db/repos/cardExchanges.js';
 import { refreshOwnerTitles } from '../db/repos/ownerTitles.js';
 import { lockedIdsOf, myTeamIn } from '../db/repos/ownerTeams.js';
-import { checkCupRelease } from '../team/competitionLineup.js';
+import { checkCupRelease, checkFocusTraining } from '../team/competitionLineup.js';
 import { getDb, type AppEnv } from '../env.js';
 import { idempotency } from '../middleware/idempotency.js';
 import { requireProfile } from '../middleware/requireProfile.js';
@@ -33,8 +33,10 @@ import { conflictError, NO_STORE, notFoundError, nowIso, ok, readBody } from './
 // 구글 연결 구단주만(requireOwner) — 카드가 서버에 있는 사람만 낼 수 있다. 직접 키워 은퇴시킨 선수만 받고,
 // 보상은 오늘 과제를 모두 냈을 때 한 번 준다. 수량은 운영 도구 밸런스 설정(카드 과제 묶음)의 활성 버전을 요청 때 읽는다.
 
-const rewardNow = async (db: Parameters<typeof getActiveBalance>[0]) =>
-  exchangeReward(resolveBalance((await getActiveBalance(db))?.values));
+const rulesNow = async (db: Parameters<typeof getActiveBalance>[0]) => {
+  const b = resolveBalance((await getActiveBalance(db))?.values);
+  return { reward: exchangeReward(b), focusOn: b.focusTraining >= 1 };
+};
 
 export function registerCardExchangeRoutes(app: Hono<AppEnv>): void {
   // 오늘 과제마다 내가 낸 횟수. 카드 과제 화면을 열 때만(웹 메모 1분).
@@ -42,7 +44,7 @@ export function registerCardExchangeRoutes(app: Hono<AppEnv>): void {
     const me = await requireOwner(c);
     const db = getDb(c);
     const ids = exchangesAt(nowIso()).map((d) => d.id);
-    const [claims, reward] = await Promise.all([myClaimCounts(db, me.id, ids), rewardNow(db)]);
+    const [claims, { reward }] = await Promise.all([myClaimCounts(db, me.id, ids), rulesNow(db)]);
     return ok(c, ExchangeMeResponseSchema, { claims, reward }, 200, NO_STORE);
   });
 
@@ -56,10 +58,10 @@ export function registerCardExchangeRoutes(app: Hono<AppEnv>): void {
     const def = exchangeById(now, c.req.param('id'));
     if (!def) throw notFoundError('지금 열린 카드 과제가 아니에요.', 'EXCHANGE_CLOSED');
     const careerIds = [...new Set(input.careerIds)];
-    const [cards, [team], reward] = await Promise.all([
+    const [cards, [team], { reward, focusOn }] = await Promise.all([
       exchangeCardsOf(db, me.id, careerIds),
       season === null ? Promise.resolve([]) : myTeamIn(db, me.id, season),
-      rewardNow(db),
+      rulesNow(db),
     ]);
     if (cards.length !== careerIds.length)
       throw conflictError(
@@ -73,6 +75,7 @@ export function registerCardExchangeRoutes(app: Hono<AppEnv>): void {
     if (careerIds.some((id) => lineup.has(id)))
       throw conflictError('선발에 든 선수는 팀에서 뺀 뒤 낼 수 있어요.', 'IN_LINEUP');
     await checkCupRelease(db, me.id, careerIds);
+    await checkFocusTraining(db, focusOn, careerIds, now);
     if (!exchangeMet(def.rule, cards))
       throw conflictError('과제 조건에 맞지 않는 선수가 있어요.', 'EXCHANGE_UNMET');
     let res: Awaited<ReturnType<typeof claimExchange>>;
@@ -84,6 +87,7 @@ export function registerCardExchangeRoutes(app: Hono<AppEnv>): void {
         dayIds: exchangesAt(now).map((d) => d.id),
         reward,
         careerIds,
+        focusOn,
         now,
       });
     } catch (e) {

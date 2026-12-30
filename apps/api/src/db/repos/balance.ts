@@ -42,6 +42,10 @@ export async function getActiveBalance(db: Db): Promise<BalanceVersion | undefin
 export const enhanceOpenFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).enhanceOpen >= 1;
 
+/** T-11-1001 카드 강화가 새 방식(집중 훈련)인가(밸런스 focusTraining). */
+export const focusOnFrom = (row: Row | undefined) =>
+  resolveBalance(row && toVersion(row).values).focusTraining >= 1;
+
 /** T-11-825 원정 투어를 받는가(밸런스 tourOpen). */
 export const tourOpenFrom = (row: Row | undefined) =>
   resolveBalance(row && toVersion(row).values).tourOpen >= 1;

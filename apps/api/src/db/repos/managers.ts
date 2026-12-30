@@ -20,6 +20,7 @@ import { cards, careers, managerCareers } from '../schema.js';
 import { newId } from '../ids.js';
 import { retryTransientWrite } from '../retry.js';
 import { cardPublicName } from '../cardName.js';
+import { FOCUS_CLEAR } from './focusTraining.js';
 
 /** 프로 시즌(병역 · 고교 · 대학 제외) 조건. 클럽 id가 없는 옛 시즌은 리그 이름으로 거른다. */
 const PRO_SEASON = `s.mil = 0 AND coalesce(s.club_id, '') NOT LIKE 'hs-%' AND coalesce(s.club_id, '') NOT LIKE 'uni-%'
@@ -382,7 +383,7 @@ export async function teamCoachOf(
  */
 export async function releaseManagerCard(
   db: Db,
-  r: { profileId: string; careerId: string; rate: number; now: string },
+  r: { profileId: string; careerId: string; rate: number; focusOn: boolean; now: string },
 ): Promise<{ amount: number; balance: number } | null> {
   const d1 = db.$client;
   const amountOf = `CAST(round(coalesce(card_value, ${CARD_VALUE_FLOOR}) * ? / 1000.0) AS INTEGER) * 1000`;
@@ -391,14 +392,23 @@ export async function releaseManagerCard(
   const results = await d1.batch([
     d1
       .prepare(
-        `UPDATE cards SET owner_id = NULL, updated_at = ?,
+        `UPDATE cards SET owner_id = NULL, updated_at = ?, ${FOCUS_CLEAR},
            released_at = CASE WHEN ${raised} THEN ? END,
            released_value = CASE WHEN ${raised} THEN -1 END
          WHERE career_id = ? AND owner_id = ? AND manager = 1
            AND EXISTS (SELECT 1 FROM manager_careers m
              WHERE m.career_id = cards.career_id AND m.profile_id = ? AND m.status = 'done')`,
       )
-      .bind(r.now, r.profileId, r.now, r.profileId, r.careerId, r.profileId, r.profileId),
+      .bind(
+        r.now,
+        r.focusOn ? 1 : 0,
+        r.profileId,
+        r.now,
+        r.profileId,
+        r.careerId,
+        r.profileId,
+        r.profileId,
+      ),
     d1
       .prepare(
         `INSERT INTO owner_funds (profile_id, balance, updated_at)

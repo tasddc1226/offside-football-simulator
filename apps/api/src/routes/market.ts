@@ -54,7 +54,7 @@ import {
 } from '../db/repos/market.js';
 import { myFundsSpends } from '../db/repos/itemShop.js';
 import { lockedIdsOf, myTeamIn } from '../db/repos/ownerTeams.js';
-import { checkCupListing, checkCupRelease } from '../team/competitionLineup.js';
+import { checkCupListing, checkCupRelease, checkFocusTraining } from '../team/competitionLineup.js';
 import { edgeCached } from '../edgeCache.js';
 import { EDGE } from '../edgeKeys.js';
 import { getDb, type AppEnv } from '../env.js';
@@ -293,6 +293,7 @@ export function registerMarketRoutes(app: Hono<AppEnv>): void {
     // T-11-474 지금 시즌 선발은 팀에서 뺀 뒤에 내놓는다(팔기 탭에도 보이지 않는다). T-11-604 컵 명단 프리셋도 같다.
     if (team && lockedIdsOf(team).has(input.careerId)) throw inLineup();
     await checkCupListing(db, me.id, input.careerId);
+    await checkFocusTraining(db, !!rules.focusTraining, [input.careerId], now);
     const original = tradeBand(card.cardValue, card.enhance, rules);
     const band =
       input.price > original.max
@@ -313,6 +314,7 @@ export function registerMarketRoutes(app: Hono<AppEnv>): void {
         sellerId: me.id,
         price: input.price,
         enhance: card.enhance,
+        focusOn: !!rules.focusTraining,
         now,
       }))
     )
@@ -357,6 +359,7 @@ export function registerMarketRoutes(app: Hono<AppEnv>): void {
         buyerId: me.id,
         price: input.price,
         fee: marketFee(input.price, rules.feeRate),
+        focusOn: !!rules.focusTraining,
         now,
         daily: {
           season,
@@ -390,10 +393,12 @@ export function registerMarketRoutes(app: Hono<AppEnv>): void {
     const lineup = team ? lockedIdsOf(team) : new Set<string>();
     if (input.careerIds.some((id) => lineup.has(id))) throw inLineup();
     await checkCupRelease(db, me.id, input.careerIds);
+    await checkFocusTraining(db, !!rules.focusTraining, input.careerIds, now);
     const res = await releaseCards(db, {
       profileId: me.id,
       careerIds: [...new Set(input.careerIds)],
       rate: rules.releaseRate,
+      focusOn: !!rules.focusTraining,
       now,
     });
     if (res.released === 0)

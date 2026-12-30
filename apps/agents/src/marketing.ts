@@ -3,6 +3,7 @@
 import type { Tool } from './claude.ts';
 import type { Env } from './env.ts';
 import { serviceAccountToken } from './google.ts';
+import { metaInsights } from './metaAds.ts';
 
 const GSC = 'https://searchconsole.googleapis.com/webmasters/v3/sites';
 const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
@@ -96,32 +97,36 @@ export function marketingTools(
         const days = Math.min(30, Math.max(1, Number(input.days) || 7));
         const level = LEVELS.includes(input.level as never) ? String(input.level) : 'campaign';
         const u = new URL(`${META_GRAPH}/act_${env.META_AD_ACCOUNT_ID}/insights`);
-        u.searchParams.set('fields', `${level}_name,spend,impressions,reach,clicks,actions`);
+        const fields = level === 'campaign' ? 'campaign_name' : `campaign_name,${level}_name`;
+        u.searchParams.set('fields', `${fields},spend,impressions,reach,clicks,actions`);
         u.searchParams.set('level', level);
         u.searchParams.set(
           'date_preset',
           days <= 1 ? 'yesterday' : days <= 7 ? 'last_7d' : days <= 14 ? 'last_14d' : 'last_30d',
         );
-        u.searchParams.set('limit', '50');
-        const r = await fetcher(u.toString(), {
-          headers: { Authorization: `Bearer ${env.META_ADS_ACCESS_TOKEN}` },
-        });
-        const data = (await r.json().catch(() => ({}))) as {
-          data?: (Record<`${(typeof LEVELS)[number]}_name`, string | undefined> & {
-            spend: string;
-            impressions: string;
-            reach?: string;
-            clicks: string;
-            actions?: { action_type: string; value: string }[];
-          })[];
-          error?: { message?: string };
+        u.searchParams.set('limit', '200');
+        type Insight = Record<`${(typeof LEVELS)[number]}_name`, string | undefined> & {
+          spend: string;
+          impressions: string;
+          reach?: string;
+          clicks: string;
+          actions?: { action_type: string; value: string }[];
         };
-        if (!r.ok || data.error)
-          return `Meta 광고 읽기 실패 ${r.status} ${data.error?.message ?? ''}`.slice(0, 300);
-        if (!data.data?.length) return '기간 안 광고 성과 없음';
+        let data: Insight[];
+        try {
+          data = await metaInsights<Insight>(
+            u,
+            env.META_ADS_ACCESS_TOKEN,
+            fetcher,
+            'Meta 광고 읽기 실패',
+          );
+        } catch (e) {
+          return (e instanceof Error ? e.message : String(e)).slice(0, 300);
+        }
+        if (!data.length) return '기간 안 광고 성과 없음';
         return [
           `${level} | 지출 | 노출 | 도달 | 클릭 | 랜딩 페이지 조회 | 조회당 비용`,
-          ...data.data.map((c) => {
+          ...data.slice(0, 50).map((c) => {
             const views = (c.actions ?? [])
               .filter((a) => a.action_type === 'landing_page_view')
               .reduce((n, a) => n + Number(a.value), 0);

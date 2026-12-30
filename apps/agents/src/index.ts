@@ -2,8 +2,9 @@
 import { refreshSocialToken } from './social.ts';
 import { runAdmobBackfill, runKpiIngest, runMetaFunnelBackfill, runRegionBackfill } from './kpi.ts';
 import { enabled, type Env } from './env.ts';
+import { adsRange, googleAdsReport } from './googleAds.ts';
 import { kstDay, ledger } from './ledger.ts';
-import { collect, triagePrompt, type DcCursor, type Reaction } from './reactions.ts';
+import { collect, triagePrompt } from './reactions.ts';
 import { devCi, devResult, type DevCi, type DevResult } from './dev.ts';
 import { scanSupport } from './support.ts';
 import { scanReviews } from './reviews.ts';
@@ -179,14 +180,6 @@ async function internalRun(req: Request, url: URL, env: Env): Promise<Response> 
   )
     return new Response('not found', { status: 404 });
   const job = url.searchParams.get('job');
-  // 디시: GitHub Actions(scripts/dc-push.ts)가 커서를 받아 읽고, 정리할 글과 새 커서를 넣는다.
-  if (job === 'dc-cursor') return Response.json({ cursor: (await ledger(env).dcCursor()) ?? null });
-  if (job === 'dc-push') {
-    const { items, cursor } = (await req.json()) as { items: Reaction[]; cursor: DcCursor };
-    if (!Array.isArray(items) || !cursor || typeof cursor.post !== 'number')
-      return new Response('bad body', { status: 400 });
-    return Response.json({ pending: await ledger(env).pushDc(items.slice(0, 100), cursor) });
-  }
   // @dev: agent-dev.yml 결과 · PR CI 결과(agent-dev-ci.yml).
   if (job === 'dev-result') {
     await devResult(env, (await req.json()) as DevResult);
@@ -239,6 +232,18 @@ async function internalRun(req: Request, url: URL, env: Env): Promise<Response> 
         Number(url.searchParams.get('skip') ?? 0),
       ),
     });
+  // T-11-1000 광고 보고(slack-meta-ads.yml)가 읽는 Google Ads 캠페인별 합계. 읽기만 한다.
+  if (job === 'google-ads') {
+    const since = url.searchParams.get('since') ?? '';
+    const until = url.searchParams.get('until') ?? '';
+    if (!adsRange(since, until)) return new Response('bad range', { status: 400 });
+    try {
+      return Response.json({ result: await googleAdsReport(env, since, until) });
+    } catch (e) {
+      console.error('google ads report failed', String(e).slice(0, 200));
+      return new Response('google ads unavailable', { status: 502 });
+    }
+  }
   // 고객 문의: dry=1이면 커서를 옮기지 않고 새 문의 수만 돌려준다.
   if (job === 'support')
     return Response.json(
@@ -264,7 +269,6 @@ async function internalRun(req: Request, url: URL, env: Env): Promise<Response> 
   if (job !== 'reactions') return new Response('unknown job', { status: 400 });
   if (url.searchParams.get('dry') === '1') {
     const { items, errors } = await collect(env, await ledger(env).cursors());
-    items.push(...(await ledger(env).takeDc(true)));
     const bySource: Record<string, number> = {};
     for (const x of items) bySource[x.source] = (bySource[x.source] ?? 0) + 1;
     return Response.json({ bySource, errors });
@@ -290,7 +294,6 @@ export async function scanReactions(env: Env, now = Date.now()) {
   if (errors.length) console.error('reactions: read failed', errors.join(' | '));
   // 읽은 데까지 커서를 먼저 옮긴다(정리가 실패해도 같은 글로 다시 돈을 쓰지 않는다).
   await book.setCursors(cursors);
-  items.push(...(await book.takeDc()));
   if (!items.length) return { items: 0, errors };
   const task: Task = {
     eventId: `triage:${now}`,

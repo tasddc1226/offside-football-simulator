@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { googleAds } from './google-ads-report.mjs';
 import {
   accountDayStartUtc,
   accountLastWeek,
@@ -129,6 +130,12 @@ describe('Meta read-only reporting', () => {
     );
     expect(text).toContain('스토어 클릭당 3,000 KRW');
     expect(text).toContain('jp_reels: 방문 400');
+    expect(x.state.get('slack:ops:meta:123:weekly')).toMatchObject({
+      version: '2026-10-26',
+      spend: 60000,
+      prevSpend: 90000,
+      currency: 'KRW',
+    });
     expect(x.queries[0]).toEqual(['2026-10-25T15:00:00.000Z', '2026-11-01T15:00:00.000Z']);
     await metaAds(x.db, env, 'weekly', monday + 3600_000, x.fetcher);
     expect(x.sent).toHaveLength(1);
@@ -142,6 +149,12 @@ describe('Meta read-only reporting', () => {
     await metaAds(x.db, env, 'daily', now, x.fetcher);
     expect(x.sent[0].content).toContain('조회당 비용 150 KRW');
     expect(x.sent[0].content).toContain('가입·앱 설치·구매가 아닙니다');
+    // T-11-1000 구글 보고의 합계 줄이 읽는 값.
+    expect(x.state.get('slack:ops:meta:123:daily')).toMatchObject({
+      version: '2026-10-11',
+      spend: 1500,
+      currency: 'KRW',
+    });
     // 광고 이름에 든 멘션 문구는 글자로만 남고 알림은 가지 않는다(allowed_mentions).
     expect(x.sent[0].allowed_mentions).toEqual({ parse: [] });
     await metaAds(x.db, env, 'daily', now, x.fetcher);
@@ -193,5 +206,94 @@ describe('Meta read-only reporting', () => {
       ),
     ).rejects.toThrow('Meta read response failed');
     expect(x.sent).toHaveLength(0);
+  });
+});
+
+describe('T-11-999 MONOLABS 캠페인 빼기', () => {
+  const monday = Date.parse('2026-11-02T00:15:00Z');
+  const kept = ['traffic', 'Monolabs', 'X MONOLABS'];
+  const others = ['MONOLABS', 'MONOLABS_launch'];
+  /** insights는 캠페인 이름마다 한 행으로 늘린다. */
+  function named(names) {
+    const x = fixture();
+    const fetcher = vi.fn(async (url, opts) => {
+      const res = await x.fetcher(url, opts);
+      if (!url.includes('/insights')) return res;
+      const [row] = (await res.json()).data;
+      return Response.json({ data: names.map((campaign_name) => ({ ...row, campaign_name })) });
+    });
+    return { ...x, fetcher };
+  }
+  const report = async (names, mode, at) => {
+    const x = named(names);
+    await metaAds(x.db, env, mode, at, x.fetcher);
+    return x.sent[0].content;
+  };
+  it.each([
+    ['daily', now],
+    ['weekly', monday],
+  ])('%s totals match an account without those campaigns', async (mode, at) => {
+    const only = await report(kept, mode, at);
+    const mixed = await report([...others, ...kept], mode, at);
+    expect(mixed).toBe(only);
+    expect(only).not.toMatch(/^MONOLABS/m);
+  });
+  // T-11-1000 메타 보고가 남긴 지출을 구글 보고가 그대로 읽어 합계를 낸다.
+  it.each([
+    // kept 3개: 일일 1,500 × 3, 주간 60,000 × 3(전주 90,000 × 3) + 구글 10,000
+    ['daily', now, '합계 14,500 KRW (메타 4,500 KRW · 구글 10,000 KRW)'],
+    ['weekly', monday, '합계 190,000 KRW (메타 180,000 KRW · 구글 10,000 KRW) · 전주 대비 -32%'],
+  ])('%s Google total line leaves their spend out too', async (mode, at, line) => {
+    const x = named([...others, ...kept]);
+    await metaAds(x.db, env, mode, at, x.fetcher);
+    await googleAds(x.db, { ...env, AGENTS_READ_TOKEN: 't' }, mode, at, async (url, opts) => {
+      if (url.includes('discord.com')) return x.fetcher(url, opts);
+      const q = new URL(url).searchParams;
+      return Response.json({
+        result: {
+          source: 'ads',
+          since: q.get('since'),
+          until: q.get('until'),
+          currency: 'KRW',
+          campaigns: [{ name: 'KR', cost: 10000, impressions: 1, clicks: 1, installs: 1 }],
+        },
+      });
+    });
+    expect(x.sent[1].content).toContain(line);
+    expect(x.sent[1].content).not.toContain('MONOLABS');
+  });
+  it('daily keeps every other name in the sum', async () => {
+    expect(await report([...kept, ...others], 'daily', now)).toContain('지출 4,500 KRW');
+  });
+  const ad = (id, campaign, effective_status) => ({
+    id,
+    name: `ad${id}`,
+    effective_status,
+    ...(campaign === undefined ? {} : { campaign: { name: campaign } }),
+  });
+  it('monitor ignores their ads without a false alert on the first filtered run', async () => {
+    const x = fixture();
+    // 거르기 전에 저장된 상태에는 뺄 광고도 들어 있다.
+    x.state.set('slack:ops:meta:123:status', {
+      signature: 'old',
+      ads: { 1: 'ACTIVE', 2: 'ACTIVE' },
+      accountStatus: 1,
+    });
+    x.setAds([ad('1', 'traffic', 'ACTIVE'), ad('2', 'MONOLABS a', 'DISAPPROVED')]);
+    await metaAds(x.db, env, 'monitor', now, x.fetcher);
+    expect(x.sent).toHaveLength(0);
+    expect(x.state.get('slack:ops:meta:123:status').ads).toEqual({ 1: 'ACTIVE' });
+  });
+  it('monitor still alerts for similar or unreadable campaign names', async () => {
+    const x = fixture();
+    x.setAds([
+      ad('1', 'Monolabs', 'DISAPPROVED'),
+      ad('2', 'X MONOLABS', 'DISAPPROVED'),
+      ad('3', undefined, 'DISAPPROVED'),
+      ad('4', 'MONOLABS', 'DISAPPROVED'),
+    ]);
+    await metaAds(x.db, env, 'monitor', now, x.fetcher);
+    for (const id of ['1', '2', '3']) expect(x.sent[0].content).toContain(`ad${id}:`);
+    expect(x.sent[0].content).not.toContain('ad4:');
   });
 });

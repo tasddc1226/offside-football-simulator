@@ -7,8 +7,10 @@ import {
   type EnhanceRules,
   type EnhanceTier,
 } from '@offside/contracts/card-enhance';
+import { focusGaugeFromMiss, focusMissFromGauge } from '@offside/contracts/focus-training';
 import type { Db } from '../client.js';
 import { ownerTeams } from '../schema.js';
+import type { FocusRunRow } from './focusTraining.js';
 import { activeBalanceQuery, balanceVersionOf, getActiveBalance } from './balance.js';
 
 // T-11-373 카드 강화(docs/tracking/card-enhance-plan.md). 판정은 서버가 하고, 한 번의 시도는 D1 batch 하나다. 첫 문장의 조건부
@@ -27,15 +29,24 @@ export async function enhanceRules(db: Db): Promise<EnhanceRules> {
   };
 }
 
+/** T-11-1001 새 방식(집중 훈련)이 켜졌을 때의 수치. open은 밸런스 enhanceOpen이다. */
+export type FocusMode = {
+  open: boolean;
+  /** 옛 게이지를 횟수로 옮길 때 쓰는 최대치(밸런스 enhanceGaugeMax). */
+  gaugeMax: number;
+  rules: Pick<EnhanceRules, 'costScale' | 'rookie'>;
+};
+
 /**
  * T-11-864c 그 구단주의 강화 수치. 첫 팀(owner_teams 가장 이른 created_at, (구단주, 시즌) 유니크 인덱스로 찾는다)을 만든 뒤
  * rookieEnhanceDays일 안이면 새 구단주 할인(rookie)을 넣는다. 비용은 늘 이 값으로 서버가 센다(화면이 보낸 값을 믿지 않는다).
+ * T-11-1001 새 방식이 켜졌으면 focus가 있고, 지금 방식은 쉬는 중(open false)으로 돌려준다(옛 주소가 판정하지 않는다).
  */
 export async function enhanceRulesFor(
   db: Db,
   profileId: string,
   now: string,
-): Promise<EnhanceRules> {
+): Promise<{ rules: EnhanceRules; focus: FocusMode | null }> {
   const [bal, first] = await db.batch([
     activeBalanceQuery(db),
     db
@@ -47,12 +58,17 @@ export async function enhanceRulesFor(
   const rookie = rookieEnhanceOf(first[0]?.at, b.rookieEnhanceDays, b.rookieEnhanceScale, now);
   // T-11-939 강화 게이지(Step · Max가 0이면 없음 — 그러면 판정 · 응답이 게이지 이전과 같다).
   const gauge = enhanceGaugeOf(b.enhanceGaugeFrom, b.enhanceGaugeStep, b.enhanceGaugeMax);
+  const open = b.enhanceOpen >= 1;
+  const focusOn = b.focusTraining >= 1;
+  const costs = { costScale: b.enhanceCostScale, ...(rookie ? { rookie } : {}) };
   return {
-    open: b.enhanceOpen >= 1,
-    costScale: b.enhanceCostScale,
-    rateScale: b.enhanceRateScale,
-    ...(rookie ? { rookie } : {}),
-    ...(gauge ? { gauge } : {}),
+    rules: {
+      open: open && !focusOn,
+      ...costs,
+      rateScale: b.enhanceRateScale,
+      ...(gauge ? { gauge } : {}),
+    },
+    focus: focusOn ? { open, gaugeMax: b.enhanceGaugeMax, rules: costs } : null,
   };
 }
 
@@ -66,7 +82,26 @@ export type EnhanceCardRow = {
   gauge: number;
   tier: EnhanceTier;
   listed: boolean;
+  /** T-11-1001 집중 훈련: 집중력 · 남은 집중 · 연속으로 못 오른 횟수와 그 카드의 마지막 훈련. */
+  focus: number;
+  zone: number;
+  miss: number;
+  run: FocusRunRow | null;
 };
+
+/**
+ * T-11-1001 게이지와 횟수를 서로 옮겨 읽는다. DB에는 칠 때만 옮긴 값을 쓰고 원래 쪽을 0으로 비우므로(attemptFocus · attemptEnhance)
+ * 여러 번 읽어도 두 번 옮겨지지 않는다. 가득 찬 쪽은 어느 방향으로도 확정 성공이 남는다.
+ */
+export const missNow = (c: Pick<EnhanceCardRow, 'level' | 'gauge' | 'miss'>, gaugeMax: number) =>
+  Math.max(c.miss, focusMissFromGauge(c.level, c.gauge, gaugeMax));
+export const gaugeNow = (
+  c: Pick<EnhanceCardRow, 'level' | 'gauge' | 'miss'>,
+  rules: Pick<EnhanceRules, 'gauge'>,
+) =>
+  rules.gauge && c.miss > 0
+    ? Math.max(c.gauge, focusGaugeFromMiss(c.level, c.miss, rules.gauge.max))
+    : c.gauge;
 
 /** 카드 하나의 강화 상태와 구단 자금 잔액(한 번에). 카드가 없으면 card = null. */
 export async function enhanceSnapshot(db: Db, profileId: string, careerId: string) {
@@ -75,8 +110,11 @@ export async function enhanceSnapshot(db: Db, profileId: string, careerId: strin
       `SELECT (SELECT balance FROM owner_funds WHERE profile_id = ?1) AS balance,
               k.owner_id AS ownerId, k.manager AS manager, k.card_value AS cardValue,
               k.enhance AS level, k.enhance_fails AS fails, k.enhance_gauge AS gauge, k.peak AS peak,
-              EXISTS (SELECT 1 FROM market_listings WHERE career_id = ?2 AND status = 'open') AS listed
-         FROM (SELECT 1) LEFT JOIN cards k ON k.career_id = ?2`,
+              EXISTS (SELECT 1 FROM market_listings WHERE career_id = ?2 AND status = 'open') AS listed,
+              k.ft_focus AS focus, k.ft_zone AS zone, k.ft_miss AS miss,
+              f.run_id AS runId, f.profile_id AS runProfile, f.coach, f.start_level AS start, f.level AS runLevel, f.stack,
+              f.tries, f.over, f.updated_at AS runAt
+         FROM (SELECT 1) LEFT JOIN cards k ON k.career_id = ?2 LEFT JOIN focus_runs f ON f.career_id = ?2`,
     )
     .bind(profileId, careerId)
     .first<{
@@ -89,6 +127,18 @@ export async function enhanceSnapshot(db: Db, profileId: string, careerId: strin
       gauge: number | null;
       peak: number | null;
       listed: number;
+      focus: number | null;
+      zone: number | null;
+      miss: number | null;
+      runId: string | null;
+      runProfile: string;
+      coach: FocusRunRow['coach'];
+      start: number;
+      runLevel: number;
+      stack: number;
+      tries: number;
+      over: number;
+      runAt: string;
     }>();
   const card: EnhanceCardRow | null =
     row && row.ownerId !== null && row.level !== null
@@ -101,6 +151,22 @@ export async function enhanceSnapshot(db: Db, profileId: string, careerId: strin
           gauge: row.gauge ?? 0,
           tier: enhanceTierOf(row.peak),
           listed: !!row.listed,
+          focus: row.focus ?? 0,
+          zone: row.zone ?? 0,
+          miss: row.miss ?? 0,
+          run: row.runId
+            ? {
+                runId: row.runId,
+                profileId: row.runProfile,
+                coach: row.coach,
+                start: row.start,
+                level: row.runLevel,
+                stack: row.stack,
+                tries: row.tries,
+                over: !!row.over,
+                updatedAt: row.runAt,
+              }
+            : null,
         }
       : null;
   return { balance: row?.balance ?? 0, card };
@@ -150,6 +216,9 @@ export async function attemptEnhance(
     /** T-11-939 라우트가 본 게이지와 시도 뒤 게이지(꺼져 있으면 둘 다 지금 값). */
     gauge: number;
     nextGauge: number;
+    /** T-11-1001 DB에 적힌 집중 훈련 횟수와 시도 뒤 값(게이지로 옮겼으면 0). 새 방식을 켠 적이 없으면 둘 다 0. */
+    miss: number;
+    nextMiss: number;
     to: number;
     nextFails: number;
     success: boolean;
@@ -171,7 +240,7 @@ export async function attemptEnhance(
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
          WHERE EXISTS (SELECT 1 FROM cards k
                         WHERE k.career_id = ?3 AND k.owner_id = ?2 AND k.manager = 0 AND k.card_value IS NOT NULL
-                          AND k.enhance = ?5 AND k.enhance_fails = ?7 AND k.enhance_gauge = ?14)
+                          AND k.enhance = ?5 AND k.enhance_fails = ?7 AND k.enhance_gauge = ?14 AND k.ft_miss = ?15)
            AND NOT EXISTS (SELECT 1 FROM market_listings WHERE career_id = ?3 AND status = 'open')
            AND NOT EXISTS (SELECT 1 FROM card_enhance_log WHERE profile_id = ?2 AND request_key = ?4)
            AND coalesce((SELECT balance FROM owner_funds WHERE profile_id = ?2), 0) >= ?12`,
@@ -191,6 +260,7 @@ export async function attemptEnhance(
         a.cost,
         a.now,
         a.gauge,
+        a.miss,
       ),
     d1
       .prepare(
@@ -206,10 +276,10 @@ export async function attemptEnhance(
       .bind(a.profileId, a.cost, a.profileId, a.careerId, a.now, a.id),
     d1
       .prepare(
-        `UPDATE cards SET enhance = ?, enhance_fails = ?, enhance_gauge = ?, updated_at = ?
+        `UPDATE cards SET enhance = ?, enhance_fails = ?, enhance_gauge = ?, ft_miss = ?, updated_at = ?
           WHERE career_id = ? AND ${won}`,
       )
-      .bind(a.to, a.nextFails, a.nextGauge, a.now, a.careerId, a.id),
+      .bind(a.to, a.nextFails, a.nextGauge, a.nextMiss, a.now, a.careerId, a.id),
     ...(a.team
       ? [
           d1
@@ -312,6 +382,9 @@ export async function attemptEnhanceAuto(
     /** T-11-939 라우트가 본 게이지와 마지막 시도 뒤 게이지. */
     gauge: number;
     nextGauge: number;
+    /** T-11-1001 DB에 적힌 집중 훈련 횟수와 시도 뒤 값(게이지로 옮겼으면 0). 새 방식을 켠 적이 없으면 둘 다 0. */
+    miss: number;
+    nextMiss: number;
     now: string;
     team?: EnhanceTeamChange;
   },
@@ -345,7 +418,7 @@ export async function attemptEnhanceAuto(
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
          WHERE EXISTS (SELECT 1 FROM cards k
                         WHERE k.career_id = ?3 AND k.owner_id = ?2 AND k.manager = 0 AND k.card_value IS NOT NULL
-                          AND k.enhance = ?5 AND k.enhance_fails = ?7 AND k.enhance_gauge = ?15)
+                          AND k.enhance = ?5 AND k.enhance_fails = ?7 AND k.enhance_gauge = ?15 AND k.ft_miss = ?16)
            AND NOT EXISTS (SELECT 1 FROM market_listings WHERE career_id = ?3 AND status = 'open')
            AND NOT EXISTS (SELECT 1 FROM card_enhance_log WHERE profile_id = ?2 AND request_key = ?4)
            AND coalesce((SELECT balance FROM owner_funds WHERE profile_id = ?2), 0) >= ?14`,
@@ -366,6 +439,7 @@ export async function attemptEnhanceAuto(
         a.now,
         spent,
         a.gauge,
+        a.miss,
       ),
     ...(rest.length
       ? [
@@ -395,10 +469,10 @@ export async function attemptEnhanceAuto(
       .bind(a.profileId, spent, a.profileId, a.careerId, a.now, firstId),
     d1
       .prepare(
-        `UPDATE cards SET enhance = ?, enhance_fails = ?, enhance_gauge = ?, updated_at = ?
+        `UPDATE cards SET enhance = ?, enhance_fails = ?, enhance_gauge = ?, ft_miss = ?, updated_at = ?
           WHERE career_id = ? AND ${won}`,
       )
-      .bind(last.to, a.nextFails, a.nextGauge, a.now, a.careerId, firstId),
+      .bind(last.to, a.nextFails, a.nextGauge, a.nextMiss, a.now, a.careerId, firstId),
     ...(a.team
       ? [
           d1

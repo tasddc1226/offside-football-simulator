@@ -29,6 +29,7 @@ export function TeamDialog({
   overlay,
   pinned,
   pinTitle = false,
+  full,
 }: {
   title: string;
   children: ReactNode;
@@ -40,6 +41,8 @@ export function TeamDialog({
   /** 스크롤과 상관없이 창 위쪽에 붙여 두는 칸(자동 강화 진행처럼 아래를 눌러 놓고 위를 봐야 할 때). */
   pinned?: ReactNode;
   pinTitle?: boolean;
+  /** T-11-1001 창 대신 화면 전체를 쓰는 내용(가장자리 여백도 그쪽에서 준다). 모달을 갈아 끼우지 않고(iOS가 다음 모달을 못 띄운다) 이 모달 안에서 바꾼다. */
+  full?: ReactNode;
 }) {
   const c = useColors();
   const side = useSideInsets();
@@ -76,54 +79,62 @@ export function TeamDialog({
       onShow={Keyboard.dismiss}
       onRequestClose={close}
     >
-      <KeyboardAvoidingView
-        enabled={avoidKeyboard}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={[{ flex: 1, justifyContent: 'flex-end' }, side]}
-      >
-        <Pressable
-          accessibilityLabel={L.close}
-          onPress={close}
-          style={{ position: 'absolute', inset: 0, backgroundColor: c.scrim }}
-        />
-        <View
-          accessibilityViewIsModal
-          style={{
-            backgroundColor: c.surface,
-            maxHeight: '90%',
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-          }}
+      {full ? (
+        <View accessibilityViewIsModal style={{ flex: 1 }}>
+          {full}
+        </View>
+      ) : (
+        <KeyboardAvoidingView
+          enabled={avoidKeyboard}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={[{ flex: 1, justifyContent: 'flex-end' }, side]}
         >
-          {pinTitle ? (
-            <View style={{ paddingHorizontal: 18, paddingTop: 12 }}>{header}</View>
-          ) : null}
-          {pinned ? <View style={{ paddingHorizontal: 18, paddingTop: 14 }}>{pinned}</View> : null}
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{
-              padding: 18,
-              paddingBottom: footer ? 18 : 18 + insets.bottom,
-              gap: 14,
+          <Pressable
+            accessibilityLabel={L.close}
+            onPress={close}
+            style={{ position: 'absolute', inset: 0, backgroundColor: c.scrim }}
+          />
+          <View
+            accessibilityViewIsModal
+            style={{
+              backgroundColor: c.surface,
+              maxHeight: '90%',
+              borderTopLeftRadius: 20,
+              borderTopRightRadius: 20,
             }}
           >
-            {!pinTitle ? header : null}
-            {children}
-          </ScrollView>
-          {footer ? (
-            <View
-              style={{
+            {pinTitle ? (
+              <View style={{ paddingHorizontal: 18, paddingTop: 12 }}>{header}</View>
+            ) : null}
+            {pinned ? (
+              <View style={{ paddingHorizontal: 18, paddingTop: 14 }}>{pinned}</View>
+            ) : null}
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{
                 padding: 18,
-                paddingBottom: 18 + insets.bottom,
-                borderTopWidth: 1,
-                borderColor: c.line,
+                paddingBottom: footer ? 18 : 18 + insets.bottom,
+                gap: 14,
               }}
             >
-              {footer}
-            </View>
-          ) : null}
-        </View>
-      </KeyboardAvoidingView>
+              {!pinTitle ? header : null}
+              {children}
+            </ScrollView>
+            {footer ? (
+              <View
+                style={{
+                  padding: 18,
+                  paddingBottom: 18 + insets.bottom,
+                  borderTopWidth: 1,
+                  borderColor: c.line,
+                }}
+              >
+                {footer}
+              </View>
+            ) : null}
+          </View>
+        </KeyboardAvoidingView>
+      )}
       {overlay}
       {/* 모달은 앱 위 별도 층이라 알림을 이 안에서도 그린다. */}
       <Toast />

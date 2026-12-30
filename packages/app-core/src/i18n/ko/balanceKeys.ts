@@ -99,6 +99,7 @@ const ko = {
   onboardingOpen: '첫 3일 안내 카드',
   retireTeamBridge: '은퇴 화면 팀 만들기 카드',
   enhanceOpen: '카드 강화 열기',
+  focusTraining: '집중 훈련(강화 새 방식) 켜기',
   tourOpen: '원정 투어 열기',
   xmasEvent: '크리스마스 이벤트 켜기',
   dailyOpen: '오늘의 커리어 열기',

@@ -6,6 +6,7 @@ import {
   fairnessView,
   subscribeFairness,
   loadHistoryRows,
+  type FocusFairness,
   type HistoryRow,
 } from '@offside/app-core/fairness';
 import { kstParts } from '@offside/app-core/boardText';
@@ -13,6 +14,7 @@ import { fairnessText as L } from '@offside/app-core/i18n/ko/fairness';
 import { fetchEnhanceStats } from '@offside/app-core/api/cardEnhance';
 import { enhanceStatsView, type EnhanceStatsView } from '@offside/app-core/cardEnhance';
 import { cardEnhanceText as E } from '@offside/app-core/i18n/ko/cardEnhance';
+import { focusTallyLines } from '@offside/app-core/focusTraining';
 import { openBoard } from '../../game/nav';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
@@ -168,13 +170,16 @@ function History() {
 function EnhanceStats() {
   const [open, setOpen] = useState(false);
   const [stats, setStats] = useState<EnhanceStatsView | 'empty' | 'error' | null>(null);
+  /** T-11-1001 새 방식 시도의 대성공 · 확정 성공(기록이 있을 때만). */
+  const [tally, setTally] = useState<string[]>([]);
   const toggle = () => {
     setOpen((v) => !v);
     if (open || (stats !== null && stats !== 'error')) return;
     setStats(null);
-    void fetchEnhanceStats().then((r) =>
-      setStats(r.ok ? (enhanceStatsView(r.data) ?? 'empty') : 'error'),
-    );
+    void fetchEnhanceStats().then((r) => {
+      setStats(r.ok ? (enhanceStatsView(r.data) ?? 'empty') : 'error');
+      setTally(r.ok ? focusTallyLines(r.data.focus) : []);
+    });
   };
   return (
     <View style={{ marginTop: 14 }}>
@@ -197,11 +202,43 @@ function EnhanceStats() {
             {stats.lines.map((l) => (
               <Cells key={l.rateBp} cells={[l.shown, l.actual, l.tries]} />
             ))}
+            {tally.map((t) => (
+              <Note key={t}>{t}</Note>
+            ))}
             <Note>{stats.note}</Note>
           </>
         )}
       </Fold>
     </View>
+  );
+}
+
+/** T-11-1001 집중 훈련이 켜졌을 때의 확률표(코치별 확률 · 비용 · 규칙). */
+function FocusTables({ focus }: { focus: FocusFairness }) {
+  return (
+    <>
+      {focus.coaches.map((coach) => (
+        <View key={coach.name} style={{ marginTop: 8 }}>
+          <Txt bold style={line}>
+            {coach.name}
+          </Txt>
+          <Note>{coach.note}</Note>
+          <Cells head cells={focus.oddsHead} />
+          {coach.rows.map((row) => (
+            <Cells key={row[0]} cells={row} />
+          ))}
+        </View>
+      ))}
+      <View style={{ marginTop: 8 }}>
+        <Cells head cells={focus.costHead} />
+        {focus.costs.map((row) => (
+          <Cells key={row[0]} cells={row} />
+        ))}
+      </View>
+      {focus.notes.map((note) => (
+        <Note key={note}>{note}</Note>
+      ))}
+    </>
   );
 }
 
@@ -232,22 +269,28 @@ function FairnessBody() {
       <Note>{V.boostNote}</Note>
 
       <H3>{L.enhanceTitle}</H3>
-      <Cells
-        head
-        cells={[
-          L.enhanceColLv,
-          L.enhanceColUp,
-          L.enhanceColKeep,
-          L.enhanceColDown,
-          L.enhanceColCost,
-        ]}
-      />
-      {V.enhance.map((row) => (
-        <Cells key={row[0]} cells={row} />
-      ))}
-      {V.enhanceNotes.map((note) => (
-        <Note key={note}>{note}</Note>
-      ))}
+      {V.focus ? (
+        <FocusTables focus={V.focus} />
+      ) : (
+        <>
+          <Cells
+            head
+            cells={[
+              L.enhanceColLv,
+              L.enhanceColUp,
+              L.enhanceColKeep,
+              L.enhanceColDown,
+              L.enhanceColCost,
+            ]}
+          />
+          {V.enhance.map((row) => (
+            <Cells key={row[0]} cells={row} />
+          ))}
+          {V.enhanceNotes.map((note) => (
+            <Note key={note}>{note}</Note>
+          ))}
+        </>
+      )}
       <EnhanceStats />
 
       <H3>{L.hiddenTitle}</H3>

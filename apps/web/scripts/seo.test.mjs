@@ -104,6 +104,13 @@ test('public static pages do not load the app bundle, but index.html does', () =
   assert.match(appShell, /modulepreload/);
 });
 
+test('staging asset headers require revalidation', () => {
+  const headers = createHeaders({ origin: 'https://play.example.com', indexingEnabled: true });
+  assert.ok(headers.includes('https://offside-web-staging.tasddc1569.workers.dev/assets/*'));
+  assert.ok(headers.includes('  ! Cache-Control'));
+  assert.ok(headers.includes('Cache-Control: public, max-age=0, must-revalidate'));
+});
+
 test('production discovery files contain the public pages', () => {
   const config = { origin: 'https://play.example.com', indexingEnabled: true };
   assert.match(createRobotsTxt(config), /Sitemap: https:\/\/play\.example\.com\/sitemap\.xml/);

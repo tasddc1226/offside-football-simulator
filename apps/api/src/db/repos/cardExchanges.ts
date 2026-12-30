@@ -6,6 +6,7 @@ import type {
 import { DEFAULT_NATION } from '@offside/contracts/nations';
 import { dposFor } from '@offside/contracts/positions';
 import type { Db } from '../client.js';
+import { FOCUS_CLEAR, focusGuardAfter, liveRunSql } from './focusTraining.js';
 import { grantItemStatement } from './itemShop.js';
 
 // T-11-374 카드 바치기 과제. 과제 정의는 코드(contracts card-exchange-rules)에 있고 여기서는 낸 기록과 카드 비우기만 한다.
@@ -72,6 +73,8 @@ export async function claimExchange(
     dayIds: readonly string[];
     reward: readonly ExchangeReward[];
     careerIds: readonly string[];
+    /** T-11-1001 새 방식이 켜졌으면 훈련 중인 카드는 비우지 않는다(장수 확인에서 되돌아간다). */
+    focusOn: boolean;
     now: string;
   },
 ): Promise<{ claimed: boolean; done: number; completed: boolean }> {
@@ -95,13 +98,23 @@ export async function claimExchange(
       .bind(r.id, r.profileId, r.def.id, r.careerIds.length, r.now, r.profileId, r.def.id),
     d1
       .prepare(
-        `UPDATE cards SET owner_id = NULL, consumed_in = ?, updated_at = ?
+        `UPDATE cards SET owner_id = NULL, consumed_in = ?, updated_at = ?, ${FOCUS_CLEAR}
          WHERE career_id IN (SELECT value FROM json_each(?)) AND owner_id = ? AND locked = 0 AND manager = 0
            AND ${claim}
            AND EXISTS (SELECT 1 FROM careers c WHERE c.id = cards.career_id AND c.profile_id = ? AND c.hidden = 0)
-           AND NOT EXISTS (SELECT 1 FROM market_listings l WHERE l.career_id = cards.career_id AND l.status = 'open')`,
+           AND NOT EXISTS (SELECT 1 FROM market_listings l WHERE l.career_id = cards.career_id AND l.status = 'open')
+           AND NOT ${liveRunSql()}`,
       )
-      .bind(r.id, r.now, ids, r.profileId, r.id, r.profileId),
+      .bind(
+        r.id,
+        r.now,
+        r.focusOn ? 1 : 0,
+        ids,
+        r.profileId,
+        r.id,
+        r.profileId,
+        focusGuardAfter(r.focusOn, r.now),
+      ),
     d1
       .prepare(
         `UPDATE card_exchange_claims SET cards = (
