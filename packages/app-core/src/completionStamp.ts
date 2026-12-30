@@ -29,9 +29,9 @@ export const stampResultFor = (careerId: string): StampResult | null => {
 
 export type StampCard = { state: StampResult['state']; have: number; need: number; text: string };
 
-/** 은퇴 화면 도장 칸. 이 커리어로 받은 결과가 없으면 null(칸 없음). */
+/** 은퇴 화면 도장 칸. 꺼져 있거나 이 커리어로 받은 결과가 없으면 null(칸 없음). */
 export function stampCard(careerId: string): StampCard | null {
-  const s = stampResultFor(careerId);
+  const s = stampOn() ? stampResultFor(careerId) : null;
   if (!s) return null;
   const { state, have, need } = s;
   const text =
@@ -45,7 +45,7 @@ export function stampCard(careerId: string): StampCard | null {
   return { state, have, need, text };
 }
 
-/** 지금 서버 설정에서 도장이 켜져 있는가(꺼져 있으면 은퇴 화면이 도장 칸 코드도 부르지 않는다). */
+/** 지금 서버 설정에서 도장이 켜져 있는가. */
 export const stampOn = (): boolean => latestBalance().values.completionStampNeed > 0;
 
 /**

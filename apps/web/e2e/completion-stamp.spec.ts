@@ -9,6 +9,9 @@ const SHOTS = process.env.STAMP_SHOTS;
 const LANGS = SHOTS ? ['ko', 'en', 'ja', 'zh'] : ['ko'];
 const LOCALE: Record<string, string> = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-TW' };
 const WIDTHS = [360, 390];
+// 네 언어를 한꺼번에 찍으면 맥이 느려진다. 화면을 남길 때만 넉넉히 기다린다.
+if (SHOTS) test.describe.configure({ timeout: 240_000 });
+const WAIT = SHOTS ? { timeout: 60_000 } : undefined;
 type Stamp = { state: string; have: number; need: number };
 
 const card = (page: Page) => page.locator('[data-completion-stamp]');
@@ -101,6 +104,7 @@ async function retire(page: Page, stamp?: Stamp) {
     localStorage.setItem('ft_save', JSON.stringify({ ...g, ...patch }));
   });
   await page.reload();
+  await ready(page);
   await page.locator('[data-act="continue"]').click();
   const sheet = page.locator('#sheet');
   await sheet.getByRole('button', { name: /^(은퇴하기|Retire|引退する|退役)$/ }).click();
@@ -112,12 +116,18 @@ async function retire(page: Page, stamp?: Stamp) {
   await expect.poll(() => puts).toBe(1);
 }
 
+/** 한국어가 아니면 사전을 받은 뒤에 화면이 연결된다. 그 전에 누르면 버튼이 반응하지 않는다. */
+async function ready(page: Page) {
+  const lang = await page.evaluate(() => navigator.language.slice(0, 2));
+  await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${lang}`), WAIT);
+}
+
 async function openCandidates(page: Page) {
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('lang', /./);
+  await ready(page);
   await page.locator('[data-act="new"]').click();
   await page.locator('[data-act="next-candidates"]').click();
-  await expect(page.locator('[data-scout-scan]')).toBeHidden();
+  await expect(page.locator('[data-scout-scan]')).toBeHidden(WAIT);
 }
 
 for (const lang of LANGS)
@@ -167,16 +177,17 @@ for (const lang of LANGS)
         await base(page, 5);
         await page.addInitScript(() => localStorage.setItem('ft_session', '1'));
         const pity = { used: 4, streak: 4, elites: 0 };
-        await page.route(`${API}/v1/items`, (r) =>
+        // 한국어가 아니면 주소에 ?lang=이 붙는다.
+        await page.route(/\/v1\/items(\?.*)?$/, (r) =>
           r.fulfill(ok({ reroll: 0, boost: 0, scout: 2, stampSure: 1, pity })),
         );
         await openCandidates(page);
         const sure = page.locator('[data-stamp-sure]');
-        await expect(sure).toBeVisible();
+        await expect(sure).toBeVisible(WAIT);
         await noOverflow(page);
         await sure.evaluate((el) => el.scrollIntoView({ block: 'center' }));
         await shot(page, `${tag}-7-candidate-sure`);
-        await page.route(`${API}/v1/items/scout/use`, (r) =>
+        await page.route(/\/v1\/items\/scout\/use(\?.*)?$/, (r) =>
           r.fulfill(
             ok({
               reroll: 0,
@@ -191,12 +202,12 @@ for (const lang of LANGS)
         page.once('dialog', (d) => d.accept());
         await page.locator('[data-act="premium-scout"]').click();
         await expect(sure).toHaveCount(0);
-        await expect(page.locator('[data-pity-row="sure"]')).toContainText('4 /');
+        await expect(page.locator('[data-pity-row="sure"]')).toContainText(/4\s?\/\s?15/);
         if (lang === 'ko')
           await expect(
             page.getByText('완주 도장으로 받은 확정으로 S 후보가 나왔어요.'),
           ).toBeVisible();
-        await expect(page.locator('[data-scout-scan]')).toBeHidden();
+        await expect(page.locator('[data-scout-scan]')).toBeHidden(WAIT);
         await page.evaluate(() => window.scrollTo(0, 0));
         await shot(page, `${tag}-8-candidate-after`);
       });
@@ -204,6 +215,7 @@ for (const lang of LANGS)
       test('확률과 공정성: 켜져 있으면 도장 확정과 천장 확정의 차이를 적는다', async ({ page }) => {
         await base(page, 5);
         await page.goto('/');
+        await ready(page);
         await page.locator('[data-act="dex"]').click();
         await page.locator('#fairness > summary').click();
         const note = page.locator('[data-fair-stamp]');

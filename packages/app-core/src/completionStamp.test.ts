@@ -29,6 +29,7 @@ describe('완주 도장 화면 규칙', () => {
   afterEach(() => setLatestBalance(null));
 
   it('은퇴 응답에 결과가 있을 때만 그 커리어의 칸을 그린다', () => {
+    on(1);
     noteStampResult('c1', undefined);
     noteStampResult('c1', { state: 'later', have: 1, need: 5 });
     expect(stampCard('c1')).toBeNull();
@@ -44,6 +45,9 @@ describe('완주 도장 화면 규칙', () => {
       noteStampResult('c3', { state, have: 0, need: 5 });
       expect(stampCard('c3')!.text.length).toBeGreaterThan(5);
     }
+    // 끄면 기기에 남은 결과가 있어도 칸이 없다(웹 · 앱 공통).
+    on(1, 0);
+    expect(stampCard('c3')).toBeNull();
   });
 
   it('후보 화면: 확정이 없으면 없음, 천장이 찬 장이면 천장이 먼저라고 알린다', () => {
