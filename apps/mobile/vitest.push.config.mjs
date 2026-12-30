@@ -25,6 +25,7 @@ export default {
       'src/platform/adPersonalization.test.mjs',
       'src/platform/rewarded.test.mjs',
       'src/ui/RewardBtn.test.mjs',
+      'src/ui/Sheet.test.mjs',
       'src/platform/sfx.test.mjs',
       'src/platform/sfxMissing.test.mjs',
       'src/components/forge/voice.test.mjs',

@@ -62,11 +62,11 @@ export async function retireFromMarket(page: Page, age?: number): Promise<void> 
   await sheet.getByRole('button', { name: '은퇴한다' }).click();
 }
 
-/** 구간 진행 뒤 이어지는 이벤트가 있으면(액션바 '이벤트 확인') 첫 선택지로 넘기고 결과 시트를 닫는다. */
+/** 구간 진행 뒤 이어지는 이벤트가 있으면(액션바 '이벤트 보기') 첫 선택지로 넘기고 결과 시트를 닫는다. */
 export async function clearPendingEvent(page: Page): Promise<void> {
   const resume = page.locator('[data-act="resume"]');
   if (!(await resume.count())) return;
-  await expect(resume).toContainText('이벤트 확인');
+  await expect(resume).toContainText('이벤트 보기');
   await resume.click();
   await page.locator('.choice').first().click();
   // T-10-089: 미니게임 선택지면 장면(버튼)을 한 번 탭해야 결과 시트가 뜬다.
@@ -87,13 +87,17 @@ export function usePreseason(): void {
   });
 }
 
-/** T-11-390 구간 중계가 결정적 장면에서 멈추면 감독에게 맡기고, 확인 버튼이 뜰 때까지 기다린다(장면이 없으면 그대로 기다린다). */
+export const BLOCK_CLOSE = /^(확인|잠시 닫기)$/;
+/** 구간 결과 창을 닫고 시즌 탭 리포트로 가는 버튼. */
+export const blockClose = (page: Page) => page.locator('#sheet [data-sheet]').last();
+/** T-11-390 구간 중계가 결정적 장면에서 멈추면 감독에게 맡기고, 끝내는 버튼이 뜰 때까지 기다린다(장면이 없으면 그대로 기다린다).
+ * T-11-990 이어질 장면이 있으면 '이벤트 보기 →'와 '잠시 닫기', 없으면 '확인' 하나다. 닫는 버튼은 늘 마지막이다(blockClose). */
 export async function settleBlock(page: Page, timeout = 30_000): Promise<void> {
-  const ok = page.locator('#sheet [data-sheet="0"]');
+  const ok = blockClose(page);
   const auto = page.locator('#sheet [data-key-moment-choice="auto"]');
   await expect(async () => {
     if (await auto.isVisible()) await auto.click();
-    await expect(ok).toHaveText('확인', { timeout: 1_000 });
+    await expect(ok).toHaveText(BLOCK_CLOSE, { timeout: 1_000 });
   }).toPass({ timeout });
 }
 

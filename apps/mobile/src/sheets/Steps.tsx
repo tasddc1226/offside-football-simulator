@@ -6,7 +6,7 @@ import type { SheetView } from '@offside/app-core/sheets';
 import { useColors } from '../theme/useColors';
 import { rem } from '../theme/type';
 import { Txt } from '../ui/Txt';
-import { ProgBar } from './parts';
+import { ProgBar, SkipLink } from './parts';
 
 export function Steps({
   v,
@@ -38,6 +38,7 @@ export function Steps({
           );
         })}
       </View>
+      {s.skip && !compact ? <SkipLink onPress={() => v.skip?.()} /> : null}
     </>
   );
 }

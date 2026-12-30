@@ -55,7 +55,7 @@ import {
 import type { PhaseReport as PhaseReportData } from '@offside/app-core/sheets';
 import { save } from '../../game/host';
 import { useTween } from '../../sheets/useTween';
-import { appState, prefs } from '../../store';
+import { appState, prefs, sheetState } from '../../store';
 import { alpha } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
@@ -253,9 +253,16 @@ function useResultTour(report: PhaseReportData | null) {
     setRankPlay({ before: rankBefore, key: report.key });
   };
 
+  // T-11-990 결과 창에서 바로 이벤트를 열면 시트가 덮고 있으니, 닫혀서 리포트가 보일 때부터 돈다(웹 SeasonTab).
+  const { open } = useSnapshot(sheetState);
+  const [seenKey, setSeenKey] = useState(0);
   useEffect(() => {
-    const k = report?.key;
-    if (!report || !k || k === touredKey) return;
+    if (!open) setSeenKey(report?.key ?? 0);
+  }, [open, report?.key]);
+
+  useEffect(() => {
+    const k = seenKey;
+    if (!report || !k || k !== report.key || k === touredKey) return;
     touredKey = k;
     if (!motionOK) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -311,11 +318,12 @@ function useResultTour(report: PhaseReportData | null) {
     go(0);
     return stop;
     // 새 리포트(key)마다 한 번만 돈다.
-  }, [report?.key]);
+  }, [seenKey]);
 
   // T-11-162 안내가 순위 연출까지 가지 못했으면, 사용자가 직접 내려와 순위표가 화면에 들어올 때 한 번 튼다(웹 SeasonTab).
   useEffect(() => {
     if (touring || rankBefore === null || !motionOK || report?.key === rankedKey) return;
+    if (seenKey !== report?.key) return;
     // 한 번 틀면 구독을 끊어 스크롤마다 재지 않는다.
     let off = () => {};
     const check = () =>
@@ -327,7 +335,7 @@ function useResultTour(report: PhaseReportData | null) {
     off = onScrolled(check);
     check();
     return () => off();
-  }, [touring, report?.key, motionOK]);
+  }, [touring, seenKey, report?.key, motionOK]);
 
   /** Spotlight에 넘길 등록 함수 — 안내가 스크롤해 갈 카드 자리를 재 둔다. */
   const reg = (id: TourSpot) => (v: View | null) => void (views.current[id] = v);

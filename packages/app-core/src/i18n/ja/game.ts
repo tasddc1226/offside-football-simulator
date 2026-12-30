@@ -18,7 +18,7 @@ export const game: Translation<GameMsgs> = {
   titleOpen: (p) => `代表称号 ${p.name}、称号図鑑を開く`,
   storageFull: '保存容量が足りず、進行状況を保存できませんでした。設定でバックアップしてください。',
   actGoal: 'ゴールパフォーマンスを選ぶ',
-  actEvent: '⚡ イベントを確認',
+  actEvent: '⚡ イベントを見る',
   actMarket: '移籍先を選ぶ',
   actSeasonEnd: 'シーズン総括を見る',
   actPreseason: 'プレシーズントレーニングを進める',

@@ -13,7 +13,7 @@
   }
 </script>
 
-{#if open}
+{#if open && pastSeasons === 0}
   <section class="card save-hint" data-save-hint>
     <div class="sh-text">
       <b>{L.saveTitleWeb}</b>
