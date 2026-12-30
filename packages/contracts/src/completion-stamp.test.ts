@@ -33,12 +33,16 @@ describe('완주 도장 나누기', () => {
   });
 
   it('35세 · 시즌 3부터 · 숨기지 않은 커리어만 완주다', () => {
-    const c = { retireAge: 35, serviceSeason: 3, hidden: false };
+    const seasonAges = Array.from({ length: 14 }, (_, i) => 21 + i);
+    const c = { retireAge: 35, serviceSeason: 3, hidden: false, seasonAges };
     expect(stampEligible(c)).toBe(true);
     expect(stampEligible({ ...c, serviceSeason: 4 })).toBe(true);
     expect(stampEligible({ ...c, retireAge: 34 })).toBe(false);
     expect(stampEligible({ ...c, serviceSeason: 2 })).toBe(false);
     expect(stampEligible({ ...c, serviceSeason: null })).toBe(false);
     expect(stampEligible({ ...c, hidden: true })).toBe(false);
+    // 저장된 시즌은 서로 다른 나이로 14개부터다.
+    expect(stampEligible({ ...c, seasonAges: seasonAges.slice(1) })).toBe(false);
+    expect(stampEligible({ ...c, seasonAges: [...seasonAges.slice(1), 34] })).toBe(false);
   });
 });

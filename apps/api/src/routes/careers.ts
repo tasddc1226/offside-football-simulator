@@ -485,6 +485,7 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
           retireAge: summary.retireAge,
           serviceSeason: career.serviceSeason,
           hidden: !!career.hidden,
+          seasonAges: seasons.map((s) => s.age),
         });
       const saved = await putRetirement(db, {
         careerId,

@@ -74,8 +74,12 @@ describe('완주 도장', () => {
       if (!group || stampGroup(who.profileId) === group) return who;
     }
   }
-  /** 마지막 시즌 하나만 올린 커리어. */
-  async function career(who: Who, age = 35) {
+  /** 은퇴 직전까지의 시즌이 저장된 커리어. ages를 주면 그 나이의 시즌만 둔다(마지막 시즌은 항상 있다). */
+  async function career(
+    who: Who,
+    age = 35,
+    ages = Array.from({ length: age - 17 }, (_, i) => 17 + i),
+  ) {
     const id = crypto.randomUUID();
     const res = await putJson(
       ctx,
@@ -84,6 +88,14 @@ describe('완주 도장', () => {
       seasonBody({ age: age - 1, ovr: 80 }),
     );
     expect(res.status).toBe(200);
+    // 앞 시즌은 올린 줄을 나이와 연도만 바꿔 넣는다(업로드를 되풀이하지 않는다).
+    await ctx.env.DB.prepare(
+      `INSERT INTO career_seasons (career_id, year, age, club, league, apps, goals, assists, rating, rank, ovr, honors_json, mil, events_json, created_at)
+       SELECT s.career_id, 2008 + j.value, j.value, s.club, s.league, s.apps, s.goals, s.assists, s.rating, s.rank, s.ovr, s.honors_json, s.mil, s.events_json, s.created_at
+         FROM career_seasons s, json_each(?2) j WHERE s.career_id = ?1 AND j.value <> s.age`,
+    )
+      .bind(id, JSON.stringify(ages))
+      .run();
     return id;
   }
   const put = (who: Who, id: string, age = 35) =>
@@ -138,6 +150,36 @@ describe('완주 도장', () => {
     expect(await retire(who, 34)).toBeUndefined();
     expect(await rows('completion_stamps')).toEqual([]);
     expect(await retire(who)).toEqual({ state: 'stamp', have: 1, need: 5 });
+  });
+
+  it('저장된 시즌이 14개 이상인 완주만 세고, 다시 보내도 같다', async () => {
+    await rules(5);
+    const who = await owner();
+    const span = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    const twice = async (ages: number[]) => {
+      const id = await career(who, 35, ages);
+      const out = [];
+      for (let i = 0; i < 2; i++)
+        out.push(Retire.parse(await (await put(who, id)).json()).data.stamp);
+      return out;
+    };
+    expect(await twice(span(22, 34))).toEqual([undefined, undefined]);
+    expect(await rows('completion_stamps')).toEqual([]);
+    expect(await rows('completion_stamp_log')).toEqual([]);
+    const first = { state: 'stamp', have: 1, need: 5 };
+    expect(await twice(span(21, 34))).toEqual([first, first]);
+    // 중간 두 시즌이 비어도 센다.
+    const gap = span(17, 34).filter((a) => a !== 24 && a !== 25);
+    expect(await twice(gap)).toEqual([
+      { ...first, have: 2 },
+      { ...first, have: 2 },
+    ]);
+    // 비로그인 안내도 완주로 셀 수 있을 때만 보인다.
+    const guest = await issueCookie(ctx);
+    const short = await career(guest, 35, span(22, 34));
+    expect(Retire.parse(await (await put(guest, short)).json()).data.stamp).toBeUndefined();
+    expect(await rows('completion_stamp_log')).toHaveLength(2);
   });
 
   it('5개를 모으면 확정권 1장, 그 주의 다음 완주는 세지 않고 월요일 0시 KST부터 다시 센다', async () => {

@@ -9,6 +9,8 @@ export const STAMP_EXP_ID = 'completion_stamp_v1';
 export const COMPLETION_STAMP = {
   /** 이 나이부터 완주다(시즌 게이지 · 시즌 패스와 같은 기준). */
   minAge: 35,
+  /** 서버에 저장된 시즌이 이만큼 있어야 완주다(서로 다른 나이로 센다). 연속이 아니어도 되고 중간이 비어도 된다. */
+  minSeasons: 14,
   /** 이 서비스 시즌부터 시작한 커리어만 센다. */
   fromSeason: 3,
   /** 도장으로 받은 확정 후보의 잠재력 하한(S 등급 전체). 천장 확정의 하한과 다르다. */
@@ -63,11 +65,14 @@ export const stampEligible = (c: {
   retireAge: number;
   serviceSeason: number | null;
   hidden: boolean;
+  /** 서버에 저장된 시즌의 나이. */
+  seasonAges: readonly number[];
 }): boolean =>
   c.retireAge >= COMPLETION_STAMP.minAge &&
   c.serviceSeason !== null &&
   c.serviceSeason >= COMPLETION_STAMP.fromSeason &&
-  !c.hidden;
+  !c.hidden &&
+  new Set(c.seasonAges).size >= COMPLETION_STAMP.minSeasons;
 
 /** 은퇴 응답에 싣는 결과. stamp = 1개 받음, grant = 다 모아 확정권 받음, capped = 이번 주에 이미 받음, guest = 로그인 전. */
 export const STAMP_STATES = ['stamp', 'grant', 'capped', 'guest'] as const;
