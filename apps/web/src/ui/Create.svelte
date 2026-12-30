@@ -589,12 +589,22 @@
         {#if hasChangeTools}
           <div class="tool-group" data-tools="change">
             <h2 class="tool-h">{L.toolsChange}</h2>
+            {#snippet stampSure()}
+              <!-- T-11-1004 완주 도장으로 받은 S 확정. -->
+              {#if scoutItems.state.stampSure > 0}
+                {#await import('@offside/app-core/completionStamp') then { stampSureNote }}
+                  <p class="fs-sm" data-stamp-sure={scoutItems.state.stampSure}><b>{stampSureNote(scoutItems.state.stampSure, scoutItems.state.scouts, scoutItems.state.pity)}</b></p>
+                {/await}
+              {/if}
+            {/snippet}
             {#if scoutItems.state.scouts > 0}
               <button class="btn btn-sm btn-primary self-start" data-act="premium-scout" disabled={scoutItems.state.scoutBusy || scoutItems.state.rerolling} onclick={scoutItems.premiumScout}>{scoutItems.state.scoutBusy ? SL.busy : SL.btn({ n: scoutItems.state.scouts })}</button>
               <p class="muted fs-sm">{scoutWhatText()}</p>
+              {@render stampSure()}
               <ScoutPityGauge pity={scoutItems.state.pity} />
               <ScoutOdds />
-            {:else if scoutItems.state.pity.used > 0}
+            {:else if scoutItems.state.pity.used > 0 || scoutItems.state.stampSure > 0}
+              {@render stampSure()}
               <ScoutPityGauge pity={scoutItems.state.pity} empty />
             {/if}
             {#if scoutItems.state.rerolls > 0}

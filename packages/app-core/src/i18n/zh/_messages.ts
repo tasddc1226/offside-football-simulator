@@ -27,6 +27,7 @@ export { club } from './club';
 export { clubStrength } from './clubStrength';
 export { clubSync } from './clubSync';
 export { compIcons } from './compIcons';
+export { completionStamp } from './completionStamp';
 export { create } from './create';
 export { cup } from './cup';
 export { cupApp } from './cupApp';

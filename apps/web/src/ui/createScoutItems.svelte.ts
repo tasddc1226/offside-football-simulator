@@ -24,6 +24,7 @@ export function createScoutItems(hasCandidates: () => boolean) {
     scouts: 0,
     scoutBusy: false,
     pity: NO_PITY as ScoutPity,
+    stampSure: 0,
   });
   // T-11-152 장수를 받았으면(로그인한 구단주) 0장일 때 구단 자금으로 사는 리롤권 상점으로 가는 안내를 보인다.
   // 한 번의 '다시 뽑기' 시도에 멱등 키 하나 — 응답을 못 받아(네트워크) 다시 누르면 같은 키로 보내 두 번 차감되지 않는다.
@@ -38,6 +39,7 @@ export function createScoutItems(hasCandidates: () => boolean) {
       state.scouts = next.scouts;
       state.pity = next.pity;
       state.mileage = next.mileage;
+      state.stampSure = next.stampSure;
     });
   });
   // T-11-196 프리미엄 스카우트권 — 가진 장수가 있을 때만 버튼을 보인다(웹은 스토어 결제가 없다). 멱등 키는 리롤권과 같다.
@@ -56,6 +58,7 @@ export function createScoutItems(hasCandidates: () => boolean) {
     }
     state.scouts = r.data.scout;
     if (r.data.pity) state.pity = r.data.pity;
+    state.stampSure = r.data.stampSure ?? 0;
     const mode = r.data.scoutMode ?? 'normal';
     premiumScoutCandidates(plan.seed, mode, scoutSureFloor(r.data));
     toast(scoutUseFeedback(r.data));

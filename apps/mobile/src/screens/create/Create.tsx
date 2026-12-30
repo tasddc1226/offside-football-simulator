@@ -1,5 +1,6 @@
 import { useCandidateReveal } from './useCandidateReveal';
 import { SmoothHeight, ToolGroup, FlipIn, FlyIn } from './CreateParts';
+import { stampSureNote } from '@offside/app-core/completionStamp';
 import { useScoutItems } from './useScoutItems';
 import {
   academyPaths,
@@ -230,10 +231,13 @@ export default function Create() {
     mileage,
     scouts,
     pity,
+    stampSure,
     reroll,
     premiumScout,
   } = useScoutItems(hasCandidates, () => setRewardMessage(''));
   const premium = !!s.candidates?.some((x) => x.guaranteed);
+  // T-11-1004 완주 도장으로 받은 S 확정 안내(남았을 때만).
+  const sureNote = stampSureNote(stampSure, scouts, pity);
   const quiet = rerolls < 1 && scouts < 1 && pity.used < 1;
   // T-11-153 광고 대신 구단 자금으로 후보 잠재력 보기(로그인한 구단주). 광고 제거 구매자는 이미 광고 없이 보므로 묻지 않는다.
   const club = useClubReward(
@@ -1307,11 +1311,21 @@ export default function Create() {
                         <Txt v="sm" tone="muted">
                           {scoutWhatText()}
                         </Txt>
+                        {sureNote ? (
+                          <Txt v="sm" bold testID="candidate-stamp-sure">
+                            {sureNote}
+                          </Txt>
+                        ) : null}
                         <ScoutPityGauge pity={pity} />
                         <ScoutOdds />
                       </>
                     ) : owner ? (
                       <>
+                        {sureNote ? (
+                          <Txt v="sm" bold testID="candidate-stamp-sure">
+                            {sureNote}
+                          </Txt>
+                        ) : null}
                         {pity.used > 0 ? <ScoutPityGauge pity={pity} empty /> : null}
                         <Btn sm kind="ghost" testID="premium-scout-go" onPress={goScoutShop}>
                           {SL.shopGo}
