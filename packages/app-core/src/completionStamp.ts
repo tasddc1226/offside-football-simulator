@@ -14,25 +14,31 @@ import { completionStampText as L } from './i18n/ko/completionStamp';
 
 const KEY = 'ft_stamp';
 type Saved = StampResult & { careerId: string };
+/** 앞 선수의 이름 공개 · 칭호 변경도 은퇴를 다시 올린다. 그 응답이 방금 은퇴한 선수의 칸을 지우지 않게 몇 건을 둔다. */
+const KEEP = 5;
+const savedList = (): Saved[] => {
+  const v = loadKey<Saved[]>(KEY);
+  return Array.isArray(v) ? v : [];
+};
 
-/** 은퇴 응답(data.stamp)을 마지막 은퇴 한 건만 남긴다. 모양이 다르면(꺼짐 · 옛 서버) 아무것도 쓰지 않는다. */
+/** 은퇴 응답(data.stamp)을 최근 몇 건만 남긴다. 모양이 다르면(꺼짐 · 옛 서버) 아무것도 쓰지 않는다. */
 export function noteStampResult(careerId: string, stamp: unknown): void {
   const s = stamp as Partial<StampResult> | null | undefined;
   if (!s || !STAMP_STATES.includes(s.state!) || !(s.need! > 0) || !(s.have! >= 0)) return;
-  saveKey(KEY, { careerId, state: s.state, have: s.have, need: s.need });
+  const rest = savedList().filter((x) => x.careerId !== careerId);
+  saveKey(KEY, [{ careerId, state: s.state, have: s.have, need: s.need }, ...rest].slice(0, KEEP));
 }
 
 export const stampResultFor = (careerId: string): StampResult | null => {
-  const s = loadKey<Saved>(KEY);
-  return careerId && s?.careerId === careerId ? s : null;
+  return (careerId && savedList().find((x) => x.careerId === careerId)) || null;
 };
 
 export type StampCard = { state: StampResult['state']; have: number; need: number; text: string };
 
-/** 은퇴 화면 도장 칸. 꺼져 있거나 이 커리어로 받은 결과가 없으면 null(칸 없음). */
-export function stampCard(careerId: string): StampCard | null {
+/** 은퇴 화면 도장 칸. 꺼져 있거나 이 커리어로 받은 결과가 없으면 null(칸 없음). 로그인 안내는 연결한 뒤(member)에는 그리지 않는다. */
+export function stampCard(careerId: string, member = false): StampCard | null {
   const s = stampOn() ? stampResultFor(careerId) : null;
-  if (!s) return null;
+  if (!s || (member && s.state === 'guest')) return null;
   const { state, have, need } = s;
   const text =
     state === 'grant'

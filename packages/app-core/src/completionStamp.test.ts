@@ -45,6 +45,10 @@ describe('완주 도장 화면 규칙', () => {
       noteStampResult('c3', { state, have: 0, need: 5 });
       expect(stampCard('c3')!.text.length).toBeGreaterThan(5);
     }
+    expect(stampCard('c3')!.state).toBe('guest');
+    expect(stampCard('c3', true)).toBeNull();
+    // 다른 선수를 다시 올려도 방금 은퇴한 선수의 칸이 남는다.
+    expect(stampCard('c1', true)!.have).toBe(3);
     // 끄면 기기에 남은 결과가 있어도 칸이 없다(웹 · 앱 공통).
     on(1, 0);
     expect(stampCard('c3')).toBeNull();
@@ -83,13 +87,12 @@ describe('완주 도장 화면 규칙', () => {
     expect(stampFairnessNote(open)).toBeNull();
   });
 
-  it('공개 가이드는 꺼진 채이고 숫자는 규칙과 같다', () => {
-    expect(STAMP_GUIDE).toBe(false);
-    expect(STAMP_NUMBERS).toEqual({
+  it('공개 가이드의 숫자는 규칙과 같다', () => {
+    // 켤 때 한 줄만 바꾸는 스위치라 값은 고정하지 않는다. 도장 수와 주간 상한은 밸런스로 바꾼다.
+    expect(typeof STAMP_GUIDE).toBe('boolean');
+    expect(STAMP_NUMBERS).toMatchObject({
       age: COMPLETION_STAMP.minAge,
       season: COMPLETION_STAMP.fromSeason,
-      need: 5,
-      week: 1,
       s: COMPLETION_STAMP.sureFloor,
       pity: scoutPityOf(COMPLETION_STAMP.fromSeason).floor,
     });

@@ -1,16 +1,19 @@
 <script lang="ts">
   // T-11-1004 은퇴 화면의 완주 도장 칸(앱 screens/retired/CompletionStamp.tsx). 은퇴 업로드 응답에 실린 결과만 그리고 서버에 따로 묻지 않는다.
   // 켜져 있을 때만 Retired.svelte가 이 파일을 불러온다. 결과가 없으면(꺼짐 · 대상 아님 · 아직 안 올라감) 아무것도 그리지 않는다.
+  import { isMember } from '@offside/app-core/account';
   import { stampCard } from '@offside/app-core/completionStamp';
   import { completionStampText as L } from '@offside/app-core/i18n/ko/completionStamp';
   import { onUploadStatus } from '@offside/app-core/outboxStore';
+  import { accountCache } from './account-state.svelte.js';
 
   const { cid }: { cid: string } = $props();
   let tick = $state(0);
   $effect(() => onUploadStatus(() => tick++));
   const card = $derived.by(() => {
     void tick;
-    return stampCard(cid);
+    const p = accountCache.value;
+    return stampCard(cid, !!p && p !== 'error' && isMember(p));
   });
 </script>
 

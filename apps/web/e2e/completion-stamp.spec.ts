@@ -23,7 +23,7 @@ async function noOverflow(page: Page) {
   expect(over).toBeLessThanOrEqual(0);
 }
 
-async function base(page: Page, need: number, share = 1) {
+async function base(page: Page, need: number, share = 1, google = true) {
   // 켜는 날(시즌 3)로 고정한다. 천장 하한 안내가 시즌을 따른다.
   await page.clock.setFixedTime(new Date('2027-01-18T12:00:00+09:00'));
   const gets: string[] = [];
@@ -70,7 +70,7 @@ async function base(page: Page, need: number, share = 1) {
     r.fulfill(
       ok({
         id: 'e2e-stamp',
-        linked: { google: true, toss: false, apple: false },
+        linked: { google, toss: false, apple: false },
         googleEmailMasked: null,
         recoveryCodeIssuedAt: null,
         createdAt: '2026-01-01T00:00:00.000Z',
@@ -156,7 +156,7 @@ for (const lang of LANGS)
         test(`은퇴 화면 ${name}: 도장 칸이 보이고 공유 줄과 엔딩을 가리지 않는다`, async ({
           page,
         }) => {
-          await base(page, 5);
+          await base(page, 5, 1, stamp.state !== 'guest');
           await retire(page, stamp);
           await expect(card(page)).toHaveAttribute('data-completion-stamp', stamp.state);
           const counted = stamp.state === 'stamp' || stamp.state === 'grant';
@@ -242,4 +242,17 @@ test('은퇴 화면을 다시 열어도 도장 때문에 새로 부르는 요청
   expect(gets.filter((p) => p.startsWith('/v1/items'))).toEqual([]);
   await page.reload();
   expect(gets.filter((p) => p.includes('stamp'))).toEqual([]);
+});
+
+test('절반에게만 켠 동안: 확률과 공정성을 펼치기 전에는 프로필을 묻지 않는다', async ({ page }) => {
+  const gets = await base(page, 5, 0.5);
+  const asked = () => gets.filter((p) => p === '/v1/profile').length;
+  await page.goto('/');
+  await page.locator('[data-act="dex"]').click();
+  await expect(page.locator('#fairness > summary')).toBeVisible();
+  await page.waitForTimeout(500);
+  const before = asked();
+  expect(before).toBe(0);
+  await page.locator('#fairness > summary').click();
+  await expect.poll(asked).toBe(1);
 });

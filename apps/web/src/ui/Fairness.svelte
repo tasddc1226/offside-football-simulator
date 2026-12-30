@@ -2,7 +2,7 @@
   // T-11-141 확률 도감의 '확률과 공정성'(앱 screens/hof/Fairness.tsx). 내용은 app-core fairnessView, 이력은 펼칠 때만 불러온다.
   import { fairnessView, subscribeFairness, loadHistoryRows, type HistoryRow } from '@offside/app-core/fairness';
   import { stampFairnessNote, stampNeedsAccount } from '@offside/app-core/completionStamp';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { accountCache, ensureAccount } from './account-state.svelte.js';
   import { kstParts } from '@offside/app-core/boardText';
   import { fairnessText as L } from '@offside/app-core/i18n/ko/fairness';
@@ -15,8 +15,12 @@
   let { open = false }: { open?: boolean } = $props();
 
   let V = $state(fairnessView());
-  onMount(() => subscribeFairness((view) => { V = view; if (stampNeedsAccount()) ensureAccount(); }));
+  onMount(() => subscribeFairness((view) => { V = view; }));
   // T-11-1004 완주 도장(켜져 있고 이 계정에 열렸을 때만). V를 읽어 늦게 받은 밸런스도 따른다.
+  $effect(() => {
+    void V;
+    if (open && stampNeedsAccount()) untrack(ensureAccount);
+  });
   const stampNote = $derived.by(() => {
     void V;
     const p = accountCache.value;

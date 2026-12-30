@@ -72,7 +72,13 @@ import { isHeadless } from '../db/repos/automation.js';
 import { isAcceptablePublicName, toPublicName } from '@offside/contracts/content-filter';
 import { resumeCareerDetails } from '../cron/careerRetention.js';
 import { putSnapshot, readSnapshotJson, titleIdsOf } from '../careerSnapshots.js';
-import { stampEligible, stampRules, type StampResult } from '@offside/contracts/completion-stamp';
+import {
+  COMPLETION_STAMP,
+  stampEligible,
+  stampRules,
+  stampShown,
+  type StampResult,
+} from '@offside/contracts/completion-stamp';
 import { stampResultOf, stampRowOf } from '../db/repos/completionStamps.js';
 import { retireAtOf } from '@offside/contracts/service-seasons';
 import { legendScoreOfRecord } from '@offside/contracts/hof-rules';
@@ -432,18 +438,24 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
     // T-11-860 레전드 · 아이콘 등급 첫 은퇴는 길드 방에 알림 줄로 올린다.
     let legendTier: 'legend' | 'icon' | null = null;
     if (!first) {
-      written = await updateRetired(db, {
-        careerId,
-        publicName,
-        snapshot,
-        snapshotKey,
-        snapshotTitleIds,
-        title: sent.title,
-        now,
-      });
-      // 첫 은퇴의 응답을 못 받아 다시 보냈으면 그때 센 결과를 다시 알려 준다.
-      if (stampRule.need > 0)
-        stamp = stampResultOf(await stampRowOf(db, careerId), stampRule, session.profileId, false);
+      // 첫 은퇴의 응답을 못 받아 다시 보냈으면 그때 센 도장 결과를 다시 알려 준다. 열리지 않은 계정은 묻지 않는다.
+      const seen =
+        stampShown(stampRule, session.profileId) &&
+        (career.serviceSeason ?? 0) >= COMPLETION_STAMP.fromSeason;
+      const [updated, stampRow] = await Promise.all([
+        updateRetired(db, {
+          careerId,
+          publicName,
+          snapshot,
+          snapshotKey,
+          snapshotTitleIds,
+          title: sent.title,
+          now,
+        }),
+        seen ? stampRowOf(db, careerId) : undefined,
+      ]);
+      written = updated;
+      stamp = stampResultOf(stampRow, stampRule, session.profileId, false);
     } else {
       // 은퇴 요약은 받아 둔 시즌 기록에 맞춘다 — 보낸 숫자를 그대로 믿지 않는다.
       // T-11-187 스냅샷이 있으면 레전드 점수는 서버가 지금 공식으로 다시 매긴다. 레전드 공식을 바꾼 뒤에도 OTA를 못 받은
