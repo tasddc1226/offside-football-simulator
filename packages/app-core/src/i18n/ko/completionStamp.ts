@@ -6,7 +6,7 @@ const ko = {
   count: (p: { have: number; need: number }) => `${p.have}/${p.need}`,
   stamp: (p: { left: number }) => `${p.left}명을 더 완주하면 S 확정 스카우트권을 받아요.`,
   grant: (p: { need: number }) => `도장 ${p.need}개를 모아 S 확정 스카우트권 1장을 받았어요.`,
-  capped: '이번 주 확정권을 받았어요. 도장은 월요일 0시(한국 시간)부터 다시 모여요.',
+  capped: '이번 주 확정은 받았어요. 월요일 0시부터 다시 모여요.',
   guest: '계정을 연결하면 다음 완주부터 도장을 모을 수 있어요.',
   sureNext: (p: { n: number }) =>
     `S 확정 ${p.n}장. 다음 프리미엄 스카우트권에서 후보 1명이 S로 나와요.`,
@@ -15,7 +15,7 @@ const ko = {
   sureKeep: (p: { n: number }) =>
     `S 확정 ${p.n}장이 남아 있어요. 프리미엄 스카우트권을 다시 얻으면 쓸 수 있어요.`,
   done: (p: { n: number }) =>
-    `완주 도장으로 받은 확정으로 S 후보가 나왔어요. 프리미엄 스카우트권이 ${p.n}장 남았어요.`,
+    `완주 도장 확정으로 S 후보가 나왔어요. 프리미엄 스카우트권이 ${p.n}장 남았어요.`,
   fairness: (p: {
     age: number;
     season: number;

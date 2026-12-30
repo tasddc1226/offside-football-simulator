@@ -35,7 +35,7 @@
   .stamp {
     display: grid;
     gap: 6px;
-    margin: 0 0 16px;
+    margin: 0;
     padding: 12px 14px;
   }
   .stamp[data-completion-stamp='grant'] {

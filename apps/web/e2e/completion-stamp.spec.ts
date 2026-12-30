@@ -167,7 +167,8 @@ for (const lang of LANGS)
             card(page).boundingBox(),
             page.locator('[data-credit="player"]').boundingBox(),
           ]);
-          expect(box!.height).toBeLessThan(120);
+          // 문구는 네 언어 모두 한 줄이다. 두 줄이 되면 엔딩 이름이 아래 고정 줄 뒤로 들어간다.
+          expect(box!.height).toBeLessThan(76);
           expect(credit!.y).toBeLessThan(800);
           await noOverflow(page);
           await shot(page, `${tag}-${name}`);
@@ -204,9 +205,7 @@ for (const lang of LANGS)
         await expect(sure).toHaveCount(0);
         await expect(page.locator('[data-pity-row="sure"]')).toContainText(/4\s?\/\s?15/);
         if (lang === 'ko')
-          await expect(
-            page.getByText('완주 도장으로 받은 확정으로 S 후보가 나왔어요.'),
-          ).toBeVisible();
+          await expect(page.getByText('완주 도장 확정으로 S 후보가 나왔어요.')).toBeVisible();
         await expect(page.locator('[data-scout-scan]')).toBeHidden(WAIT);
         await page.evaluate(() => window.scrollTo(0, 0));
         await shot(page, `${tag}-8-candidate-after`);

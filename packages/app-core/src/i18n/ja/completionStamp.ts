@@ -4,10 +4,10 @@ import type { CompletionStampMsgs } from '../ko/completionStamp';
 export const completionStamp: Translation<CompletionStampMsgs> = {
   title: '完走スタンプ',
   count: (p) => `${p.have}/${p.need}`,
-  stamp: (p) => `あと${p.left}人完走すると、S確定のスカウト券をもらえます。`,
-  grant: (p) => `スタンプが${p.need}個たまり、S確定のスカウト券を1枚もらいました。`,
-  capped: '今週の確定券は受け取り済みです。スタンプは月曜0時（韓国時間）からまた集められます。',
-  guest: 'アカウントを連携すると、次の完走からスタンプを集められます。',
+  stamp: (p) => `あと${p.left}人完走で、S確定スカウト券をもらえます。`,
+  grant: (p) => `スタンプ${p.need}個でS確定スカウト券を1枚もらいました。`,
+  capped: '今週の分は受け取り済み。月曜0時から再開します。',
+  guest: '連携すると、次の完走からスタンプがたまります。',
   sureNext: (p) => `S確定${p.n}枚。次のプレミアムスカウト券で候補1人が必ずSになります。`,
   sureAfterPity: (p) =>
     `S確定${p.n}枚。次の1枚は天井を先に使います。スタンプの確定はその次の1枚で使います。`,
