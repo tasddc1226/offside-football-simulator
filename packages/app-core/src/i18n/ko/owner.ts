@@ -91,9 +91,8 @@ const ko = {
   shopLoginNeeded: '상점은 로그인한 구단주만 써요.',
   // ownerHub.ts
   teamEmptyWith: (p: { season: string; n: number }) =>
-    `${p.season}에 은퇴한 내 선수 ${p.n}명으로 팀을 꾸릴 수 있어요. 빈 자리는 유스 선수가 채워요.`,
-  teamEmptyNone: (p: { season: string }) =>
-    `${p.season}에 뛰고 은퇴한 선수가 생기면 팀을 꾸릴 수 있어요.`,
+    `내 선수 ${p.n}명으로 ${p.season} 팀을 꾸릴 수 있어요. 빈 자리는 유스 선수가 채워요.`,
+  teamEmptyNone: (p: { season: string }) => `은퇴한 선수가 생기면 ${p.season} 팀을 꾸릴 수 있어요.`,
   locked: (p: { players: number }) =>
     `로그인하면 ${p.players > 0 ? `은퇴한 선수 ${p.players}명으로` : '은퇴한 선수로'} 팀을 꾸려 다른 구단주와 겨뤄요. 하루 경기·라이브 랭킹·시즌 업적이 열려요.`,
 };

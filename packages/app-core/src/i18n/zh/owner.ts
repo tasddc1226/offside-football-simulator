@@ -82,8 +82,8 @@ export const owner: Translation<OwnerMsgs> = {
   enhanceTitle: '卡牌強化',
   tileEnhance: '用俱樂部資金提升球隊 OVR',
   shopLoginNeeded: '商店僅限已登入的老闆使用。',
-  teamEmptyWith: (p) => `可以用${p.season}退役的${p.n}名球員組隊。空缺位置由青訓球員補上。`,
-  teamEmptyNone: (p) => `等到有在${p.season}出賽並退役的球員，就能組隊。`,
+  teamEmptyWith: (p) => `可以用你的${p.n}名球員組成${p.season}球隊。空缺位置由青訓球員補上。`,
+  teamEmptyNone: (p) => `等到有退役球員，就能組成${p.season}球隊。`,
   locked: (p) =>
     `登入後可以${p.players > 0 ? `用${p.players}名退役球員` : '用退役球員'}組隊，和其他球隊老闆較量。每日比賽・即時排行・賽季成就將會開放。`,
 };

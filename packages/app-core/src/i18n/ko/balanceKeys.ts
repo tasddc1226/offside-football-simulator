@@ -59,6 +59,7 @@ const ko = {
   leagueAtkK: '리그 전력 차이 반영',
   cupAtkK: '컵 전력 차이 반영',
   rankAtkK: '랭크 전력 차이 반영',
+  matchGapK: '큰 전력 차 보정',
   rankDefLoss: '랭크 받은 쪽 패배 감점',
   leagueFatigue: '리그 체력',
   leagueHomeAdv: '리그 홈 이점',

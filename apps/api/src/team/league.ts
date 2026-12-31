@@ -652,7 +652,7 @@ async function leagueMatchContext(
     ).map((r) => [r.team.id, r.team]),
   );
   const byTeam = new Map(entries.filter(inLeague).map((e) => [e.teamId!, e]));
-  const { homeAdv, fatigue } = await leagueMatchBalanceOf(db);
+  const { homeAdv, fatigue, gapK } = await leagueMatchBalanceOf(db);
   // T-11-571 리그 체력: 켜져 있으면 이번에 치를 라운드 앞 몇 라운드의 경기 기록을 한 번에 읽는다(팀 id 목록 없이 —
   // 바인딩 한도). 이번 cron에서 치른 경기도 뒤에 더해 따라잡기 때 이어서 센다.
   const played: PlayedLeagueMatch[] = [];
@@ -678,7 +678,7 @@ async function leagueMatchContext(
         )),
     );
   }
-  return { teams, byTeam, homeAdv, fatigue, played, atkK };
+  return { teams, byTeam, homeAdv, fatigue, played, atkK, gapK };
 }
 type LeagueMatchContext = Awaited<ReturnType<typeof leagueMatchContext>>;
 
@@ -715,7 +715,13 @@ async function leagueMatchSides(
     home: withFatigue(both.home, startStreaks(ctx.played, home.id, m.round), ctx.fatigue),
     away: withFatigue(both.away, startStreaks(ctx.played, away.id, m.round), ctx.fatigue),
   };
-  const opts = { neutral: false, coaches: tired.coaches, homeAdv: ctx.homeAdv, atkK: ctx.atkK };
+  const opts = {
+    neutral: false,
+    coaches: tired.coaches,
+    homeAdv: ctx.homeAdv,
+    atkK: ctx.atkK,
+    gapK: ctx.gapK,
+  };
   return { home, away, setup: { tired, opts } };
 }
 

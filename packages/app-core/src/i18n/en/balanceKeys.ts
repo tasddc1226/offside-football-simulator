@@ -59,6 +59,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   leagueAtkK: 'League strength gap weight',
   cupAtkK: 'Cup strength gap weight',
   rankAtkK: 'Ranked strength gap weight',
+  matchGapK: 'Large strength gap boost',
   rankDefLoss: 'Ranked loss cut when challenged',
   leagueFatigue: 'League fatigue',
   leagueHomeAdv: 'League home advantage',

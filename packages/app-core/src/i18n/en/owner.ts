@@ -88,9 +88,8 @@ export const owner: Translation<OwnerMsgs> = {
   tileEnhance: 'Raise team OVR with club funds',
   shopLoginNeeded: 'Sign in as a club owner to use the shop.',
   teamEmptyWith: (p) =>
-    `You can build a team from your ${plural(p.n, 'player')} who retired in ${p.season}. Youth players fill any empty spots.`,
-  teamEmptyNone: (p) =>
-    `Once you have a player who played and retired in ${p.season}, you can build a team.`,
+    `You can build your ${p.season} team from your ${plural(p.n, 'player')}. Youth players fill any empty spots.`,
+  teamEmptyNone: (p) => `Once you have a retired player, you can build your ${p.season} team.`,
   locked: (p) =>
     `Log in to build a team from ${p.players > 0 ? `your ${p.players} retired ${p.players === 1 ? 'player' : 'players'}` : 'your retired players'} and compete against other owners. Daily matches, live rankings and season achievements open up.`,
 };

@@ -86,8 +86,8 @@ export const owner: Translation<OwnerMsgs> = {
   tileEnhance: 'クラブ資金でチームOVRを上げる',
   shopLoginNeeded: 'ショップはログインしたオーナーだけが使えます。',
   teamEmptyWith: (p) =>
-    `${p.season}に引退した自分の選手${p.n}人でチームを組めます。空いた枠はユースの選手が埋めます。`,
-  teamEmptyNone: (p) => `${p.season}にプレーして引退した選手が出たら、チームを組めます。`,
+    `自分の選手${p.n}人で${p.season}のチームを組めます。空いた枠はユースの選手が埋めます。`,
+  teamEmptyNone: (p) => `引退した選手が出たら、${p.season}のチームを組めます。`,
   locked: (p) =>
     `ログインすると${p.players > 0 ? `引退した選手${p.players}人で` : '引退した選手で'}チームを組み、ほかのオーナーと競えます。毎日の試合・ライブランキング・シーズン実績が開きます。`,
 };
