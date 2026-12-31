@@ -71,7 +71,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   statPast: 'Past season',
   leftAria: (p) => `${plural(p.left, 'match', 'matches')} left today, up to ${p.per} a day`,
   introNew: (p) =>
-    `Build a team of 11 from your retired players who played in ${p.season}. Youth players (OVR ${p.ovr}) fill empty spots, so you can play with just one. Build a new team each season.`,
+    `Build your ${p.season} team of 11 from your retired players, including those from past seasons. Youth players (OVR ${p.ovr}) fill empty spots, so you can play with just one. Build a new team each season.`,
   introNone: (p) => `You didn't build a team in ${p.season}.`,
   readonlyNote: "This is a past-season team, so it's view only.",
   teamNameLabel: 'Team name',
@@ -152,7 +152,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   noMatch: 'No players match.',
   resetFilter: 'Reset filters',
   noRetired: (p) =>
-    `No players have retired from ${p.season} yet. Finish a career this season and the player joins the locker room.`,
+    `No retired players yet. Finish a career and the player joins your ${p.season} locker room.`,
   chosen: 'Selected',
   saveNote: 'Save your changes',
   saveChangesWeb: 'Save changes',
@@ -174,7 +174,8 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   lockerPickAriaApp: (p) => `${p.who} · Peak OVR ${p.peak} · LS ${p.ls} · ${p.attrs}`,
   moreApp: 'Show more players',
   emptyFilteredApp: 'No benched players match. Show starters too or change the filters.',
-  emptyNoneApp: 'You can place players who finished their career and retired this season.',
+  emptyNoneApp:
+    'No players to place yet. You can place players who finished their career and retired.',
   pitchAria: (p) => `${p.n} starters · the rest are youth players`,
   attackDirection: 'Attacking ↑',
   placeAriaWeb: 'Place the selected player on the pitch',
