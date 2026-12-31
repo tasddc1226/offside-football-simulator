@@ -152,6 +152,8 @@ export {
   HofPosQuerySchema,
   HofDetailPosQuerySchema,
   HofSortSchema,
+  CareerFinishSchema,
+  type CareerFinish,
   type LegendSnapshot,
   type PlayStyle,
   type PublicHofEntry,

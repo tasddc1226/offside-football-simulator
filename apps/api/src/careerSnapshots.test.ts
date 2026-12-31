@@ -94,11 +94,11 @@ describe('은퇴 상세 스냅샷 R2 (T-11-311)', () => {
   });
   afterEach(() => ctx.dispose());
 
-  const retire = (id: string, title?: string) =>
+  const retire = (id: string, title?: string, extra: object = {}) =>
     putJson(ctx, cookie, `/v1/careers/${id}/retirement`, {
       ...summary,
       publicName: null,
-      snapshot,
+      snapshot: { ...snapshot, ...extra },
       ...(title ? { title } : {}),
     });
   const row = async (id: string) =>
@@ -127,6 +127,27 @@ describe('은퇴 상세 스냅샷 R2 (T-11-311)', () => {
     expect((await row(A)).title).toBe('goals100');
     expect((await retire(A, 'ballon1')).status).toBe(200);
     expect((await row(A)).title).toBe('goals100');
+  });
+
+  it('엔딩 · 결말 기록을 그대로 남기고, 다시 보내도 첫 은퇴의 엔딩이 남는다 (T-11-992)', async () => {
+    const fin = { why: 'own', from: 18, inj: [{ y: 2030, n: 12 }], refuse: 2031 };
+    expect((await retire(A, undefined, { ending: 'one', fin })).status).toBe(200);
+    expect((await detail(A)).snapshot).toMatchObject({ ending: 'one', fin });
+    const again = { ending: 'nomad', fin: { ...fin, why: 'age' } };
+    expect((await retire(A, undefined, again)).status).toBe(200);
+    expect((await detail(A)).snapshot).toMatchObject({ ending: 'one', fin });
+  });
+
+  it('두 칸이 없는 옛 앱과 모양이 틀린 두 칸도 은퇴를 받는다 (T-11-992)', async () => {
+    expect((await retire(A)).status).toBe(200);
+    const broken = { ending: '모르는 엔딩', fin: { why: '?', from: 18, inj: [] } };
+    expect((await retire(B, undefined, broken)).status).toBe(200);
+    for (const id of [A, B]) {
+      const d = await detail(id);
+      expect(d.snapshot?.career).toHaveLength(1);
+      expect(d.snapshot?.ending).toBeUndefined();
+      expect(d.snapshot?.fin).toBeUndefined();
+    }
   });
 
   it('R2를 끄면 예전처럼 D1에 두고, 5분 작업이 나중에 R2로 옮긴다', async () => {
