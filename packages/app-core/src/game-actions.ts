@@ -94,6 +94,16 @@ import { tn } from '@offside/game/i18n/names';
 
 /** 비행 지도는 육지 데이터가 커서 해외 이적일 때만 불러온다(계약서를 여는 순간 미리 받아 둔다). */
 const loadFlightMap = () => import('./flight-map.js');
+/** 엔딩 표와 문구는 은퇴할 때만 쓴다. 은퇴를 묻는 창에서 미리 받아 두고, 못 받았으면 엔딩 없이 은퇴한다. */
+let endings: typeof import('./careerEnding.js') | undefined;
+async function loadCareerEnding() {
+  try {
+    endings ??= await import('./careerEnding.js');
+    await endings.loadEndings();
+  } catch {
+    // 은퇴 화면이 열릴 때 다시 불러온다.
+  }
+}
 import { matchRows, type SheetController } from './sheet-controller.js';
 import {
   draftBody,
@@ -131,7 +141,8 @@ export interface GameHost {
     start(s: GameState, previous: GameState | null, via?: StartVia): void;
     play(s: GameState, firstAction?: boolean): void;
     firstSeason(s: GameState): void;
-    retire(s: GameState): void;
+    /** ending: 엔딩 id. 맞는 엔딩이 없으면 'none', 문구를 못 불러왔으면 undefined. */
+    retire(s: GameState, ending?: string): void;
   };
   trackPage(screen: Screen): void;
   /** T-11-970 오늘의 커리어 판을 은퇴까지 끝냈다(계측). */
@@ -1030,6 +1041,7 @@ export function createGameActions(host: GameHost) {
     if (!appState.G || appState.G.retired || appState.G.age < MIN_RETIRE_AGE) return;
     if (isDailyRun(appState.G)) return dailyRetire();
     const entry = retirementEntry(appState.G!, publicNameOf(appState.G!.name) !== null);
+    const ending = endings?.stampEnding(entry);
     appendLocalHof(entry);
     appState.lastRetired = entry;
     host.uploadRetirement(appState.G!.cid, appState.lastRetired);
@@ -1038,7 +1050,7 @@ export function createGameActions(host: GameHost) {
     sheet.closeSheet();
     appState.screen = 'retired';
     host.trackPage('retired');
-    an().retire(appState.G!);
+    an().retire(appState.G!, ending);
     // 은퇴한 뒤의 선수 만들기는 무작위 이름·등번호로 시작한다(은퇴 세이브를 쓴 뒤에 뽑는다).
     saveKey(DRAFT_IDENTITY_KEY, null);
     Object.assign(appState.C, draftIdentity());
@@ -1102,6 +1114,7 @@ export function createGameActions(host: GameHost) {
       host.toast(L.retireAgeLimit({ age: MIN_RETIRE_AGE }));
       return;
     }
+    if (!isDailyRun(appState.G)) void loadCareerEnding();
     // T-10-032: 짧은 커리어는 전체 명예의 전당에 오르지 않는다 — 은퇴 전에 미리 알린다.
     const base = isDailyRun(appState.G)
       ? DL.retireText

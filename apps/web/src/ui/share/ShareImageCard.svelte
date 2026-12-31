@@ -23,9 +23,13 @@
   import { toast } from '../helpers.js';
   import { cardFile, drawShareCard, loadCardCrests, loadCardFonts, shareCardData } from './shareCard.js';
   import { shareCardKey } from '@offside/app-core/shareCard';
+  import { endingOf, loadEndings } from '@offside/app-core/careerEnding';
   import { shareText as L } from '@offside/app-core/i18n/ko/share';
 
   const { v }: { v: LegendView } = $props();
+  // 엔딩 문구를 못 불러오면 카드는 성향 · 대표 우승 칸으로 그린다.
+  let endings = $state(false);
+  void loadEndings().then((pick) => (endings = !!pick));
   const h = $derived(v.own!);
 
   let shot = $state<{ file: File; url: string; canShare: boolean; key: string } | null>(null);
@@ -34,7 +38,7 @@
   let include=$state(false),gold=$state(false);
   const member=$derived(clubMemberNow(accountCache.value));
   function reset(){if(shot)URL.revokeObjectURL(shot.url);shot=null}
-  const card = $derived({...shareCardData({ ...v, rn: rnOf(h.id!, v.rn) }, legendTitleOf(h.id ?? '', h.title)),goldEdition:gold&&member,withPhoto:include&&!!portrait});
+  const card = $derived({...shareCardData({ ...v, rn: rnOf(h.id!, v.rn) }, legendTitleOf(h.id ?? '', h.title), endings ? endingOf : undefined),goldEdition:gold&&member,withPhoto:include&&!!portrait});
   const stale = $derived(!!shot && shot.key !== shareCardKey(card));
   let busy = $state(false);
   $effect(() => () => {
@@ -45,6 +49,7 @@
     if (busy) return;
     busy = true;
     try {
+      endings = !!(await loadEndings());
       const data = {...card,goldEdition:gold&&clubMemberNow(accountCache.value)};
       let photo:HTMLImageElement|undefined;
       if(data.withPhoto){photo=new Image();photo.src=portrait;await photo.decode()}

@@ -540,11 +540,11 @@ export function replayDaily(spec: DailySpec, j: DailyJournal): ReplayResult {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * 결과 비교용 상태. 화면 전용 칸(pending · 업로드용 버퍼)과 세이브 때만 갱신되는 rng를 빼고, 지금 RNG 위치를 따로 넣는다.
+ * 결과 비교용 상태. 화면 전용 칸(pending · 업로드용 버퍼), 계산이 읽지 않는 결말 기록(fin)과 세이브 때만 갱신되는 rng를 빼고, 지금 RNG 위치를 따로 넣는다.
  * 정수가 아닌 수는 10자리로 줄인다(golden.test.ts와 같은 이유: Math.log · exp 끝자리가 기기마다 다를 수 있다).
  * 키는 정렬한다 — 세이브를 다시 불러오면 undefined 칸이 빠졌다가 나중에 뒤에 붙어 순서만 달라진다.
  */
-const NOT_COMPARED = new Set(['pending', 'evBuf', 'ovrBuf', 'momentBuf', 'rng']);
+const NOT_COMPARED = new Set(['pending', 'evBuf', 'ovrBuf', 'momentBuf', 'rng', 'fin']);
 export function dailyCanonical(s: GameState, rng: number): string {
   const rest = Object.fromEntries(Object.entries(s).filter(([k]) => !NOT_COMPARED.has(k)));
   return JSON.stringify({ ...rest, rngPos: rng }, (_, v: unknown) => {

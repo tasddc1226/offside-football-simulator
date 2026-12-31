@@ -200,6 +200,7 @@ export function newGame(
     peak: 0,
     training: 'rest',
     retired: false,
+    fin: { from: 18, inj: [] },
     chains: [],
     story: {},
     storyLog: [],

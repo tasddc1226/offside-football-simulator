@@ -85,6 +85,8 @@ export function migrateSave(G: GameState): { newCid: boolean } {
     G.seasonStart = { ...G.attrs };
   }
   if (!G.seasonStartSub) G.seasonStartSub = { ...G.sub };
+  // T-11-992 결말 기록 도입 전 저장: 지금 나이부터 센다. 이미 은퇴한 선수의 지난 일은 만들지 않는다.
+  if (!G.retired) G.fin ??= { from: G.age, inj: [] };
   // 숨은 잠재력(bloom) 도입 전 저장: 스카우트 평가 = 실제 잠재력으로 시작
   if (G.bloom == null) G.bloom = 0;
   // 4구간 → 전반기/후반기 저장 데이터 변환

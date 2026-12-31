@@ -1,6 +1,6 @@
 // 선수 엔딩 문구(endings/table.ts). 이름은 id, 마지막 문장은 `${id}_l`이다.
-// 아직 화면에 연결하지 않은 한국어 초안이라 ko 사전(i18n/ko)에 넣지 않았다 — ko에 넣으면 en · ja · zh 짝이 있어야 한다.
-// 오너가 목록을 확정하면 이 파일을 i18n/ko/gEndings.ts로 옮겨 ns()로 감싸고 세 언어를 쓴다.
+// 은퇴 화면을 열 때만 쓰는 큰 사전이라 ns()로 감싸지 않고 언어 묶음(en · ja · zh/index.ts)에도 넣지 않는다.
+// endings/load.ts가 지금 언어의 파일 하나만 불러온다. 네 언어의 짝은 endings/endings.test.ts가 검사한다.
 // 문장에는 은퇴 기록에 있는 사실만 쓴다. 은퇴 이유 · 감정은 기록에 없으므로 말하지 않는다.
 import { eunNeun, iGa, jongOf } from '../particles.js';
 
@@ -171,7 +171,7 @@ export const gEndingsKo = {
   double: '리그와 컵을 함께 든 해',
   double_l: (p: { y: number; club: string; t1: string; t2: string }) =>
     `${p.y}년 ${p.club}에서 리그와 컵을 모두 들었습니다. ${p.t1}, 그리고 ${p.t2}입니다.`,
-  threeInRow: '3년을 이어 든 컵',
+  threeInRow: '연달아 든 우승컵',
   threeInRow_l: (p: { y1: number; y2: number; club: string; l: string }) =>
     `${p.y1}년부터 ${p.y2}년까지 ${p.club}에서 ${p.l} 우승을 한 번도 놓치지 않았습니다.`,
   manyLands: '나라마다 하나씩',
@@ -421,7 +421,7 @@ export const gEndingsKo = {
   mvpMove: 'MVP를 받고 옮긴 팀',
   mvpMove_l: (p: { y: number; t: string; c1: string; c2: string }) =>
     `${p.y}년 ${p.c1}에서 ${p.t}에 뽑혔습니다. 다음 시즌에는 ${p.c2} 선수였습니다.`,
-  noAward: '상장이 없는 선수',
+  noAward: '개인상 없이 뛴 선수',
   noAward_l: (p: { n: number; apps: number }) =>
     `개인상은 하나도 없습니다. 프로 ${p.n}시즌 동안 ${p.apps}경기를 뛰었습니다.`,
   schoolAward: '상은 학교에 남았다',
@@ -615,3 +615,4 @@ export const gEndingsKo = {
   pay_l: (p: { k: number; m: number }) =>
     `더 높은 리그가 아닌 곳으로 연봉을 크게 올려 옮긴 일이 ${p.k}번 있었습니다. 팀을 옮긴 횟수는 모두 ${p.m}번입니다.`,
 };
+export type GEndingsMsgs = typeof gEndingsKo;

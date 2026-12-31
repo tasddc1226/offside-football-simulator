@@ -1,14 +1,15 @@
 // ───────── 선수 엔딩 표 ─────────
-// 엔딩 하나 = 한 줄이다: id, 분류, 층, 흔한 정도, 조건 겸 문장에 넣을 값. 문구는 i18n/draft/gEndings.ts의 같은 id에 있다.
+// 엔딩 하나 = 한 줄이다: id, 분류, 층, 흔한 정도, 조건 겸 문장에 넣을 값. 문구는 i18n/{ko,en,ja,zh}/gEndings.ts의 같은 id에 있다.
 //
 // 새 엔딩을 넣는 법
-//  1. gEndings.ts에 `id`(이름)와 `id_l`(문장)을 쓴다.
+//  1. 네 언어의 gEndings.ts에 `id`(이름)와 `id_l`(문장)을 쓴다.
 //  2. 아래에 row(...) 한 줄을 더한다. 조건에 안 맞으면 거짓을, 맞으면 문장에 넣을 값을 돌려준다.
 //  3. 시뮬레이션으로 겹치기 전 비율(%)을 재서 `common`에 적는다. 작을수록 자주 뽑힌다(index.ts).
 // id는 도감 · 저장값이 될 수 있으므로 한 번 배포하면 바꾸거나 다른 뜻으로 다시 쓰지 않는다.
 import { DERBY_PAIRS } from '../derby.js';
 import { clubIdOf } from '@offside/contracts/club-names';
-import type { gEndingsKo } from '../i18n/draft/gEndings.js';
+import { getLocale } from '@offside/contracts/i18n';
+import type { GEndingsMsgs } from '../i18n/ko/gEndings.js';
 import { gAuctionText } from '../i18n/ko/gAuction.js';
 import { tn } from '../i18n/names.js';
 import { sameClub } from '../data.js';
@@ -24,7 +25,7 @@ import {
   type Win,
 } from './facts.js';
 
-type Texts = typeof gEndingsKo;
+type Texts = GEndingsMsgs;
 export type EndingId = Exclude<keyof Texts, `${string}_l`>;
 type LineArg<K extends EndingId> = Texts[`${K}_l`] extends (p: infer P) => string ? P : never;
 
@@ -57,14 +58,11 @@ export interface EndingDef {
   layer: EndingLayer;
   /** 겹치기 전, 이 조건에 맞는 커리어의 비율(%, 자동 플레이로 잰 값을 반올림). 비율이 아니라 뽑히는 정도를 정하는 숫자다. */
   common: number;
-  /** 확정 = 오너가 문장까지 고른 엔딩. 초안은 pickEnding의 drafts를 켜야 나온다. */
-  status: 'approved' | 'draft';
   /** 맞으면 문장에 넣을 값, 아니면 null. */
   match: (f: EndingFacts) => object | null;
 }
 
 const rows: EndingDef[] = [];
-let status: EndingDef['status'] = 'approved';
 function row<K extends EndingId>(
   id: K,
   cat: EndingCat,
@@ -72,12 +70,19 @@ function row<K extends EndingId>(
   common: number,
   match: (f: EndingFacts) => LineArg<K> | false | null | undefined,
 ): void {
-  rows.push({ id, cat, layer, common, status, match: (f) => (match(f) || null) as object | null });
+  rows.push({ id, cat, layer, common, match: (f) => (match(f) || null) as object | null });
 }
 
 const max = <T>(xs: readonly T[], f: (x: T) => number): T | undefined =>
   xs.reduce<T | undefined>((m, x) => (m === undefined || f(x) > f(m) ? x : m), undefined);
-const names = (xs: readonly string[]) => [...new Set(xs)].join(', ');
+/** 겹치지 않게 이은 목록. 문장에만 쓰이고 고르는 규칙에는 들어가지 않는다. */
+const names = (xs: readonly string[]) => {
+  const u = [...new Set(xs)];
+  const lang = getLocale();
+  if (lang === 'ja' || lang === 'zh') return u.join('、');
+  if (lang === 'ko' || u.length < 2) return u.join(', ');
+  return `${u.slice(0, -1).join(', ')} and ${u.at(-1)}`;
+};
 const pt = (r: number) => r.toFixed(1);
 /** 이웃한 두 시즌. */
 const pairs = (xs: readonly ProSeason[]) => xs.slice(1).map((b, i) => [xs[i]!, b] as const);
@@ -198,7 +203,6 @@ row(
     f.n >= 8 && { apps: f.apps, k: f.main!.apps, club: f.main!.C },
 );
 
-status = 'draft';
 // ── 한 팀 · 돌아온 팀 ─────────────────────────────────────
 row(
   'oneCup',
@@ -389,7 +393,7 @@ row('smallAgain', 'start', 2, 10, (f) => {
 // ── 세계 ──────────────────────────────────────────────────
 row('bigTour', 'world', 2, 11, (f) => {
   const ls = [...new Set(f.big.map((r) => r.L))];
-  return ls.length >= 4 && { ls: ls.join(', '), k: ls.length };
+  return ls.length >= 4 && { ls: names(ls), k: ls.length };
 });
 row(
   'continents',
@@ -532,7 +536,7 @@ row('manyLands', 'trophy', 2, 14, (f) => {
     const c = /^k\d$/.test(w.league!.id) ? 'kr' : w.league!.id;
     if (!seen.has(c)) seen.set(c, tn(w.league!.name));
   }
-  return seen.size >= 3 && { ls: [...seen.values()].slice(0, 4).join(', '), k: seen.size };
+  return seen.size >= 3 && { ls: names([...seen.values()].slice(0, 4)), k: seen.size };
 });
 row('lowHigh', 'trophy', 2, 9, (f) => {
   const a = f.leagueWins.find((w) => w.league!.tier <= 1);

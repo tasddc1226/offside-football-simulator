@@ -448,7 +448,7 @@ export function createNativeAnalytics(io: IO) {
       start: (s: Career, previous: Career | null, via?: string) => tracker?.start(s, previous, via),
       play: (s: Career, firstAction = false) => tracker?.play(s, firstAction),
       firstSeason: (s: Career) => tracker?.firstSeason(s),
-      retire: (s: Career) => tracker?.retire(s),
+      retire: (s: Career, ending?: string) => tracker?.retire(s, ending),
     },
     // Tests await SDK shutdown through this.
     async settled() {

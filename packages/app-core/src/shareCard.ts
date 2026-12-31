@@ -41,6 +41,53 @@ export function lowerBlockY(c: Pick<ShareCardData, 'clubs' | 'style' | 'honours'
   return Math.round(top + (CARD_H - 100 - top - h) / 2 + 22);
 }
 
+/** 엔딩이 있으면 성향 · 우승 칸 대신 싣는 칸. 이 사이(통산 기록 아래~바닥 줄)에 세로 가운데로 놓는다. */
+export const endingBlock = (c: Pick<ShareCardData, 'clubs'>) => ({
+  top: statsTop(c) + 150,
+  bottom: CARD_H - 100,
+});
+/** 엔딩 칸의 글자 크기 · 줄 높이(px). lines는 문장의 최대 줄 수. */
+export const ENDING = {
+  head: 28,
+  headH: 36,
+  name: 48,
+  nameH: 60,
+  line: 30,
+  lineH: 40,
+  lines: 3,
+  note: 26,
+  noteH: 42,
+} as const;
+/** 줄 처음에 오면 안 되는 글자(앞 글자에 붙인다). */
+const NO_START = /^[、。，．：；！？）」』ー～%·,.!?:;)\]’”]/;
+/** 폭에 맞춰 줄을 나눈다. 띄어쓰기가 있는 말은 낱말로, 일본어 · 중국어는 글자로 끊는다. 넘치면 끝을 '…'로 줄인다. */
+export function wrapText(
+  s: string,
+  max: number,
+  lines: number,
+  width: (s: string) => number,
+): string[] {
+  const parts: string[] = [];
+  for (const p of s.match(
+    /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]|\s+|[^\s\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+/g,
+  ) ?? [])
+    if (parts.length && NO_START.test(p)) parts[parts.length - 1] += p;
+    else parts.push(p);
+  const out: string[] = [];
+  let row = '';
+  for (const p of parts) {
+    if (row && width((row + p).trimEnd()) > max) {
+      out.push(row.trimEnd());
+      row = p.trimStart();
+    } else row += p;
+  }
+  if (row.trim()) out.push(row.trimEnd());
+  if (out.length <= lines) return out;
+  let last = out.slice(lines - 1).join('');
+  while (last.length > 1 && width(`${last}…`) > max) last = last.slice(0, -1);
+  return [...out.slice(0, lines - 1), `${last}…`];
+}
+
 export interface ShareCardData {
   goldEdition?: boolean;
   withPhoto?: boolean;
@@ -58,6 +105,8 @@ export interface ShareCardData {
   style: { icon: string; name: string; line: string; best: string | null } | null;
   /** 성향 칸이 없을 때 그 자리에 싣는 대표 우승·수상(발롱도르 → 많이 든 우승 → 개인상). */
   honours: { count: string; name: string }[];
+  /** 엔딩 이름과 문장. 있으면 성향 · 대표 우승은 아래 한 줄(note)로 줄인다. 이름이 없으면 기본 문장이다. */
+  ending?: { name: string | null; line: string; note: string | null };
   /** 영구결번을 받았으면 점수 옆에 세우는 결번 유니폼. */
   jersey: JerseyArt | null;
   /** T-11-865d 바닥 줄에 웹 주소를 싣지 않는다(SNS 이미지에 주소 금지, 오늘의 커리어 카드). */
@@ -69,8 +118,24 @@ export interface ShareCardData {
 }
 
 /** 공유 이미지는 남에게 보이므로 유저가 바꾼 대회·수상 이름(T-11-647) 대신 원래 이름으로 싣는다. */
-export function shareCardData(v: LegendView, titleId: string | null | undefined): ShareCardData {
-  return withDefaultNames(() => buildShareCardData(v, titleId));
+export function shareCardData(
+  v: LegendView,
+  titleId: string | null | undefined,
+  /** 엔딩을 고르는 함수(careerEnding.ts endingOf). 문구를 따로 불러오므로 화면이 넘긴다. */
+  endingOf?: (v: LegendView) => { name: string | null; line: string } | null,
+): ShareCardData {
+  return withDefaultNames(() => {
+    const c = buildShareCardData(v, titleId);
+    const e = endingOf?.(v);
+    if (!e) return c;
+    const note = c.style
+      ? `${c.style.icon} ${c.style.name}`
+      : c.honours
+          .slice(0, 2)
+          .map((h) => (h.count === '×1' ? h.name : `${h.name} ${h.count}`))
+          .join(' · ') || null;
+    return { ...c, ending: { name: e.name, line: e.line, note } };
+  });
 }
 
 function buildShareCardData(v: LegendView, titleId: string | null | undefined): ShareCardData {

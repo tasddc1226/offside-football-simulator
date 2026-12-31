@@ -565,7 +565,9 @@ it.each(['major', 'often', 'auto'] as const)(
         }
       }
       // 은퇴가 실제로 남긴 기록(업로드 본문)으로 센다.
-      expect(LegendSnapshotSchema.parse(end?.detail)).toEqual(retired(s));
+      const { fin, ...detail } = LegendSnapshotSchema.parse(end?.detail);
+      expect(detail).toEqual(retired(s));
+      expect(fin?.from).toBe(18);
       const ch = careerChapters(s);
       expect(told(s)).toEqual(
         ch.map((c) =>

@@ -43,14 +43,14 @@ apps/packages에서 gtag·dataLayer·Google Analytics/GTM 식별자·Cloudflare 
 `position`(FW/MF/DF/GK), `player_trait`(early/late/iron/star), `balance_version`을 붙인다.
 값은 고정 열거형/버전으로 제한하고 모르는 값은 `unknown`으로 처리한다.
 
-| 이벤트                      | 발생 조건                                                          | 범위·중복 규칙                               | 추가 값                                              |
-| --------------------------- | ------------------------------------------------------------------ | -------------------------------------------- | ---------------------------------------------------- |
-| `page_view`                 | 최초 화면과 주요 화면의 실제 전환                                  | 하나의 전환에서 1회. 재렌더는 제외           | 정규화한 화면 URL·제목                               |
-| `career_start`              | startCareer가 새 상태를 만들고 저장을 시도한 후 게임 화면으로 전환 | 커리어당 1회. 후보 뽑기·이어서 하기는 제외   | `start_context`, `position_changed`, `trait_changed` |
-| `first_season_complete`     | 새 커리어의 첫 시즌 종료 기록이 생성됨                             | 커리어당 1회. 학교 마지막 시즌도 포함        | `career_origin`                                      |
-| `career_retire`             | doRetire에서 실제 은퇴 기록 생성                                   | 커리어당 1회. 옛 기록 소급 업로드·조회 제외  | `career_origin`, `completed_seasons_bucket`          |
-| `career_share_click`        | 활성 공유 버튼의 사용자 클릭                                       | 비활성 중 재클릭 제외. 별도 재시도는 새 시도 | `share_method=pending` (T-11-668 전: `copy_link`)    |
-| `career_share_copy_success` | 해당 시도의 clipboard write가 resolve                              | 시도당 1회. 실패/수동 복사 안내는 제외       | `share_method=copy_link`                             |
+| 이벤트                      | 발생 조건                                                          | 범위·중복 규칙                               | 추가 값                                               |
+| --------------------------- | ------------------------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------- |
+| `page_view`                 | 최초 화면과 주요 화면의 실제 전환                                  | 하나의 전환에서 1회. 재렌더는 제외           | 정규화한 화면 URL·제목                                |
+| `career_start`              | startCareer가 새 상태를 만들고 저장을 시도한 후 게임 화면으로 전환 | 커리어당 1회. 후보 뽑기·이어서 하기는 제외   | `start_context`, `position_changed`, `trait_changed`  |
+| `first_season_complete`     | 새 커리어의 첫 시즌 종료 기록이 생성됨                             | 커리어당 1회. 학교 마지막 시즌도 포함        | `career_origin`                                       |
+| `career_retire`             | doRetire에서 실제 은퇴 기록 생성                                   | 커리어당 1회. 옛 기록 소급 업로드·조회 제외  | `career_origin`, `completed_seasons_bucket`, `ending` |
+| `career_share_click`        | 활성 공유 버튼의 사용자 클릭                                       | 비활성 중 재클릭 제외. 별도 재시도는 새 시도 | `share_method=pending` (T-11-668 전: `copy_link`)     |
+| `career_share_copy_success` | 해당 시도의 clipboard write가 resolve                              | 시도당 1회. 실패/수동 복사 안내는 제외       | `share_method=copy_link`                              |
 
 새 커리어 시작은 별도 이벤트를 또 보내지 않고 `career_start.start_context`로 구분한다:
 `first_observed`, `after_retirement`, `replace_active`, `unknown`.

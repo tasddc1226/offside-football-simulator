@@ -152,7 +152,7 @@ describe('career boundaries', () => {
     s.career.push({});
     tab.firstSeason(s);
     s.retired = true;
-    tab.retire(s);
+    tab.retire(s, 'one');
     h.tracker.retire(s);
     expect(h.events.map((e) => e.name)).toEqual([
       'career_start',
@@ -160,6 +160,7 @@ describe('career boundaries', () => {
       'career_retire',
     ]);
     expect(h.events[1]?.params.career_origin).toBe('observed_start');
+    expect(h.events[2]?.params.ending).toBe('one');
     expect(JSON.stringify(h.events)).not.toContain(s.cid);
   });
   it('consumes after_retirement once; replacement has its own context', () => {

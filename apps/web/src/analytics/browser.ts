@@ -394,8 +394,8 @@ export const analytics = {
     if (s.career.length === 1) trackMeta('FirstSeason');
     metric(() => playerMetrics.season());
   },
-  retire: (s: Career) => {
-    tracker?.retire(s);
+  retire: (s: Career, ending?: string) => {
+    tracker?.retire(s, ending);
     const cid = s.cid;
     metric(() => playerMetrics.retire(cid));
   },

@@ -9,6 +9,7 @@ export const legend: Translation<LegendMsgs> = {
   scoreMore: '詳細',
   scoreMoreLabel: '查看傳奇分數的詳細組成',
   worth: '退役身價',
+  endingsSeen: (p) => `目前看過${p.n}種結局`,
   clubsLabel: '效力過的俱樂部',
   peakValue: (p) => `最高身價 ${p.value} · ${p.season} ${p.club}`,
   peakOvr: (p) => `最高 OVR ${p.peak}`,

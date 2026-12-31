@@ -1,0 +1,30 @@
+{
+  "id": "career-endings-0118",
+  "availability": "web-app",
+  "title": "선수마다 다른 엔딩",
+  "items": [
+    "은퇴하면 그 선수의 기록에 맞는 엔딩 이름과 한 문장이 나와요. 레전드 점수와 등급은 그대로예요.",
+    "예전에 은퇴한 선수의 상세 화면과 공유 이미지에서도 볼 수 있어요."
+  ],
+  "en": {
+    "title": "An ending for every player",
+    "items": [
+      "When a player retires, you now get an ending title and a line drawn from that career. Legend scores and grades stay the same.",
+      "Endings also show up on the pages and share images of players who already retired."
+    ]
+  },
+  "ja": {
+    "title": "選手ごとに違う結末",
+    "items": [
+      "引退すると、その選手の記録に合った結末の名前と一文が表示されます。レジェンドスコアと等級はそのままです。",
+      "すでに引退した選手の詳細画面とシェア画像でも見られます。"
+    ]
+  },
+  "zh": {
+    "title": "每位球員都有自己的結局",
+    "items": [
+      "球員退役時，會依照生涯紀錄顯示結局名稱和一句話。傳奇分數與等級不變。",
+      "已經退役的球員，也能在詳細頁面和分享圖片上看到。"
+    ]
+  }
+}

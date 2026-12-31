@@ -3,8 +3,8 @@ import type { PlayStyle } from '@offside/contracts';
 import { STYLE_COUNTERS } from '@offside/contracts/play-style';
 import type { CareerRecord, LegendSource } from '@offside/game/types';
 import type { LegendView } from './state.js';
-import { setCustomNames } from '@offside/game/i18n/names';
-import { shareCardData, shareCardKey } from './shareCard.js';
+import { setCustomNames, tn } from '@offside/game/i18n/names';
+import { shareCardData, shareCardKey, wrapText } from './shareCard.js';
 
 const season = (
   year: number,
@@ -190,5 +190,38 @@ describe('T-11-647 유저가 바꾼 이름', () => {
     } finally {
       setCustomNames({});
     }
+  });
+});
+
+describe('T-11-992 엔딩 칸', () => {
+  const career = [season(2027, 'A', 'K리그1')];
+  const ending = () => ({ name: '유일한 홈', line: '한 문장입니다.' });
+
+  it('엔딩을 넘기면 이름과 문장을 싣고 성향은 아래 한 줄로 남긴다', () => {
+    const c = shareCardData(view(career, {}, true), null, ending);
+    expect(c.ending).toMatchObject({ name: '유일한 홈', line: '한 문장입니다.' });
+    expect(c.ending!.note).toBe(`${c.style!.icon} ${c.style!.name}`);
+  });
+  it('엔딩이 없거나 못 불러왔으면 지금 카드 그대로다', () => {
+    const v = view(career, {}, true);
+    expect(shareCardData(v, null, () => null)).toEqual(shareCardData(v, null));
+    expect(shareCardData(v, null)).not.toHaveProperty('ending');
+  });
+  it('유저가 바꾼 이름이 아니라 원래 이름으로 문장을 만든다', () => {
+    setCustomNames({ A: '내 구단' });
+    try {
+      const c = shareCardData(view(career), null, (v) => ({ name: null, line: tn(v.lastClub) }));
+      expect(c.ending!.line).toBe('A');
+    } finally {
+      setCustomNames({});
+    }
+  });
+  it('띄어쓰기 · 글자 단위로 줄을 나누고, 줄 처음에 마침표가 오지 않는다', () => {
+    const w = (s: string) => s.length;
+    expect(wrapText('one two three four', 9, 3, w)).toEqual(['one two', 'three', 'four']);
+    expect(wrapText('川崎でプレーしました。', 5, 3, w)).toEqual(['川崎でプ', 'レーしまし', 'た。']);
+    expect(wrapText('aa bb cc dd', 2, 2, w).at(-1)).toMatch(/…$/);
+    for (const row of wrapText('在FC東京藍紅出賽100場，其中20場零封。', 7, 9, w))
+      expect(row).not.toMatch(/^[，。]/);
   });
 });

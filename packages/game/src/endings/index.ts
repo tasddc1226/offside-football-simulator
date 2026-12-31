@@ -8,8 +8,9 @@
 //     0~1의 고정 값, 무게 = 층 배수 / √common. 무게가 클수록(삶의 모양일수록, 드물수록) 자주 이긴다.
 // 순서표가 아니므로 뒤에 적은 엔딩도 굶지 않는다. 새 엔딩을 더해도 그 엔딩이 이긴 기록만 바뀐다.
 import type { LegendSnapshot } from '@offside/contracts';
+import type { Translation } from '@offside/contracts/i18n';
 import { hashStr } from '../hash.js';
-import { gEndingsKo } from '../i18n/draft/gEndings.js';
+import type { GEndingsMsgs } from '../i18n/ko/gEndings.js';
 import { tn } from '../i18n/names.js';
 import { endingFacts, type EndingFacts } from './facts.js';
 import { ENDINGS, type EndingCat, type EndingDef, type EndingId } from './table.js';
@@ -24,10 +25,8 @@ export interface CareerEnding {
   name: string | null;
   line: string;
 }
-export interface EndingOptions {
-  /** 오너가 아직 확정하지 않은 초안까지 고른다(측정 · 목록 작성용). 화면에서는 켜지 않는다. */
-  drafts?: boolean;
-}
+/** 한 언어의 엔딩 문구. 어느 언어를 넘겨도 고르는 엔딩은 같다(endings/load.ts가 지금 언어 것을 불러온다). */
+export type EndingTexts = Translation<GEndingsMsgs>;
 
 const LAYER_WEIGHT = { 1: 1, 2: 4, 3: 1 } as const;
 /** 기록마다 고정된 글자. 이름 · 문구 · 언어 · 나중에 붙는 필드가 바뀌어도 그대로인 경기 숫자만 쓴다. */
@@ -48,37 +47,42 @@ const score = (e: EndingDef, key: string) =>
     ),
   );
 
-const T = gEndingsKo as unknown as Record<string, string | ((p: object) => string)>;
-const lineOf = (key: string, p: object) => (T[`${key}_l`] as (p: object) => string)(p);
+const textOf = (T: EndingTexts, key: string) => (T as unknown as Record<string, string>)[key]!;
+const lineOf = (T: EndingTexts, key: string, p: object) =>
+  (T as unknown as Record<string, (p: object) => string>)[`${key}_l`]!(p);
 
 /** 맞는 엔딩이 없을 때의 문장. 마지막 시즌에 소속팀이 우승했으면 그 우승을 말한다. */
-function baseLine(f: EndingFacts): string {
+function baseLine(f: EndingFacts, T: EndingTexts): string {
   const z = f.last;
-  if (!f.main || !z) return lineOf('baseOld', { age: f.age, club: tn(f.d.lastClub) });
+  if (!f.main || !z) return lineOf(T, 'baseOld', { age: f.age, club: tn(f.d.lastClub) });
   const w = f.clubWins
     .filter((x) => x.year === z.year && f.d.career.at(-1)!.year === z.year)
     .at(-1);
   return w
-    ? lineOf('baseWin', { t: w.T, n: f.n, apps: f.apps })
-    : lineOf('base', { n: f.n, apps: f.apps, club: f.main.C, k: f.main.n });
+    ? lineOf(T, 'baseWin', { t: w.T, n: f.n, apps: f.apps })
+    : lineOf(T, 'base', { n: f.n, apps: f.apps, club: f.main.C, k: f.main.n });
 }
 
 /** 맞는 엔딩 모두, 먼저 뽑히는 순서로. */
-export function matchEndings(d: LegendSnapshot, o: EndingOptions = {}): CareerEnding[] {
+export function matchEndings(d: LegendSnapshot, T: EndingTexts): CareerEnding[] {
   const f = endingFacts(d);
   const key = recordKey(d);
   return ENDINGS.flatMap((e) => {
-    if (e.status === 'draft' && !o.drafts) return [];
     const p = e.match(f);
     return p ? [{ e, p, first: e.layer === 1 ? 0 : 1, score: score(e, key) }] : [];
   })
     .sort((a, b) => a.first - b.first || a.score - b.score)
-    .map(({ e, p }) => ({ id: e.id, cat: e.cat, name: T[e.id] as string, line: lineOf(e.id, p) }));
+    .map(({ e, p }) => ({ id: e.id, cat: e.cat, name: textOf(T, e.id), line: lineOf(T, e.id, p) }));
 }
 
-/** 이 은퇴 기록의 엔딩 하나. */
-export function pickEnding(d: LegendSnapshot, o: EndingOptions = {}): CareerEnding {
+/**
+ * 이 은퇴 기록의 엔딩 하나. 은퇴할 때 정한 엔딩(`d.ending`)이 있으면 그것이다 — 뒤에 엔딩을 더해도 이미 은퇴한 선수의
+ * 엔딩이 바뀌지 않는다. 이 버전이 모르는 id거나 문장에 넣을 값이 없으면 다시 고른다.
+ */
+export function pickEnding(d: LegendSnapshot, T: EndingTexts): CareerEnding {
+  const all = matchEndings(d, T);
   return (
-    matchEndings(d, o)[0] ?? { id: null, cat: null, name: null, line: baseLine(endingFacts(d)) }
+    (d.ending ? all.find((e) => e.id === d.ending) : undefined) ??
+    all[0] ?? { id: null, cat: null, name: null, line: baseLine(endingFacts(d), T) }
   );
 }

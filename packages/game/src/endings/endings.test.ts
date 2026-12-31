@@ -1,7 +1,14 @@
 import { LegendSnapshotSchema, type LegendSnapshot } from '@offside/contracts';
-import { describe, expect, it } from 'vitest';
+import { setLocale } from '@offside/contracts/i18n';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { playCareer } from '../__fixtures__/play-career.js';
-import { gEndingsKo } from '../i18n/draft/gEndings.js';
+import { gEndings as en } from '../i18n/en/gEndings.js';
+import { en as enPack } from '../i18n/en/index.js';
+import { gEndings as ja } from '../i18n/ja/gEndings.js';
+import { ja as jaPack } from '../i18n/ja/index.js';
+import { gEndingsKo } from '../i18n/ko/gEndings.js';
+import { gEndings as zh } from '../i18n/zh/gEndings.js';
+import { zh as zhPack } from '../i18n/zh/index.js';
 import { gLegacyText } from '../i18n/ko/gLegacy.js';
 import { gLegendText } from '../i18n/ko/gLegend.js';
 import { gManagerText } from '../i18n/ko/gManager.js';
@@ -10,8 +17,12 @@ import { gTitlesText } from '../i18n/ko/gTitles.js';
 import { legendSnapshot } from '../legend.js';
 import { getActiveRng } from '../rng.js';
 import { TITLES } from '../titles.js';
-import { matchEndings, pickEnding } from './index.js';
-import { ENDINGS } from './table.js';
+import { endingPicker, loadEndings } from './load.js';
+import { matchEndings as matchIn, pickEnding as pickIn, type EndingTexts } from './index.js';
+import { ENDINGS, type EndingDef } from './table.js';
+
+const matchEndings = (d: LegendSnapshot) => matchIn(d, gEndingsKo);
+const pickEnding = (d: LegendSnapshot) => pickIn(d, gEndingsKo);
 
 type Row = LegendSnapshot['career'][number];
 /** 구단 · 리그 · 시즌 수로 만든 시즌들. 나이는 첫 줄이 19세다. */
@@ -59,7 +70,7 @@ const lineOf = (d: LegendSnapshot, id: string) => matchEndings(d).find((e) => e.
 const A = '서울 스칼렛';
 const names = ENDINGS.map((e) => gEndingsKo[e.id]);
 
-describe('확정 엔딩 8개', () => {
+describe('엔딩 문장', () => {
   it.each<[string, LegendSnapshot, string]>([
     [
       'one',
@@ -115,15 +126,14 @@ describe('확정 엔딩 8개', () => {
   ])('%s', (id, d, line) => {
     expect(lineOf(d, id)).toBe(line);
   });
-
-  it('확정 id는 그대로다', () => {
-    expect(ENDINGS.filter((e) => e.status === 'approved').map((e) => e.id)).toEqual(
-      ['one', 'short', 'rehab', 'notro', 'late', 'climb', 'nomad', 'cap0'], // 바꾸거나 다시 쓰지 않는다
-    );
-  });
 });
 
 describe('기본 문장', () => {
+  // 186개 가운데 하나도 안 맞는 기록은 드물어서, 표를 비우고 본다.
+  const table = ENDINGS as EndingDef[];
+  let kept: EndingDef[] = [];
+  beforeEach(() => void (kept = table.splice(0)));
+  afterEach(() => void table.push(...kept));
   const two = career([A, 'K리그1', 9], ['나', 'K리그1', 3]);
   it('맞는 엔딩이 없으면 이름 없이 기록만 말한다', () => {
     const d = record(two, { trophies: [cup(2031, A)] });
@@ -140,7 +150,7 @@ describe('기본 문장', () => {
     );
   });
   it('시즌 기록이 없는 옛 기록도 한 문장이 나온다', () => {
-    expect(pickEnding(record([], { age: 35 }), { drafts: true }).line).toBe(
+    expect(pickEnding(record([], { age: 35 })).line).toBe(
       `35세, ${A}에서 마지막 휘슬이 울렸습니다.`,
     );
   });
@@ -153,31 +163,40 @@ describe('고르는 규칙', () => {
     const rng = getActiveRng().getState();
     for (const d of real) {
       const before = JSON.stringify(d);
-      const a = pickEnding(d, { drafts: true });
+      const a = pickEnding(d);
       // 서버를 다녀온 기록(스키마가 키 순서를 바꾼다)도 같다.
-      expect(pickEnding(LegendSnapshotSchema.parse(JSON.parse(before)), { drafts: true })).toEqual(
-        a,
-      );
+      expect(pickEnding(LegendSnapshotSchema.parse(JSON.parse(before)))).toEqual(a);
       expect(JSON.stringify(d)).toBe(before);
     }
     expect(getActiveRng().getState()).toEqual(rng);
   });
 
-  it('초안은 켜지 않으면 나오지 않는다', () => {
-    const ok = new Set(ENDINGS.filter((e) => e.status === 'approved').map((e) => e.id));
-    for (const d of real) for (const e of matchEndings(d)) expect(ok.has(e.id!)).toBe(true);
+  it('은퇴할 때 정한 엔딩이 있으면 그대로 쓰고, 모르는 id면 다시 고른다', () => {
+    for (const d of real) {
+      const all = matchEndings(d);
+      const last = all.at(-1)!;
+      expect(pickEnding({ ...d, ending: last.id! })).toEqual(last);
+      expect(pickEnding({ ...d, ending: 'someday' })).toEqual(all[0]);
+    }
+  });
+
+  it('은퇴 이유 · 부상 기록이 붙어도 엔딩은 같다', () => {
+    for (const d of real)
+      expect(pickEnding({ ...d, fin: { why: 'own', from: 18, inj: [{ y: 2030, n: 9 }] } })).toEqual(
+        pickEnding(d),
+      );
   });
 
   it('아주 드문 일은 다른 엔딩보다 먼저다', () => {
     const d = record(career([A, 'K리그1', 6], ['나', 'K리그1', 2], [A, 'K리그1', 2]));
-    expect(pickEnding(d, { drafts: true }).id).toBe('firstHome');
+    expect(pickEnding(d).id).toBe('firstHome');
   });
 
   it('커리어마다 엔딩이 갈리고 문장에 빈 값이 없다', () => {
-    const got = real.map((d) => pickEnding(d, { drafts: true }).id);
+    const got = real.map((d) => pickEnding(d).id);
     expect(new Set(got).size).toBeGreaterThanOrEqual(15);
     for (const d of real)
-      for (const e of matchEndings(d, { drafts: true }))
+      for (const e of matchEndings(d))
         expect(e.line).not.toMatch(/undefined|NaN|null|\[object|월드컵|FIFA|\(으\)/);
   });
 
@@ -186,7 +205,7 @@ describe('고르는 규칙', () => {
       career([A, 'K리그1', 4], ['김천 상무', 'K리그2', 1, { clubId: 'sangmu' }], [A, 'K리그1', 5]),
       { trophies: [{ year: 2034, t: 'K리그2 우승', club: '김천 상무', clubId: 'sangmu' }] },
     );
-    const ids = matchEndings(d, { drafts: true }).map((e) => e.id);
+    const ids = matchEndings(d).map((e) => e.id);
     expect(ids).not.toContain('single');
     expect(ids).not.toContain('notro');
   });
@@ -214,5 +233,55 @@ describe('엔딩 목록', () => {
     );
     expect(taken.size).toBeGreaterThan(100);
     expect(names.filter((n) => taken.has(n))).toEqual([]);
+  });
+});
+
+describe('네 언어', () => {
+  afterEach(() => setLocale('ko'));
+  const LANGS = [
+    ['en', en, enPack],
+    ['ja', ja, jaPack],
+    ['zh', zh, zhPack],
+  ] as const;
+  const dict = (t: EndingTexts) => t as unknown as Record<string, string | ((p: object) => string)>;
+  /** 문장이 쓰는 자리표시자 이름. */
+  const slots = (f: unknown) => [...new Set(String(f).match(/\bp\.\w+/g))].sort();
+
+  it.each(LANGS)('%s: 186개가 빠짐없이 있고 자리표시자가 같다', (_, t) => {
+    expect(ENDINGS).toHaveLength(186);
+    const [a, b] = [dict(gEndingsKo), dict(t)];
+    expect(Object.keys(b).sort()).toEqual(Object.keys(a).sort());
+    for (const k of Object.keys(a)) {
+      expect(typeof b[k], k).toBe(typeof a[k]);
+      expect(slots(b[k]), k).toEqual(slots(a[k]));
+      expect(String(b[k]), k).not.toMatch(/[가-힣]/);
+    }
+    const names = ENDINGS.map((e) => b[e.id]);
+    expect(new Set(names).size).toBe(186);
+  });
+
+  it('언어가 달라도 같은 엔딩이고, 문장에 한글이나 빈 값이 없다', () => {
+    const real = Array.from({ length: 24 }, (_, i) => legendSnapshot(playCareer(i)));
+    const ko = real.map((d) => matchEndings(d).map((e) => e.id));
+    for (const [lang, t, pack] of LANGS) {
+      setLocale(lang, pack);
+      real.forEach((d, i) => {
+        const got = matchIn(d, t);
+        expect(got.map((e) => e.id)).toEqual(ko[i]);
+        for (const e of got)
+          expect(e.line).not.toMatch(/[가-힣]|undefined|NaN|null|\[object| {2}|\bthe the\b/i);
+      });
+    }
+  });
+
+  it('지금 언어의 문구를 불러오고, 언어가 바뀌면 다시 불러온다', async () => {
+    const d = legendSnapshot(playCareer(3));
+    expect((await loadEndings())!(d)).toEqual(pickIn(d, gEndingsKo));
+    for (const [lang, t, pack] of LANGS) {
+      setLocale(lang, pack);
+      expect(endingPicker()).toBeNull();
+      expect((await loadEndings())!(d)).toEqual(pickIn(d, t));
+      expect(endingPicker()).not.toBeNull();
+    }
   });
 });

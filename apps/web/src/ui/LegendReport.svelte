@@ -168,6 +168,7 @@
       <span class="pill">{L.peakOvr({ peak: v.peak })}</span>
       {#if rnGranted}<span class="pill pill-rn" data-legend-rn-pill title={L.rnPillTitle({ club: tn(rnGranted.club), number: rnGranted.number })}>{L.rnPill({ club: tn(rnGranted.club), number: rnGranted.number })}</span>{/if}
     </div>
+    {#if d}{#await import('./CareerEnding.svelte') then { default: Ending }}<Ending {v} fresh={!!fresh} {playing} />{:catch}{/await}{/if}
     {#if clubs.length}
       <ol class="film-clubs" class:credit-late={playing} aria-label={L.clubsLabel} data-legend-clubs>
         {#each clubs as c, i (i)}

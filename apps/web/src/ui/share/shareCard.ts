@@ -4,11 +4,14 @@ import {
   CARD_H,
   CARD_W,
   CLUB_ROW_TOP,
+  ENDING,
   cardBrand,
   clubRowLayout,
+  endingBlock,
   lowerBlockY,
   statsTop,
   tagline,
+  wrapText,
   type ShareCardData,
 } from '@offside/app-core/shareCard';
 import { clubById, clubByName } from '@offside/game/clubs';
@@ -46,6 +49,8 @@ const F = {
   crestName: `600 24px ${BODY}`,
   styleName: `700 52px ${BODY}`,
   note: `400 30px ${BODY}`,
+  endingName: `700 ${ENDING.name}px ${BODY}`,
+  endingNote: `600 ${ENDING.note}px ${BODY}`,
   brand: `700 36px ${BODY}`,
   tagline: `400 26px ${BODY}`,
   url: `600 36px ${DISPLAY}`,
@@ -67,10 +72,13 @@ export async function loadCardFonts(c: ShareCardData) {
     ...c.pills.map((p) => p.text + (p.tail ?? '')),
     ...c.stats.map((s) => s.label),
     ...c.clubs.map((k) => k.name),
+    c.ending?.name,
+    c.ending?.line,
+    c.ending?.note,
     c.style?.name,
     c.style?.best ?? c.style?.line,
     ...c.honours.map((h) => h.name),
-    `${cardBrand()} ${tagline()} offside-lab.com LEGEND SCORE HONOURS HOW I PLAYED ×0123456789`,
+    `${cardBrand()} ${tagline()} offside-lab.com LEGEND SCORE HONOURS HOW I PLAYED THE ENDING ×0123456789`,
   ].join('');
   await Promise.all(Object.values(F).map((f) => document.fonts.load(f, sample).catch(() => [])));
 }
@@ -247,9 +255,33 @@ export function drawShareCard(
     text(s.label, x, sy + 128, F.statLabel, C.muted);
   });
 
+  // 엔딩 이름과 문장(성향 · 대표 우승은 아래 한 줄) — 기록 아래~바닥 줄 사이 가운데. 앱 ShareCardView와 같은 줄 높이다.
+  if (c.ending) {
+    const { name, line, note } = c.ending;
+    ctx.font = F.note;
+    const rows = wrapText(line, inner, ENDING.lines, (s) => ctx.measureText(s).width);
+    const { top, bottom } = endingBlock(c);
+    const h =
+      ENDING.headH +
+      (name ? ENDING.nameH : 0) +
+      rows.length * ENDING.lineH +
+      (note ? ENDING.noteH : 0);
+    let y = (top + bottom - h) / 2;
+    /** 높이 lh인 줄에 글자 크기 size를 세로 가운데로 놓는 baseline. */
+    const put = (lh: number, size: number) => {
+      const at = y + lh / 2 + size * 0.35;
+      y += lh;
+      return at;
+    };
+    spaced('THE ENDING', put(ENDING.headH, ENDING.head), F.heading, C.gold, 6);
+    if (name) text(name, mid, put(ENDING.nameH, ENDING.name), F.endingName, C.ink, { max: inner });
+    for (const s of rows) text(s, mid, put(ENDING.lineH, ENDING.line), F.note, C.muted);
+    if (note) text(note, mid, put(ENDING.noteH, ENDING.note), F.endingNote, C.ink, { max: inner });
+  }
+
   // 플레이 성향(없으면 대표 우승) — 기록 아래~바닥 줄 사이 가운데.
   let y = lowerBlockY(c);
-  if (c.honours.length) {
+  if (!c.ending && c.honours.length) {
     spaced(c.honoursHead ?? 'HONOURS', y, F.heading, C.gold, 6);
     y += 56;
     for (const h of c.honours) {
@@ -260,7 +292,7 @@ export function drawShareCard(
   }
 
   // 플레이 성향
-  if (c.style) {
+  if (!c.ending && c.style) {
     spaced('HOW I PLAYED', y, F.heading, C.gold, 6);
     text(`${c.style.icon} ${c.style.name}`, mid, y + 70, F.styleName, C.ink, { max: inner });
     text(c.style.best ?? c.style.line, mid, y + 120, F.note, C.muted, { max: inner });
