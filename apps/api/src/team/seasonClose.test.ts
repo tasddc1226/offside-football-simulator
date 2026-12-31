@@ -84,7 +84,7 @@ describe('T-11-128 시즌 결산', () => {
 
   async function closeAll() {
     const steps: string[] = [];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 20; i++) {
       const r = await runSeasonClose(ctx.db, new Date().toISOString());
       if (!r) break;
       steps.push(r.step);
@@ -116,6 +116,34 @@ describe('T-11-128 시즌 결산', () => {
       rows.map((row) => [row.profile_id, JSON.parse(row.stats_json).stats.goals]),
     );
     expect(totals).toEqual({ [a.profileId]: 12, [b.profileId]: 34 });
+  });
+
+  it('T-11-1011 한 cron에서 통계 묶음을 이어 처리하고, 뒤 묶음이 실패해도 끝낸 묶음은 남는다', async () => {
+    for (const goals of [1, 2, 3]) {
+      const owner = await issueGoogleCookie(ctx);
+      await addCareer(owner.profileId, { goals });
+    }
+    const now = new Date().toISOString();
+    await runSeasonClose(ctx.db, now, 1, 2);
+    const ids = (
+      await ctx.db.all<{ profile_id: string }>(
+        sql`select profile_id from owner_season_records where season = 0 order by profile_id`,
+      )
+    ).map((r) => r.profile_id);
+    // 두 묶음째의 통계 쓰기만 실패시킨다.
+    const run = ctx.db.run.bind(ctx.db);
+    let writes = 0;
+    const spy = vi.spyOn(ctx.db, 'run').mockImplementation(((query: Parameters<typeof run>[0]) => {
+      if (++writes === 2) throw new Error('D1 DB is overloaded');
+      return run(query);
+    }) as typeof ctx.db.run);
+    await expect(runSeasonClose(ctx.db, now, 1, 2)).rejects.toThrow('overloaded');
+    spy.mockRestore();
+    expect(await closeStateOf(ctx.db, 0)).toMatchObject({ step: 'stats', statsAfter: ids[0] });
+    // 다음 cron은 둘째 묶음부터 두 묶음을 이어서 끝낸다.
+    await runSeasonClose(ctx.db, now, 1, 2);
+    expect(await closeStateOf(ctx.db, 0)).toMatchObject({ step: 'stats', statsAfter: ids[2] });
+    expect((await runSeasonClose(ctx.db, now, 1, 2))?.next).toBe('ach');
   });
 
   it('개막 시각까지의 기록으로 프리시즌을 굳히고 휘장을 준다', async () => {
@@ -159,6 +187,9 @@ describe('T-11-128 시즌 결산', () => {
       'stats',
       'stats',
       'ach',
+      // T-11-1011 팀 · 업적 · 명예의 전당 순위를 한 번에 하나씩 매긴다.
+      'ranks',
+      'ranks',
       'ranks',
       'honors',
       'specials',
