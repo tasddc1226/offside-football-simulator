@@ -20,7 +20,7 @@ export const owner: Translation<OwnerMsgs> = {
   valueInfoFallback:
     'If that season has no market value, the most valuable professional season is used. Without professional records, the base value is ₩100 million.',
   valueInfoExcluded:
-    'Enhanced cards add their enhancement value (half the average cost to reach that level), the same amount added to their transfer market price range. Listing prices and legend scores are not added directly.',
+    'Enhanced cards add their enhancement value (half of a fixed reference cost), the same amount added to their transfer market price range. Listing prices and legend scores are not added directly.',
   valueInfoGuest:
     'When signed out, this is the total base value of retired players from the current season stored on this device.',
   profileEdit: 'Edit profile',
