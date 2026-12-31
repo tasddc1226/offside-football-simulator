@@ -28,11 +28,6 @@ pnpm workspaces + Turborepo 모노레포. Node ≥22.13, TypeScript strict. 게�
 ```bash
 # 루트 스크립트(lint:deps · lint:i18n · format 등)는 package.json을 본다.
 
-# 단일 패키지 테스트
-pnpm --filter @offside/web test
-pnpm --filter @offside/api test
-pnpm --filter @offside/contracts test
-
 # e2e (apps/web, Playwright)
 pnpm --filter @offside/web e2e
 pnpm --filter @offside/web exec playwright test e2e/career.spec.ts   # 단일 spec
@@ -50,13 +45,6 @@ pnpm --filter @offside/fulltime-sim analyze
 
 ## 주요 구성 요소
 
-- **`packages/game/src`**: 게임 로직 배럴(`index.ts`). data → rng → attributes →
-  engine → events-data → events → stories → military → realevents →
-  positional → national → comps → season 순서로 로드된다. 시드 RNG
-  (`RngSaveState`)는 세이브 상태 안에 저장돼 저장/재개 후에도 이어진다.
-- **`packages/app-core/src/api`**: 웹·앱 공통 API. `client.ts`는 호환 export, `transport.ts`는 요청·캐시·세션,
-  `profile.ts`·`public.ts`는 도메인 조회/쓰기다. GET은 `cachedGet`으로 부른다. 시즌·은퇴 업로드 큐는
-  `packages/app-core/src/outbox.ts`이며 웹 `sync/outbox.ts`는 어댑터다.
 - **`apps/api`**: 세션 지연 조회(`middleware/session.ts`의 `resolveSession`), 익명 프로필 1급 +
   Google 로그인은 복구·기기 이동 수단(`profile/`, `auth/`). D1 스키마는
   `db/schema.ts`, 마이그레이션은 `migrations/`(`0015`가 원작 게임 테이블을 드롭한 뒤
@@ -65,11 +53,6 @@ pnpm --filter @offside/fulltime-sim analyze
   마이그레이션은 drizzle-kit generate 산출물을 커밋한다(`db:check`로 검증).
 - **`apps/mobile`**: Expo · React Native 앱. 화면은 `src/screens`, 상태는 valtio(`src/store`).
   JS만 바뀐 변경은 운영 배포 때 EAS OTA로 나가고, 네이티브 변경은 스토어 빌드가 필요하다.
-- **`packages/app-core`**: 웹 · 앱 공통 화면 로직과 다국어 사전(`src/i18n/{ko,en,ja,zh}`).
-- **`packages/contracts`**: API 요청·응답 Zod 스키마와 밸런스 스펙
-  (`@offside/contracts/balance`, zod 없는 서브패스).
-- **`tooling/fulltime-sim`**: 헤드리스 밸런스 시뮬레이터. `packages/game/src/*`
-  ES 모듈을 DOM 없이 그대로 import해 대량 커리어를 시뮬레이션한다.
 
 탐색 진입점·책임 경계·빠른 검증 명령은 [코드 탐색과 리팩터링](docs/operations/code-navigation.md)을 본다.
 
@@ -133,10 +116,8 @@ pnpm --filter @offside/fulltime-sim analyze
 
 ## 운영 DB 마이그레이션 규칙 (2026-11-08, T-11-663 장애)
 
-D1은 마이그레이션이 도는 동안 운영 DB가 다른 요청을 받지 못한다. 2026-11-08 01:16 KST에 `careers` 인덱스
-14개를 한 마이그레이션에서 다시 만들다가 30초 만에 DB가 리셋됐고(7429), 5분 동안 오류 390건 · 평균 응답 44초가 났다.
-마이그레이션은 실제로 적용됐는데 배포는 실패로 멈춰, 옛 코드가 새 인덱스를 만나 명예의 전당이 503을 냈다.
-세부 절차는 [운영 배포 런북](docs/operations/production-release.md)의 "운영 DB 마이그레이션"을 본다.
+D1은 마이그레이션이 도는 동안 운영 DB가 다른 요청을 받지 못한다(2026-11-08 운영 장애). 배경과 세부 절차는
+[운영 배포 런북](docs/operations/production-release.md)의 "운영 DB 마이그레이션"을 본다.
 
 - **큰 테이블 인덱스는 한 번에 조금씩.** 수십만 행 이상인 표(`careers` · `career_seasons` · `cards` · `team_matches` 등)에
   인덱스를 만들거나 다시 만드는 마이그레이션은 한 배포에 2개까지만 넣는다. 더 필요하면 배포를 나눈다.
@@ -145,10 +126,8 @@ D1은 마이그레이션이 도는 동안 운영 DB가 다른 요청을 받지 �
 - **확장 → 전환 → 정리.** 한 배포에서 옛 코드와 새 스키마, 새 코드와 옛 스키마가 모두 돌아야 한다. 인덱스의 열 · 조건(부분
   인덱스)을 바꿀 때는 같은 이름을 DROP 후 CREATE하지 않는다. 새 이름으로 추가 → 새 이름을 쓰는 코드 배포 → 다음 배포에서
   옛 인덱스 삭제 순서로 나눈다. `INDEXED BY`로 이름을 박아 둔 인덱스는 반드시 이렇게 한다.
-- **마이그레이션 실패는 실제 상태부터 본다.** 배포의 마이그레이션 단계가 실패하면 운영 D1의 `d1_migrations`와
-  `sqlite_master`로 적용 여부를 바로 확인한다. 적용됐으면 같은 SHA로 배포를 다시 돌려 코드까지 올리고(적용된 마이그레이션은
-  건너뛴다), 적용되지 않았으면 원인을 고치기 전에 재시도하지 않는다. 다른 세션의 배포가 실패했으면 진행 중인 run이 있는지
-  먼저 보고 겹쳐 실행하지 않는다.
+- **마이그레이션 실패는 실제 상태부터 본다.** 실패로 표시돼도 적용됐을 수 있다. 런북의 "마이그레이션 단계가 실패하면" 순서를
+  따르고, 적용 여부를 확인하기 전에는 재시도하지 않는다. 진행 중인 다른 배포와 겹쳐 실행하지 않는다.
 - **CI가 막는다(T-11-667).** PR 검사의 `Migration weight guard`(`.github/scripts/migration-guard.mjs`)가 새 마이그레이션에서
   큰 표(스크립트의 `BIG_TABLES`) 인덱스 · 표 재생성 · 대량 UPDATE가 3개 이상이거나 같은 이름 인덱스를 DROP 후 CREATE하면
   실패한다. 새벽 배포처럼 계획한 예외만 마이그레이션 파일에 `-- migration-guard: allow <이유>`를 적는다. 표가 커지면
