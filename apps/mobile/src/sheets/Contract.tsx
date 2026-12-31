@@ -54,7 +54,7 @@ const Terms = memo(function Terms({
   terms,
 }: {
   club: ContractView['club'];
-  terms: readonly { label: string; value: string }[];
+  terms: readonly { label: string; value: string; wide?: boolean }[];
 }) {
   const c = useColors();
   return (
@@ -70,18 +70,20 @@ const Terms = memo(function Terms({
       }}
     >
       <ClubBadge club={club} size={34} />
-      <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: 4, columnGap: 16 }}>
+      <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 }}>
         {terms.map((t) => (
-          <View key={t.label}>
+          <View key={t.label} style={{ width: t.wide ? '100%' : '50%', paddingRight: 8 }}>
             <Txt
               tone="muted"
               style={{ fontSize: rem(FONT.caption2), lineHeight: rem(FONT.caption2) * 1.4 }}
             >
               {t.label}
             </Txt>
-            <Txt bold style={{ fontSize: rem(FONT.body2), lineHeight: rem(FONT.body2) * 1.4 }}>
-              {t.value}
-            </Txt>
+            {t.value ? (
+              <Txt bold style={{ fontSize: rem(FONT.body2), lineHeight: rem(FONT.body2) * 1.4 }}>
+                {tn(t.value)}
+              </Txt>
+            ) : null}
           </View>
         ))}
       </View>

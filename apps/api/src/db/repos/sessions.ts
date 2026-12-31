@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, getTableColumns, gt, isNull } from 'drizzle-orm';
 import type { Db } from '../client.js';
 import { newId } from '../ids.js';
 import { profiles, sessions } from '../schema.js';
@@ -27,14 +27,25 @@ export async function createSession(
 }
 
 /** 만료되었거나(`expiresAt <= now`) 폐기된(`revokedAt` not null) 세션은 돌려주지 않는다. */
-/** 유효한 세션 + 삭제되지 않은 프로필을 한 번의 조회로(세션 → 프로필 두 번 왕복하지 않는다). */
+/** 유효한 세션 + 삭제되지 않은 프로필을 한 번의 조회로(세션 → 프로필 두 번 왕복하지 않는다).
+ * T-11-1007 프로필 행도 함께 돌려준다 — 구단주 확인(requireOwner)이 같은 프로필을 다시 읽지 않게. */
 export async function findLiveSession(
   db: Db,
   tokenHash: string,
   now: string,
-): Promise<Pick<SessionRecord, 'id' | 'profileId' | 'channel'> | undefined> {
+): Promise<
+  | (Pick<SessionRecord, 'id' | 'profileId' | 'channel'> & {
+      profile: typeof profiles.$inferSelect;
+    })
+  | undefined
+> {
   const [row] = await db
-    .select({ id: sessions.id, profileId: sessions.profileId, channel: sessions.channel })
+    .select({
+      id: sessions.id,
+      profileId: sessions.profileId,
+      channel: sessions.channel,
+      profile: getTableColumns(profiles),
+    })
     .from(sessions)
     .innerJoin(profiles, eq(profiles.id, sessions.profileId))
     .where(

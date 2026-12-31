@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { createDb, linkOps, type Db } from './db/client.js';
 import type { SessionChannel } from './db/repos/sessions.js';
+import type { profiles } from './db/schema.js';
 import type { ChatRoom } from './chat/room.js';
 import type { LiveHub } from './live/hub.js';
 
@@ -166,6 +167,8 @@ export type Variables = {
   session?: SessionContext;
   /** middleware/session.ts `resolveSession`의 요청당 메모. */
   sessionLookup?: Promise<SessionContext | undefined>;
+  /** 세션을 찾을 때 함께 읽은 프로필 행(middleware/requireOwner.ts만 쓴다). */
+  sessionProfile?: typeof profiles.$inferSelect;
   startedAt: number;
   /** bodyGuard가 읽은 상태 변경 요청의 본문. 라우트가 다시 읽지 않도록 전달한다. */
   rawBody?: string;

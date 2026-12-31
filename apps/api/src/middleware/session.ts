@@ -26,5 +26,7 @@ async function lookupSession(c: Context<AppEnv>): Promise<SessionContext | undef
   if (!record) return undefined;
   const session = { id: record.id, profileId: record.profileId, channel: record.channel };
   c.set('session', session);
+  // 세션 객체에 섞지 않는다(로그 · 다른 저장소로 넘어가는 값이라). 이번 요청의 구단주 확인만 쓴다.
+  c.set('sessionProfile', record.profile);
   return session;
 }

@@ -4,9 +4,9 @@ import { activityErrorText } from '../i18n/ko/careerReminder.js';
 import { CareerActivitySchema } from '@offside/contracts';
 import type { Hono } from 'hono';
 import type { AppEnv } from '../env.js';
-import { getDb } from '../env.js';
 import { requireProfile, getSessionOrThrow } from '../middleware/requireProfile.js';
-import { careerOwnerMismatch, enforceLimit, nowIso, readBody } from './shared.js';
+import { careerOwnerMismatch, nowIso, readBody } from './shared.js';
+import { enforceUploadLimit } from './uploadQuota.js';
 import { retryTransientRead, retryTransientWrite } from '../db/retry.js';
 
 const ACTIVITY_REWRITE_MS = 60 * 60_000;
@@ -16,7 +16,7 @@ export function registerCareerActivityRoutes(app: Hono<AppEnv>) {
     const input = readBody(c, CareerActivitySchema);
     const { profileId } = getSessionOrThrow(c);
     const now = nowIso();
-    await enforceLimit(getDb(c), 'CAREER_ACTIVITY', profileId, 60, now, activityErrorText);
+    await enforceUploadLimit(c, 'CAREER_ACTIVITY', profileId, 60, now, activityErrorText);
     if (input.careerId) {
       const query = c.env.DB.prepare('SELECT profile_id FROM careers WHERE id = ?').bind(
         input.careerId,

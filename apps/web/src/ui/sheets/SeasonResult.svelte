@@ -25,6 +25,7 @@
   <div><b>{v.stats.col}</b><span>{v.stats.colLabel}</span></div>
   <div><b>{v.stats.rating}</b><span>{sheetCoreText.tallyRating}</span></div>
 </div>
+{#if v.ovr}<p class="center" data-season-ovr><b>{v.ovr}</b></p>{/if}
 {#if v.trophyHonors?.length}
   <section class="season-trophies" aria-label={CM.trophies} data-season-trophies>
     {#each v.trophyHonors as trophy, i (i)}
@@ -34,8 +35,6 @@
 {/if}
 {#if v.honors.length}
   <div class="stack">{#each v.honors as t, i (i)}<p class="hl"><b>{t}</b></p>{/each}</div>
-{:else if !v.trophyHonors?.length}
-  <p class="muted">{L.noHonors}</p>
 {/if}
 {#if v.promo}
   <div class="story-end promo-card pop" style="--d:160ms" data-promo>
