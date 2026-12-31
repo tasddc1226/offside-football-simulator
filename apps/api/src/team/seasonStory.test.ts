@@ -8,7 +8,7 @@ import { createTestD1, type TestD1 } from '../test/d1.js';
 import { saveSeasonSchedule } from '../seasonSchedule.js';
 import { callJson, issueGoogleCookie } from '../test/http.js';
 import { closeMetaKey, runSeasonClose, specialMetaKey } from './seasonClose.js';
-import { storyMetaKey, topCuts } from './seasonStory.js';
+import { closeStory, storyMetaKey, storyTotalsOf, topCuts } from './seasonStory.js';
 
 const RecapRes = successEnvelope(SeasonRecapResponseSchema);
 const CUTOFF = '2026-12-31T15:00:00.000Z';
@@ -175,6 +175,11 @@ describe('T-11-1005 이야기 결산', () => {
       kinds: { streak: 1, veteran: 1, positions: 1, leagues: 0, loyal: 1 },
     });
     expect(story.totals.cuts.goals.at(-1)).toBe(400);
+    // 구단주를 한 명씩 나눠 읽어도(마지막 묶음이 꽉 차는 경우 포함) 합이 같다.
+    for (const chunk of [1, 2]) {
+      await closeStory(ctx.db, 2, CUTOFF, chunk);
+      expect(await storyTotalsOf(ctx.db, 2)).toEqual(story.totals);
+    }
     expect(story.mine).toEqual({
       positions: { FW: 2, MF: 1, DF: 1, GK: 1 },
       kinds: { streak: 7, veteran: 46, positions: 4, leagues: 2, loyal: 4 },
