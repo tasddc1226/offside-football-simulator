@@ -47,6 +47,9 @@ it('bounds cold reads and reuses only unchanged retired seasons across consecuti
     expect(first).toHaveLength(1148);
     expect(first.reduce((n, c) => n + c.seasons.length, 0)).toBe(12252);
     expect(put).toHaveBeenCalledTimes(15);
+    // T-11-1007 키가 내용으로 정해져 오래 둬도 낡지 않는다. 캐시는 묶음마다 한 번만 묻는다.
+    expect(put.mock.calls[0]![1].headers.get('Cache-Control')).toBe('max-age=21600');
+    expect(match).toHaveBeenCalledTimes(15);
     expect([...cache.keys()].join('')).not.toContain('pid-');
     expect([...cache.values()].join('')).not.toContain('pid-');
     expect(reads()).toBe(15);

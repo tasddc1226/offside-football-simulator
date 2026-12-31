@@ -140,11 +140,21 @@ describe('settleAchievementRewards (gift_claims · owner_items)', () => {
 
   it('겹쳐 불려도 한 번만 준다', async () => {
     const me = await issueGoogleCookie(ctx);
-    await Promise.all(
+    const seen = await Promise.all(
       Array.from({ length: 4 }, () =>
         settleAchievementRewards(ctx.db, me.profileId, SEASON, groupsOf([star]), NOW),
       ),
     );
+    // 늦게 닿은 쪽도 이미 받은 보상을 받은 것으로 돌려준다(T-11-1007).
+    const kept = await settleAchievementRewards(
+      ctx.db,
+      me.profileId,
+      SEASON,
+      groupsOf([star]),
+      NOW,
+    );
+    expect(kept.size).toBeGreaterThan(0);
+    for (const got of seen) expect(got).toEqual(kept);
     expect(await items(me.profileId)).toEqual({ boost: 13, scout: 4 });
   });
 

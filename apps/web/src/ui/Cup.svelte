@@ -3,7 +3,7 @@
   import LoginButtons from './LoginButtons.svelte';
   // T-11-145 오프사이드 컵 화면 — 구단주 화면의 컵 배너로 연다. 내 상태(신청·다음 경기), 토너먼트 대진, 조별 순위표와 경기,
   // 일정·보상·규칙. 치른 경기를 누르면 같은 화면에서 상세(득점·승부차기)를 연다. 처음 열 때 불러오는 지연 청크다.
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { CUP_STAGES, cupPredictionCap } from '@offside/contracts/cup';
   import { fetchCup, fetchCupMe, type CupMatch, type CupMeResponse, type CupResponse } from '@offside/app-core/api/cup';
   import { isMember } from '@offside/app-core/account';
@@ -45,6 +45,7 @@
   // T-11-410 구간 대회: 보고 있는 대회 id('current' = 마스터)와 내가 신청한 구간.
   let cupId = $state('current');
   let myDivision = $state<string | null>(null);
+  let firstLoad: Promise<void> = Promise.resolve();
 
   const linked = $derived.by(() => {
     const acct = accountCache.value;
@@ -80,15 +81,17 @@
     }
     // 처음에는 서버가 'current'를 내 구간(신청한 곳, 없으면 들어갈 수 있는 가장 낮은 곳)으로 풀어 준다 — 그 구간을 연다.
     if (id === 'current' && r.ok && r.data.cupId) {
-      cupId = r.data.cupId;
-      if (data?.cup.id !== r.data.cupId) void load();
+      const mine = (cupId = r.data.cupId);
+      // 처음 연 'current' 조회가 바로 그 대회일 수 있다 — 끝난 뒤 다를 때만 내 구간을 받는다.
+      await firstLoad;
+      if (cupId === mine && data?.cup.id !== mine) void load();
     }
   }
   async function load() {
     const id = cupId;
     if (!data) status = 'loading';
     const r = await fetchCup(id);
-    if (id !== cupId) return;
+    if (id !== cupId && !(r.ok && r.data.cup.id === cupId)) return;
     if (!r.ok) {
       status = 'error';
       return;
@@ -108,12 +111,13 @@
   const reload = () => void Promise.all([load(), linked ? loadMe() : undefined]);
 
   onMount(() => {
-    void load();
+    firstLoad = load();
     // 구단주 화면을 거치지 않고 들어와도(되돌아가기 등) 로그인 상태를 알아야 내 상태를 묻는다.
     if (accountCache.value === undefined) void refreshAccount();
   });
   $effect(() => {
-    if (linked) void loadMe();
+    // T-11-1007 loadMe가 읽는 cupId는 추적하지 않는다 — 'current'가 내 구간으로 풀릴 때 내 상태를 한 번 더 물었다.
+    if (linked) untrack(() => void loadMe());
     else me = null;
   });
 

@@ -158,6 +158,20 @@ describe('T-11-1005 이야기 결산', () => {
     }
   });
 
+  it('한 선수가 상을 여럿 받아도 그림은 한 번만 세운다', () => {
+    const r = storyRecap();
+    const mvp = r.seasonBest!.find((b) => b.special.kind === 'mvp')!;
+    const page = storyPages({
+      ...r,
+      seasonBest: (['mvp', 'top_scorer', 'top_assist'] as const).map((kind) => ({
+        ...mvp,
+        special: { ...mvp.special, kind },
+      })),
+    } as StoryRecap).find((x) => x.key === 'champ')!;
+    expect(page.figures!.map((f) => f.careerId)).toEqual([mvp.card.careerId]);
+    expect(page.rows).toHaveLength(3);
+  });
+
   it('퀴즈 보기는 서로 다르고 전체 골을 넘지 않는다', () => {
     for (let right = 1; right < 400; right += 7)
       for (const total of [right, right + 1, right * 2, 5000]) {

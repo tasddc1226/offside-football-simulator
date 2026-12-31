@@ -331,7 +331,11 @@ export function storyPages(r: StoryRecap): StoryPage[] {
       key: 'champ',
       small: L.champSmall({ season }),
       title: L.champTitle,
-      figures: awards.slice(0, 3).map((a) => a.card),
+      // 한 선수가 상을 여럿 받을 수 있다. 같은 그림을 두 번 세우면 화면의 목록 키가 겹쳐 장이 넘어가지 않는다.
+      figures: awards
+        .slice(0, 3)
+        .map((a) => a.card)
+        .filter((c, i, all) => all.findIndex((x) => x.careerId === c.careerId) === i),
       rows: awards.slice(0, 3).map((a) => ({
         label: label[a.special.kind],
         value: playerName(a.card.publicName, a.card.pos, a.card.number),
