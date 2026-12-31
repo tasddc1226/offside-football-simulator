@@ -152,6 +152,8 @@ export {
   HofPosQuerySchema,
   HofDetailPosQuerySchema,
   HofSortSchema,
+  CareerFinishSchema,
+  type CareerFinish,
   type LegendSnapshot,
   type PlayStyle,
   type PublicHofEntry,
@@ -258,6 +260,7 @@ export * from './card-exchange-rules.js';
 export * from './best11.js';
 export * from './admin-schedules.js';
 export * from './squad-tour-api.js';
+export * from './focus-training-api.js';
 export * from './daily-challenge-api.js';
 export * from './guild-api.js';
 export * from './portrait.js';

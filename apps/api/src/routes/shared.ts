@@ -11,6 +11,13 @@ export const nowIso = () => new Date().toISOString();
 /** 속도 제한의 주체 — Cloudflare가 넣는 접속 IP. */
 export const clientIp = (c: Context<AppEnv>) => c.req.header('CF-Connecting-IP') ?? 'unknown';
 
+/** 요청이 온 나라(ISO 두 글자, 모르면 null). 요청 객체에 없으면 Cloudflare가 덮어쓰는 CF-IPCountry 헤더를 본다(사용자가 바꿀 수 없다). */
+export function requestCountry(c: Context<AppEnv>) {
+  const cf = (c.req.raw as { cf?: { country?: unknown } }).cf;
+  const country = typeof cf?.country === 'string' ? cf.country : c.req.header('CF-IPCountry');
+  return country && /^[A-Z]{2}$/.test(country) && country !== 'XX' ? country : null;
+}
+
 /** 사람마다 다른 응답(엣지·브라우저 캐시 금지). */
 export const NO_STORE = 'private, no-store';
 

@@ -1,5 +1,11 @@
 import { cleanPhoto, reviewPhoto } from '../profile/portraitSafety.js';
-import { switches, beginScreen, finishScreen, budgetNotice } from '../db/repos/portraitOps.js';
+import {
+  switches,
+  beginScreen,
+  finishScreen,
+  budgetNotice,
+  portraitBlockedIn,
+} from '../db/repos/portraitOps.js';
 import { waitUntil } from '../edgeCache.js';
 import {
   FeatureMilestones,
@@ -7,7 +13,7 @@ import {
   PortraitTrashPage,
   PortraitTrashItem,
 } from '@offside/contracts';
-import { clientIp } from './shared.js';
+import { clientIp, requestCountry } from './shared.js';
 import { portraitStyle } from '../profile/portraitStyle.js';
 import type { Hono } from 'hono';
 import { PortraitPage, PortraitRequest, IDEMPOTENCY_KEY_HEADER } from '@offside/contracts';
@@ -103,7 +109,9 @@ export function registerPortraitRoutes(app: Hono<AppEnv>) {
     )
       .bind(id)
       .first();
-    return c.json({ data: !!eligible && (await switches(c.env, id, nowIso())).enabled });
+    return c.json({
+      data: !!eligible && (await switches(c.env, id, nowIso(), requestCountry(c))).enabled,
+    });
   });
   app.post(path + '/open', requireProfile, async (c) => {
     const { id } = await requireOwner(c);
@@ -111,7 +119,7 @@ export function registerPortraitRoutes(app: Hono<AppEnv>) {
       now = nowIso(),
       { enabled, sales } =
         c.req.query('screen') === '1'
-          ? await switches(c.env, id, nowIso())
+          ? await switches(c.env, id, nowIso(), requestCountry(c))
           : { enabled: false, sales: false };
     await db.batch([
       expirePortraits(db, id, now),
@@ -125,7 +133,7 @@ export function registerPortraitRoutes(app: Hono<AppEnv>) {
     if (!Number.isSafeInteger(offset) || offset < 0) return c.notFound();
     const { enabled, sales } =
       c.req.query('screen') === '1'
-        ? await switches(c.env, id, nowIso())
+        ? await switches(c.env, id, nowIso(), requestCountry(c))
         : { enabled: false, sales: false };
     return ok(
       c,
@@ -202,6 +210,9 @@ export function registerPortraitRoutes(app: Hono<AppEnv>) {
     if (!key || !/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(key))
       throw fail();
     const input = readBody(c, PortraitRequest);
+    // 화면을 연 뒤 나라가 바뀐 경우. '1분 뒤 다시'가 아니라 '생성이 제한돼요'로 안내되고 변경권은 그대로다.
+    if (portraitBlockedIn(requestCountry(c)))
+      throw conflictError({ ko, en, ja, zh }[reqLang(c)], 'PORTRAIT_LIMITED');
     await enforceLimit(
       getDb(c),
       'PORTRAIT_RENDER',

@@ -45,7 +45,8 @@ export const PUSH_ASK_PLACES = [
 export type PushAskPlace = (typeof PUSH_ASK_PLACES)[number];
 /**
  * T-11-731 앱 보상형 광고 깔때기. view(버튼이 보임, 실행마다 곳별 한 번) → press(광고를 보려고 누름) → earned(끝까지 봄) ·
- * closed(보다가 닫음) · failed(동의 · 불러오기 · 보여 주기 실패). 광고 제거 · 멤버십은 광고가 없어 보내지 않는다.
+ * closed(보다가 닫음) · failed(동의 · 불러오기 · 보여 주기 실패). locked(T-11-998)는 연속 실패로 쉬는 동안 잠긴 버튼이 보인 것으로,
+ * 쉼 한 번에 곳마다 한 번이다(앱 rewardPause). press · failed와 겹치지 않는다. 광고 제거 · 멤버십은 광고가 없어 보내지 않는다.
  */
 export const REWARD_PLACES = [
   'candidates',
@@ -59,7 +60,7 @@ export const REWARD_PLACES = [
   'income',
 ] as const;
 export type RewardPlace = (typeof REWARD_PLACES)[number];
-export type RewardAction = 'view' | 'press' | 'earned' | 'closed' | 'failed';
+export type RewardAction = 'view' | 'press' | 'earned' | 'closed' | 'failed' | 'locked';
 /**
  * T-11-811 보상형 광고 실패 까닭(reward_ad_failed의 reason). 광고 없음(no_fill) · 네트워크 · 시간 초과(SDK 또는 앱의 20초) ·
  * 보여 주기 실패(show) · 동의 없음 · 단위 없음 · 연속 실패로 잠시 쉼(paused) · 그 밖(other).
@@ -89,6 +90,12 @@ const REWARD_REASON_FOLD: Partial<Record<RewardFailReason, RewardFailReason>> = 
 };
 /** OS 권한 요청 결과. failed는 권한은 받았지만 기기 등록이 실패한 경우다. */
 export type PushAskResult = 'granted' | 'denied' | 'blocked' | 'failed';
+
+/**
+ * T-11-990 GA4 맞춤 측정기준으로 보는 값. 앱 SDK는 JS 숫자를 모두 실수(double)로 넘기고 GA4는 실수 매개변수를 측정기준에
+ * '(not set)'으로 남겨, 앱의 도달 시즌 · 밸런스 버전이 비어 있었다. 글자로 바꿔 보낸다(웹은 숫자 그대로도 값이 남는다).
+ */
+const TEXT_DIMENSIONS = ['milestone_seasons', 'balance_version'] as const;
 
 /** SDK에 넘기는 매개변수. purchase의 items(상품 목록)만 배열이다. */
 export type EventParams = Record<string, Params[string] | PurchaseParams['items']>;
@@ -154,7 +161,8 @@ export function createNativeAnalytics(io: IO) {
   function send(name: string, params: EventParams = {}, alive?: () => boolean) {
     if (!allowed() || screen === 'admin' || (alive && !alive())) return;
     const epoch = generation;
-    const data = { measurement_version: '2', app_version: io.appVersion, ...params };
+    const data: EventParams = { measurement_version: '2', app_version: io.appVersion, ...params };
+    for (const k of TEXT_DIMENSIONS) if (typeof data[k] === 'number') data[k] = String(data[k]);
     enqueue(async () => {
       if (epoch === generation && allowed() && (!alive || alive())) await sdk?.event(name, data);
     });

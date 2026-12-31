@@ -10,6 +10,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   type EnhanceMineResponse,
   type EnhanceStatsResponse,
+  type FocusTally,
 } from '@offside/contracts';
 import {
   ENHANCE_AUTO_CHUNK,
@@ -34,6 +35,7 @@ import {
   enhanceByRequestKey,
   enhanceRulesFor,
   enhanceSnapshot,
+  gaugeNow,
   type EnhanceAutoRow,
   type EnhanceCardRow,
   type EnhanceTeamChange,
@@ -56,6 +58,7 @@ import type { Db } from '../db/client.js';
 import { newId } from '../db/ids.js';
 import { AppError, parseWithAppError } from '../errors.js';
 import { getDb, type AppEnv } from '../env.js';
+import { focusStateOf } from '../team/focusState.js';
 import { requireOwner } from '../middleware/requireOwner.js';
 import { requireProfile } from '../middleware/requireProfile.js';
 import { checkCupEnhance, cupEnhanceGuard } from '../team/competitionLineup.js';
@@ -76,10 +79,10 @@ import {
 
 const stale = () => conflictError('강화 상태가 바뀌었어요. 다시 확인해 주세요.', 'ENHANCE_STALE');
 
-const cardMissing = () => notFoundError('내 선수 카드를 찾을 수 없어요.', 'CARD_NOT_FOUND');
+export const cardMissing = () => notFoundError('내 선수 카드를 찾을 수 없어요.', 'CARD_NOT_FOUND');
 
 /** 강화 한 번 · 자동 강화가 함께 쓰는 확인 — 감독 · 옛 기록 · 판매 중 · 최고 단계 · 쉬는 중이면 막는다. */
-function checkEnhanceable(card: EnhanceCardRow, rules: { open: boolean }) {
+export function checkEnhanceable(card: EnhanceCardRow, rules: { open: boolean }) {
   if (card.manager) throw conflictError('감독 카드는 강화할 수 없어요.', 'CARD_MANAGER');
   if (card.cardValue === null)
     throw conflictError('기준가가 없는 옛 기록은 강화할 수 없어요.', 'CARD_NOT_TRADABLE');
@@ -93,20 +96,20 @@ const REQUEST_KEY = /^[A-Za-z0-9_-]{8,128}$/;
 const AUTO_REQUEST_KEY = /^[A-Za-z0-9_-]{8,120}$/;
 
 /** [0, 10000) 정수 난수(만분율 판정). */
-const roll = () => crypto.getRandomValues(new Uint32Array(1))[0]! % 10_000;
+export const roll = () => crypto.getRandomValues(new Uint32Array(1))[0]! % 10_000;
 
 /** 응답의 카드 상태. T-11-939 게이지는 켜졌을 때만 싣는다(꺼져 있으면 게이지 이전 응답과 같다). */
 const stateOf = (
-  card: Pick<EnhanceCardRow, 'level' | 'fails' | 'tier' | 'gauge'>,
+  card: Pick<EnhanceCardRow, 'level' | 'fails' | 'tier' | 'gauge' | 'miss'>,
   rules: Pick<EnhanceRules, 'gauge'>,
 ): EnhanceCardState => ({
   level: card.level,
   fails: card.fails,
   tier: card.tier,
-  ...(rules.gauge ? { gauge: card.gauge } : {}),
+  ...(rules.gauge ? { gauge: gaugeNow(card, rules) } : {}),
 });
 
-function requestKeyOf(c: Context<AppEnv>, pattern = REQUEST_KEY): string {
+export function requestKeyOf(c: Context<AppEnv>, pattern = REQUEST_KEY): string {
   const key = c.req.header(IDEMPOTENCY_KEY_HEADER);
   if (!key || !pattern.test(key))
     throw new AppError({
@@ -118,7 +121,7 @@ function requestKeyOf(c: Context<AppEnv>, pattern = REQUEST_KEY): string {
 }
 
 /** 이 카드가 든 이번 시즌 편성(팀 선발 · 컵 명단). 어디에도 없으면 null이라 카드 · 밸런스를 읽지 않는다(시도당 쿼리 최소화). */
-async function lineupsWith(db: Db, careerId: string, team: OwnerTeamRow | undefined) {
+export async function lineupsWith(db: Db, careerId: string, team: OwnerTeamRow | undefined) {
   if (!team) return null;
   const slots = slotIdsOf(team);
   const cup = cupPresetOf(team);
@@ -149,7 +152,7 @@ const eligibleAt = (
  * 단계가 바뀐 뒤의 팀 OVR · 컵 명단 OVR. 저장된 값이 곧 랭킹 · 매칭 · 컵 구간의 기준이므로, 강화 batch에서 함께 고친다.
  * 편성을 저장할 때와 같은 계산이다.
  */
-function teamOvrAfter(
+export function teamOvrAfter(
   l: EnhanceLineups,
   profileId: string,
   careerId: string,
@@ -184,6 +187,29 @@ export const ENHANCE_STATS_WINDOW = 100_000;
 export const ENHANCE_STATS_MIN = 200;
 const ENHANCE_STATS_TTL = 6 * 60 * 60;
 
+// T-11-1001 새 방식 시도(run_id 있음)의 대성공 · 확정 성공 집계. 두 통계가 읽던 같은 줄에서 함께 센다.
+const FOCUS_TALLY = `COUNT(run_id) AS ftTries, COALESCE(SUM(kind = 'great'), 0) AS ftGreat, COALESCE(SUM(great_bp), 0) AS ftGreatBp,
+              COALESCE(SUM(sure), 0) AS ftSure, COALESCE(SUM(sure AND success), 0) AS ftSureSuccess`;
+type FocusTallyRow = Record<
+  'ftTries' | 'ftGreat' | 'ftGreatBp' | 'ftSure' | 'ftSureSuccess',
+  number
+>;
+/** 새 방식 시도가 없으면 빈 값이라 응답이 새 방식 이전과 같다. */
+function focusTallyOf(rows: readonly FocusTallyRow[]): { focus?: FocusTally } {
+  const sum = (k: keyof FocusTallyRow) => rows.reduce((n, r) => n + r[k], 0);
+  const tries = sum('ftTries');
+  if (!tries) return {};
+  return {
+    focus: {
+      tries,
+      great: sum('ftGreat'),
+      greatExpectedBp: sum('ftGreatBp'),
+      sure: sum('ftSure'),
+      sureSuccess: sum('ftSureSuccess'),
+    },
+  };
+}
+
 export async function loadEnhanceStats(
   db: D1Database,
   now: number,
@@ -192,13 +218,14 @@ export async function loadEnhanceStats(
 ): Promise<EnhanceStatsResponse> {
   const { results } = await db
     .prepare(
-      `SELECT rate_bp AS rateBp, COUNT(*) AS attempts, SUM(success) AS success, MIN(created_at) AS since
+      `SELECT rate_bp AS rateBp, COUNT(*) AS attempts, SUM(success) AS success, MIN(created_at) AS since,
+              ${FOCUS_TALLY}
        FROM card_enhance_log
        WHERE rowid > (SELECT COALESCE(MAX(rowid), 0) FROM card_enhance_log) - ?1
        GROUP BY rate_bp ORDER BY rate_bp DESC`,
     )
     .bind(window)
-    .all<{ rateBp: number; attempts: number; success: number; since: string }>();
+    .all<{ rateBp: number; attempts: number; success: number; since: string } & FocusTallyRow>();
   return {
     generatedAt: new Date(now).toISOString(),
     attempts: results.reduce((n, r) => n + r.attempts, 0),
@@ -206,6 +233,7 @@ export async function loadEnhanceStats(
     rows: results
       .filter((r) => r.attempts >= min)
       .map((r) => ({ rateBp: r.rateBp, attempts: r.attempts, success: r.success })),
+    ...focusTallyOf(results),
   };
 }
 
@@ -218,19 +246,22 @@ export async function loadEnhanceMine(
   const { results } = await db
     .prepare(
       `SELECT from_level AS "from", COUNT(*) AS tries, SUM(success) AS success, SUM(rate_bp) AS expectedBp,
-              SUM(cost) AS spent, MIN(created_at) AS since
+              SUM(cost) AS spent, MIN(created_at) AS since,
+              ${FOCUS_TALLY}
          FROM card_enhance_log WHERE profile_id = ?1
         GROUP BY from_level ORDER BY from_level`,
     )
     .bind(profileId)
-    .all<{
-      from: number;
-      tries: number;
-      success: number;
-      expectedBp: number;
-      spent: number;
-      since: string;
-    }>();
+    .all<
+      {
+        from: number;
+        tries: number;
+        success: number;
+        expectedBp: number;
+        spent: number;
+        since: string;
+      } & FocusTallyRow
+    >();
   return {
     tries: results.reduce((n, r) => n + r.tries, 0),
     success: results.reduce((n, r) => n + r.success, 0),
@@ -243,6 +274,7 @@ export async function loadEnhanceMine(
       success,
       expectedBp,
     })),
+    ...focusTallyOf(results),
   };
 }
 
@@ -265,15 +297,21 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const me = await requireOwner(c);
     const db = getDb(c);
     const careerId = parseWithAppError(CareerIdParamSchema, c.req.param('careerId'));
-    const [snap, rules] = await Promise.all([
+    const now = nowIso();
+    const [snap, { rules, focus }] = await Promise.all([
       enhanceSnapshot(db, me.id, careerId),
-      enhanceRulesFor(db, me.id, nowIso()),
+      enhanceRulesFor(db, me.id, now),
     ]);
     if (!snap.card || snap.card.ownerId !== me.id) throw cardMissing();
     return ok(
       c,
       EnhanceStateResponseSchema,
-      { rules, card: stateOf(snap.card, rules), balance: snap.balance },
+      {
+        rules,
+        card: stateOf(snap.card, rules),
+        balance: snap.balance,
+        ...(focus ? { focus: focusStateOf(snap.card, focus, now) } : {}),
+      },
       200,
       NO_STORE,
     );
@@ -286,7 +324,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const requestKey = requestKeyOf(c);
     const input = readBody(c, EnhanceBodySchema);
     const now = nowIso();
-    const [snap, rules, done] = await Promise.all([
+    const [snap, { rules }, done] = await Promise.all([
       enhanceSnapshot(db, me.id, careerId),
       enhanceRulesFor(db, me.id, now),
       enhanceByRequestKey(db, me.id, requestKey),
@@ -312,6 +350,8 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
       );
     }
     checkEnhanceable(card, rules);
+    // T-11-1001 새 방식에서 쌓인 횟수가 있으면 게이지로 옮겨 읽는다(없으면 적힌 게이지 그대로).
+    const gauge = gaugeNow(card, rules);
     // T-11-864c 비용은 늘 서버가 센 값(새 구단주 할인 포함)으로 받는다. 할인을 모르는 옛 화면은 정가를 보내므로 정가도 '본 값'으로
     // 인정하되, 실제로는 할인한 값만 뺀다(화면 값을 믿지 않는다).
     const cost = enhanceCost(card.level, rules)!;
@@ -320,7 +360,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const odds = enhanceTierRules(rules, card.tier);
     // T-11-939 게이지가 가득 찬 카드는 확정 성공(100% · 0%). 게이지를 모르는 옛 화면은 표의 확률을 보내므로 그것도 '본 값'으로
     // 인정한다(유저에게 유리한 쪽이라 판정은 늘 서버 값으로 한다).
-    const { rateBp, downBp, sure } = enhanceOddsBp(card.level, card.gauge, odds);
+    const { rateBp, downBp, sure } = enhanceOddsBp(card.level, gauge, odds);
     const seenOdds = (r: number, d: number) =>
       (r === rateBp && d === downBp) ||
       (sure && r === enhanceRateBp(card.level, odds) && d === enhanceDownBp(card.level, odds));
@@ -328,7 +368,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     if (
       input.level !== card.level ||
       input.fails !== card.fails ||
-      (input.gauge !== undefined && input.gauge !== card.gauge) ||
+      (input.gauge !== undefined && input.gauge !== gauge) ||
       (input.cost !== cost && input.cost !== listCost) ||
       !seenOdds(input.rateBp, input.downBp)
     )
@@ -348,7 +388,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     });
 
     const r = roll();
-    const out = enhanceOutcomeGauge(card.level, card.fails, card.gauge, r, odds);
+    const out = enhanceOutcomeGauge(card.level, card.fails, gauge, r, odds);
     const teamChange =
       lineups && season !== null && out.to !== card.level
         ? teamOvrAfter(lineups, me.id, careerId, season, out.to)
@@ -364,6 +404,8 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
         fails: card.fails,
         gauge: card.gauge,
         nextGauge: out.gauge,
+        miss: card.miss,
+        nextMiss: rules.gauge || out.success ? 0 : card.miss,
         to: out.to,
         nextFails: out.fails,
         success: out.success,
@@ -412,7 +454,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
         cost,
         balance: res.balance,
         card: stateOf(
-          { level: out.to, fails: out.fails, tier: card.tier, gauge: out.gauge },
+          { level: out.to, fails: out.fails, tier: card.tier, gauge: out.gauge, miss: 0 },
           rules,
         ),
         ...(out.sure ? { sure: true as const } : {}),
@@ -435,7 +477,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const requestKey = requestKeyOf(c, AUTO_REQUEST_KEY);
     const input = readBody(c, EnhanceAutoBodySchema);
     const now = nowIso();
-    const [snap, rules, done] = await Promise.all([
+    const [snap, { rules }, done] = await Promise.all([
       enhanceSnapshot(db, me.id, careerId),
       enhanceRulesFor(db, me.id, now),
       enhanceAutoByRequestKey(db, me.id, requestKey),
@@ -469,10 +511,11 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
       );
     }
     checkEnhanceable(card, rules);
+    const startGauge = gaugeNow(card, rules);
     if (
       input.level !== card.level ||
       input.fails !== card.fails ||
-      (input.gauge !== undefined && input.gauge !== card.gauge)
+      (input.gauge !== undefined && input.gauge !== startGauge)
     )
       throw stale();
     if (input.target <= card.level)
@@ -501,7 +544,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
     const rows: EnhanceAutoRow[] = [];
     let level = card.level;
     let fails = card.fails;
-    let gauge = card.gauge;
+    let gauge = startGauge;
     const sures: boolean[] = [];
     let spent = 0;
     let stop: EnhanceAutoStop = 'more';
@@ -567,6 +610,8 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
         nextFails: fails,
         gauge: card.gauge,
         nextGauge: gauge,
+        miss: card.miss,
+        nextMiss: rules.gauge || rows.some((x) => x.success) ? 0 : card.miss,
         now,
         ...(teamChange ? { team: teamChange } : {}),
       });
@@ -610,7 +655,7 @@ export function registerCardEnhanceRoutes(app: Hono<AppEnv>): void {
         })),
         spent,
         balance: res.balance,
-        card: stateOf({ level, fails, tier: card.tier, gauge }, rules),
+        card: stateOf({ level, fails, tier: card.tier, gauge, miss: 0 }, rules),
         stop,
         ...(titles.length ? { titles } : {}),
       },

@@ -6,8 +6,10 @@ export function jpeg64(data: Uint8Array) {
     s += String.fromCharCode(...data.subarray(i, i + 8192));
   return btoa(s);
 }
-// Only the square baseline JPEG made by the game. Reject oversized frames before
-// entropy decoding. Never pass the decoder object (EXIF / comments) to encode.
+// Only the square baseline JPEG made by the game, color or grayscale. Reject oversized frames
+// before entropy decoding. Android 14+ appends a second JPEG (Ultra HDR gain map) after the
+// photo's own end marker: read the photo only and drop the rest. Any other trailing data is
+// rejected. Never pass the decoder object (EXIF / comments) to encode.
 export function cleanPhoto(uri: string) {
   const bytes = Uint8Array.from(atob(uri.slice(23)), (c) => c.charCodeAt(0));
   const view = new DataView(bytes.buffer);
@@ -15,8 +17,8 @@ export function cleanPhoto(uri: string) {
     throw new Error('Invalid portrait');
   };
   if (view.getUint16(0) !== 0xffd8 || view.getUint16(bytes.length - 2) !== 0xffd9) bad();
-  let frame = false,
-    scan = false;
+  let parts = 0,
+    end = 0;
   for (let i = 2; i < bytes.length - 2;) {
     if (bytes[i++] !== 255) bad();
     const marker = bytes[i++]!;
@@ -24,29 +26,34 @@ export function cleanPhoto(uri: string) {
     if (n < 2 || i + n > bytes.length - 2) bad();
     if (marker === 192) {
       if (
-        frame ||
-        n !== 17 ||
+        parts ||
+        (n !== 17 && n !== 11) ||
         bytes[i + 2] !== 8 ||
         view.getUint16(i + 3) !== 512 ||
         view.getUint16(i + 5) !== 512 ||
-        bytes[i + 7] !== 3
+        n !== 8 + 3 * bytes[i + 7]!
       )
         bad();
-      frame = true;
+      parts = bytes[i + 7]!;
     } else if (marker === 218) {
-      if (!frame || n !== 12 || bytes[i + 2] !== 3) bad();
-      for (let k = i + n; k < bytes.length - 2; k++)
+      if (!parts || n !== 6 + 2 * parts || bytes[i + 2] !== parts) bad();
+      for (let k = i + n; k < bytes.length - 1; k++)
         if (bytes[k] === 255) {
           const b = bytes[++k]!;
+          if (b === 217) {
+            end = k + 1;
+            break;
+          }
           if (b !== 0 && (b < 208 || b > 215)) bad();
         }
-      scan = true;
+      if (end !== bytes.length && (view.byteLength < end + 4 || view.getUint16(end) !== 0xffd8))
+        bad();
       break;
     } else if (!(marker >= 224 && marker <= 239) && ![196, 219, 221, 254].includes(marker)) bad();
     i += n;
   }
-  if (!scan) bad();
-  const { width, height, data } = jpeg.decode(bytes, {
+  if (!end) bad();
+  const { width, height, data } = jpeg.decode(bytes.subarray(0, end), {
     useTArray: true,
     tolerantDecoding: false,
     maxMemoryUsageInMB: 16,
@@ -93,7 +100,19 @@ export async function reviewPhoto(key: string, image: string) {
     }),
   });
   if (!res.ok) {
-    console.warn(JSON.stringify({ job: 'portrait-screen', failure: 'http', status: res.status }));
+    // Provider error code only (e.g. an unsupported region), never its message or the photo.
+    const code = await res
+      .json<{ error?: { code?: unknown } }>()
+      .then((r) => r.error?.code)
+      .catch(() => null);
+    console.warn(
+      JSON.stringify({
+        job: 'portrait-screen',
+        failure: 'http',
+        status: res.status,
+        code: typeof code === 'string' && /^\w{1,60}$/.test(code) ? code : null,
+      }),
+    );
     throw new Error('Screen unavailable');
   }
   const r = await res.json<{

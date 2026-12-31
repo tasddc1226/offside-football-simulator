@@ -271,17 +271,14 @@ export async function settleSeasonRewards(
   if (all.length) {
     const claims = await achievementClaimsOf(db, profileId, season);
     const fresh = all.filter((s) => !claims.has(s.key));
-    const granted = new Set(
-      fresh.length ? await claimAchievementRewards(db, profileId, season, fresh, now) : [],
-    );
-    const mine = (key: string) => claims.has(key) || granted.has(key);
+    // 여기를 지나면 모든 칸이 받은 상태다. 팀 저장 뒤의 집계와 업적 화면이 겹쳐 다른 요청이 먼저 넣었어도(INSERT OR IGNORE)
+    // 보상은 한 번만 나가고, 이 응답에도 받은 것으로 보인다(T-11-1007).
+    if (fresh.length) await claimAchievementRewards(db, profileId, season, fresh, now);
     for (const s of steps) {
-      if (!mine(s.key)) continue;
       const g = got.get(s.id) ?? { boost: 0, scout: 0 };
       got.set(s.id, { boost: g.boost + s.boost, scout: g.scout + s.scout });
     }
     for (const s of bonusSteps) {
-      if (!mine(s.key)) continue;
       bonusGot.boost += s.boost;
       bonusGot.scout += s.scout;
       bonusGot.reroll += s.reroll;

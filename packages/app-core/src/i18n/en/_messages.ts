@@ -2,6 +2,7 @@
 // 직접 고치지 않는다: node tooling/scripts/i18n-index.mjs
 export { account } from './account';
 export { ad } from './ad';
+export { adPause } from './adPause';
 export { adminPush } from './adminPush';
 export { appFlight } from './appFlight';
 export { appFormat } from './appFormat';
@@ -40,6 +41,7 @@ export { fairness } from './fairness';
 export { firstGuide } from './firstGuide';
 export { firsts } from './firsts';
 export { firstsTab } from './firstsTab';
+export { focusTraining } from './focusTraining';
 export { friend } from './friend';
 export { fundsHistory } from './fundsHistory';
 export { game } from './game';

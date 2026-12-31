@@ -31,7 +31,7 @@ import { goRerollShop } from '../../game/nav';
 import { MemberAdHint } from '../../components/MemberAdHint';
 import { alpha, type Colors } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
-import { Btn, Card, Press, Row, Txt } from '../../ui';
+import { Btn, Card, Press, RewardBtn, Row, Txt } from '../../ui';
 import { PopSheet } from '../../ui/PopSheet';
 import { useOnPull } from '../../ui/refresh';
 import { LoginButtons } from '../owner/LoginButtons';
@@ -313,7 +313,9 @@ export function HomeAttendance({ auto = false }: { auto?: boolean }) {
                 {L.checked}
               </Txt>
               {canAd ? (
-                <Btn
+                <RewardBtn
+                  place="attendance"
+                  adDone={adEarned.current}
                   kind="accent"
                   block
                   disabled={busy}
@@ -321,7 +323,7 @@ export function HomeAttendance({ auto = false }: { auto?: boolean }) {
                   onPress={() => void adBonus()}
                 >
                   {busy ? L.busy : adOffer === 'free' ? AD.attendFree : AD.attendAd}
-                </Btn>
+                </RewardBtn>
               ) : null}
               {canAd && adOffer === 'ad' ? (
                 <MemberAdHint place="attendance" onGo={() => setOpen(false)} />

@@ -59,6 +59,7 @@ import type {
   RenewOption,
 } from './types.js';
 import { appendLocalHof } from './hof-store.js';
+import { fitMiles } from './goal-lines.js';
 import { ballonWinsOf, legendScore, legendSnapshot, legendTermsOf } from './legend.js';
 import { gSeasonText as T } from './i18n/ko/gSeason.js';
 // 진행 중에 만드는 문장은 세이브에 남으므로 유저가 바꾼 이름 없이 원래 이름으로(T-11-647).
@@ -86,6 +87,8 @@ export interface SeasonEndResult {
    * 시즌 결산에 '레전드 점수 +N'을 보인다. 옛 세이브의 pending.res에는 없다.
    */
   legendBefore?: number | undefined;
+  /** T-11-990 이 시즌을 시작할 때의 OVR. legendBefore처럼 화면이 넣는다. 옛 세이브의 pending.res에는 없다. */
+  ovrStart?: number | undefined;
   /** T-11-935 이번 해 넘기기에서 마지막(24세) 스카우트 재평가를 했으면 true. 결산이 등급 없는 안내 한 줄을 보인다. */
   rescoutEnd?: true | undefined;
 }
@@ -537,7 +540,7 @@ function universityShelf(s: GameState, offers: MarketOption[], o: number): Shelf
 
 /**
  * 프로: 계약 중이면 잔류 + 제의, 만료면 재계약(전력 차 7 이내·38세 미만) + 제의, 아무것도 없으면 하부 리그 재기 도전.
- * T-11-045 41세부터(은퇴 나이가 더 높은 선수만 닿는다)는 지난 시즌에 뛴 만큼 1년 재계약(VETERAN_RENEW).
+ * T-11-045 41세(밸런스 veteranRenewAge)부터(은퇴 나이가 더 높은 선수만 닿는다)는 지난 시즌에 뛴 만큼 1년 재계약(VETERAN_RENEW).
  */
 function proShelf(
   s: GameState,
@@ -578,7 +581,8 @@ function proShelf(
       note: T.contractLeftNote({ club: tn(s.club.name), years: contract.years }),
     };
   }
-  const veteran = isVeteran(s);
+  // 성적으로 재계약하는 나이. 기본(41)은 38~40세 공백을 그대로 두고, 낮추면 그 나이부터 같은 기준을 쓴다.
+  const veteran = s.age >= BAL.veteranRenewAge;
   if (o >= s.club.str - 7 && (veteran ? veteranSeasonOk(s) : s.age < 38)) {
     const sal = renewalSalary(s, o);
     options.push({
@@ -917,7 +921,7 @@ export function buildHofEntry(
     title: mainTitle(s)?.id,
     date: date ?? new Date().toISOString().slice(0, 10),
     id: s.cid,
-    detail: legendSnapshot(s),
+    detail: legendSnapshot(s, fitMiles(s.miles ?? [], s.career)),
     profile: s.peakProfile ?? peakProfileOf(s, s.peak - ovr(s)),
     pot: Math.round(truePot(s)),
     potFlow: {

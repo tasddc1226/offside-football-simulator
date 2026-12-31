@@ -57,15 +57,15 @@ export async function recordAttempt(
   return row!.count;
 }
 
-/** 한도 안이면 시도 1회를 기록하고 true, 이미 한도면 기록하지 않고 false. */
-export async function tryAttempt(
+/** 한도 안이면 시도 1회를 기록하고 이 윈도우의 횟수와 시작 시각을, 이미 한도면 기록하지 않고 null을 돌려준다. */
+export async function countAttempt(
   db: Db,
   kind: AuthAttemptKind,
   subject: string,
   max: number,
   now: string,
-): Promise<boolean> {
-  if (max <= 0) return false;
+): Promise<{ count: number; windowStart: string } | null> {
+  if (max <= 0) return null;
   const threshold = new Date(Date.parse(now) - RATE_LIMIT_WINDOW_MS).toISOString();
   const [row] = await opsOf(db)
     .insert(authAttempts)
@@ -78,6 +78,10 @@ export async function tryAttempt(
       },
       setWhere: sql`${authAttempts.windowStart} <= ${threshold} OR ${authAttempts.count} < ${max}`,
     })
-    .returning({ count: authAttempts.count });
-  return !!row;
+    .returning({ count: authAttempts.count, windowStart: authAttempts.windowStart });
+  return row ?? null;
 }
+
+/** 한도 안이면 시도 1회를 기록하고 true, 이미 한도면 기록하지 않고 false. */
+export const tryAttempt = async (...args: Parameters<typeof countAttempt>): Promise<boolean> =>
+  (await countAttempt(...args)) !== null;

@@ -90,7 +90,7 @@ async function enhanceTitleMetricsOf(db: Db, profileId: string) {
     select count(*) as enhanceTries,
       coalesce(sum(success = 0 and to_level = from_level), 0) as enhanceKeeps,
       coalesce(sum(to_level < from_level), 0) as enhanceDowns,
-      coalesce(sum(from_level = 9 and to_level = 8), 0) as enhanceNear,
+      coalesce(sum(from_level = 9 and to_level < 9), 0) as enhanceNear,
       coalesce(sum(cost), 0) / 10000 as enhanceSpent
     from card_enhance_log where profile_id = ${profileId}`);
   return row!;

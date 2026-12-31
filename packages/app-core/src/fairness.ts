@@ -19,12 +19,21 @@ import {
   enhanceDownBp,
   enhanceRateBp,
 } from '@offside/contracts/card-enhance';
+import {
+  FOCUS_COACHES,
+  FOCUS_RULES,
+  focusCost,
+  focusFreshRun,
+  focusOdds,
+} from '@offside/contracts/focus-training';
+import { focusCoachName, focusCoachNote, focusRuleLines } from './focusTraining.js';
 import { fmtValue } from './format.js';
 import { gradeOf } from '@offside/game/stats';
 import { phi } from '@offside/game/premiumScout';
 import { cachedGet } from './api/client';
 import { balanceKeysText as K } from './i18n/ko/balanceKeys';
 import { fairnessText as L } from './i18n/ko/fairness';
+import { focusTrainingText as F } from './i18n/ko/focusTraining';
 
 export const GRADES = ['S', 'A', 'B', 'C', 'D'] as const;
 export type Grade = (typeof GRADES)[number];
@@ -63,7 +72,56 @@ export interface FairnessView {
   /** [단계, 성공, 유지, 실패, 비용]. 최고 OVR 90 미만 카드 기준이다. */
   enhance: (readonly [string, string, string, string, string])[];
   enhanceNotes: string[];
+  /** T-11-1001 집중 훈련(밸런스 focusTraining)이 켜졌을 때만. 있으면 enhance 표 대신 이것을 그린다. */
+  focus?: FocusFairness;
   hidden: (readonly [string, string])[];
+}
+
+export interface FocusFairness {
+  /** 코치별 첫 시도 확률: [단계, 대성공, 성공, 유지, 하락]. */
+  oddsHead: string[];
+  coaches: { name: string; note: string; rows: string[][] }[];
+  /** 코치와 상관없는 값: [단계, 시도 비용, 코치비, 확정 성공까지 못 오른 횟수]. */
+  costHead: string[];
+  costs: string[][];
+  notes: string[];
+}
+
+/** 서버 판정과 같은 규칙표(contracts focusOdds · focusCost)에서 바로 만든다. 최고 OVR 90 미만 카드 기준이다. */
+function focusFairness(values: ReturnType<typeof latestBalance>['values']): FocusFairness {
+  const levels = Array.from({ length: ENHANCE_MAX }, (_, level) => level);
+  const step = (level: number) => `+${level}`;
+  const pct = (bp: number) => `${bp / 100}%`;
+  const rules = { costScale: values.enhanceCostScale };
+  return {
+    oddsHead: [L.enhanceColLv, F.great, F.up, F.keep, F.down],
+    coaches: FOCUS_COACHES.map((coach) => ({
+      name: focusCoachName(coach),
+      note: focusCoachNote(coach),
+      rows: levels.map((level) => {
+        const o = focusOdds(coach, 'normal', focusFreshRun(level), { zone: 0, miss: 0 });
+        return [step(level), pct(o.great), pct(o.up), pct(o.keep), pct(o.down)];
+      }),
+    })),
+    costHead: [L.enhanceColLv, L.enhanceColCost, F.fee, F.tallySure],
+    costs: levels.map((level) => {
+      const cost = focusCost(level, false, rules) ?? 0;
+      const fee = (focusCost(level, true, rules) ?? 0) - cost;
+      return [step(level), fmtValue(cost), fmtValue(fee), String(FOCUS_RULES.sure[level])];
+    }),
+    notes: [
+      ...focusRuleLines(),
+      ...(values.rookieEnhanceDays > 0 && values.rookieEnhanceScale < 1
+        ? [
+            F.ruleRookie({
+              days: values.rookieEnhanceDays,
+              off: Math.round((1 - values.rookieEnhanceScale) * 100),
+            }),
+          ]
+        : []),
+      ...(values.enhanceOpen ? [] : [L.enhanceClosed]),
+    ],
+  };
 }
 
 export function fairnessView(): FairnessView {
@@ -150,6 +208,7 @@ export function fairnessView(): FairnessView {
         : [L.enhanceNoGauge]),
       ...(values.enhanceOpen ? [] : [L.enhanceClosed]),
     ],
+    ...(values.focusTraining >= 1 ? { focus: focusFairness(values) } : {}),
     hidden: [
       [L.hiddenPotTerm, L.hiddenPot],
       [L.hiddenBloomTerm, L.hiddenBloom],

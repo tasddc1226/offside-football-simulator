@@ -78,7 +78,8 @@ import { adFreeThanksGiftOf } from '../team/adFreeThanksGift.js';
 import { updateThanksGiftOf } from '../team/updateThanksGift.js';
 import { seasonRecordGiftOf } from '../team/seasonRecordGift.js';
 import { countOpenListingsAmong } from '../db/repos/market.js';
-import { pastCardsAmong } from '../team/competitionLineup.js';
+import { focusGuardAfter, focusOnOf, liveRunSql } from '../db/repos/focusTraining.js';
+import { checkFocusTraining, pastCardsAmong } from '../team/competitionLineup.js';
 import { newId } from '../db/ids.js';
 import { getDb, type AppEnv } from '../env.js';
 import { reqLang } from '../lang.js';
@@ -112,6 +113,7 @@ import {
   nowIso,
   ok,
   readBody,
+  requestCountry,
 } from './shared.js';
 import { registerCupPredictionRoutes } from './cupPredictions.js';
 import { cupKo } from '../cupText.js';
@@ -651,7 +653,7 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
     // T-11-410 'current'로 신청하면(구간을 모르는 옛 앱) 내 OVR로 들어갈 가장 낮은 구간에 넣는다.
     const cup = await myDivision(db, picked.cup, all, me.id, c.req.param('cupId') === 'current');
     const now = nowIso();
-    const entries = await cupEntriesOf(db, cup.id);
+    const [entries, focusOn] = await Promise.all([cupEntriesOf(db, cup.id), focusOnOf(db)]);
     if (entries.some((e) => e.profileId === me.id && e.status !== 'withdrawn'))
       return c.body(null, 204);
     const el = await eligibility(db, cup, me.id, now, entries, all);
@@ -672,17 +674,36 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
       );
     }
     const t = el.team;
+    // T-11-1001 훈련 중인 선수가 컵 명단에 있으면 훈련을 멈춘 뒤 신청한다.
+    const lineup = slotIdsOf(t).filter((x): x is string => !!x);
+    await checkFocusTraining(db, focusOn, lineup, now);
     // 정원 검사와 넣기를 한 문장으로(동시에 마지막 자리를 노려도 정원을 넘지 않는다). 예전에 취소한 행은 되살린다.
     const res = await db.$client
       .prepare(
         `INSERT INTO cup_entries (cup_id, team_id, profile_id, name, manager, ovr, status, created_at, updated_at)
          SELECT ?, ?, ?, ?, ?, ?, 'active', ?, ?
          WHERE (SELECT count(*) FROM cup_entries WHERE cup_id = ? AND status <> 'withdrawn') < ?
+           AND NOT EXISTS (SELECT 1 FROM cards WHERE career_id IN (SELECT value FROM json_each(?)) AND ${liveRunSql()})
          ON CONFLICT (cup_id, team_id) DO UPDATE SET status = 'active', created_at = excluded.created_at,
            updated_at = excluded.updated_at, name = excluded.name, manager = excluded.manager, ovr = excluded.ovr`,
       )
-      .bind(cup.id, t.id, me.id, t.name, t.manager, t.ovr, now, now, cup.id, cup.capacity)
+      .bind(
+        cup.id,
+        t.id,
+        me.id,
+        t.name,
+        t.manager,
+        t.ovr,
+        now,
+        now,
+        cup.id,
+        cup.capacity,
+        JSON.stringify(focusOn ? lineup : []),
+        focusGuardAfter(focusOn, now),
+      )
       .run();
+    // 확인과 신청 사이에 훈련을 시작했으면 정원이 아니라 훈련 때문이다.
+    if (!res.meta.changes) await checkFocusTraining(db, focusOn, lineup, now);
     if (!res.meta.changes) throw conflictError(cupKo('full'), 'CUP_FULL');
     // 마지막 자리였으면 접수를 닫고 일정을 당긴다.
     await pullCupIfFull(db, cup, now);
@@ -759,7 +780,7 @@ export function registerCupRoutes(app: Hono<AppEnv>): void {
         c.env.PORTRAIT_API_KEY &&
         c.env.PORTRAIT_SALES === '1' &&
         c.req.query('portrait') === '1' &&
-        (await switches(c.env, me.id, nowIso())).sales
+        (await switches(c.env, me.id, nowIso(), requestCountry(c))).sales
           ? { portraitSales: true }
           : {}),
         ...(c.req.query('physique') === '1' && (await physiqueOpen(getDb(c)))

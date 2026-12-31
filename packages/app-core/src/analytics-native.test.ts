@@ -501,6 +501,7 @@ describe('T-11-731 rewarded ad funnel', () => {
     h.a.rewarded('press', 'season');
     h.a.rewarded('earned', 'season');
     h.a.rewarded('failed', 'attendance');
+    h.a.rewarded('locked', 'boost');
     h.a.rewarded('view', 'PRIVATE' as never);
     await h.a.settled();
     const events = h.events.filter((e) => e.name.startsWith('reward_ad_'));
@@ -509,7 +510,10 @@ describe('T-11-731 rewarded ad funnel', () => {
       ['reward_ad_press', 'season'],
       ['reward_ad_earned', 'season'],
       ['reward_ad_failed', 'attendance'],
+      ['reward_ad_locked', 'boost'],
     ]);
+    // 잠금은 누름 · 실패 집계(adslot_* · reward_reason_*)에 들어가지 않는다.
+    expect(h.events.filter((e) => e.name.endsWith('_boost'))).toEqual([]);
     expect(JSON.stringify(h.events)).not.toContain('PRIVATE');
   });
 });
@@ -712,4 +716,16 @@ it('measures only opted-in content events and never forwards the original share 
       'os_share_career_fail_link',
     ]),
   );
+});
+
+// 앱 SDK는 숫자를 실수로 넘기고 GA4는 그 값을 맞춤 측정기준에 (not set)으로 남긴다.
+it('T-11-990 측정기준으로 보는 숫자는 글자로 보낸다', async () => {
+  const h = setup({ initial: 'granted' });
+  await h.a.settled();
+  h.a.analytics.firstSeason({ ...career(), bal: { v: 21 }, career: [{}, {}, {}] });
+  await h.a.settled();
+  expect(h.events.find((e) => e.name === 'career_progress_milestone')?.params).toMatchObject({
+    milestone_seasons: '3',
+    balance_version: '21',
+  });
 });

@@ -60,6 +60,8 @@ export interface Env {
   GA4_SA_EMAIL?: string;
   GA4_KEY_ID?: string;
   GA4_PROPERTY_ID?: string;
+  /** T-11-1000 Google Ads 계정(하이픈 없이 10자리). GA4 서비스 계정을 읽기 전용 사용자로 넣는다. */
+  GOOGLE_ADS_CUSTOMER_ID?: string;
   /** T-11-535 유저 반응 추적표(구글 시트 ID). GA4 서비스 계정을 시트 편집자로 공유한다. 없으면 voice 도구가 없다. */
   VOICE_SHEET_ID?: string;
   /**

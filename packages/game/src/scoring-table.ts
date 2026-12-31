@@ -23,9 +23,15 @@ export function scoringTable(s: GameState): ScoringRow[] | null {
   const rows: ScoringRow[] = [];
   const mineId = s.season.finalTable?.find((r) => r.me)?.id ?? s.club.id;
   const clubIds = s.season.opp ? [mineId, ...s.season.opp] : clubsIn(leagueId, s).map((c) => c.id);
+  // T-11-989 상대 전력은 Math.log · Math.cos에서 나와 기기와 서버의 마지막 자리가 다를 수 있다. 그대로 해시하면 순위표가 통째로 달라져
+  // 데일리 정상 판이 재현되지 않으므로 소수 6자리로 맞춘다(전력 값 자체는 그대로). 순위표는 읽을 때마다 계산하므로, 1로 시작한 시즌은
+  // 옛 해시를 그대로 써서 진행 중인 시즌의 순위와 득점왕이 도중에 바뀌지 않게 한다.
+  const strengths = s.season.rivals
+    .map((v) => (s.season.scoringVersion === 1 ? v : v.toFixed(6)))
+    .join(',');
   for (const clubId of clubIds) {
     for (let slot = 0; slot < 2; slot++) {
-      const id = `${year}|${leagueId}|${clubId}|${slot}|${s.season.rivals.join(',')}`;
+      const id = `${year}|${leagueId}|${clubId}|${slot}|${strengths}`;
       const seed = hashStr(id);
       const unit = (key: string) => {
         let x = hashStr(`${key}|${seed}`);

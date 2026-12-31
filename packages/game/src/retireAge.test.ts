@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { applyBalance } from './balance.js';
 import { ATTR_KEYS, CLUBS, LAST_PHASE } from './data.js';
 import { newGame, resolveChoice } from './engine.js';
 import { createRng, setActiveRng } from './rng.js';
@@ -80,6 +81,22 @@ describe('T-11-045 은퇴 나이', () => {
     expect(renew).toMatchObject({ years: 1, desc: '베테랑 재계약' });
     expect(m.note).toContain('45세가 되면 은퇴합니다.');
     for (const o of m.options) if (o.kind === 'offer') expect(o.years).toBe(1);
+  });
+
+  it('노장 재계약 시작 나이(veteranRenewAge)를 38로 낮추면 38~40세도 같은 기준으로 재계약한다', () => {
+    // 선수를 만들면 밸런스가 기본값으로 맞춰지므로 만든 뒤에 바꾼다.
+    const renews = (s: GameState, veteranRenewAge?: number) => {
+      applyBalance(veteranRenewAge ? { veteranRenewAge } : {});
+      const r = market(s).options.some((o) => o.kind === 'renew');
+      applyBalance();
+      return r;
+    };
+    for (const age of [38, 39, 40]) {
+      expect(renews(veteran(age, 47, ok)), `기본 ${age}`).toBe(false);
+      expect(renews(veteran(age, 47, ok), 38), `켬 ${age}`).toBe(true);
+      expect(renews(veteran(age, 47, { apps: 30, rating: 6 }), 38), `평점 부족 ${age}`).toBe(false);
+    }
+    expect(renews(veteran(37, 47, { apps: 0, rating: 0 }), 38)).toBe(true);
   });
 
   it('지난 시즌 출전이나 평점이 모자라면 재계약이 없다', () => {

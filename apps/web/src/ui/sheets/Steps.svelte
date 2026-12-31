@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { SheetView } from '@offside/app-core/sheets';
+  import { sheetCoreText } from '@offside/app-core/i18n/ko/sheetCore';
   let { v, compact = false }: { compact?: boolean; v: Extract<SheetView, { kind: 'steps' }> } = $props();
 </script>
 
@@ -10,3 +11,6 @@
     <div class:on={i === v.active} class:done={i < v.active}>{t}</div>
   {/each}
 </div>
+{#if v.skip && !compact}
+  <button class="link-btn skip" id="an-skip" onclick={v.skip}>{sheetCoreText.skip}</button>
+{/if}

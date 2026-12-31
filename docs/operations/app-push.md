@@ -78,7 +78,7 @@ iOS QA 시뮬레이터에서 설정 5종 토글과 친구 알림 OFF 저장을 �
 - GA4 이벤트: `push_optin_view`(실행마다 곳별 한 번) · `push_optin_accept` · `push_optin_later` · `push_optin_result`,
   매개변수 `place`(home · friends · retire · sell · club)와 `result`(granted · denied · blocked · failed, result 이벤트만).
   `result`는 GA4 맞춤 측정기준(이벤트 범위)으로 등록해야 보고서에 보인다. 앱 분석 동의를 한 사람만 집계된다.
-- 허용률 자체는 운영 DB에서 앱 세션만 있는 프로필의 `profiles.last_seen_at`(실제 방문, `sessions.last_seen_at`은 세션을 만들 때만
+- 허용률 자체는 운영 DB에서 앱 세션만 있는 프로필의 `profiles.last_seen_at`(실제 방문 · T-11-995부터 길드원의 시즌 업로드도, `sessions.last_seen_at`은 세션을 만들 때만
   적힌다) 대비 `push_devices` 행으로 본다.
 
 ## 기존 공지 발송 구현 기록 (T-11-067·070)

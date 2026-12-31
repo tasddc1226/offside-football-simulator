@@ -438,6 +438,8 @@ test('팔기 — 이번 시즌 선수를 슬라이더로 값을 정해 내놓고
   // 카드를 고르면 기준가 그대로가 기본값, 슬라이더로 기준가의 %를 정한다.
   await page.locator(`[data-sell-pick="${RAISED}"]`).click();
   await expect(page.locator('[data-act="list"]')).toHaveText('8억에 내놓기');
+  // 집중 훈련이 꺼져 있으면(응답에 focusTraining이 없으면) 판매 안내가 없다.
+  await expect(page.locator('[data-sell-focus]')).toHaveCount(0);
   const slider = page.locator('[data-sell-pct]');
   await expect(slider).toHaveAttribute('max', '450');
   await slider.fill('450');
@@ -765,4 +767,30 @@ test('T-11-500 국적 · 팀으로 찾기 — 시트를 열 때만 고를 거리
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
   expect(facetCalls).toBe(1);
+});
+
+test('T-11-1001 집중 훈련이 켜졌으면 판매 등록에 집중력과 횟수가 사라진다고 알린다', async ({
+  page,
+}) => {
+  await stub(page);
+  await page.route(`${API}/v1/market/me`, (r) =>
+    r.fulfill(
+      ok({
+        season: 0,
+        balance: 0,
+        clubValue: 300_000,
+        listings: [],
+        trades: [],
+        spends: [],
+        boughtToday: 0,
+        rules: { ...RULES, focusTraining: true },
+      }),
+    ),
+  );
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="market"]').click();
+  await page.locator('[data-market-tab="sell"]').click();
+  await page.locator(`[data-sell-pick="${RAISED}"]`).click();
+  await expect(page.locator('[data-sell-focus]')).toContainText('팔리면 집중력');
 });

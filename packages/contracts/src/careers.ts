@@ -529,6 +529,28 @@ export const PlayStyleSchema = z.strictObject({
 export type PlayStyle = z.infer<typeof PlayStyleSchema>;
 
 /**
+ * T-11-992 결말 기록. 은퇴 이유 · 큰 부상 · 대표팀 소집 거절을 남긴다. `from`은 세기 시작한 나이다 — 이 기록이 나오기 전에
+ * 시작한 커리어는 그 전 일을 모르므로, `from`이 첫 시즌 나이보다 크면 "없었다"고 말할 수 없다.
+ */
+export const CareerFinishSchema = z.strictObject({
+  /** own = 스스로 은퇴, noOffer = 고를 제안이 없었음, age = 정해진 은퇴 나이. */
+  why: z.enum(['own', 'noOffer', 'age']),
+  from: z.number().int().min(0).max(100),
+  /** 경기 중 큰 부상(그해 · 결장 경기 수). */
+  inj: z
+    .array(
+      z.strictObject({
+        y: z.number().int().min(2000).max(2200),
+        n: z.number().int().min(1).max(99),
+      }),
+    )
+    .max(40),
+  /** 대표팀 소집을 거절한 해(가장 최근). */
+  refuse: z.number().int().min(2000).max(2200).optional(),
+});
+export type CareerFinish = z.infer<typeof CareerFinishSchema>;
+
+/**
  * 은퇴 선수 상세(시즌별 기록 · 수상 · 여정)를 다시 그리는 데 필요한 커리어 스냅샷. 선수 이름은 담지
  * 않는다 — 공개 이름은 `publicName`으로 따로 보내고, 공개하지 않으면 서버에 이름이 남지 않는다.
  * 필드 모양은 web `GameState`의 같은 이름 필드와 같다(은퇴 리포트 코드를 그대로 재사용하기 위해).
@@ -592,6 +614,15 @@ export const LegendSnapshotSchema = z.strictObject({
     )
     .max(3)
     .optional(),
+  /** T-11-992 은퇴할 때 정한 엔딩 id. 엔딩 표가 늘어도 이미 은퇴한 선수의 엔딩이 바뀌지 않게 남긴다. 옛 스냅샷 · 옛 앱엔
+   * 없고, 모양이 틀려도 은퇴는 받는다. */
+  ending: z
+    .string()
+    .regex(/^[A-Za-z][A-Za-z0-9]{1,31}$/)
+    .optional()
+    .catch(undefined),
+  /** T-11-992 결말 기록. 옛 스냅샷 · 옛 앱엔 없고, 모양이 틀려도 은퇴는 받는다. */
+  fin: CareerFinishSchema.optional().catch(undefined),
 });
 export type LegendSnapshot = z.infer<typeof LegendSnapshotSchema>;
 

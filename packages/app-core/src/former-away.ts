@@ -15,6 +15,7 @@ import { careerMomentText as L } from './i18n/ko/careerMoment';
 import { gameText } from './i18n/ko/game';
 import { gameActionsText } from './i18n/ko/gameActions';
 import type { SheetController } from './sheet-controller';
+import type { SheetButton } from './sheets';
 
 type Visit = { clubId: string; rd: number; seasons: number; apps: number };
 type ReturnScene = Extract<Pending, { type: 'formerAway' }>;
@@ -83,19 +84,22 @@ export function showFormerAway(
   p: ReturnScene,
   save: () => void,
   close: () => void,
+  /** T-11-990 다음 장면을 여는 버튼들. 이어질 장면이 없으면 빈 배열. */
+  next: () => SheetButton[] = () => [],
 ) {
   const club = nameOf(p.clubId);
   const intro = L.visitRecall({ rd: p.rd, reply: L[p.reply] });
-  function finish(ending: Parameters<typeof formerAwayMilestone>[1]) {
+  function finish(ending: Parameters<typeof formerAwayMilestone>[1], then = close) {
     if (s.pending !== p) return;
     const base =
       CLUBS.find((c) => c.id === p.clubId)?.baseName ?? clubById(p.clubId)?.name ?? p.clubId;
     s.miles = [...(s.miles ?? []), { year: s.year, t: formerAwayMilestone(base, ending) }];
     s.pending = p.next;
     save();
-    close();
+    then();
   }
   const result = p.result;
+  const more = next();
   const scene = {
     goal: L.visitGoal,
     assist: L.visitAssist,
@@ -111,6 +115,8 @@ export function showFormerAway(
           { label: L.hands, fn: () => finish('hands') },
           { label: L.run, fn: () => finish('run') },
         ]
-      : [{ label: gameActionsText.ok, fn: () => finish(result) }],
+      : more.length
+        ? more.map((b) => ({ ...b, fn: () => finish(result, b.fn) }))
+        : [{ label: gameActionsText.ok, fn: () => finish(result) }],
   );
 }

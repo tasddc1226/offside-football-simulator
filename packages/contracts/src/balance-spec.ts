@@ -43,6 +43,27 @@ export const BALANCE_SPEC = {
     step: 0.01,
     unit: 'pct',
   },
+  // 큰 무대 장면(발롱도르 시상식 · 월드컵 가는 길 등)을 자격을 갖춘 커리어에 처음 한 번 꼭 보여 준다. 0이면 다른 이벤트와 함께 추첨한다.
+  bigMoments: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // 아시안게임 · 올림픽에 뽑힐 23세 이하 해외파 미필 선수에게 차출 협상 장면을 꼭 보여 준다. 0이면 장면이 안 뜰 때 agRelease · olyRelease로 정해진다.
+  releaseTalk: {
+    def: 0,
+    min: 0,
+    max: 1,
+    step: 1,
+  },
+  // 이 나이부터 만료 재계약을 지난 시즌 활약(10경기 · 평점 6.8)으로 정한다. 41이면 38~40세에는 재계약 제안이 없다. 38이면 공백이 없다.
+  veteranRenewAge: {
+    def: 41,
+    min: 38,
+    max: 41,
+    step: 1,
+  },
   growthScale: {
     def: 1,
     min: 0.5,
@@ -625,6 +646,9 @@ export const BALANCE_SPEC = {
     max: 1,
     step: 1,
   },
+  // T-11-1001 집중 훈련(카드 강화 새 방식, focus-training.ts). 1이면 서버의 강화 조회 · 판정이 새 방식으로 바뀌고 옛 강화 주소는 쉰다.
+  // 확률 · 코치비 · 확정 횟수는 contracts 표에 고정한다. enhanceOpen = 0이면 새 방식도 시도를 닫는다.
+  focusTraining: { def: 0, min: 0, max: 1, step: 1 },
   // T-11-864b 가입 3일 안 홈 '오늘 할 3가지' 단계 카드. 0이면 끈다(보상 없음).
   onboardingOpen: { def: 1, min: 0, max: 1, step: 1 },
   // T-11-898 은퇴 화면 → 팀 다리. 1이면 이번 시즌 팀이 없는 사람의 은퇴 첫 화면에 '이 선수로 내 팀 만들기' 카드를 둔다. 게임 엔진은 읽지 않는다.

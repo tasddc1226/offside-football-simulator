@@ -264,10 +264,12 @@ export function registerManagerRoutes(app: Hono<AppEnv>): void {
     if (!found || found.status !== 'done') throw managerGone();
     if (await seatedNow(db, me.id, found.careerId, now))
       throw conflictError('감독 칸에서 내린 뒤 경질할 수 있어요.', 'MANAGER_SEATED');
+    const rules = await marketRules(db);
     const res = await releaseManagerCard(db, {
       profileId: me.id,
       careerId: found.careerId,
-      rate: (await marketRules(db)).releaseRate,
+      rate: rules.releaseRate,
+      focusOn: !!rules.focusTraining,
       now,
     });
     if (!res) throw managerGone();

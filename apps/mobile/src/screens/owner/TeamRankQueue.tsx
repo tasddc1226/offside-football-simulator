@@ -37,7 +37,7 @@ import { claimReward, prepareReward, rewardOffer } from '../../platform/rewarded
 import { prefs } from '../../store';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
-import { Btn, Txt } from '../../ui';
+import { Btn, RewardBtn, RewardPauseNote, Txt } from '../../ui';
 import { TeamRankInfo } from './TeamRankInfo';
 import { TeamRankSquad } from './TeamRankSquad';
 import { playSfx } from '../../platform/sfx';
@@ -451,7 +451,10 @@ export function TeamRankQueue({
           >
             {L.matchStart}
           </Btn>
-          <Btn
+          <RewardBtn
+            place="repick"
+            note={false}
+            lockedText={L.matchRepickBtn({ left: repicksLeft, max: RANK_REPICKS_DAILY })}
             style={{ flex: 1 }}
             onPress={() => void (viaAd ? repickWithReward() : search(true))}
             disabled={playing || adBusy || repicksLeft <= 0}
@@ -465,8 +468,9 @@ export function TeamRankQueue({
               left: repicksLeft,
               max: RANK_REPICKS_DAILY,
             })}
-          </Btn>
+          </RewardBtn>
         </View>
+        <RewardPauseNote place="repick" off={playing || adBusy || repicksLeft <= 0} />
         {adMessage ? (
           <Txt tone="muted" v="xs" testID="team-repick-ad-message">
             {adMessage}

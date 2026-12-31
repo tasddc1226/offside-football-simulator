@@ -30,7 +30,8 @@ export const playerStyleText = ns('playerStyle', {
   usePortrait: '선수에게 적용',
   rendering: '만드는 중이에요. 창을 닫아도 나중에 보관함에서 확인할 수 있어요.',
   saved: '보관함에 저장했어요. 마음에 드는 초상화를 골라 주세요.',
-  paused: '지금은 새 초상화를 만들 수 없어요.',
+  paused:
+    '지금은 새 초상화를 만들 수 없어요. 중국 · 홍콩 · 마카오 등 일부 지역에서는 지원하지 않아요.',
   cost: '사진 변경은 무료예요. 생성할 때만 1장을 써요.',
   photo: '선수 사진',
   add: '사진 넣기',

@@ -9,7 +9,7 @@ import { toast } from '../../game/host';
 import { adFree, adsOff } from '../../platform/adFree';
 import { claimReward, prepareReward, rewardOffer } from '../../platform/rewarded';
 import { playSfx } from '../../platform/sfx';
-import { Btn } from '../../ui';
+import { RewardBtn } from '../../ui';
 
 export function MatchIncomeBonus({ matchId }: { matchId: string }) {
   const offer = rewardOffer('income', adsOff(useSnapshot(adFree)));
@@ -53,7 +53,9 @@ export function MatchIncomeBonus({ matchId }: { matchId: string }) {
   };
 
   return (
-    <Btn
+    <RewardBtn
+      place="income"
+      adDone={earned.current}
       kind="accent"
       block
       disabled={busy}
@@ -61,6 +63,6 @@ export function MatchIncomeBonus({ matchId }: { matchId: string }) {
       onPress={() => void claim()}
     >
       {offer === 'free' ? AD.incomeFree : AD.incomeAd}
-    </Btn>
+    </RewardBtn>
   );
 }

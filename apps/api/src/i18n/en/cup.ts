@@ -99,6 +99,10 @@ export const CUP_EN: Record<CupTextKey, string> = {
   cardReleaseLocked: "You can't release a starting player while your club is in the OFFSIDE Cup.",
   cardManager:
     "A starting player can't begin a manager career while your club is in the OFFSIDE Cup.",
+  // T-11-1001 집중 훈련(훈련 중인 카드 · 본 상태가 다름 · 방식이 바뀜)
+  focusTraining: 'This player is in training. Stop the training and try again.',
+  focusStale: 'The training status changed. Please check again.',
+  focusClosed: 'Card enhance has changed. Please reopen the screen.',
   cardEnhance:
     "You can't enhance cup lineup players from 1 hour before an OFFSIDE Cup match until it ends.",
   pastCards:

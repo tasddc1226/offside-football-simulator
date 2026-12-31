@@ -62,8 +62,9 @@ export interface SeasonComp {
 }
 
 export interface Season {
-  /** Fixed league scoring rules from this season onward. Absent in legacy saves. */
-  scoringVersion?: 1;
+  /** Fixed league scoring rules from this season onward. Absent in legacy saves.
+   * 2 = 상대 전력을 소수 6자리로 반올림해 해시한다(scoring-table.ts). 1로 시작한 시즌은 그 시즌이 끝날 때까지 1로 읽는다. */
+  scoringVersion?: 1 | 2;
   /** 결산 때 고정한 순위표. 이전 저장에는 없으며 이미 끝난 시즌의 승점을 추정해 채우지 않는다. */
   finalTable?: TableRow[];
   apps: number;
@@ -537,7 +538,12 @@ export interface GameState {
   story: Record<string, StoryState>;
   storyLog: { year: number; key: string; name: string; ending: string }[];
   /** Stable move IDs. Cosmetic only, never used by the match simulator. */
-  celebrations?: { counts: number[]; last: number[] };
+  celebrations?: {
+    counts: number[];
+    last: number[];
+    /** T-11-990 해트트릭 장면을 한 번 봤다. 없으면 다음 해트트릭에서 장면을 연다. */
+    hat?: boolean;
+  };
   miles?: { year: number; t: string }[];
   /** T-10-026. 획득한 칭호(획득 순). 칭호 도입 전 저장엔 없다 — 불러올 때 titles.ensureTitles()가 채운다. */
   titles?: { id: string; year: number }[] | undefined;
@@ -661,4 +667,8 @@ export interface EventDef {
   stage?: number;
   chain?: boolean;
   expireEnding?: string;
+  /** 큰 무대 장면. 밸런스 bigMoments가 켜지면 자격을 갖춘 뒤 처음 한 번은 추첨 없이 나온다(event-runner rollEvent). */
+  bigMoment?: true;
+  /** 답을 받지 않으면 결과가 조용히 정해지는 장면. 참이면 추첨 없이 먼저 나온다(차출 협상 — realevents.ts). */
+  mustAsk?: (s: GameState) => boolean;
 }

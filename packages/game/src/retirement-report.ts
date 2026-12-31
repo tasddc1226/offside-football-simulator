@@ -5,6 +5,7 @@ import { sameClub, type ClubRef } from './data.js';
 import type { LegendSource } from './types.js';
 import { gRecordsText as L } from './i18n/ko/gRecords.js';
 import { tn } from './i18n/names.js';
+import { goalLine, hatCount } from './goal-lines.js';
 
 export interface ChapterEvent {
   year: number;
@@ -101,9 +102,38 @@ export function careerChapters(s: LegendSource): Chapter[] {
       c.events.push(e);
     }
   }
+  // T-11-990 세리머니 줄은 첫 골과 100골 단위만 남기고, 해트트릭은 그 구단에서 넣은 횟수를 한 줄로 묶는다.
+  const hats = new Map<Chapter, { e: ChapterEvent; n: number }>();
+  const goals = new Set<number>();
+  const mile = (c: Chapter | undefined, year: number, text: string, years = [year]) => {
+    const e: ChapterEvent = { year, kind: 'mile', text, years };
+    c?.events.push(e);
+    return e;
+  };
   for (const m of s.miles ?? []) {
+    const g = goalLine(m, s.career);
+    const c = inYear(m.year);
+    // 예전 판의 줄은 일부만 남아 있어 횟수를 모른다(0). 하나라도 모르면 그 구단은 횟수 없이 보인다.
+    const n = g?.kind === 'hat' ? 0 : hatCount(m.t);
+    if (n !== null) {
+      if (!c) continue;
+      const h = hats.get(c) ?? { e: mile(c, m.year, '', []), n: 0 };
+      h.n = n ? h.n + n : NaN;
+      h.e.text = h.n ? L.hatTricks({ n: h.n }) : L.hatTrickDone;
+      hats.set(c, h);
+      continue;
+    }
+    if (g) {
+      if (g.kind === 'first' || g.kind === 'century') {
+        const n = g.kind === 'first' ? 0 : g.n;
+        if (goals.has(n)) continue;
+        goals.add(n);
+        mile(c, m.year, (n ? L.leagueGoals({ n }) : L.firstGoal) + (g.move && ` · ${g.move}`));
+      }
+      continue;
+    }
     if (NATIONAL_MILE.test(m.t) || !isKeyMilestone(m.t)) continue;
-    inYear(m.year)?.events.push({ year: m.year, kind: 'mile', text: tn(m.t), years: [m.year] });
+    mile(inYear(m.year), m.year, tn(m.t));
   }
   for (const st of s.storyLog ?? []) {
     inYear(st.year)?.events.push({

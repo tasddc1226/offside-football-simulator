@@ -210,7 +210,7 @@ export const EVENT_PEEK: Readonly<Record<string, readonly ChoicePeek[]>> = {
   ],
   'rehab-1': [
     {
-      ok: ['story:rehab', 'out', 'trust+'],
+      ok: ['story:rehab', 'out', 'trust+', 'morale+'],
     },
     {
       ok: ['story:rehab'],
@@ -746,7 +746,7 @@ export const EVENT_PEEK: Readonly<Record<string, readonly ChoicePeek[]>> = {
   ],
   'vet-recovery': [
     {
-      ok: ['cond+', 'money-'],
+      ok: ['cond+', 'money-', 'morale+'],
     },
     {
       ok: ['cond+', 'trust+'],
@@ -824,7 +824,7 @@ export const EVENT_PEEK: Readonly<Record<string, readonly ChoicePeek[]>> = {
   ],
   'ballon-gala': [
     {
-      ok: ['cond-', 'fame+', 'morale+'],
+      ok: ['fame+', 'cond-', 'morale+'],
     },
     {
       ok: ['trust+', 'cond+'],
