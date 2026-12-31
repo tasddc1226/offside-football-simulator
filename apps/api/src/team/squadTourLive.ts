@@ -109,7 +109,7 @@ export function tourSegmentXg(
   tactic: TourTactic = s.tactic,
   atkK: number = TOUR.atkK,
 ): { mine: number; opp: number } {
-  const setup = matchSetup(tired(opp, s.oppStamina), mine, s.season, { atkK });
+  const setup = matchSetup(tired(opp, s.oppStamina), mine, s.season, { atkK, gapK: 0 });
   const zero = { gk: 0 };
   const my = addLines(setup.report.away.lines, { ...TOUR_LIVE.lines[tactic], ...zero });
   const their = addLines(setup.report.home.lines, { ...TOUR_LIVE.lines[s.oppTactic], ...zero });

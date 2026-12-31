@@ -18,7 +18,7 @@ export const owner: Translation<OwnerMsgs> = {
   valueInfoFallback:
     '如果該賽季沒有身價，會採用身價最高的職業賽季；若連職業紀錄都沒有，則以 1 億韓元計算。',
   valueInfoExcluded:
-    '強化過的球員卡會加上強化價值（強化到該階段平均費用的一半），與轉會市場售價範圍加上的金額相同。上架價格和傳奇分數不會直接計入。',
+    '強化過的球員卡會加上強化價值（固定基準費用的一半），與轉會市場售價範圍加上的金額相同。上架價格和傳奇分數不會直接計入。',
   valueInfoGuest: '未登入時，會加總此裝置上儲存的本賽季退役球員卡基準價。',
   profileEdit: '編輯個人檔案',
   profileName: '球隊老闆名稱',
@@ -82,8 +82,8 @@ export const owner: Translation<OwnerMsgs> = {
   enhanceTitle: '卡牌強化',
   tileEnhance: '用俱樂部資金提升球隊 OVR',
   shopLoginNeeded: '商店僅限已登入的老闆使用。',
-  teamEmptyWith: (p) => `可以用${p.season}退役的${p.n}名球員組隊。空缺位置由青訓球員補上。`,
-  teamEmptyNone: (p) => `等到有在${p.season}出賽並退役的球員，就能組隊。`,
+  teamEmptyWith: (p) => `可以用你的${p.n}名球員組成${p.season}球隊。空缺位置由青訓球員補上。`,
+  teamEmptyNone: (p) => `等到有退役球員，就能組成${p.season}球隊。`,
   locked: (p) =>
     `登入後可以${p.players > 0 ? `用${p.players}名退役球員` : '用退役球員'}組隊，和其他球隊老闆較量。每日比賽・即時排行・賽季成就將會開放。`,
 };

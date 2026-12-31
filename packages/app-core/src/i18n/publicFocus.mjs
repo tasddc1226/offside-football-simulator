@@ -1,7 +1,7 @@
 // T-11-1001 집중 훈련(시즌 3 카드 강화의 새 방식)의 공개 가이드 스위치와 숫자. 공개 페이지는 빌드할 때 만들어져 밸런스 키를 따라 바뀌지
 // 않는다. 새 방식을 켜는 날 FOCUS_GUIDE를 true로 바꿔 배포하면 네 언어의 가이드 · FAQ · 확률과 공정성이 한 번에 바뀐다.
 // 숫자는 contracts focus-training.ts · card-enhance.ts와 같아야 하고 fairness.test.ts가 맞춰 본다.
-export const FOCUS_GUIDE = false;
+export const FOCUS_GUIDE = true;
 
 export const FOCUS_NUMBERS = {
   steady: {

@@ -182,10 +182,10 @@ async function opponentOdds(db: Db, season: number, mine: OwnerTeamRow, opp: Own
   const loans = await rookieLoansOf(db, [mine.profileId, opp.profileId], bal, nowIso());
   const lineups = await lineupsOf(db, season, mine, opp, { loan: loanFill(loans, mine, opp) });
   if (filledCount(lineups.home) === 0 || filledCount(lineups.away) === 0) return null;
-  const { rankAtkK } = bal;
   return oddsPercent(
     matchOdds(lineups.home, lineups.away, season, {
-      atkK: rankedAtkK(season, rankAtkK),
+      atkK: rankedAtkK(season, bal.rankAtkK),
+      gapK: bal.matchGapK,
       coaches: lineups.coaches,
     }),
   );

@@ -9,6 +9,7 @@ import { cupTeamOf } from '../db/repos/ownerTeams.js';
 import { ownerTeams } from '../db/schema.js';
 import type { CupMatchRow } from './cup.js';
 import { lineupsOf, type Lineups } from './match.js';
+import type { CupMatchBalance } from '../db/repos/balance.js';
 import { matchOdds, oddsPercent } from './sim.js';
 
 /** 저장 모양: 홈 기준 승(h) · 무(d) · 패(a) 정수 %(합 100)와 기대 득점(xh · xa, 소수 첫째 자리). */
@@ -19,12 +20,12 @@ export const CUP_ODDS_PER_TICK = 32;
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
-/** 두 팀 명단으로 중립 경기 예상을 낸다. atkK는 경기(playCupMatch)와 같은 밸런스 값(T-11-409). 정수 %로 반올림하고 합이 100이 되게 무승부로 맞춘다. */
-export function oddsOfLineups(lineups: Lineups, season: number, atkK: number): StoredOdds {
+/** 두 팀 명단으로 중립 경기 예상을 낸다. bal은 경기(playCupMatch)와 같은 밸런스 값(T-11-409). 정수 %로 반올림하고 합이 100이 되게 무승부로 맞춘다. */
+export function oddsOfLineups(lineups: Lineups, season: number, bal: CupMatchBalance): StoredOdds {
   const o = matchOdds(lineups.home, lineups.away, season, {
     neutral: true,
     coaches: lineups.coaches,
-    atkK,
+    ...bal,
   });
   const { win: h, draw: d, loss: a } = oddsPercent(o);
   return { h, d, a, xh: round1(o.homeXg), xa: round1(o.awayXg) };
@@ -95,12 +96,12 @@ export async function fillCupOdds(
   cup: CupDef,
   matches: readonly CupMatchRow[],
   now: string,
-  atkKOf: () => Promise<number>,
+  balOf: () => Promise<CupMatchBalance>,
   limit = CUP_ODDS_PER_TICK,
 ) {
   const due = oddsDue(matches, now, limit);
   if (!due.length) return 0;
-  const atkK = await atkKOf();
+  const bal = await balOf();
   const team = await cupTeamsOf(db, cup, [
     ...new Set(due.flatMap((m) => [m.homeTeamId!, m.awayTeamId!])),
   ]);
@@ -110,7 +111,7 @@ export async function fillCupOdds(
     const home = team(m.homeTeamId);
     const away = team(m.awayTeamId);
     if (!home || !away) continue;
-    const odds = oddsOfLineups(await lineupsOf(db, cup.season, home, away), cup.season, atkK);
+    const odds = oddsOfLineups(await lineupsOf(db, cup.season, home, away), cup.season, bal);
     stmts.push(
       d1
         .prepare(
