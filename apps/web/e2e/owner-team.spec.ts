@@ -1131,7 +1131,7 @@ test('시즌별 팀 — 지난 시즌 팀은 보기만 하고, 라이브 랭킹�
   // 새 시즌 — 팀이 없고 감독 이름은 지난 팀에서 채워 둔다(팀 이름은 지난 팀 이름이 없으면 닉네임으로, T-11-842).
   await expect(page.locator('h1')).toHaveText('구단주 FC');
   await expect(page.locator('[data-team-manager]')).toHaveValue('홍감독');
-  await expect(page.locator('.tm-head')).toContainText('시즌 1에 뛰고 은퇴한');
+  await expect(page.locator('.tm-head')).toContainText('지난 시즌 선수도 쓸 수 있어요');
 
   // T-11-113 개막 뒤 프리시즌 팀은 친선전 전용으로 고칠 수 있다(랭크 경기 기록은 그대로 보인다).
   await page.locator('[data-team-season]').selectOption('0');

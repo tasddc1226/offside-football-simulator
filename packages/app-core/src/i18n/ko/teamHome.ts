@@ -76,7 +76,7 @@ const ko = {
   statPast: '지난 시즌',
   leftAria: (p: { left: number; per: number }) => `오늘 남은 경기 ${p.left}회, 하루 ${p.per}회까지`,
   introNew: (p: { season: string; ovr: number }) =>
-    `${p.season}에 뛰고 은퇴한 내 선수로 11명을 꾸려요. 빈 자리는 유스 선수(OVR ${p.ovr})가 채워서, 한 명만 넣어도 경기할 수 있어요. 팀은 시즌마다 새로 꾸려요.`,
+    `은퇴한 내 선수로 ${p.season} 팀 11명을 꾸려요. 지난 시즌 선수도 쓸 수 있어요. 빈 자리는 유스 선수(OVR ${p.ovr})가 채워서, 한 명만 넣어도 경기할 수 있어요. 팀은 시즌마다 새로 꾸려요.`,
   introNone: (p: { season: string }) => `${p.season}에는 팀을 꾸리지 않았어요.`,
   readonlyNote: '지난 시즌 팀이라 보기만 할 수 있어요.',
   teamNameLabel: '팀 이름',
@@ -166,7 +166,7 @@ const ko = {
   noMatch: '조건에 맞는 선수가 없어요.',
   resetFilter: '필터 초기화',
   noRetired: (p: { season: string }) =>
-    `${p.season}에 뛰고 은퇴한 선수가 아직 없어요. 이번 시즌에 커리어를 끝까지 뛰면 라커룸에 들어와요.`,
+    `아직 은퇴한 선수가 없어요. 커리어를 은퇴까지 마치면 ${p.season} 팀 라커룸에 들어와요.`,
   chosen: '선택됨',
   saveNote: '바꾼 내용을 저장해요',
   saveChangesWeb: '변경 저장',
@@ -190,7 +190,7 @@ const ko = {
     `${p.who} · 최고 OVR ${p.peak} · LS ${p.ls} · ${p.attrs}`,
   moreApp: '선수 더 보기',
   emptyFilteredApp: '조건에 맞는 대기 선수가 없어요. 선발 선수도 보거나 필터를 바꿔 주세요.',
-  emptyNoneApp: '배치할 선수가 없어요. 이번 시즌에 은퇴까지 뛴 선수만 배치할 수 있어요.',
+  emptyNoneApp: '배치할 선수가 없어요. 커리어를 은퇴까지 마친 선수를 배치할 수 있어요.',
   // 그라운드 그림 · 선수 카드
   pitchAria: (p: { n: number }) => `선발 ${p.n}명 · 나머지 유스 선수`,
   attackDirection: '공격 방향 ↑',
