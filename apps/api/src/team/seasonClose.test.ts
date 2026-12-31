@@ -3,12 +3,14 @@ import {
   OwnerHonorsResponseSchema,
   successEnvelope,
 } from '@offside/contracts';
+import { applySeasonSchedule } from '@offside/contracts/service-seasons';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { careers } from '../db/schema.js';
 import { createTestD1, type TestD1 } from '../test/d1.js';
 import { callJson, issueCookie, issueGoogleCookie } from '../test/http.js';
 import { ownerTiersOf } from '../db/repos/ownerTiers.js';
+import { createDb } from '../db/client.js';
 import { closeDivisions, closeStateOf, runSeasonClose } from './seasonClose.js';
 
 const RecapRes = successEnvelope(SeasonRecapResponseSchema);
@@ -26,6 +28,7 @@ describe('T-11-128 시즌 결산', () => {
     vi.setSystemTime(new Date('2026-10-07T00:00:00.000Z'));
   });
   afterEach(async () => {
+    applySeasonSchedule([]);
     vi.useRealTimers();
     await ctx.dispose();
   });
@@ -116,6 +119,67 @@ describe('T-11-128 시즌 결산', () => {
       rows.map((row) => [row.profile_id, JSON.parse(row.stats_json).stats.goals]),
     );
     expect(totals).toEqual({ [a.profileId]: 12, [b.profileId]: 34 });
+  });
+
+  it('T-11-1010 결산 통계와 명예의 전당 순위는 지정한 careers 인덱스를 쓴다', async () => {
+    const queries: { sql: string; params: unknown[] }[] = [];
+    const traced = createDb(
+      new Proxy(ctx.env.DB, {
+        get(target, key) {
+          if (key !== 'prepare') {
+            const value = Reflect.get(target, key);
+            return typeof value === 'function' ? value.bind(target) : value;
+          }
+          return (query: string) => {
+            const call = { sql: query, params: [] as unknown[] };
+            queries.push(call);
+            return new Proxy(target.prepare(query), {
+              get(statement, property) {
+                if (property === 'bind')
+                  return (...params: unknown[]) => {
+                    call.params = params;
+                    return statement.bind(...params);
+                  };
+                const value = Reflect.get(statement, property) as unknown;
+                return typeof value === 'function' ? value.bind(statement) : value;
+              },
+            });
+          };
+        },
+      }),
+    );
+    const a = await issueGoogleCookie(ctx);
+    await addCareer(a.profileId, {});
+    await ctx.db.run(sql`update careers set service_season = 1`);
+    // 시즌 1 마감 뒤: 시즌 0과 1을 차례로 끝까지 돌린다.
+    applySeasonSchedule([
+      { id: 1, startsAt: CUTOFF, endsAt: '2026-10-30T15:00:00.000Z', retireAt: 45 },
+    ]);
+    const now = '2026-11-01T00:00:00.000Z';
+    vi.setSystemTime(new Date(now));
+    for (let i = 0; i < 30 && (await runSeasonClose(traced, now)); i++);
+    const plansOf = async (match: (query: string) => boolean) => {
+      const found = queries.filter((q) => match(q.sql));
+      expect(found.length).toBeGreaterThan(0);
+      return Promise.all(
+        found.map(async (q) => {
+          const plan = await ctx.env.DB.prepare(`EXPLAIN QUERY PLAN ${q.sql}`)
+            .bind(...q.params)
+            .all<{ detail: string }>();
+          return plan.results.map((r) => r.detail).join('\n');
+        }),
+      );
+    };
+    for (const plan of await plansOf((q) => q.includes('set stats_json'))) {
+      expect(
+        plan.match(/careers_profile_status_season_idx \(profile_id>\? AND profile_id<\?/g),
+      ).toHaveLength(2);
+    }
+    const ranking = await plansOf((q) =>
+      q.includes('indexed by careers_hof_season_score_order_idx'),
+    );
+    for (const plan of ranking) expect(plan).toContain('careers_hof_season_score_order_idx');
+    expect(await closeStateOf(ctx.db, 1)).toMatchObject({ ranked: { hof: 1 } });
   });
 
   it('개막 시각까지의 기록으로 프리시즌을 굳히고 휘장을 준다', async () => {

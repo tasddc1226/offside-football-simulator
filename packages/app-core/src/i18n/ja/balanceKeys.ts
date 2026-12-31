@@ -59,6 +59,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   leagueAtkK: 'リーグの戦力差の反映',
   cupAtkK: 'カップの戦力差の反映',
   rankAtkK: 'ランク戦の戦力差の反映',
+  matchGapK: '大きな戦力差の補正',
   rankDefLoss: 'ランク戦の挑戦を受けた側の敗戦減点',
   leagueFatigue: 'リーグの疲労',
   leagueHomeAdv: 'リーグのホームアドバンテージ',

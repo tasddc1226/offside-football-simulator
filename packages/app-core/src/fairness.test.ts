@@ -17,15 +17,6 @@ import { ENHANCE_COSTS, ENHANCE_DOWN_RATES, ENHANCE_RATES } from '@offside/contr
 import { balanceKeysText } from './i18n/ko/balanceKeys';
 import { fairnessText } from './i18n/ko/fairness';
 // @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
-import fairKo from './i18n/ko/publicFairness.mjs';
-// @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
-import fairEn from './i18n/en/publicFairness.mjs';
-// @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
-import fairJa from './i18n/ja/publicFairness.mjs';
-// @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
-import fairZh from './i18n/zh/publicFairness.mjs';
-
-// @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
 import { FOCUS_NUMBERS } from './i18n/publicFocus.mjs';
 // @ts-expect-error SEO 빌드 전용 평범한 ESM이라 타입 선언이 없다.
 import focusKo from './i18n/ko/publicFocusTraining.mjs';
@@ -42,6 +33,28 @@ import {
   focusFreshRun,
   focusOdds,
 } from '@offside/contracts/focus-training';
+
+// 공개 페이지는 모듈을 읽을 때 문구를 정하므로 빌드 스위치의 두 상태를 따로 읽는다.
+async function publicPages(enabled: boolean) {
+  vi.resetModules();
+  vi.doMock('./i18n/publicFocus.mjs', async (original) => ({
+    ...(await original<object>()),
+    FOCUS_GUIDE: enabled,
+  }));
+  try {
+    return await Promise.all(
+      ['ko', 'en', 'ja', 'zh'].map(async (lang) => {
+        const { default: fair } = await import(`./i18n/${lang}/publicFairness.mjs`);
+        const { default: guide } = await import(`./i18n/${lang}/publicGuide.mjs`);
+        const { default: page } = await import(`./i18n/${lang}/publicGuidePage.mjs`);
+        return { ...fair, ...page(guide) };
+      }),
+    );
+  } finally {
+    vi.doUnmock('./i18n/publicFocus.mjs');
+    vi.resetModules();
+  }
+}
 
 describe('fairness', () => {
   afterEach(() => {
@@ -182,7 +195,8 @@ describe('fairness', () => {
     ]);
   });
 
-  it('공개 공정성 페이지의 카드 강화 확률 · 비용은 네 언어 모두 실제 표와 같다', () => {
+  it('공개 공정성 페이지의 옛 강화 확률 · 비용은 네 언어 모두 실제 표와 같다', async () => {
+    const [fairKo, fairEn, fairJa, fairZh] = await publicPages(false);
     const rates = ENHANCE_RATES.map((r) => `${Math.round(r * 100)}%`);
     const downs = ENHANCE_DOWN_RATES.map((r) => `${Math.round(r * 100)}%`);
     for (const page of [fairKo, fairJa, fairZh, fairEn]) {
@@ -199,6 +213,16 @@ describe('fairness', () => {
     expect(fairZh.cardEnhance).toContain(eok.map((c) => `${c} 億`).join(' · '));
     const billion = ENHANCE_COSTS.map((c) => `₩${c / 100_000} billion`);
     expect(fairEn.cardEnhance).toContain(billion.join(', '));
+  });
+
+  it('집중 훈련을 공개하면 네 언어의 가이드 · FAQ · 공정성 페이지가 함께 바뀐다', async () => {
+    const pages = await publicPages(true);
+    const copy = [focusKo, focusEn, focusJa, focusZh];
+    pages.forEach((page, i) => {
+      expect(page.cardEnhance).toEqual(copy[i].fairness);
+      expect(page.guide.sections).toContainEqual([expect.any(String), copy[i].guide]);
+      expect(page.faq.items).toContainEqual([expect.any(String), copy[i].faq]);
+    });
   });
 
   it('T-11-1001 집중 훈련을 켜면 코치별 표와 규칙이 판정과 같은 값으로 나오고, 끄면 없다', () => {

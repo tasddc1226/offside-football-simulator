@@ -1,3 +1,4 @@
+import { BALANCE_SPEC } from '@offside/contracts/balance';
 import { expandDetailRoles } from '@offside/contracts/positions';
 import { addLines, managerLines, type ManagerCardRules } from '@offside/contracts/manager-rules';
 // T-10-092 구단주 팀 경기 시뮬레이션. 서버만 돌리는 순수 함수다 — 같은 경기 id(시드)와 같은 선발이면 결과가 늘 같다.
@@ -167,18 +168,35 @@ export const rankedAtkK = (season: number, rankAtkK: number) =>
 /** 상대 벽: 수비 라인 70% + 골키퍼 30%. */
 export const wallOf = (l: LineStrength) => 0.7 * l.def + 0.3 * l.gk;
 
-/** 한 팀의 기대 득점. homeAdv: 홈 이점 배율(T-11-418e 리그는 밸런스 설정), atkK: 공격 − 상대 벽 10점당 지수(T-11-510). */
+/** T-11-1009 전력 차 보정을 쓰기 시작하는 서비스 시즌과, 보정하지 않는 줄 힘 차이(점). */
+export const GAP_FROM_SEASON = 3;
+export const GAP_FREE = 3;
+
+/**
+ * T-11-1009 전력 차가 큰 경기의 보정(홈 기준 기대 득점 지수, 원정은 반대 부호). 두 팀의 '공격 − 상대 벽' 차이의 절반이
+ * GAP_FREE점을 넘는 만큼만 더한다 — 비슷한 팀끼리는 0이라 결과가 그대로고, 크게 앞선 팀이 지는 일만 줄어든다.
+ */
+export function gapBoost(home: LineStrength, away: LineStrength, gapK: number): number {
+  const gap = (home.atk - wallOf(away) - (away.atk - wallOf(home))) / 2;
+  return (Math.sign(gap) * Math.max(0, Math.abs(gap) - GAP_FREE) * gapK) / 10;
+}
+
+/**
+ * 한 팀의 기대 득점. homeAdv: 홈 이점 배율(T-11-418e 리그는 밸런스 설정), atkK: 공격 − 상대 벽 10점당 지수(T-11-510),
+ * boost: 전력 차 보정 지수(gapBoost).
+ */
 export function expectedGoals(
   att: LineStrength,
   opp: LineStrength,
   home: boolean,
   homeAdv: number = SIM.homeAdv,
   atkK: number = SIM.atkK,
+  boost = 0,
 ): number {
   const wall = wallOf(opp);
   const xg =
     SIM.baseXg *
-    Math.exp((atkK * (att.atk - wall)) / 10 + (SIM.midK * (att.mid - opp.mid)) / 10) *
+    Math.exp((atkK * (att.atk - wall)) / 10 + (SIM.midK * (att.mid - opp.mid)) / 10 + boost) *
     (home ? homeAdv : 1);
   return Math.min(SIM.maxXg, Math.max(SIM.minXg, xg));
 }
@@ -291,12 +309,13 @@ const withCoach = (lines: LineStrength, coach: MatchCoach | undefined, syn: Team
     ? addLines(lines, managerLines(coach.card, coach.formation, syn ? synergyIds(syn) : []))
     : lines;
 
-/** 경기 한 판 설정: 컵 중립 경기, 감독, 홈 이점 배율, 공격 계수(랭크 경기, T-11-510). */
+/** 경기 한 판 설정: 컵 중립 경기, 감독, 홈 이점 배율, 공격 계수(랭크 경기, T-11-510), 전력 차 보정(T-11-1009, 없으면 기본값). */
 export type MatchOpts = {
   neutral?: boolean;
   coaches?: MatchCoaches;
   homeAdv?: number;
   atkK?: number;
+  gapK?: number;
 };
 
 /** 경기 한 판의 두 팀 줄 힘 · 기대 득점 · 시너지(난수를 쓰지 않는다). 일반 경기와 장면 경기(moments.ts)가 같이 쓴다. */
@@ -314,8 +333,10 @@ export function matchSetup(
   const hs = withCoach(lineupLines(home, hSyn, season), opts.coaches?.home, hSyn);
   const as = withCoach(lineupLines(away, aSyn, season), opts.coaches?.away, aSyn);
   // T-11-145 컵은 중립 경기 — 홈 이점을 주지 않는다.
-  const homeXg = expectedGoals(hs, as, !opts.neutral, opts.homeAdv, opts.atkK);
-  const awayXg = expectedGoals(as, hs, false, undefined, opts.atkK);
+  const boost =
+    season >= GAP_FROM_SEASON ? gapBoost(hs, as, opts.gapK ?? BALANCE_SPEC.matchGapK.def) : 0;
+  const homeXg = expectedGoals(hs, as, !opts.neutral, opts.homeAdv, opts.atkK, boost);
+  const awayXg = expectedGoals(as, hs, false, undefined, opts.atkK, -boost);
   return {
     homeXg,
     awayXg,
@@ -332,7 +353,7 @@ export function matchOdds(
   home: readonly LineupSlot[],
   away: readonly LineupSlot[],
   season: number,
-  opts: Pick<MatchOpts, 'neutral' | 'coaches' | 'atkK' | 'homeAdv'> = {},
+  opts: Pick<MatchOpts, 'neutral' | 'coaches' | 'atkK' | 'homeAdv' | 'gapK'> = {},
 ) {
   const { homeXg, awayXg } = matchSetup(home, away, season, opts);
   return { ...oddsOfXg(homeXg, awayXg), homeXg, awayXg };
