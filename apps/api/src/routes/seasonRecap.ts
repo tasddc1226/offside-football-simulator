@@ -3,6 +3,7 @@ import {
   OwnerHonorsResponseSchema,
   RECAP_SQUAD_MAX,
   SEASON_BEST_MAX,
+  SEASON_STORY_FIRST_SEASON,
   SeasonPickQuerySchema,
   SeasonRecapResponseSchema,
   type CardSpecial,
@@ -16,11 +17,19 @@ import type { Hono } from 'hono';
 import type { Db } from '../db/client.js';
 import { specialsJsonOf, teamPlayerCard } from '../db/repos/ownerTeams.js';
 import { CARD_SPECIAL_KINDS } from '@offside/contracts/card-special';
-import { cardSpecials, careers, ownerHonors, ownerSeasonRecords } from '../db/schema.js';
+import {
+  cardSpecials,
+  careers,
+  ownerHonors,
+  ownerSeasonRecords,
+  ownerTeams,
+} from '../db/schema.js';
 import { getDb, type AppEnv } from '../env.js';
 import { parseWithAppError } from '../errors.js';
 import { getSessionOrThrow, requireProfile } from '../middleware/requireProfile.js';
+import { reqLang } from '../lang.js';
 import { closeStateOf } from '../team/seasonClose.js';
+import { storyLineupOf, storyMineOf, storyTotalsOf } from '../team/seasonStory.js';
 import { nowIso, ok } from './shared.js';
 
 export const honorsOf = async (db: Db, profileId: string, season?: number): Promise<OwnerHonor[]> =>
@@ -180,7 +189,7 @@ export function registerSeasonRecapRoutes(app: Hono<AppEnv>): void {
     ) =>
       ok(c, SeasonRecapResponseSchema, { season, status, recap, honors }, 200, 'private, no-store');
     if (state?.step !== 'done') return reply('pending', null, []);
-    const [[row], honors, squad, seasonBest] = await Promise.all([
+    const [[row], honors, squad, seasonBest, totals] = await Promise.all([
       db
         .select({
           r: ownerSeasonRecords,
@@ -189,20 +198,30 @@ export function registerSeasonRecapRoutes(app: Hono<AppEnv>): void {
           pos: careers.pos,
           lastClub: careers.lastClub,
           peak: careers.peak,
+          team: ownerTeams,
         })
         .from(ownerSeasonRecords)
         .leftJoin(careers, eq(careers.id, ownerSeasonRecords.bestCareerId))
+        .leftJoin(ownerTeams, eq(ownerTeams.id, ownerSeasonRecords.teamId))
         .where(
           and(eq(ownerSeasonRecords.profileId, profileId), eq(ownerSeasonRecords.season, season)),
         ),
       honorsOf(db, profileId, season),
       squadOf(db, profileId, season, state.cutoff),
       seasonBestOf(db, season, profileId),
+      season >= SEASON_STORY_FIRST_SEASON ? storyTotalsOf(db, season) : null,
     ]);
     if (!row) return reply('none', null, []);
     const { r } = row;
     const stored = parseStats(r.statsJson);
-    const stats = await recapStats(db, stored);
+    const [stats, story] = await Promise.all([
+      recapStats(db, stored),
+      totals &&
+        Promise.all([
+          storyMineOf(db, profileId, season, state.cutoff, r.bestStreak),
+          storyLineupOf(db, row.team, reqLang(c)),
+        ]).then(([mine, lineup]) => ({ totals, mine, lineup })),
+    ]);
     const ranked = state.ranked ?? { team: 0, ach: 0, hof: 0 };
     const cards = squad.map((p) => ({
       card: teamPlayerCard(p),
@@ -257,6 +276,7 @@ export function registerSeasonRecapRoutes(app: Hono<AppEnv>): void {
       stats,
       squad: cards,
       seasonBest,
+      ...(story ? { story } : {}),
     };
     return reply('ready', recap, honors);
   });

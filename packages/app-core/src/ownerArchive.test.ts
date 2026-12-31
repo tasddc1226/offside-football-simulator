@@ -134,3 +134,16 @@ it('T-11-987 counts a ready recap once per screen and tells auto from picked', a
   await d.load(0);
   expect(d.seen('view', 0)).toEqual([]);
 });
+
+it('마감 직후 아직 기록 행이 없어도 홈이 선택한 시즌 2 집계를 보여준다', async () => {
+  vi.mocked(fetchOwnerArchive).mockResolvedValue({
+    ok: true,
+    data: { ...data, pendingSeasons: [2] },
+  });
+  const a = new OwnerArchive();
+  await a.load(2);
+  expect(a.state.season).toBe(2);
+  expect(fetchSeasonRecap).not.toHaveBeenCalled();
+  expect(markRecapSeen).not.toHaveBeenCalled();
+  expect(data.owner.seasons).toHaveLength(2);
+});
