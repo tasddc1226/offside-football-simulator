@@ -517,6 +517,7 @@ export function registerFriendRoutes(app: Hono<AppEnv>): void {
     const id = newId('fmt');
     const result = simulateMatch(id, lineups.home, lineups.away, season, {
       coaches: lineups.coaches,
+      gapK: bal.matchGapK,
     });
     const detail = matchDetailOf(mine, theirs, lineups, result);
     await commitNotifiedEvent(

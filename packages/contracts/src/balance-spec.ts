@@ -447,6 +447,13 @@ export const BALANCE_SPEC = {
     max: 0.7,
     step: 0.01,
   },
+  // T-11-1009 전력 차가 큰 경기의 보정(줄 힘 차이 3점을 넘는 1점마다 기대 득점 지수 k/10). 서비스 시즌 3부터만 읽는다(sim.ts gapBoost).
+  matchGapK: {
+    def: 1,
+    min: 0,
+    max: 1.5,
+    step: 0.1,
+  },
   // T-11-807 랭크 경기에서 도전받은 쪽이 질 때 감점 배율. 서비스 시즌 3부터만 읽고(rankDefenderLoss), 시즌 2까지는 0.5 그대로다.
   rankDefLoss: {
     def: 0.75,

@@ -143,7 +143,7 @@ export function startLiveMatch(
   home: readonly LineupSlot[],
   away: readonly LineupSlot[],
   season: number,
-  opts: Pick<MatchOpts, 'coaches' | 'atkK'> = {},
+  opts: Pick<MatchOpts, 'coaches' | 'atkK' | 'gapK'> = {},
 ): LiveState {
   const setup = matchSetup(home, away, season, opts);
   const { home: hl, away: al } = { home: setup.report.home.lines, away: setup.report.away.lines };
