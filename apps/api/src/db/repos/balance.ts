@@ -256,10 +256,14 @@ export async function activateBalance(
   ]);
 }
 
-/** T-11-409 활성 버전의 컵 공격 계수(없으면 기본값). */
-export async function cupAtkKOf(db: Db): Promise<number> {
+/** 컵 경기 · 예상이 함께 읽는 밸런스. */
+export type CupMatchBalance = { atkK: number; gapK: number };
+
+/** T-11-409 활성 버전의 컵 공격 계수와 T-11-1009 전력 차 보정(없으면 기본값). */
+export async function cupMatchBalanceOf(db: Db): Promise<CupMatchBalance> {
   const [row] = await activeBalanceQuery(db);
-  return resolveBalance(row && toVersion(row).values).cupAtkK;
+  const b = resolveBalance(row && toVersion(row).values);
+  return { atkK: b.cupAtkK, gapK: b.matchGapK };
 }
 
 /**
@@ -269,5 +273,10 @@ export async function cupAtkKOf(db: Db): Promise<number> {
 export async function leagueMatchBalanceOf(db: Db) {
   const [row] = await activeBalanceQuery(db);
   const b = resolveBalance(row && toVersion(row).values);
-  return { homeAdv: b.leagueHomeAdv, fatigue: b.leagueFatigue, atkK: b.leagueAtkK };
+  return {
+    homeAdv: b.leagueHomeAdv,
+    fatigue: b.leagueFatigue,
+    atkK: b.leagueAtkK,
+    gapK: b.matchGapK,
+  };
 }

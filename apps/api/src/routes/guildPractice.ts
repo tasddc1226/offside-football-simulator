@@ -139,17 +139,16 @@ export function registerPractice(app: Hono<AppEnv>) {
     ]);
     const left = limit - Number(used?.n ?? 0);
     if (!home || !away || blocked || left <= 0 || !home.filled || !away.filled) throw fail(c);
-    const loans = await rookieLoansOf(
-      db,
-      [id, opponent],
-      resolveBalance(balance ? balanceVersionOf(balance).values : undefined),
-      now,
-    );
+    const bal = resolveBalance(balance ? balanceVersionOf(balance).values : undefined);
+    const loans = await rookieLoansOf(db, [id, opponent], bal, now);
     const teams = await lineupsOf(db, season, home, away, { loan: loanFill(loans, home, away) });
     if (!filledCount(teams.home) || !filledCount(teams.away)) throw fail(c);
     // Concurrent retries can reach this point before the middleware stores the reply.
     const mid = await sha256Hex(id + '|' + c.req.header(IDEMPOTENCY_KEY_HEADER));
-    const result = simulateMatch(mid, teams.home, teams.away, season, { coaches: teams.coaches });
+    const result = simulateMatch(mid, teams.home, teams.away, season, {
+      coaches: teams.coaches,
+      gapK: bal.matchGapK,
+    });
     const score = home.name + ' ' + result.homeGoals + ' : ' + result.awayGoals + ' ' + away.name;
     const insert = await sql
       .prepare(

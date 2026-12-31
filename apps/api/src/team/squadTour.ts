@@ -143,7 +143,7 @@ export function tourWinChance(
   season: number,
   atkK: number = TOUR.atkK,
 ): number {
-  const o = matchOdds(opp, mine, season, { atkK });
+  const o = matchOdds(opp, mine, season, { atkK, gapK: 0 });
   return o.loss + o.draw / 2;
 }
 
@@ -155,7 +155,7 @@ export type TourMatch = {
   pens: boolean;
 };
 
-/** 원정 한 판. seed는 경기 id. AI 구단이 홈이다. */
+/** 원정 한 판. seed는 경기 id. AI 구단이 홈이다. T-11-1009 전력 차 보정은 원정 난이도를 바꿔서 쓰지 않는다(gapK 0). */
 export function playTourMatch(
   seed: string,
   mine: readonly LineupSlot[],
@@ -163,7 +163,7 @@ export function playTourMatch(
   season: number,
   atkK: number = TOUR.atkK,
 ): TourMatch {
-  const r = simulateMatch(seed, opp, mine, season, { atkK });
+  const r = simulateMatch(seed, opp, mine, season, { atkK, gapK: 0 });
   if (r.homeGoals !== r.awayGoals)
     return {
       win: r.awayGoals > r.homeGoals,

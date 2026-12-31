@@ -1,0 +1,34 @@
+{
+  "id": "t-11-1009-match-gap-season3",
+  "availability": "web-app",
+  "title": "시즌 3 구단주 팀 경기: 전력 차가 더 또렷하게",
+  "items": [
+    "서비스 시즌 3부터 두 팀의 전력 차이가 클수록 결과에 더 많이 반영돼요. 랭크 · 컵 · 친선 · 길드 연습 경기와 시즌 3 팀으로 뛰는 리그에 적용돼요.",
+    "시즌 2 랭크 경기로 계산하면 팀 OVR이 7~9 높은 팀이 지는 비율이 약 12%에서 5%로 줄어요. 이변이 아예 없어지지는 않아요.",
+    "비슷한 팀끼리의 경기는 그대로예요. 경기 전 예상 확률에도 같은 계산을 써요."
+  ],
+  "en": {
+    "title": "Season 3 owner matches: strength gaps count for more",
+    "items": [
+      "From service season 3, a bigger strength gap between two teams counts for more in the result. This applies to ranked, cup, friendly and guild practice matches, and to leagues played with Season 3 teams.",
+      "Based on Season 2 ranked matches, a team with a 7 to 9 point higher team OVR would lose about 5% of the time instead of about 12%. Upsets can still happen.",
+      "Matches between similar teams stay the same. The odds shown before a match use the same calculation."
+    ]
+  },
+  "ja": {
+    "title": "シーズン3のオーナーチームの試合：戦力差がよりはっきり",
+    "items": [
+      "サービスシーズン3から、両チームの戦力差が大きいほど結果に強く反映されます。ランク戦・カップ・親善試合・ギルド練習試合と、シーズン3のチームで戦うリーグに適用されます。",
+      "シーズン2のランク戦で計算すると、チームOVRが7〜9高いチームが負ける割合は約12%から約5%に減ります。番狂わせがなくなるわけではありません。",
+      "近い戦力同士の試合は変わりません。試合前の予想確率にも同じ計算を使います。"
+    ]
+  },
+  "zh": {
+    "title": "賽季 3 球隊比賽：實力差距更明顯",
+    "items": [
+      "從服務賽季 3 起，兩隊實力差距越大，對結果的影響越大。適用於排位賽、盃賽、友誼賽、公會練習賽，以及以賽季 3 球隊出戰的聯賽。",
+      "以賽季 2 的排位賽計算，球隊 OVR 高出 7～9 的球隊，輸球比例會從約 12% 降到約 5%。爆冷仍然可能發生。",
+      "實力相近的比賽維持不變。賽前顯示的預測機率也使用相同的計算。"
+    ]
+  }
+}
