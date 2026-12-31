@@ -183,9 +183,8 @@ async function closeStats(
   const LEGEND = sql`c.legend_score >= ${CARD_LEGEND_SCORE} and c.legend_score < ${CARD_ICON_SCORE}`;
   const NOT_LEGEND = sql`c.legend_score < ${CARD_LEGEND_SCORE}`;
   const PEAK = sql`coalesce(c.peak, 0)`;
-  // T-11-1011 D1에는 통계(sqlite_stat1)가 없어, 그대로 두면 플래너가 status 인덱스를 골라 묶음마다 은퇴 선수 전체를 훑는다
-  // (시즌 2 마감에서 5분마다 D1 과부하). 구단주 범위로 시작하는 인덱스를 고정한다.
-  const careersByOwner = sql`careers c indexed by careers_profile_status_season_idx`;
+  // 인덱스를 고정하지 않으면 플래너가 구단주 범위 대신 은퇴 선수 전체를 읽어 D1이 몇 초씩 막힌다(T-11-1010).
+  const ownerCareers = sql`careers c indexed by careers_profile_status_season_idx`;
   await db.run(sql`
       update owner_season_records set stats_json = json_object(
         'stats', json_object('apps', x.apps, 'goals', x.goals, 'assists', x.assists, 'trophies', x.trophies,
@@ -211,12 +210,12 @@ async function closeStats(
             sum(${NOT_LEGEND} and ${PEAK} >= ${CARD_GOLD_PEAK} and ${PEAK} < ${CARD_ELITE_PEAK}) as t_gold,
             sum(${NOT_LEGEND} and ${PEAK} >= ${CARD_SILVER_PEAK} and ${PEAK} < ${CARD_GOLD_PEAK}) as t_silver,
             sum(${NOT_LEGEND} and ${PEAK} < ${CARD_SILVER_PEAK}) as t_bronze
-          from ${careersByOwner} where ${seasonCareers} and ${retiredBy} and c.profile_id > ${after} and c.profile_id <= ${last} group by c.profile_id
+          from ${ownerCareers} where ${seasonCareers} and ${retiredBy} and c.profile_id > ${after} and c.profile_id <= ${last} group by c.profile_id
         ) k on k.profile_id = r.profile_id
         left join (
           select c.profile_id, c.id, c.goals,
             row_number() over (partition by c.profile_id order by c.goals desc, c.legend_score desc, c.id) as rk
-          from ${careersByOwner} where ${seasonCareers} and ${retiredBy} and c.profile_id > ${after} and c.profile_id <= ${last} and c.goals > 0
+          from ${ownerCareers} where ${seasonCareers} and ${retiredBy} and c.profile_id > ${after} and c.profile_id <= ${last} and c.goals > 0
         ) s on s.profile_id = r.profile_id and s.rk = 1
         left join owner_teams t on t.id = r.team_id
         where r.season = ${season} and r.profile_id > ${after} and r.profile_id <= ${last}
@@ -281,12 +280,16 @@ async function closeAchievements(db: Db, season: number, cutoff: string): Promis
   return rows.length < ACH_CHUNK;
 }
 
-/** T-11-1011 점수순 인덱스를 고정해 은퇴 선수 전체를 훑고 다시 정렬하지 않게 한다. */
-const hofFrom = sql`careers c indexed by careers_hof_season_score_order_idx`;
-/** 그 시즌 명예의 전당에 드는 선수(listHof · isPublicRetired와 같은 기준, careers 별칭 c). */
-const hofCareers = (season: number, cutoff: string) => sql`
-  coalesce(c.service_season, 0) = ${season} and c.status = 'retired' and c.legend_score is not null
-  and c.retire_age >= ${HOF_MIN_RETIRE_AGE} and c.hidden = 0 and c.retired_at <= ${cutoff}`;
+/** 그 시즌 명예의 전당에 드는 선수(listHof · isPublicRetired와 같은 기준, careers 별칭 c)의 from · where. */
+const hofCareers = (season: number, cutoff: string) => {
+  // 시즌 1부터는 시즌을 그대로 비교하고 인덱스를 고정해 은퇴 선수 전체를 읽지 않는다(T-11-1010). 시즌 0은 null을 포함한다.
+  const source =
+    season >= 1
+      ? sql`careers c indexed by careers_hof_season_score_order_idx where c.service_season = ${season}`
+      : sql`careers c where coalesce(c.service_season, 0) = ${season}`;
+  return sql`${source} and c.status = 'retired' and c.legend_score is not null
+    and c.retire_age >= ${HOF_MIN_RETIRE_AGE} and c.hidden = 0 and c.retired_at <= ${cutoff}`;
+};
 
 /** 순위 셋(팀 · 업적 · 명예의 전당). 하나하나가 시즌 전체를 정렬하므로 한 cron에 하나씩 돈다(T-11-1011). */
 const RANK_PARTS: readonly ((season: number, cutoff: string) => SQL)[] = [
@@ -312,7 +315,7 @@ const RANK_PARTS: readonly ((season: number, cutoff: string) => SQL)[] = [
       from (
         select profile_id, min(rk) as rk from (
           select c.profile_id, row_number() over (order by c.legend_score desc, c.retired_at, c.id) as rk
-          from ${hofFrom} where ${hofCareers(season, cutoff)}
+          from ${hofCareers(season, cutoff)}
         ) group by profile_id
       ) x
       where x.profile_id = owner_season_records.profile_id and owner_season_records.season = ${season}`,
@@ -323,7 +326,7 @@ async function countRanks(db: Db, season: number, cutoff: string) {
     select
       (select count(*) from owner_season_records where season = ${season} and team_rank is not null) as team,
       (select count(*) from owner_season_records where season = ${season} and ach_rank is not null) as ach,
-      (select count(*) from ${hofFrom} where ${hofCareers(season, cutoff)}) as hof`);
+      (select count(*) from ${hofCareers(season, cutoff)}) as hof`);
   return {
     team: Number(counts?.team ?? 0),
     ach: Number(counts?.ach ?? 0),
