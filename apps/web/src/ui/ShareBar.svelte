@@ -133,4 +133,11 @@
   .upload-status .btn {
     flex: none;
   }
+  .share-actions .btn {
+    padding-inline: 10px;
+  }
+  /* 일본어처럼 긴 문구도 한 줄로 — 모자라면 옆 칸이 줄어든다. */
+  .share-actions .btn-primary {
+    white-space: nowrap;
+  }
 </style>

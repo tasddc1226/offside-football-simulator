@@ -301,9 +301,18 @@ export function drawShareCard(
   // 바닥: 게임 이름과 주소
   rule(CARD_H - 100);
   const bw = text(cardBrand(), PAD, CARD_H - 44, F.brand, C.ink, { align: 'left' });
-  text(tagline(), PAD + bw + 24, CARD_H - 46, F.tagline, C.muted, { align: 'left' });
-  if (!c.noUrl)
-    text('offside-lab.com', CARD_W - PAD, CARD_H - 44, F.url, C.gold, { align: 'right' });
+  const uw = c.noUrl
+    ? 0
+    : text('offside-lab.com', CARD_W - PAD, CARD_H - 44, F.url, C.gold, { align: 'right' }) + 28;
+  // 소개 문구는 이름과 주소 사이에 들어가게 글자를 줄인다(영어가 길다). 20px로도 넘치면 말줄임한다.
+  const max = CARD_W - PAD * 2 - bw - 24 - uw;
+  ctx.font = F.tagline;
+  const size = Math.max(
+    20,
+    Math.min(26, Math.floor((26 * max) / ctx.measureText(tagline()).width)),
+  );
+  const font = F.tagline.replace('26px', `${size}px`);
+  text(tagline(), PAD + bw + 24, CARD_H - 46, font, C.muted, { align: 'left', max });
 }
 
 /** 캔버스 → PNG 파일(공유 시트·저장에 넘긴다). */

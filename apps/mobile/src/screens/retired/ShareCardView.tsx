@@ -455,6 +455,7 @@ export function ShareCardView({
           flexDirection: 'row',
           alignItems: 'baseline',
           justifyContent: 'space-between',
+          gap: 28,
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 24, flexShrink: 1 }}>
@@ -463,6 +464,8 @@ export function ShareCardView({
           </Text>
           <Text
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.77}
             style={{ flexShrink: 1, fontSize: 26, lineHeight: 36, color: C.muted }}
           >
             {tagline()}
