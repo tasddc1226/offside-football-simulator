@@ -81,7 +81,7 @@
     {#if guild.intro}<p class="fs-sm guild-promo-intro">{guild.intro}</p>{/if}
     {#if fail}<p class="fs-sm guild-promo-fail" role="alert" data-guild-promo-fail>{fail}</p>{/if}
     <button class="btn btn-primary btn-block" data-act="guild-promo-join" disabled={busy || locked} onclick={() => void join()}>{full ? L.full : L.promoJoin}</button>
-    <button class="btn btn-ghost btn-block" data-act="guild-promo-open" onclick={others}>{L.browseOthers}</button>
+    <button class="btn btn-block" data-act="guild-promo-open" onclick={others}>{L.browseOthers}</button>
   </section>
 {/if}
 

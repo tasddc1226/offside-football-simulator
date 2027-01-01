@@ -314,6 +314,12 @@ test('Apple로 로그인하면 세션부터 받고 시작해 연결 안내를 �
   await expect(page.locator('[data-act="apple-login"]')).toBeVisible();
   await page.waitForLoadState('networkidle');
   calls.length = 0;
+  // T-11-1017 마우스를 올려도 검은 바탕을 지켜 흰 글자가 보인다.
+  await page.locator('[data-act="apple-login"]').hover();
+  await expect(page.locator('[data-act="apple-login"]')).toHaveCSS(
+    'background-color',
+    'rgb(0, 0, 0)',
+  );
   await page.locator('[data-act="apple-login"]').click();
   await expect(page.locator('#toast')).toContainText('Apple 계정을 연결했어요');
   // 시작 전에 프로필(익명 세션)부터 받는다.

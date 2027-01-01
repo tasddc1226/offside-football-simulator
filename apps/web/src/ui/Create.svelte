@@ -720,7 +720,7 @@
 .ovr-more p { margin: 0; }
 .trait-list { gap: 8px; }
 .cw-quick { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.cw-quick .link-btn { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
+.cw-quick .link-btn { min-height: 44px; padding: 8px 16px; border-radius: var(--radius-pill); background: var(--fill); color: var(--ink); text-decoration: none; }
 .create-wizard .name-input input { padding-right: 74px; }
 .create-wizard .name-input .dice { display: flex; align-items: center; justify-content: center; gap: 2px; width: auto; padding: 0 6px; font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; }
 .cand-card.compact { gap: 2px; padding: 8px 14px; }
