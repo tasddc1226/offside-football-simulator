@@ -8,6 +8,7 @@ import {
   issueGoogleCookie,
 } from '../test/http.js';
 import { addAppPushDevice } from '../test/push.js';
+import { OPS_PUSH_CHUNK } from '@offside/contracts';
 import { applySeasonSchedule } from '@offside/contracts/service-seasons';
 import { opsPushText } from '../i18n/ko/opsPush.js';
 import { saveSeasonSchedule } from '../seasonSchedule.js';
@@ -528,6 +529,53 @@ describe('season3Comeback', () => {
     expect((await queued()).sort()).toEqual(people.slice(0, 2).sort());
     expect(await rows('push_deliveries')).toHaveLength(2);
     expect(await rows('retention_pushes')).toHaveLength(3);
+  });
+
+  it('T-11-1012 쌓는 호출은 대상 전체를 다시 세지 않고, 묶음을 다 채웠을 때만 더 부르라고 한다', async () => {
+    const db = ctx.env.DB;
+    const prepared: string[] = [];
+    const spied = new Proxy(db, {
+      get(target, prop) {
+        if (prop === 'prepare')
+          return (q: string) => {
+            prepared.push(q);
+            return target.prepare(q);
+          };
+        const value = Reflect.get(target, prop) as unknown;
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    // 한 묶음보다 한 명 많게, 한꺼번에 넣는다(한 명씩 넣으면 부하가 있을 때 시간 한도를 넘는다).
+    const many = `WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n <= ${OPS_PUSH_CHUNK}),
+      m AS (SELECT printf('prf_00000000-0000-4000-8000-0000%04x1a00', n) AS id, 'ses_bulk' || n AS ses FROM s)`;
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO profiles (id, settings_json, created_at, last_seen_at) ${many} SELECT id, '{}', ?1, ?1 FROM m`,
+        )
+        .bind(iso(AT - 60 * DAY)),
+      db
+        .prepare(
+          `INSERT INTO sessions (id, profile_id, channel, token_hash, created_at, last_seen_at, expires_at)
+           ${many} SELECT ses, id, 'app', ses, ?1, ?1, ?2 FROM m`,
+        )
+        .bind(iso(AT - 10 * DAY), iso(AT + 30 * DAY)),
+      db
+        .prepare(
+          `INSERT INTO push_devices (installation_hash, session_id, profile_id, token, platform, app_version, updated_at)
+           ${many} SELECT ses, ses, id, 'ExpoPushToken[' || ses || ']', 'ios', '1.0.3', ?1 FROM m`,
+        )
+        .bind(iso(AT - 10 * DAY)),
+    ]);
+    const env = { ...ctx.env, DB: spied };
+    const call = (at: number) => runOpsPush(env, { key: KEY, dryRun: false }, at);
+    const first = await call(AT);
+    expect(first.created + first.held!).toBe(OPS_PUSH_CHUNK);
+    expect(first.remaining).toBeNull();
+    const last = await call(AT + 1000);
+    expect(last.created + last.held!).toBe(1);
+    expect(last.remaining).toBe(0);
+    expect(prepared.filter((q) => q.startsWith('SELECT COUNT(*) AS n FROM'))).toEqual([]);
   });
 
   it('비교군은 알림 없이 원장에만 남고, 보낸 쪽과 같은 기준으로 복귀를 적는다', async () => {

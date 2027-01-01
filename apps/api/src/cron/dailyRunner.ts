@@ -162,7 +162,7 @@ function steps(env: Bindings): DailyStep {
         return { done: result.doneToday, result };
       }
       case 'notifications': {
-        // T-11-896 만든 지 60일 지났거나 만료된 알림을 지운다(틱마다 1만, 하루 6만, 한국 시간 19~24시는 건너뜀).
+        // T-11-896 만든 지 60일 지났거나 만료된 알림을 지운다(틱마다 5천, 하루 6만, 한국 시간 19~24시는 건너뜀).
         const result = await trimNotifications(
           env.DB,
           prior as NotificationsTrimStep | undefined,

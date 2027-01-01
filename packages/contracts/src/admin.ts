@@ -349,7 +349,8 @@ export const AutomationHistoryCursorSchema = z
 
 /**
  * T-11-851 운영자가 날을 정해 한 번 보내는 푸시(POST /v1/admin/ops-push). key마다 받는 사람과 문구를 서버가 정한다.
- * dryRun이면 쌓지 않고 받을 사람 수만 센다. 한 번에 OPS_PUSH_CHUNK명까지 쌓으므로 remaining이 0이 될 때까지 다시 부른다.
+ * dryRun이면 쌓지 않고 받을 사람 수만 센다. 한 번에 OPS_PUSH_CHUNK명까지 쌓으므로 remaining이 0이 될 때까지 다시 부른다
+ * (null은 더 남았을 수 있다는 뜻이라 계속 부른다).
  */
 export const OPS_PUSH_KEYS = [
   'league3Entry',
@@ -368,8 +369,9 @@ export const OpsPushResultSchema = z.strictObject({
   dryRun: z.boolean(),
   /** 이번 호출로 쌓은 알림 수(dryRun이면 0). */
   created: z.number().int().min(0),
-  /** 아직 쌓지 않은 받을 사람 수(비교군을 두는 푸시는 비교군까지 센다). */
-  remaining: z.number().int().min(0),
+  /** 아직 쌓지 않은 받을 사람 수(비교군을 두는 푸시는 비교군까지 센다). 대상을 모두 훑는 셈이라 dryRun과 blocked에서만 센다.
+   * 쌓는 호출은 한 묶음을 다 채웠으면 null(더 남았을 수 있음), 다 채우지 못했으면 0(끝)이다(T-11-1012). */
+  remaining: z.number().int().min(0).nullable(),
   /** 이번 호출로 비교군에 넣은 사람 수(알림 없이 원장에만 남는다). 비교군을 두는 푸시만 있다. */
   held: z.number().int().min(0).optional(),
   /** 지금은 쌓지 않는 이유: season = 그 시즌이 열려 있지 않거나 개막 7일이 지남, rules = 문구에 적은 규칙이 꺼져 있음,

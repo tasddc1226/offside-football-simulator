@@ -113,9 +113,17 @@ zh 본문:
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key, dryRun }),
-    }).then((r) => r.json());
+    })
+      .then((r) => r.json())
+      .then((b) => b.data ?? b); // 오류면 { error }
   await ops('league3Entry'); // { remaining: 받을 사람 수 }
-  await ops('league3Entry', false); // 300명씩 쌓는다. remaining이 0이 될 때까지 반복
+  // 300명씩 쌓는다. remaining이 0이 될 때까지 반복(null은 더 남았을 수 있음). 사이에 3초 쉬어 다른 요청이 먼저 돌게 한다.
+  for (;;) {
+    const r = await ops('league3Entry', false);
+    console.log(r);
+    if (r.error || r.blocked || r.remaining === 0) break;
+    await new Promise((done) => setTimeout(done, 3000));
+  }
   ```
 - 같은 사람에게는 두 번 쌓이지 않는다(`source_key = ops:<key>:<프로필>`). 실제 발송은 다음 5분 cron이 하고, 알림 설정과 하루 상한을 다시 확인한다. 사람마다 가장 최근 앱 기기 한 대로만 보낸다.
 - 푸시는 쌓은 날 20:00(KST)까지만 나간다. 20:00이 지나서 부르면 쌓지 않는다(쌓아 두면 다음 날 다시 불러도 같은 사람에게 안 나가기 때문이다). 개인 푸시가 09~20시에만 나가므로 정한 시각에 부른다.

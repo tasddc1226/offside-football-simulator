@@ -9,7 +9,8 @@ import { prefAllowsProfile } from './prefs.js';
 // T-11-851 운영자가 날을 정해 한 번 보내는 푸시(docs/operations/push-campaign-2026-12.md, POST /v1/admin/ops-push).
 // 알림 원본은 사람마다 하나(source_key `ops:<key>:<프로필>`)라 다시 불러도 두 번 쌓이지 않는다. 사람마다 가장 최근 앱 기기 하나로
 // 보내고, 실제 발송은 5분 cron의 개인 푸시(personal.ts)가 알림 설정 · 하루 두 번 상한을 다시 보고 한다. 한 번에 OPS_PUSH_CHUNK명씩
-// 쌓아 D1 한 요청이 오래 붙잡지 않게 한다(11-26 공지 fan-out 503 교훈).
+// 쌓아 D1 한 요청이 오래 붙잡지 않게 한다(11-26 공지 fan-out 503 교훈). 남은 사람 수는 dryRun에서만 센다 — 묶음마다 대상 전체를
+// 다시 세다가 2027-01-01 10:00 KST에 D1이 밀렸다(T-11-1012).
 
 const DAY = 86400_000;
 const HOUR = 3600_000;
@@ -224,7 +225,9 @@ export async function runOpsPush(
     ).bind(now, sendBy, prefix(key)),
   ]);
   const created = results[ledger ? 1 : 0]!.meta.changes;
-  const held = ledger ? { held: results[0]!.meta.changes - created } : {};
+  /** 이번에 고른 사람(비교군 포함). 한 묶음을 못 채웠으면 남은 사람이 없다. */
+  const picked = results[0]!.meta.changes;
+  const held = ledger ? { held: picked - created } : {};
   console.log(JSON.stringify({ job: 'ops-push', key, created, ...held }));
-  return { key, dryRun, created, remaining: await count(), ...held };
+  return { key, dryRun, created, remaining: picked < OPS_PUSH_CHUNK ? 0 : null, ...held };
 }

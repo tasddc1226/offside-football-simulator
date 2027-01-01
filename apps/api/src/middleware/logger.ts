@@ -1,4 +1,4 @@
-import { overloadCause, recordOverload } from '../status/pressure.js';
+import { noteSlowWork, overloadCause, recordOverload } from '../status/pressure.js';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { AppError } from '../errors.js';
@@ -57,6 +57,8 @@ export const logger = createMiddleware<AppEnv>(async (c, next) => {
   if ((entry.durationMs as number) >= SLOW_REQUEST_MS) {
     entry.slow = true;
     entry.latencyBand = 'slow';
+    // 실패한 요청은 과부하의 피해자라 원인 후보에서 뺀다.
+    if (status < 500) noteSlowWork('api', c.req.routePath || 'unmatched', startedAt);
   }
   if (entry.level === 'info' && c.env?.ENVIRONMENT === 'production' && !entry.slow) {
     if (Math.random() >= INFO_LOG_SAMPLE_RATE) return;
