@@ -19,5 +19,8 @@ export const OwnerSummaryResponseSchema = z.strictObject({
 export type OwnerSummaryResponse = z.infer<typeof OwnerSummaryResponseSchema>;
 
 /** Lightweight availability read for the global unread indicator. */
-export const OwnerRecapStatusSchema = z.strictObject({ tier: OwnerTierTagSchema.nullable() });
+export const OwnerRecapStatusSchema = z.strictObject({
+  tier: OwnerTierTagSchema.nullable(),
+  pendingSeason: z.literal(2).optional(),
+});
 export type OwnerRecapStatus = z.infer<typeof OwnerRecapStatusSchema>;

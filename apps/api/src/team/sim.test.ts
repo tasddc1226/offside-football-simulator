@@ -12,6 +12,7 @@ import {
   buildLineup,
   expectedGoals,
   filledCount,
+  gapBoost,
   lineupLines,
   lineupOvr,
   lineupSynergy,
@@ -452,5 +453,46 @@ describe('T-11-626 랭크 공격 계수', () => {
   it('시즌 2부터 밸런스 값을 쓰고, 시즌 1은 그대로다', () => {
     expect(rankedAtkK(2, 0.55)).toBe(0.55);
     expect(rankedAtkK(1, 0.55)).toBe(SIM.atkK);
+  });
+});
+
+describe('T-11-1009 전력 차 보정', () => {
+  const rank = { atkK: 0.55 };
+  const strong = fullTeam('S', 90);
+
+  it('비슷한 팀끼리는 시즌 3에도 보정 없는 경기와 결과가 같다', () => {
+    const near = fullTeam('N', 88);
+    expect(matchOdds(strong, near, 3, rank)).toEqual(
+      matchOdds(strong, near, 3, { ...rank, gapK: 0 }),
+    );
+    expect(simulateMatch('near', strong, near, 3, rank)).toEqual(
+      simulateMatch('near', strong, near, 3, { ...rank, gapK: 0 }),
+    );
+  });
+
+  it('차이가 크면 강한 쪽이 홈이든 원정이든 덜 지고, 이변이 아예 없어지지는 않는다', () => {
+    const weak = fullTeam('W', 80);
+    const home = matchOdds(strong, weak, 3, rank);
+    const homeOff = matchOdds(strong, weak, 3, { ...rank, gapK: 0 });
+    const away = matchOdds(weak, strong, 3, rank);
+    const awayOff = matchOdds(weak, strong, 3, { ...rank, gapK: 0 });
+    expect(home.loss).toBeLessThan(homeOff.loss * 0.6);
+    expect(away.win).toBeLessThan(awayOff.win * 0.6);
+    expect(home.loss).toBeGreaterThan(0.005);
+  });
+
+  it('시즌 2 경기는 값을 줘도 그대로다', () => {
+    const weak = fullTeam('W', 75);
+    expect(matchOdds(strong, weak, 2, { ...rank, gapK: 1.5 })).toEqual(
+      matchOdds(strong, weak, 2, rank),
+    );
+  });
+
+  it('두 팀 부호가 반대고, 3점까지는 0에서 끊기지 않고 이어진다', () => {
+    const line = (v: number) => ({ atk: v, mid: v, def: v, gk: v });
+    expect(gapBoost(line(83), line(80), 1)).toBeCloseTo(0, 10);
+    expect(gapBoost(line(83.1), line(80), 1)).toBeCloseTo(0.01, 10);
+    expect(gapBoost(line(90), line(80), 1)).toBeCloseTo(0.7, 10);
+    expect(gapBoost(line(80), line(90), 1)).toBeCloseTo(-0.7, 10);
   });
 });

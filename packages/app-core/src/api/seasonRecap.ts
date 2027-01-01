@@ -24,6 +24,13 @@ export const fetchSeasonRecap = (season?: number) =>
 /** 결산을 볼 수 있는 시즌과 내 휘장 전부. */
 export const fetchOwnerHonors = () => cachedGet<OwnerHonorsResponse>('/v1/owner/honors', 60_000);
 
+// 개막 직전에 담은 이전 시즌 응답이 개막 직후의 확인을 가리지 않도록 메모 키를 분리한다.
+export const recapStatus = (season: number) =>
+  cachedGet<OwnerRecapStatus>(
+    season === 2 ? '/v1/owner/recap-status?season=2' : '/v1/owner/recap-status',
+    60_000,
+  );
+
 /** 하단 '구단주' 탭 점 — 끝난 시즌 결산이 나왔는데 이 기기에서 아직 안 열어 봤는가. 이미 본 시즌이면 묻지 않는다. */
 export async function recapUnseen(now = new Date().toISOString()): Promise<boolean> {
   return (await recapUnseenSeason(now)) !== null;
@@ -34,6 +41,6 @@ export async function recapUnseenSeason(now = new Date().toISOString()): Promise
   const season = lastClosedSeason(now);
   // T-11-724 세션이 없는 첫 방문자는 구단주일 수 없다 — 묻지 않는다(401만 돌아온다).
   if (season === null || recapSeen(season) || !hasSessionHint()) return null;
-  const r = await cachedGet<OwnerRecapStatus>('/v1/owner/recap-status', 60_000);
+  const r = await recapStatus(season);
   return r.ok && r.data.tier !== null && !recapSeen(r.data.tier.season) ? r.data.tier.season : null;
 }

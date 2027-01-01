@@ -101,7 +101,7 @@ import { cupSchedule } from '../team/cupSchedule.js';
 import { lineupsOf, publicMatch } from '../team/match.js';
 import { cupTeamsOf, matchOddsOf, mineOdds, oddsOfLineups, parseOdds } from '../team/cupOdds.js';
 import { filledCount } from '../team/sim.js';
-import { cupAtkKOf } from '../db/repos/balance.js';
+import { cupMatchBalanceOf } from '../db/repos/balance.js';
 import { requireOwner } from '../middleware/requireOwner.js';
 import { kstTodayStart, kstWeekStart } from '../time.js';
 import {
@@ -285,8 +285,11 @@ export async function nextOddsOf(
   const home = team(next.homeTeamId);
   const away = team(next.awayTeamId);
   if (!home || !away) return null;
-  const [lineups, atkK] = await Promise.all([lineupsOf(db, cup.season, home, away), cupAtkKOf(db)]);
-  return mineOdds(oddsOfLineups(lineups, cup.season, atkK), homeMine);
+  const [lineups, bal] = await Promise.all([
+    lineupsOf(db, cup.season, home, away),
+    cupMatchBalanceOf(db),
+  ]);
+  return mineOdds(oddsOfLineups(lineups, cup.season, bal), homeMine);
 }
 
 const cupAndAll = async (c: Context<AppEnv>, selectedId?: string) => {

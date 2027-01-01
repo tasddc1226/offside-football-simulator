@@ -1,0 +1,20 @@
+{
+  "id": "s3-home-recap",
+  "title": "홈에서 시즌 2 결산 보기",
+  "items": ["시즌 2 기록이 있으면 시즌 3 동안 홈에서 집계 상태와 결산을 바로 볼 수 있어요."],
+  "en": {
+    "title": "Season 2 recap on Home",
+    "items": [
+      "If you played in Season 2, open your recap or check its status from Home during Season 3."
+    ]
+  },
+  "ja": {
+    "title": "ホームからシーズン2の総括へ",
+    "items": ["シーズン2の記録がある場合、シーズン3の間はホームから集計状況と総括を確認できます。"]
+  },
+  "zh": {
+    "title": "從首頁查看第 2 季結算",
+    "items": ["有第 2 季紀錄的玩家可在第 3 季期間從首頁查看統計進度與結算。"]
+  },
+  "availability": "web-app"
+}
