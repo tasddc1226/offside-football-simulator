@@ -1,4 +1,8 @@
-import { runMarketMutation, type MarketMutationResult } from '@offside/app-core/marketMutation';
+import {
+  runMarketMutation,
+  unlistOnce,
+  type MarketMutationResult,
+} from '@offside/app-core/marketMutation';
 import { useMarketData } from './useMarketData';
 import {
   toneColor,
@@ -38,7 +42,6 @@ import {
   buyListing,
   fetchListing,
   fetchSaleCeiling,
-  cancelListing,
   createListing,
   releaseCards,
   setCardLock,
@@ -247,10 +250,12 @@ export default function Market() {
   // T-11-111 당겨서 새로고침 — 보이는 탭의 데이터만 조용히 다시 받는다(목록을 비우지 않는다). 사고파는 중에는 건너뛴다.
   useOnPull(() => (busy ? undefined : refresh(true)));
   function run<T>(send: () => Promise<MarketMutationResult<T>>, done: string): Promise<boolean> {
+    // '내 거래' 목록에는 오류 칸이 없어 토스트로 알린다(T-11-1013).
+    const inTrades = view === 'trades' && !buying;
     return runMarketMutation(send, done, {
       sent: buying,
       setBusy,
-      setError,
+      setError: (next) => (inTrades && next ? toast(next) : setError(next)),
       settleStale,
       clearAfterSuccess: () => {
         closeSheets();
@@ -262,6 +267,11 @@ export default function Market() {
     });
   }
 
+  // T-11-1013 내리기를 보낸 매물. 새 목록이 오기 전의 옛 줄에서 다시 보내지 않게 버튼을 잠근다(busy가 바뀔 때 다시 읽는다).
+  const [unlisted] = useState(() => new Set<string>());
+  const unlist = (id: string) =>
+    unlistOnce(unlisted, id, (send) => run(send, MARKET_TOAST.unlisted));
+
   // 지금 열린 영입 시트(그 사이 닫았거나 다른 매물을 열었는지 보려고 ref로도 둔다).
   const buyingRef = useRef(buying);
   buyingRef.current = buying;
@@ -269,9 +279,13 @@ export default function Market() {
     sent: MarketListing | null,
     e: { message: string; reason?: string | undefined },
   ) {
+    // 시트 밖(내 거래 탭의 판매 내리기)이면 알리고 내 거래를 다시 받아 그 줄을 치운다.
+    if (!sent) {
+      toast(e.message);
+      return refresh();
+    }
     const fresh = await loadList(0);
-    // 시트 밖(내 거래 탭의 판매 내리기)이면 오류만 보인다. 그 사이 시트를 닫았거나 다른 매물을 열었으면 시트는 건드리지 않는다.
-    if (!sent) return setError(e.message);
+    // 그 사이 시트를 닫았거나 다른 매물을 열었으면 시트는 건드리지 않는다.
     if (buyingRef.current?.id !== sent.id) return;
     const next = staleListingNext(sent, e.reason, fresh);
     if ('listing' in next) {
@@ -1061,11 +1075,9 @@ export default function Market() {
                           </View>
                           <Btn
                             sm
-                            disabled={busy}
+                            disabled={busy || unlisted.has(l.id)}
                             testID={`market-unlist-${l.id}`}
-                            onPress={() =>
-                              void run(() => cancelListing(l.id), MARKET_TOAST.unlisted)
-                            }
+                            onPress={() => void unlist(l.id)}
                           >
                             {L.unlistBtn}
                           </Btn>
@@ -1117,8 +1129,8 @@ export default function Market() {
                 </Btn>
                 <Btn
                   style={{ flex: 1 }}
-                  disabled={busy}
-                  onPress={() => void run(() => cancelListing(buying.id), MARKET_TOAST.unlisted)}
+                  disabled={busy || unlisted.has(buying.id)}
+                  onPress={() => void unlist(buying.id)}
                 >
                   {L.unlist}
                 </Btn>

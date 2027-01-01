@@ -34,8 +34,12 @@ export function createMarketData(inputs: {
   });
   // 자금 · 구단 가치 · 내 등록 · 최근 거래(1분 메모). 쓰기가 성공하면 apiFetch가 메모를 비우니 다시 받는다.
   // 로그인 전(세션 없음 · 구글 연결 전) — 매물을 누르면 영입 대신 로그인을 권한다.
+  // T-11-1013 매물을 연달아 내리면 늦게 온 앞 응답이 이미 내린 줄을 되살리므로, 마지막에 부른 응답만 쓴다.
+  let meReq = 0;
   async function loadMe() {
+    const req = ++meReq;
     const r = await fetchMarketMe();
+    if (req !== meReq) return;
     state.meFailed = r.ok ? null : r.error.message;
     state.guest = !r.ok && needsOwnerLogin(r.error);
     if (r.ok) state.me = r.data;
