@@ -85,9 +85,7 @@ describe('T-11-896 trimNotifications', () => {
   });
 
   it('한 번에 chunk × perStep까지만 지우고, 하루 상한에 닿으면 그날은 멈춘다', async () => {
-    expect(NOTIFICATIONS_TRIM.chunk).toBeGreaterThanOrEqual(2_000);
-    expect(NOTIFICATIONS_TRIM.chunk).toBeLessThanOrEqual(5_000);
-    const limits = { ...NOTIFICATIONS_TRIM, chunk: 4, perStep: 3, perDay: 20 };
+    const limits = { ...NOTIFICATIONS_TRIM, pauseMs: 0, chunk: 4, perStep: 3, perDay: 20 };
     const perCall = limits.chunk * limits.perStep;
     await seed('a', perCall + 2, NOW - 70 * DAY);
 
@@ -122,6 +120,25 @@ describe('T-11-896 trimNotifications', () => {
     });
     const r = await trimNotifications(ctx.env.DB, undefined, clock, { limits });
     expect(r).toEqual({ today: 2, deleted: 2, doneToday: false });
+  });
+
+  it('T-11-1012 작은 묶음으로 지우고 문장 사이에 쉬며, 느린 문장 뒤에는 그 틱을 멈춘다', async () => {
+    expect(NOTIFICATIONS_TRIM.chunk).toBeLessThanOrEqual(500);
+    expect(NOTIFICATIONS_TRIM.pauseMs).toBeGreaterThan(0);
+    const limits = { ...NOTIFICATIONS_TRIM, chunk: 2, perStep: 3, pauseMs: 30 };
+    await seed('a', 8, NOW - 70 * DAY);
+
+    const pauses = vi.spyOn(globalThis, 'setTimeout');
+    const first = await trimNotifications(ctx.env.DB, undefined, () => NOW, { limits });
+    expect(first).toEqual({ today: 6, deleted: 6, doneToday: false });
+    expect(pauses.mock.calls.filter(([, ms]) => ms === limits.pauseMs)).toHaveLength(2);
+    pauses.mockRestore();
+
+    // 시작 · 문장 앞 · 문장 뒤 순서로 시각을 읽는다. 첫 문장이 slowMs를 넘겼다.
+    const times = [NOW, NOW, NOW + limits.slowMs + 1];
+    await seed('b', 4, NOW - 70 * DAY);
+    const slow = await trimNotifications(ctx.env.DB, first, () => times.shift() ?? NOW, { limits });
+    expect(slow).toEqual({ today: 8, deleted: 2, doneToday: false });
   });
 
   it('한국 시간 19~24시(피크)와 꺼 둔 때는 지우지 않고 그날 몫을 넘긴다', async () => {

@@ -43,23 +43,49 @@ import { EDGE, STALE } from './edgeKeys.js';
 import { runSeasonClose, STATS_ROUNDS } from './team/seasonClose.js';
 import { runDailyRank } from './team/dailyRank.js';
 import { runGuildWeeks } from './cron/guildWeeks.js';
-import { overloadCause, recordOverload } from './status/pressure.js';
+import {
+  noteSlowWork,
+  overloadCause,
+  recordOverload,
+  SLOW_WORK_MS,
+  startWork,
+} from './status/pressure.js';
 import { logErrorText } from './logError.js';
 import { liveMapDue, refreshLiveMap } from './db/repos/liveMap.js';
 
 import { consumeBillingAlerts, recoverBillingAlerts } from './iap/alerts.js';
 
+function consumeQueue(batch: MessageBatch<unknown>, env: Bindings) {
+  if (batch.queue === 'offside-push-production') return consumePushWork(batch, env);
+  if (batch.queue === 'offside-billing-production') return consumeBillingAlerts(batch, env);
+  if (batch.queue === 'offside-cup-push-production') return consumeCupResults(batch, env);
+  return batch.queue === 'offside-career-push-production'
+    ? consumeCareerReminders(batch, env)
+    : consumeCommunityPush(batch, env);
+}
+
 export { app };
 export { LiveHub } from './live/hub.js';
 export { ChatRoom } from './chat/room.js';
 export default {
-  queue(batch: MessageBatch<unknown>, env: Bindings) {
-    if (batch.queue === 'offside-push-production') return consumePushWork(batch, env);
-    if (batch.queue === 'offside-billing-production') return consumeBillingAlerts(batch, env);
-    if (batch.queue === 'offside-cup-push-production') return consumeCupResults(batch, env);
-    return batch.queue === 'offside-career-push-production'
-      ? consumeCareerReminders(batch, env)
-      : consumeCommunityPush(batch, env);
+  async queue(batch: MessageBatch<unknown>, env: Bindings) {
+    // T-11-1012 오래 걸린 큐 묶음도 남긴다(cron 단계 · 느린 요청처럼 과부하 시각과 맞춰 찾는다).
+    const end = startWork('queue', batch.queue);
+    try {
+      await consumeQueue(batch, env);
+    } finally {
+      const ms = end();
+      if (ms >= SLOW_WORK_MS)
+        console.log(
+          JSON.stringify({
+            level: 'info',
+            job: 'queue-slow',
+            queue: batch.queue,
+            messages: batch.messages.length,
+            ms,
+          }),
+        );
+    }
   },
   fetch(req: Request, env: Bindings, ctx: ExecutionContext) {
     // T-10-072 홈 라이브 소켓은 Hono 앱(미들웨어) 앞에서 받는다(live/socket.ts).
@@ -88,8 +114,10 @@ export default {
     const mark = (step: string) => {
       const at = Date.now();
       const ms = at - lastMark;
+      noteSlowWork('cron', step, lastMark, at);
       lastMark = at;
-      if (ms >= 1500) console.log(JSON.stringify({ level: 'info', job: 'cron-step', step, ms }));
+      if (ms >= SLOW_WORK_MS)
+        console.log(JSON.stringify({ level: 'info', job: 'cron-step', step, ms }));
     };
     // 시즌 일정(게이지가 확정한 마감·다음 시즌)을 먼저 입힌다 — 아래 결산·보존·게이지가 같은 일정을 본다.
     await loadSeasonSchedule(env.DB, true).catch(logged('season-schedule'));
