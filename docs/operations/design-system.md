@@ -30,24 +30,24 @@ OFFSIDE 웹 · 앱이 함께 쓰는 화면 규칙이다. 2027-01-01에 [애플 �
 
 ### 무엇을 쓸까
 
-| 필요한 것                      | 웹 (`apps/web/src/ui`)                               | 앱 (`apps/mobile/src/ui`)                    |
-| ------------------------------ | ---------------------------------------------------- | -------------------------------------------- |
-| 화면 틀                        | `.wrap`                                              | `Screen`                                     |
-| 머리(제목 · 뒤로 · 도구)       | `Topbar`                                             | `Topbar`                                     |
-| 화면 안 영역 나누기            | `Tabs`                                               | `Tabs`                                       |
-| 거르기 · 정렬                  | `.hof-sorts` 안 `.hof-sort`(`aria-pressed`)          | `ChipGroup`                                  |
-| 카드                           | `.card`(세로 간격은 `.stack`)                        | `Card`(`gap`)                                |
-| 여럿 중 하나 고르기            | `.opt`(`aria-pressed`)                               | `Opt`(`selected`)                            |
-| 목록 줄                        | `ListRow`                                            | `ListRow`                                    |
-| 켜고 끄기                      | `.settings-row` + `.switch`                          | `SettingsLabel` + `Switch`(`settings/parts`) |
-| 다음에 누를 버튼(화면에 하나)  | `.btn.btn-primary`                                   | `Btn kind="primary"`                         |
-| 보통 · 중간 · 약한 · 위험 버튼 | `.btn` · `.btn-tonal` · `.btn-ghost` · `.btn-danger` | `Btn` · `tonal` · `ghost` · `danger`         |
-| 아래 고정 버튼                 | `ActionBar`(`.wrap`의 마지막)                        | `Screen footer={<ActionBar>}`                |
-| 팝업 · 확인 창                 | `PopSheet`                                           | `PopSheet`                                   |
-| 불러오는 중 · 실패             | `LoadState`                                          | `components/LoadState`                       |
-| 빈 화면 · 로그인 안내          | `ResultState`                                        | `ResultState`                                |
-| 상태 표시                      | `.pill`(`.good` · `.bad` · `.warn`)                  | `Pill`(`tone`)                               |
-| 숫자                           | `.num`                                               | `Txt num`                                    |
+| 필요한 것                      | 웹 (`apps/web/src/ui`)                      | 앱 (`apps/mobile/src/ui`)                    |
+| ------------------------------ | ------------------------------------------- | -------------------------------------------- |
+| 화면 틀                        | `.wrap`                                     | `Screen`                                     |
+| 머리(제목 · 뒤로 · 도구)       | `Topbar`                                    | `Topbar`                                     |
+| 화면 안 영역 나누기            | `Tabs`                                      | `Tabs`                                       |
+| 거르기 · 정렬                  | `.hof-sorts` 안 `.hof-sort`(`aria-pressed`) | `ChipGroup`                                  |
+| 카드                           | `.card`(세로 간격은 `.stack`)               | `Card`(`gap`)                                |
+| 여럿 중 하나 고르기            | `.opt`(`aria-pressed`)                      | `Opt`(`selected`)                            |
+| 목록 줄                        | `ListRow`                                   | `ListRow`                                    |
+| 켜고 끄기                      | `.settings-row` + `.switch`                 | `SettingsLabel` + `Switch`(`settings/parts`) |
+| 다음에 누를 버튼(화면에 하나)  | `.btn.btn-primary`                          | `Btn kind="primary"`                         |
+| 보통 · 중간 · 약한 · 위험 버튼 | `.btn` · `.btn-tonal` · `.btn-danger`       | `Btn` · `tonal` · `danger`                   |
+| 아래 고정 버튼                 | `ActionBar`(`.wrap`의 마지막)               | `Screen footer={<ActionBar>}`                |
+| 팝업 · 확인 창                 | `PopSheet`                                  | `PopSheet`                                   |
+| 불러오는 중 · 실패             | `LoadState`                                 | `components/LoadState`                       |
+| 빈 화면 · 로그인 안내          | `ResultState`                               | `ResultState`                                |
+| 상태 표시                      | `.pill`(`.good` · `.bad` · `.warn`)         | `Pill`(`tone`)                               |
+| 숫자                           | `.num`                                      | `Txt num`                                    |
 
 ### 자동으로 막는 것
 
@@ -68,7 +68,7 @@ OFFSIDE 웹 · 앱이 함께 쓰는 화면 규칙이다. 2027-01-01에 [애플 �
 
 1. **바탕 위 흰 카드, 그림자 없음.** 면은 색 차이로 나눈다. 카드 안 칸은 `surface2`, 누를 수 있는 옅은 면은 `fill`. 그림자(`--float`)는 떠 있는 제어기와 아래 고정 버튼에만 둔다.
 2. **금색은 다음에 누를 버튼 하나.** `accent` 면은 화면에 하나(`.btn-primary` · `.btn-accent`, 앱 `kind="primary"`). 보상과 진행 막대에도 쓸 수 있다. 제목 · 링크 · 고른 표시 · 내 줄 · 테두리에는 쓰지 않는다(링크 · 내 줄은 `tint`, 앱 글자는 `tone="tint"`).
-   - 나머지 버튼은 옅은 면(`.btn`), 목록 안 작은 채운 버튼은 `tint`(`.btn-sm.btn-primary`), 중간 동작은 `.btn-tonal`, 약한 동작은 `.btn-ghost` · `.text-btn` · `.link-btn`.
+   - 나머지 버튼은 옅은 면(`.btn`), 목록 안 작은 채운 버튼은 `tint`(`.btn-sm.btn-primary`), 중간 동작은 `.btn-tonal`, 약한 동작은 `.text-btn` · `.link-btn`.
    - 위험 동작은 `.btn-danger` 한 벌(옅은 빨간 면 + 빨간 글자, 앱 `kind="danger"`). 방출 · 포기 · 추방 · 신고 · 탈퇴와 그 확인 단계 모두.
    - 어두운 연출 면(은퇴 크레딧) 위 보통 버튼은 옅은 흰 면 + 흰 글자.
    - 늘 어두운 장면(집중 훈련)은 장면 그림만 따로 그리고, 정보판 · 버튼 · 시트는 이 문서를 따른다. 틀에 웹 `.night`, 앱 `<Night value>`를 두르면 안의 공용 부품이 다크 값으로 그려진다. 그런 장면도 색을 파일 안에 따로 정하지 않는다.

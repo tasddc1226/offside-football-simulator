@@ -109,7 +109,7 @@
       <h2>이 선수를 방출할까요?</h2>
       <p class="muted">방출한 선수는 되돌릴 수 없어요.</p>
       <button class="btn btn-danger btn-block" onclick={() => (sheet = false)}>방출</button>
-      <button class="btn btn-ghost btn-block" onclick={() => (sheet = false)}>취소</button>
+      <button class="btn btn-block" onclick={() => (sheet = false)}>취소</button>
     </div>
   </PopSheet>
 {/if}
