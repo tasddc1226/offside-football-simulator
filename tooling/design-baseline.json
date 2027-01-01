@@ -102,7 +102,7 @@
   "apps/web/src/ui/team/GradeEmblem.svelte": 2,
   "apps/web/src/ui/team/LogoPresetPicker.svelte": 3,
   "apps/web/src/ui/team/MatchGround.svelte": 14,
-  "apps/web/src/ui/team/PlayerCard.svelte": 120,
+  "apps/web/src/ui/team/PlayerCard.svelte": 119,
   "apps/web/src/ui/team/PlayerPeek.svelte": 10,
   "apps/web/src/ui/team/Team.svelte": 1,
   "apps/web/src/ui/team/TeamAchievements.svelte": 3,

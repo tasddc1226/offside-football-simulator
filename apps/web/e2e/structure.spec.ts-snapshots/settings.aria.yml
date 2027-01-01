@@ -46,14 +46,13 @@
     - text: · Deep House Lounge —
     - link "Tunetank":
       - /url: https://pixabay.com/users/tunetank-50201703/
-  - text: Privacy
   - strong: 선수 이름 공개
   - text: 홈 라이브 현황·명예의 전당·서버 최초 업적에 선수 이름이 보여요. 끄면 '익명의 공격수'처럼 표시되고, 다음 시즌 기록부터 반영돼요. 실명은 쓰지 않는 게 좋아요.
   - switch "선수 이름 공개" [checked]
   - strong: 앱으로 옮기기
   - list:
     - listitem: App Store나 Google Play에서 오프사이드를 받아요.
-    - listitem: 앱의 구단주 화면에서 같은 구글 계정으로 로그인하면 명예의 전당 · 구단 기록이 이어져요.
+    - listitem: 앱의 내 구단 화면에서 같은 구글 계정으로 로그인하면 명예의 전당 · 구단 기록이 이어져요.
     - listitem: 진행 중인 커리어는 아래 백업 코드를 복사해 앱 설정의 백업에 붙여 넣어요.
   - button "App Store에서 받기"
   - button "Google Play에서 받기"
