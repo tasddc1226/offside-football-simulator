@@ -11,7 +11,15 @@ describe('하단 메뉴(T-11-1016)', () => {
     expect(hasMainNav('game') && hasMainNav('team')).toBe(true);
   });
   it('한 가지 일에 집중하는 흐름에는 메뉴가 없다', () => {
-    for (const s of ['create', 'retired', 'chat', 'tour', 'daily', 'dailyResult', 'shared'] as const)
+    for (const s of [
+      'create',
+      'retired',
+      'chat',
+      'tour',
+      'daily',
+      'dailyResult',
+      'shared',
+    ] as const)
       expect(hasMainNav(s)).toBe(false);
   });
   it('탭의 첫 화면만 뒤로 버튼이 없고, 나머지는 그 탭으로 돌아간다', () => {

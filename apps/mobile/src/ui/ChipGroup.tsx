@@ -51,9 +51,7 @@ export function Chip({
       }}
     >
       {children ?? (
-        <Txt
-          style={{ fontSize: rem(FONT.label), fontWeight: '600', color: on ? c.onTint : c.ink }}
-        >
+        <Txt style={{ fontSize: rem(FONT.label), fontWeight: '600', color: on ? c.onTint : c.ink }}>
           {label}
         </Txt>
       )}

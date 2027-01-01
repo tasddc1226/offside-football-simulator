@@ -97,13 +97,7 @@ function LinkList({ label, items }: { label: string; items: LinkItem[] }) {
   );
 }
 
-function Group({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: 2, marginTop: 6 }}>
       <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 8, paddingHorizontal: 2 }}>

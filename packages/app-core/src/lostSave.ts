@@ -41,19 +41,16 @@ export async function showLostSaveNotice(
   const id = await lostCareerId(G, fetchActive);
   if (!id) return false;
   saveKey(SHOWN_KEY, id);
-  sheet.showSheet(
-    { kind: 'notice', eyebrow: '', title: L.title, text: lostSaveBody(platform) },
-    [
-      {
-        label: L.backup,
-        cls: 'btn-primary',
-        fn: () => {
-          sheet.closeSheet();
-          openBackup();
-        },
+  sheet.showSheet({ kind: 'notice', eyebrow: '', title: L.title, text: lostSaveBody(platform) }, [
+    {
+      label: L.backup,
+      cls: 'btn-primary',
+      fn: () => {
+        sheet.closeSheet();
+        openBackup();
       },
-      { label: L.ok, fn: () => sheet.closeSheet() },
-    ],
-  );
+    },
+    { label: L.ok, fn: () => sheet.closeSheet() },
+  ]);
   return true;
 }

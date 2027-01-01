@@ -8,11 +8,7 @@ export default function OwnerPlayers() {
   const [dock, setDock] = useState<ReactNode>(null);
   return (
     <FooterSlot.Provider value={setDock}>
-      <Screen
-        footer={
-          dock
-        }
-      >
+      <Screen footer={dock}>
         <Topbar title={L.title} />
         <MyPlayers />
       </Screen>

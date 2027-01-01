@@ -78,8 +78,7 @@ export default function Guild() {
       />
     );
   return (
-    <Screen
-    >
+    <Screen>
       <Topbar
         title={browsing ? L.browseTitle : L.title}
         back={browsing ? () => setBrowse(false) : undefined}

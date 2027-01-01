@@ -7,8 +7,7 @@ const ko = {
   currentSub: '진행 중인 커리어',
   currentLine: (p: { club: string; age: number; pos: string }) =>
     `${p.club} · ${p.age}세 · ${p.pos}`,
-  currentMeta: (p: { year: number; phase: string }) =>
-    `${p.year} 시즌 ${p.phase}`,
+  currentMeta: (p: { year: number; phase: string }) => `${p.year} 시즌 ${p.phase}`,
   newCareer: '새 커리어 시작',
   continueCareer: (p: { name: string }) => `${withRo(p.name)} 계속 →`,
   /** T-11-221 이어하기 버튼 글자(이름은 카드 제목에 있다). 접근성 이름은 continueCareer. */

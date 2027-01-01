@@ -315,199 +315,185 @@ export default function Game() {
   ];
 
   return (
-        <Screen
-          footer={
-            showAction ? (
-              <ActionBar>
-                <PlayerNudge
-                  s={s}
-                  tab={tab}
-                  openPlayer={() => switchTab('player')}
-                  onVisibility={setPlayerHint}
-                />
-                <CoachTarget id="go">
-                  <Btn
-                    block
-                    kind="primary"
-                    testID={act.kind === 'pending' ? 'resume' : 'advance'}
-                    onPress={onAct}
-                    style={
-                      act.kind === 'advance'
-                        ? { flexDirection: 'column', gap: 1, paddingVertical: 7, minHeight: SIZE.cta }
-                        : undefined
-                    }
-                  >
-                    {act.kind === 'advance' ? (
-                      // T-11-221 준비 요약(훈련 · 자기 투자 · 컨디션)은 버튼 둘째 줄에 둔다. 전에는 바 위의 작은 글자 링크였다.
-                      <>
-                        <Txt bold style={{ color: c.accentInk, fontSize: rem(FONT.body) }}>
-                          {`${act.label} →`}
-                        </Txt>
-                        <Txt
-                          numberOfLines={1}
-                          style={{ color: c.accentInk, opacity: 0.85, fontSize: rem(FONT.caption) }}
-                        >
-                          {act.prep}
-                        </Txt>
-                      </>
-                    ) : (
-                      `${act.label} →`
-                    )}
-                  </Btn>
-                </CoachTarget>
-              </ActionBar>
-            ) : undefined
-          }
-        >
-          <Topbar
-            label={T.seasonBar({
-              y: seasonLabel(s, s.pending?.type === 'market' ? s.year - 1 : s.year),
-            })}
-          >
-            <View style={{ marginTop: 4, minHeight: 132, paddingRight: 122 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                <View accessible accessibilityLabel={`OVR ${Math.round(ovrNow!)}`}>
-                  <Pop key={ovrShown.seq} from={ovrShown.seq ? 1.28 : 1} ms={500}>
-                    <Txt
-                      style={{
-                        fontFamily: DISPLAY[800],
-                        fontSize: 76,
-                        lineHeight: 70,
-                        color: c.onPitch,
-                        fontVariant: ['tabular-nums'],
-                      }}
-                    >
-                      {Math.round(ovrNow!)}
-                    </Txt>
-                  </Pop>
-                  <Txt style={{ fontSize: rem(FONT.caption), color: c.onPitch2 }}>OVR</Txt>
-                  {ovrBadge === ovrShown.seq && ovrShown.seq ? (
-                    <OvrDelta key={ovrShown.seq} d={ovrShown.delta} />
-                  ) : null}
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  {title ? (
-                    <Press
-                      testID="titles"
-                      accessibilityLabel={T.titleOpen({ name: title.name })}
-                      onPress={openTitles}
-                      hitSlop={{ top: 11, bottom: 11, left: 4, right: 12 }}
-                      style={{ alignSelf: 'flex-start' }}
-                    >
-                      <Txt
-                        style={{
-                          fontSize: rem(FONT.label),
-                          fontWeight: '700',
-                          color: c.pitchAccent,
-                        }}
-                      >{`‘${title.name}’`}</Txt>
-                    </Press>
-                  ) : null}
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Txt
-                      v="h2"
-                      accessibilityRole="header"
-                      style={{ flexShrink: 1, color: c.onPitch }}
-                    >
-                      {s.name}
-                    </Txt>
-                    {/* T-11-377 이름 옆 연필을 누르면 이름 변경권 창. T-11-804 첫 시즌 결산 전에는 무료 고치기 창. */}
-                    <Press
-                      testID={freeEdit ? 'player-edit-name' : 'rename-open'}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        freeEdit ? PE.entryLabel({ name: s.name }) : RN.entryLabel({ name: s.name })
-                      }
-                      hitSlop={8}
-                      onPress={() => setRenameOpen(true)}
-                      style={{ padding: 8 }}
-                    >
-                      <Svg width={14} height={14} viewBox="0 0 24 24">
-                        <Path
-                          d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z"
-                          fill="none"
-                          stroke={c.onPitch2}
-                          strokeWidth={2}
-                          strokeLinejoin="round"
-                        />
-                      </Svg>
-                    </Press>
-                  </View>
-                  <Txt
-                    style={{ fontSize: rem(FONT.label), color: c.onPitch2 }}
-                  >{`No.${s.number} · ${posLabel(s)} · ${T.age({ n: s.age })}`}</Txt>
-                </View>
-              </View>
-              <View style={{ marginTop: 8 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                  <ClubBadge club={s.club} size={16} />
-                  <Txt style={{ flexShrink: 1, fontSize: rem(FONT.label), color: c.onPitch2 }}>
-                    {`${tn(s.club.name)} · ${tn(L.name)}`}
-                  </Txt>
-                </View>
-                {contract ? (
-                  <Txt style={{ fontSize: rem(FONT.label), color: c.onPitch2 }}>{contract}</Txt>
-                ) : null}
-              </View>
-              <Press
-                style={{ position: 'absolute', right: -10, bottom: -14 }}
-                testID="avatar-look-open"
-                accessibilityLabel={LK.open}
-                onPress={openLook}
+    <Screen
+      footer={
+        showAction ? (
+          <ActionBar>
+            <PlayerNudge
+              s={s}
+              tab={tab}
+              openPlayer={() => switchTab('player')}
+              onVisibility={setPlayerHint}
+            />
+            <CoachTarget id="go">
+              <Btn
+                block
+                kind="primary"
+                testID={act.kind === 'pending' ? 'resume' : 'advance'}
+                onPress={onAct}
+                style={
+                  act.kind === 'advance'
+                    ? { flexDirection: 'column', gap: 1, paddingVertical: 7, minHeight: SIZE.cta }
+                    : undefined
+                }
               >
-                <Portrait cid={s.cid} trophy={s.trophies.length > 0} size={avatarW}>
-                  <View style={{ height: HERO_H, overflow: 'hidden' }}>
-                    <PixelAvatar spec={avatar} width={avatarW} portrait />
-                  </View>
-                </Portrait>
-                <AvatarHint fresh={!lookSeenNow} />
-              </Press>
+                {act.kind === 'advance' ? (
+                  // T-11-221 준비 요약(훈련 · 자기 투자 · 컨디션)은 버튼 둘째 줄에 둔다. 전에는 바 위의 작은 글자 링크였다.
+                  <>
+                    <Txt bold style={{ color: c.accentInk, fontSize: rem(FONT.body) }}>
+                      {`${act.label} →`}
+                    </Txt>
+                    <Txt
+                      numberOfLines={1}
+                      style={{ color: c.accentInk, opacity: 0.85, fontSize: rem(FONT.caption) }}
+                    >
+                      {act.prep}
+                    </Txt>
+                  </>
+                ) : (
+                  `${act.label} →`
+                )}
+              </Btn>
+            </CoachTarget>
+          </ActionBar>
+        ) : undefined
+      }
+    >
+      <Topbar
+        label={T.seasonBar({
+          y: seasonLabel(s, s.pending?.type === 'market' ? s.year - 1 : s.year),
+        })}
+      >
+        <View style={{ marginTop: 4, minHeight: 132, paddingRight: 122 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View accessible accessibilityLabel={`OVR ${Math.round(ovrNow!)}`}>
+              <Pop key={ovrShown.seq} from={ovrShown.seq ? 1.28 : 1} ms={500}>
+                <Txt
+                  style={{
+                    fontFamily: DISPLAY[800],
+                    fontSize: 76,
+                    lineHeight: 70,
+                    color: c.onPitch,
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {Math.round(ovrNow!)}
+                </Txt>
+              </Pop>
+              <Txt style={{ fontSize: rem(FONT.caption), color: c.onPitch2 }}>OVR</Txt>
+              {ovrBadge === ovrShown.seq && ovrShown.seq ? (
+                <OvrDelta key={ovrShown.seq} d={ovrShown.delta} />
+              ) : null}
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-              <HeroPill {...(role === '주전' ? { fill: 'accent' as const } : {})}>
-                {tn(role)}
-              </HeroPill>
-              {s.injury ? <HeroPill danger>{T.injury({ n: s.injury })}</HeroPill> : null}
-              <HeroPill>{focusName}</HeroPill>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {title ? (
+                <Press
+                  testID="titles"
+                  accessibilityLabel={T.titleOpen({ name: title.name })}
+                  onPress={openTitles}
+                  hitSlop={{ top: 11, bottom: 11, left: 4, right: 12 }}
+                  style={{ alignSelf: 'flex-start' }}
+                >
+                  <Txt
+                    style={{
+                      fontSize: rem(FONT.label),
+                      fontWeight: '700',
+                      color: c.pitchAccent,
+                    }}
+                  >{`‘${title.name}’`}</Txt>
+                </Press>
+              ) : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Txt v="h2" accessibilityRole="header" style={{ flexShrink: 1, color: c.onPitch }}>
+                  {s.name}
+                </Txt>
+                {/* T-11-377 이름 옆 연필을 누르면 이름 변경권 창. T-11-804 첫 시즌 결산 전에는 무료 고치기 창. */}
+                <Press
+                  testID={freeEdit ? 'player-edit-name' : 'rename-open'}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    freeEdit ? PE.entryLabel({ name: s.name }) : RN.entryLabel({ name: s.name })
+                  }
+                  hitSlop={8}
+                  onPress={() => setRenameOpen(true)}
+                  style={{ padding: 8 }}
+                >
+                  <Svg width={14} height={14} viewBox="0 0 24 24">
+                    <Path
+                      d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z"
+                      fill="none"
+                      stroke={c.onPitch2}
+                      strokeWidth={2}
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                </Press>
+              </View>
+              <Txt
+                style={{ fontSize: rem(FONT.label), color: c.onPitch2 }}
+              >{`No.${s.number} · ${posLabel(s)} · ${T.age({ n: s.age })}`}</Txt>
             </View>
-          </Topbar>
-          <Tabs
-            tabs={tabs}
-            value={tab}
-            label={T.menuLabel}
-            onPick={switchTab}
-            testIDPrefix="tab"
-          />
-          {snap.G?.daily ? (
-            <DailyBand day={snap.G.daily.day} seasons={snap.G.career.length} />
-          ) : null}
-          {lookOpen ? <AvatarLook close={() => setLookOpen(false)} /> : null}
-          {renameOpen && freeEdit ? (
-            <PlayerEditSheet close={() => setRenameOpen(false)} />
-          ) : renameOpen ? (
-            <RenameSheet careerId={s.cid} name={s.name} live close={() => setRenameOpen(false)} />
-          ) : null}
+          </View>
+          <View style={{ marginTop: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <ClubBadge club={s.club} size={16} />
+              <Txt style={{ flexShrink: 1, fontSize: rem(FONT.label), color: c.onPitch2 }}>
+                {`${tn(s.club.name)} · ${tn(L.name)}`}
+              </Txt>
+            </View>
+            {contract ? (
+              <Txt style={{ fontSize: rem(FONT.label), color: c.onPitch2 }}>{contract}</Txt>
+            ) : null}
+          </View>
+          <Press
+            style={{ position: 'absolute', right: -10, bottom: -14 }}
+            testID="avatar-look-open"
+            accessibilityLabel={LK.open}
+            onPress={openLook}
+          >
+            <Portrait cid={s.cid} trophy={s.trophies.length > 0} size={avatarW}>
+              <View style={{ height: HERO_H, overflow: 'hidden' }}>
+                <PixelAvatar spec={avatar} width={avatarW} portrait />
+              </View>
+            </Portrait>
+            <AvatarHint fresh={!lookSeenNow} />
+          </Press>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+          <HeroPill {...(role === '주전' ? { fill: 'accent' as const } : {})}>{tn(role)}</HeroPill>
+          {s.injury ? <HeroPill danger>{T.injury({ n: s.injury })}</HeroPill> : null}
+          <HeroPill>{focusName}</HeroPill>
+        </View>
+      </Topbar>
+      <Tabs tabs={tabs} value={tab} label={T.menuLabel} onPick={switchTab} testIDPrefix="tab" />
+      {snap.G?.daily ? <DailyBand day={snap.G.daily.day} seasons={snap.G.career.length} /> : null}
+      {lookOpen ? <AvatarLook close={() => setLookOpen(false)} /> : null}
+      {renameOpen && freeEdit ? (
+        <PlayerEditSheet close={() => setRenameOpen(false)} />
+      ) : renameOpen ? (
+        <RenameSheet careerId={s.cid} name={s.name} live close={() => setRenameOpen(false)} />
+      ) : null}
 
-          {/* T-11-437 첫 시즌에 한 번 · 기록 저장 위치와 백업 코드 자리. 오늘의 커리어는 백업 코드로 옮길 수 없어 띄우지 않는다. */}
-          {tab === 'season' && !s.daily ? <SaveHint pastSeasons={s.career.length} /> : null}
+      {/* T-11-437 첫 시즌에 한 번 · 기록 저장 위치와 백업 코드 자리. 오늘의 커리어는 백업 코드로 옮길 수 없어 띄우지 않는다. */}
+      {tab === 'season' && !s.daily ? <SaveHint pastSeasons={s.career.length} /> : null}
 
-          {/* 탭 전환 모션(T-10-003): 탭이 바뀔 때만 새로 마운트해 들어오는 모션을 건다. 동작 줄이기면 바로. */}
-          <TabPanel key={tab} onLayout={(e) => (panelY.current = e.nativeEvent.layout.y)}>
-            {tab === 'season' ? (
-              <SeasonTab s={s} />
-            ) : tab === 'player' ? (
-              <PlayerTab s={s} />
-            ) : tab === 'career' ? (
-              <CareerTab s={s} />
-            ) : (
-              <>
-                <View onLayout={(e) => (titlesY.current = e.nativeEvent.layout.y)}>
-                  <TitleDex s={s} />
-                </View>
-                <TrophyTab s={s} />
-              </>
-            )}
-          </TabPanel>
-        </Screen>
+      {/* 탭 전환 모션(T-10-003): 탭이 바뀔 때만 새로 마운트해 들어오는 모션을 건다. 동작 줄이기면 바로. */}
+      <TabPanel key={tab} onLayout={(e) => (panelY.current = e.nativeEvent.layout.y)}>
+        {tab === 'season' ? (
+          <SeasonTab s={s} />
+        ) : tab === 'player' ? (
+          <PlayerTab s={s} />
+        ) : tab === 'career' ? (
+          <CareerTab s={s} />
+        ) : (
+          <>
+            <View onLayout={(e) => (titlesY.current = e.nativeEvent.layout.y)}>
+              <TitleDex s={s} />
+            </View>
+            <TrophyTab s={s} />
+          </>
+        )}
+      </TabPanel>
+    </Screen>
   );
 }
