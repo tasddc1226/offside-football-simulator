@@ -14,6 +14,8 @@ import { readChangedPaths } from './ci-scope.mjs';
 /** 큰 표 — 2026-11-08 운영 D1 max(rowid) 5만 이상. 표가 커지면 여기에 더한다. */
 export const BIG_TABLES = new Set([
   'career_seasons',
+  // T-11-1015 지금은 비어 있다. 은퇴 선수를 묶으면 수십만 줄이 된다.
+  'career_season_packs',
   'season_telemetry',
   'idempotency',
   'careers',

@@ -759,6 +759,8 @@ const EXPECTED_COLUMNS: Record<string, string[]> = {
     'upload_hash',
     'upload_revision',
   ],
+  // T-11-1015 은퇴 선수의 시즌 기록 묶음.
+  career_season_packs: ['career_id', 'n', 'seasons', 'signals', 'packed_at'],
   club_customs: ['profile_id', 'clubs_json', 'updated_at', 'img_key'],
   comp_customs: ['profile_id', 'names_json', 'icons_json', 'img_key', 'updated_at'],
   focus_runs: [

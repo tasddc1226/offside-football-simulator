@@ -47,11 +47,19 @@ import { kstDay } from '../../time.js';
 import { queueFirstsRejudge, queuedFirstsRevision } from './firstsMutations.js';
 import { firstsQueries, type FirstsSnapshot, honorsOf, hideCareerStatements } from './firsts.js';
 import {
+  seasonPacksQuery,
+  seasonRowsQuery,
+  unpackStatements,
+  UNPACKED_HASH,
+  withPacked,
+} from './seasonPacks.js';
+import {
   appMeta,
   cards,
   cardEnhanceLog,
   focusRuns,
   careers,
+  careerSeasonPacks,
   careerSeasons,
   goalsPlusAssists,
   managerCareers,
@@ -109,6 +117,11 @@ export type PutCareerSeasonInput = {
   uploadRevision?: number;
   /** T-11-468 지운 버린 커리어를 다시 만들 때 처음 서비스 시즌(pruned_careers). undefined면 지금 시각으로 정한다. */
   serviceSeason?: number | null;
+  /**
+   * T-11-1015 시즌이 묶여 있을 수 있는 커리어(이미 은퇴)면 true. 저장과 같은 batch에서 먼저 묶음을 줄로 푼다. 묶음에 이미 있는
+   * 연도는 라우트가 여기까지 보내지 않는다. 진행 중 커리어는 묶이지 않으므로 문장을 더하지 않는다.
+   */
+  mayBePacked?: boolean;
 };
 
 /**
@@ -163,11 +176,12 @@ export async function saveSeason(db: Db, input: PutCareerSeasonInput, readFirsts
   const revision = input.uploadRevision ?? 0;
   // Check inside the same transaction, before updating the season. This also covers
   // a committed write whose HTTP response was lost, and concurrent duplicate PUTs.
-  const alreadyReceived = sql`upload_hash = ${uploadHash} OR (${revision} > 0 AND upload_revision >= ${revision})`;
+  const alreadyReceived = sql`upload_hash IN (${uploadHash}, ${UNPACKED_HASH}) OR (${revision} > 0 AND upload_revision >= ${revision})`;
   const accept = sql`not exists (select 1 from career_seasons where career_id = ${careerId}
     and year = ${year} and (${alreadyReceived}))`;
   const results = await retryTransientWrite(() =>
     runBatch(db, [
+      ...(input.mayBePacked ? unpackStatements(db, careerId) : []),
       // One (career_id, year) seek. A later first match means a missing year is being
       // inserted. An exact match only matters if the accepted upload changes record evidence.
       queueFirstsRejudge(
@@ -1001,7 +1015,7 @@ export async function moveCareers(
 }
 
 /** 프로필 삭제 시 커리어·시즌 데이터를 명시적으로 지운다(소프트 삭제라 FK CASCADE가 트리거되지
- * 않으므로, `executeProfileDeletion`의 batch에 이 두 statement를 함께 넣어 쓴다). */
+ * 않으므로, `executeProfileDeletion`의 batch에 이 문장들을 함께 넣어 쓴다). */
 export function deleteCareersStatements(db: Db, profileId: string) {
   const ownedCareerIds = db
     .select({ id: careers.id })
@@ -1009,6 +1023,7 @@ export function deleteCareersStatements(db: Db, profileId: string) {
     .where(eq(careers.profileId, profileId));
   return [
     db.delete(careerSeasons).where(inArray(careerSeasons.careerId, ownedCareerIds)),
+    db.delete(careerSeasonPacks).where(inArray(careerSeasonPacks.careerId, ownedCareerIds)),
     db.delete(careers).where(eq(careers.profileId, profileId)),
     // T-11-1001 내가 한 집중 훈련 행. 팔거나 방출한 카드의 것도 남지 않게 내 강화 기록(구단주 인덱스)에서 찾는다.
     db
@@ -1136,41 +1151,43 @@ export async function listAnonRetiredIds(
   return rows.map((r) => r.id);
 }
 
-const storedSeasonColumns = {
-  careerId: careerSeasons.careerId,
-  createdAt: careerSeasons.createdAt,
-  year: careerSeasons.year,
-  age: careerSeasons.age,
-  club: careerSeasons.club,
-  clubId: careerSeasons.clubId,
-  league: careerSeasons.league,
-  apps: careerSeasons.apps,
-  goals: careerSeasons.goals,
-  assists: careerSeasons.assists,
-  rating: careerSeasons.rating,
-  cs: careerSeasons.cs,
-  caps: careerSeasons.caps,
-  ovr: careerSeasons.ovr,
-  honorsJson: careerSeasons.honorsJson,
-  mil: careerSeasons.mil,
+const STORED_FIELDS = [
+  'createdAt',
+  'year',
+  'age',
+  'club',
+  'clubId',
+  'league',
+  'apps',
+  'goals',
+  'assists',
+  'rating',
+  'cs',
+  'caps',
+  'ovr',
+  'honorsJson',
+  'mil',
+] as const;
+type StoredRow = Pick<
+  typeof careerSeasons.$inferSelect,
+  'careerId' | (typeof STORED_FIELDS)[number]
+>;
+export type StoredSeasonRow = Omit<StoredRow, 'honorsJson' | 'mil'> & {
+  honors: string[];
+  mil: boolean;
 };
-export type StoredSeasonRow = Omit<
-  Pick<typeof careerSeasons.$inferSelect, keyof typeof storedSeasonColumns>,
-  'honorsJson' | 'mil'
-> & { honors: string[]; mil: boolean };
 
-/** 받아 둔 시즌 기록 조회문(다른 읽기와 한 batch로 보낼 때). 결과는 groupStoredSeasons로 묶는다. */
-export const storedSeasonsQuery = (db: Db, careerIds: string[]) =>
-  db
-    .select(storedSeasonColumns)
-    .from(careerSeasons)
-    .where(inArray(careerSeasons.careerId, careerIds));
+/** 받아 둔 시즌 기록 조회문 둘(시즌 줄 · 묶음). 다른 읽기와 한 batch로 보내고 결과는 groupStoredSeasons로 묶는다. */
+export const storedSeasonsQueries = (db: Db, careerIds: string[]) =>
+  [seasonRowsQuery(db, careerIds, STORED_FIELDS), seasonPacksQuery(db, careerIds)] as const;
+type StoredQueries = ReturnType<typeof storedSeasonsQueries>;
 
 export function groupStoredSeasons(
-  rows: Awaited<ReturnType<typeof storedSeasonsQuery>>,
+  rows: Awaited<StoredQueries[0]>,
+  packs: Awaited<StoredQueries[1]>,
 ): Map<string, StoredSeasonRow[]> {
   const out = new Map<string, StoredSeasonRow[]>();
-  for (const { honorsJson, mil, ...r } of rows) {
+  for (const { honorsJson, mil, ...r } of withPacked(rows, packs, STORED_FIELDS)) {
     const list = out.get(r.careerId) ?? [];
     list.push({ ...r, honors: honorsOf(honorsJson), mil: mil === 1 });
     out.set(r.careerId, list);
@@ -1184,11 +1201,11 @@ export async function storedSeasonsOf(
   careerIds: string[],
 ): Promise<Map<string, StoredSeasonRow[]>> {
   if (!careerIds.length) return new Map();
-  return groupStoredSeasons(await storedSeasonsQuery(db, careerIds));
+  return groupStoredSeasons(...(await db.batch(storedSeasonsQueries(db, careerIds))));
 }
 
 /** T-11-097 한 시즌의 저장된 OVR(성장 기록 조작 판정의 '지난 시즌'). 없으면 null. 업로드마다 부르므로 storedSeasonsOf처럼
- * 커리어 시즌 전부를 읽지 않고 기본 키 한 줄만 읽는다. */
+ * 커리어 시즌 전부를 읽지 않고 기본 키 한 줄만 읽는다. 묶인 선수는 라우트가 함께 읽은 묶음에서 찾는다(T-11-1015). */
 export const seasonOvrQuery = (db: Db, careerId: string, year: number) =>
   db
     .select({ ovr: careerSeasons.ovr })

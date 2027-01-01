@@ -76,26 +76,63 @@ function rhythm(gapsMs: number[]): { medianGapSec: number | null; cv: number | n
   return { medianGapSec, cv: Math.round((sd / mean) * 100) / 100 };
 }
 
-/** 기기 조작 요약만으로 보는 자동 플레이 이유(관찰 점수와 공개 순위 제외가 같이 쓴다). */
-function signalReasons(measured: Signals[]): Set<AutomationReason> {
-  const reasons = new Set<AutomationReason>();
-  const sum = (k: 'clicks' | 'touches' | 'moves' | 'synthetic') =>
-    measured.reduce((s, x) => s + x[k], 0);
-  if (measured.some((s) => s.webdriver)) reasons.add('webdriver');
-  if (measured.some((s) => s.headless)) reasons.add('headless');
-  const clicks = sum('clicks');
-  const touches = sum('touches');
-  const moves = sum('moves');
-  const synthetic = sum('synthetic');
-  if (synthetic >= 5 && synthetic > clicks) reasons.add('synthetic');
-  // 앱은 모달 안 터치 · 화면 읽기 프로그램 입력을 세지 못해 입력 0이 사람일 수 있다(T-11-590).
-  if (measured.filter((s) => !s.app && s.clicks + s.keys + s.touches === 0).length >= 2)
-    reasons.add('noInput');
-  if (touches === 0 && clicks >= 20 && moves < clicks * 2) reasons.add('noMoves');
+/**
+ * 한 커리어의 조작 요약 합계. 아래 규칙(signalReasons)이 보는 값은 모두 여기서 나온다. T-11-1015 은퇴 선수의 시즌을 묶을 때
+ * 원문 대신 이 값을 career_season_packs.signals에 남기므로, 칸 이름을 바꾸면 저장된 묶음을 못 읽는다.
+ */
+export type SignalTotals = {
+  /** 조작 요약이 있는 시즌 수. */
+  seasons: number;
+  /** 한 시즌이라도 자동화 브라우저 · 헤드리스였으면 1. */
+  webdriver: 0 | 1;
+  headless: 0 | 1;
+  synthetic: number;
+  clicks: number;
+  touches: number;
+  moves: number;
+  /** 웹에서 입력이 하나도 없던 시즌 수. 앱은 모달 안 터치 · 화면 읽기 프로그램 입력을 세지 못해 뺀다(T-11-590). */
+  noInput: number;
+  /** 앱 시즌의 터치 수와 그중 좌표가 같은 터치 수. */
+  appTouches: number;
+  same: number;
+};
+
+function totalsOf(measured: Signals[]): SignalTotals {
+  const sum = (xs: Signals[], k: 'clicks' | 'touches' | 'moves' | 'synthetic' | 'same') =>
+    xs.reduce((s, x) => s + (x[k] ?? 0), 0);
   const app = measured.filter((s) => s.app);
-  const appTouches = app.reduce((s, x) => s + x.touches, 0);
-  const same = app.reduce((s, x) => s + (x.same ?? 0), 0);
-  if (appTouches >= SAME_SPOT_MIN_TOUCHES && same >= appTouches * SAME_SPOT_RATIO)
+  return {
+    seasons: measured.length,
+    webdriver: measured.some((s) => s.webdriver) ? 1 : 0,
+    headless: measured.some((s) => s.headless) ? 1 : 0,
+    synthetic: sum(measured, 'synthetic'),
+    clicks: sum(measured, 'clicks'),
+    touches: sum(measured, 'touches'),
+    moves: sum(measured, 'moves'),
+    noInput: measured.filter((s) => !s.app && s.clicks + s.keys + s.touches === 0).length,
+    appTouches: sum(app, 'touches'),
+    same: sum(app, 'same'),
+  };
+}
+
+const measuredOf = (jsons: readonly (string | null)[]) =>
+  jsons.map(parseSignals).filter((s): s is Signals => !!s);
+
+/** 시즌별 조작 요약(signals_json)의 합계. 읽을 수 있는 요약이 하나도 없으면 null. */
+export function signalTotals(jsons: readonly (string | null)[]): SignalTotals | null {
+  const measured = measuredOf(jsons);
+  return measured.length ? totalsOf(measured) : null;
+}
+
+/** 기기 조작 요약만으로 보는 자동 플레이 이유(관찰 점수와 공개 순위 제외가 같이 쓴다). */
+function signalReasons(t: SignalTotals): Set<AutomationReason> {
+  const reasons = new Set<AutomationReason>();
+  if (t.webdriver) reasons.add('webdriver');
+  if (t.headless) reasons.add('headless');
+  if (t.synthetic >= 5 && t.synthetic > t.clicks) reasons.add('synthetic');
+  if (t.noInput >= 2) reasons.add('noInput');
+  if (t.touches === 0 && t.clicks >= 20 && t.moves < t.clicks * 2) reasons.add('noMoves');
+  if (t.appTouches >= SAME_SPOT_MIN_TOUCHES && t.same >= t.appTouches * SAME_SPOT_RATIO)
     reasons.add('sameSpot');
   return reasons;
 }
@@ -124,7 +161,7 @@ function judgeCareer(rows: SeasonRow[]) {
       : sorted.slice(1).map((r, i) => Date.parse(r.createdAt) - Date.parse(sorted[i]!.createdAt));
   const { medianGapSec, cv } = rhythm(gaps);
 
-  const reasons = signalReasons(measured);
+  const reasons = signalReasons(totalsOf(measured));
   if (cv !== null && cv < 0.08) reasons.add('metronome');
   else if (cv !== null && cv < 0.12) reasons.add('steady');
   const name = sorted.at(-1)!.name;
@@ -222,7 +259,11 @@ export async function automationReport(
 
 /** Shared, versioned enforcement reasons. Weak observation scores never hide a career. */
 export const AUTOMATION_RULE_VERSION = '1';
-export function blockingReasons(signalsJsons: readonly (string | null)[]): AutomationReason[] {
-  const reasons = signalReasons(signalsJsons.map(parseSignals).filter((s): s is Signals => !!s));
+export const blockingReasons = (signalsJsons: readonly (string | null)[]): AutomationReason[] =>
+  blockingReasonsOf(totalsOf(measuredOf(signalsJsons)));
+
+/** 합계로 보는 같은 판정(묶인 선수). */
+export function blockingReasonsOf(totals: SignalTotals): AutomationReason[] {
+  const reasons = signalReasons(totals);
   return BLOCKING.filter((r) => reasons.has(r));
 }

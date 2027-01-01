@@ -16,6 +16,12 @@ T-11-207부터 시즌 업로드의 선택 로그·성장 기록은 `career_seaso
 다시 쓴다. 보조 인덱스가 없어 업로드마다 쓰기는 한 줄이다. 자세한 형식은 [시즌 성장 기록](season-growth-telemetry.md).
 아래 두 보관(이벤트 원본·성장 기록)은 그 전에 `career_seasons`에 쌓인 값을 비우는 데만 남는다. 두 열에 남은 값이 0이 되면(휴면 커리어 복구로 다시 채워질 수 있어 확인 필요) 두 작업과 부분 인덱스(`career_seasons_growth_created_idx`·`career_seasons_events_created_idx`)를 지운다.
 
+## 은퇴 선수의 시즌 기록 묶음 (T-11-1015)
+
+은퇴한 지 오래된 선수의 시즌 줄을 `career_season_packs` 한 줄로 묶을 준비를 했다. 묶는 작업은 아직 없어 표는 비어 있다. 한 선수의 시즌은 두 표 가운데
+한쪽에만 있다. 은퇴 선수의 시즌을 읽는 코드는 `apps/api/src/db/repos/seasonPacks.ts`를 지난다(직접 읽는 파일 목록은 테스트가 고정한다).
+운영 D1을 손으로 조회할 때도 묶기를 시작한 뒤에는 두 표를 함께 본다. 형식과 남은 단계는 [설계안](../tracking/career-season-pack-plan.md).
+
 ## 이벤트 원본 보관
 
 기존 5분 cron에서 시간당 한 번 실행한다. 업로드 후 2일 지난 `career_seasons.events_json`만 R2로 옮긴다. 이 열은 업로드 선택 로그이며 게임 재개·공개 기록·부정행위 재검사에서 조회하지 않는다. 진행 중·은퇴 커리어 모두 대상이지만 선수나 시즌 행은 삭제하지 않는다.

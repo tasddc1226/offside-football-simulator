@@ -1,9 +1,8 @@
-import { inArray } from 'drizzle-orm';
 import type { AchievementSeason } from '../../team/achievements.js';
 import type { Db } from '../client.js';
 import { sha256Hex } from '../hash.js';
-import { careerSeasons } from '../schema.js';
 import { honorsOf } from './firsts.js';
+import { seasonRowsOf } from './seasonPacks.js';
 
 type Header = { id: string; updatedAt: string; retiredAt: string | null };
 type Histories = AchievementSeason[][];
@@ -18,21 +17,17 @@ const MIN_PLAYERS = 40;
 const HISTORY_TTL_SEC = 6 * 60 * 60;
 
 async function readBlock(db: Db, ids: string[]): Promise<Histories> {
-  const rows = await db
-    .select({
-      careerId: careerSeasons.careerId,
-      league: careerSeasons.league,
-      honorsJson: careerSeasons.honorsJson,
-      club: careerSeasons.club,
-      clubId: careerSeasons.clubId,
-      goals: careerSeasons.goals,
-      cs: careerSeasons.cs,
-      mil: careerSeasons.mil,
-      age: careerSeasons.age,
-      assists: careerSeasons.assists,
-    })
-    .from(careerSeasons)
-    .where(inArray(careerSeasons.careerId, ids));
+  const rows = await seasonRowsOf(db, ids, [
+    'league',
+    'honorsJson',
+    'club',
+    'clubId',
+    'goals',
+    'cs',
+    'mil',
+    'age',
+    'assists',
+  ]);
   const map = new Map(ids.map((id) => [id, [] as AchievementSeason[]]));
   for (const { careerId, honorsJson, mil, ...rest } of rows)
     map.get(careerId)!.push({ ...rest, honors: honorsOf(honorsJson), mil: mil === 1 });

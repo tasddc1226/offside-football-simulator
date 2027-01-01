@@ -10,7 +10,7 @@ import { createDb } from '../client.js';
 import { appMeta, careers } from '../schema.js';
 import { runBatch } from './batch.js';
 import { hideCareerStatements, setMeta } from './firstsMutations.js';
-import { AUTOMATION_RULE_VERSION } from './automation.js';
+import { AUTOMATION_RULE_VERSION, type SignalTotals } from './automation.js';
 import { logErrorText } from '../../logError.js';
 
 const PREFIX = 'automation_action:';
@@ -148,15 +148,22 @@ export async function sweepAutomation(
           ? d1
               .prepare(
                 `SELECT id FROM careers INDEXED BY careers_automation_updated_idx WHERE updated_at >= ? AND updated_at <= ? AND id > ?
-            AND EXISTS (SELECT 1 FROM career_seasons WHERE career_id = careers.id AND signals_json IS NOT NULL)
+            AND (EXISTS (SELECT 1 FROM career_seasons WHERE career_id = careers.id AND signals_json IS NOT NULL)
+              OR EXISTS (SELECT 1 FROM career_season_packs WHERE career_id = careers.id AND signals IS NOT NULL))
             ORDER BY id LIMIT ?`,
               )
               .bind(state.since, state.through, state.cursor, size)
           : d1
               .prepare(
-                `SELECT DISTINCT career_id AS id FROM career_seasons INDEXED BY career_seasons_signals_career_idx
-            WHERE signals_json IS NOT NULL AND career_id > ? AND created_at <= ?
-            ORDER BY career_id LIMIT ?`,
+                // T-11-1015 묶인 선수도 같은 커리어 순서로 섞어 읽는다(갈래마다 한 페이지까지만).
+                `SELECT id FROM (
+              SELECT id FROM (SELECT DISTINCT career_id AS id FROM career_seasons INDEXED BY career_seasons_signals_career_idx
+                WHERE signals_json IS NOT NULL AND career_id > ?1 AND created_at <= ?2
+                ORDER BY career_id LIMIT ?3)
+              UNION
+              SELECT id FROM (SELECT career_id AS id FROM career_season_packs
+                WHERE signals IS NOT NULL AND career_id > ?1 ORDER BY career_id LIMIT ?3)
+            ) ORDER BY id LIMIT ?3`,
               )
               .bind(state.cursor, state.through, size)
       ).all<{ id: string }>();
@@ -179,8 +186,23 @@ export async function sweepAutomation(
             .bind(...ids),
         );
       }
-      const groups = statements.length ? await d1.batch<Evidence>(statements) : [];
-      for (const r of groups.flatMap((g) => g.results)) {
+      if (statements.length)
+        statements.push(
+          d1
+            .prepare(
+              `SELECT career_id AS careerId, signals FROM career_season_packs
+          WHERE career_id IN (SELECT value FROM json_each(?)) AND signals IS NOT NULL`,
+            )
+            .bind(JSON.stringify(candidates.results.map((r) => r.id))),
+        );
+      const groups = statements.length
+        ? await d1.batch<Evidence | { careerId: string; signals: string }>(statements)
+        : [];
+      for (const row of groups.flatMap((g) => g.results)) {
+        const r: Evidence =
+          'signals' in row
+            ? { careerId: row.careerId, ...(JSON.parse(row.signals) as SignalTotals) }
+            : row;
         const reasons = evidenceReasons(r);
         if (
           reasons.length &&

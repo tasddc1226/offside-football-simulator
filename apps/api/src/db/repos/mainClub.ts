@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { LEAGUE_BASE } from '@offside/contracts/club-names';
+import { seasonsOfSql } from './seasonPacks.js';
 
 /**
  * T-11-467 선수의 가장 오래 뛴 프로 리그 · 클럽(시너지 리그 컬러 · 클럽 동료). career_seasons의 클럽 id(`${리그}-${n}`)로
@@ -10,14 +11,23 @@ const AMATEUR = LEAGUE_BASE.filter((l) => l.amateur)
   .map((l) => `'${l.id}'`)
   .join(',');
 const LEAGUE_OF = `substr(s.club_id, 1, instr(s.club_id, '-') - 1)`;
-const PRO = `s.career_id = careers.id AND s.mil = 0 AND instr(coalesce(s.club_id, ''), '-') > 0 AND ${LEAGUE_OF} NOT IN (${AMATEUR})`;
-const MAIN_LEAGUE_SQL = `coalesce((SELECT ${LEAGUE_OF} AS lg FROM career_seasons s WHERE ${PRO} GROUP BY lg ORDER BY count(*) DESC, max(s.year) DESC LIMIT 1), '')`;
-const MAIN_CLUB_SQL = `coalesce((SELECT s.club_id FROM career_seasons s WHERE ${PRO} GROUP BY s.club_id ORDER BY count(*) DESC, max(s.year) DESC LIMIT 1), '')`;
+const PRO = `s.mil = 0 AND instr(coalesce(s.club_id, ''), '-') > 0 AND ${LEAGUE_OF} NOT IN (${AMATEUR})`;
+/** seasons: 이 커리어의 시즌을 고르는 FROM … WHERE(별칭 s). */
+const mainSql = (seasons: string) => ({
+  league: `coalesce((SELECT ${LEAGUE_OF} AS lg ${seasons} AND ${PRO} GROUP BY lg ORDER BY count(*) DESC, max(s.year) DESC LIMIT 1), '')`,
+  club: `coalesce((SELECT s.club_id ${seasons} AND ${PRO} GROUP BY s.club_id ORDER BY count(*) DESC, max(s.year) DESC LIMIT 1), '')`,
+});
+/** 은퇴하는 순간에는 시즌이 아직 묶이지 않았다(은퇴한 지 30일 지난 선수만 묶는다). */
+const RETIRING = mainSql('FROM career_seasons s WHERE s.career_id = careers.id');
+/** 이미 은퇴한 선수를 채울 때는 묶음도 본다(T-11-1015). */
+const RETIRED = mainSql(
+  `FROM (${seasonsOfSql(['year', 'clubId', 'mil'], 'careers.id')}) s WHERE 1`,
+);
 
 /** careers UPDATE의 set 값(drizzle). */
 export const mainClubSet = {
-  mainLeague: sql.raw(MAIN_LEAGUE_SQL),
-  mainClub: sql.raw(MAIN_CLUB_SQL),
+  mainLeague: sql.raw(RETIRING.league),
+  mainClub: sql.raw(RETIRING.club),
 };
 
 export const MAIN_CLUB_STATE_KEY = 'cron:main-club:state';
@@ -66,7 +76,7 @@ export async function runMainClubBackfill(
   if (ids.length)
     await d1
       .prepare(
-        `UPDATE careers SET main_league = ${MAIN_LEAGUE_SQL}, main_club = ${MAIN_CLUB_SQL}
+        `UPDATE careers SET main_league = ${RETIRED.league}, main_club = ${RETIRED.club}
         WHERE id IN (SELECT value FROM json_each(?1)) AND main_league IS NULL`,
       )
       .bind(JSON.stringify(ids))

@@ -27,10 +27,10 @@ import { getActiveBalance } from './balance.js';
 import { FOCUS_CLEAR, focusGuardAfter, liveRunSql } from './focusTraining.js';
 import { eventNotificationStatements } from '../../push/events.js';
 import { bodyOf, peakOf } from './ownerTeams.js';
+import { seasonRowsOf } from './seasonPacks.js';
 import {
   cards,
   careers,
-  careerSeasons,
   marketDaily,
   marketListings,
   ownerFundLedger,
@@ -292,18 +292,11 @@ export async function listingCeilingBase(
   if (!json) return value;
   const snapshot = JSON.parse(json) as { career?: (ValueRow & { year: number })[] };
   if (!Array.isArray(snapshot.career)) return value;
-  const s = careerSeasons;
-  const rows = await db
-    .select({
-      year: s.year,
-      age: s.age,
-      league: s.league,
-      clubId: s.clubId,
-      ovr: s.ovr,
-      mil: s.mil,
-    })
-    .from(s)
-    .where(eq(s.careerId, careerId));
+  const rows = await seasonRowsOf(
+    db,
+    [careerId],
+    ['year', 'age', 'league', 'clubId', 'ovr', 'mil'],
+  );
   const verified = boundValueRows(
     snapshot.career,
     rows.map((r) => ({ ...r, mil: !!r.mil })),

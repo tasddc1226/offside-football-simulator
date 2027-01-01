@@ -64,9 +64,9 @@ import { runBatch } from './batch.js';
 import { achievementHistories } from './achievementHistories.js';
 import {
   cards,
-  careerSeasons,
   marketListings,
   careers,
+  careerSeasons,
   cupMatches,
   friendMatches,
   ownerTeams,
@@ -76,6 +76,7 @@ import {
   teamMatches,
 } from '../schema.js';
 import { accountLinkedSql } from './profiles.js';
+import { packedCell } from './seasonPacks.js';
 import type { AchievementSeason } from '../../team/achievements.js';
 import type { LineupCareer, PlayerRef } from '../../team/sim.js';
 import type { StoredMoment } from '../../team/moments.js';
@@ -514,6 +515,8 @@ export async function proClubsOf(
     for (const season of career.seasons) if (!season.mil) add(career.id, season);
   }
   if (!missing.size) return out;
+  // T-11-1015 묶인 선수도 한 문장으로 읽는다. 둘째 갈래는 첫째 갈래가 묶은 id(?1부터)를 번호로 다시 쓴다.
+  const list = [...missing];
   const rows = await db
     .select({
       careerId: careerSeasons.careerId,
@@ -521,7 +524,21 @@ export async function proClubsOf(
       club: careerSeasons.club,
     })
     .from(careerSeasons)
-    .where(and(inArray(careerSeasons.careerId, [...missing]), eq(careerSeasons.mil, 0)));
+    .where(and(inArray(careerSeasons.careerId, list), eq(careerSeasons.mil, 0)))
+    .unionAll(
+      db
+        .select({
+          careerId: sql<string>`p.career_id`,
+          clubId: sql<string | null>`${sql.raw(packedCell('clubId'))}`,
+          club: sql<string>`${sql.raw(packedCell('club'))}`,
+        })
+        .from(sql`career_season_packs p, json_each(p.seasons) j`)
+        .where(
+          sql.raw(
+            `p.career_id in (${list.map((_, i) => `?${i + 1}`).join(', ')}) and ${packedCell('mil')} = 0`,
+          ),
+        ),
+    );
   for (const row of rows) add(row.careerId, row);
   return out;
 }
