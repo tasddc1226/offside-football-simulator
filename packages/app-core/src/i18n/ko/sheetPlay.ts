@@ -27,7 +27,6 @@ const ko = {
   }) =>
     `${p.name}, ${p.lg}${p.salary !== null ? `, 연봉 ${p.salary}` : ''}${p.sub ? `, ${p.sub}` : ''}${p.reason ? `, ${p.reason}` : ''}`,
   // 시즌 결과
-  noHonors: '이번 시즌 수상은 없었어요.',
   promoTitle: 'K리그1 승격 확정',
   promoBodyWeb: (p: { club: string }) =>
     `이번 시즌 1위로 ${p.club}의 승격이 확정됐어요. 다음 시즌은 K리그1에서 뛰어요.`,

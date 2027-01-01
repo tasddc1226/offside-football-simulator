@@ -19,7 +19,7 @@ const ko = {
   valueInfoFallback:
     '그 시즌의 몸값이 없으면 가장 비쌌던 프로 시즌을 사용하고, 프로 기록도 없으면 1억 원을 적용해요.',
   valueInfoExcluded:
-    '강화한 카드는 강화 가치(그 단계까지 평균 강화 비용의 절반)를 더해요. 이적시장 판매가 범위에 붙는 값과 같아요. 판매 등록 가격이나 레전드 점수를 직접 더하지는 않아요.',
+    '강화한 카드는 강화 가치(정해진 기준 비용의 절반)를 더해요. 이적시장 판매가 범위에 붙는 값과 같아요. 판매 등록 가격이나 레전드 점수를 직접 더하지는 않아요.',
   valueInfoGuest:
     '로그인하지 않은 상태에서는 이 기기에 저장된 현재 시즌 은퇴 선수의 카드 기준가를 합산해요.',
   profileEdit: '프로필 편집',
@@ -91,9 +91,8 @@ const ko = {
   shopLoginNeeded: '상점은 로그인한 구단주만 써요.',
   // ownerHub.ts
   teamEmptyWith: (p: { season: string; n: number }) =>
-    `${p.season}에 은퇴한 내 선수 ${p.n}명으로 팀을 꾸릴 수 있어요. 빈 자리는 유스 선수가 채워요.`,
-  teamEmptyNone: (p: { season: string }) =>
-    `${p.season}에 뛰고 은퇴한 선수가 생기면 팀을 꾸릴 수 있어요.`,
+    `내 선수 ${p.n}명으로 ${p.season} 팀을 꾸릴 수 있어요. 빈 자리는 유스 선수가 채워요.`,
+  teamEmptyNone: (p: { season: string }) => `은퇴한 선수가 생기면 ${p.season} 팀을 꾸릴 수 있어요.`,
   locked: (p: { players: number }) =>
     `로그인하면 ${p.players > 0 ? `은퇴한 선수 ${p.players}명으로` : '은퇴한 선수로'} 팀을 꾸려 다른 구단주와 겨뤄요. 하루 경기·라이브 랭킹·시즌 업적이 열려요.`,
 };

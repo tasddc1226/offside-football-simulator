@@ -71,7 +71,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   statPast: '過去シーズン',
   leftAria: (p) => `今日の残り試合${p.left}回、1日${p.per}回まで`,
   introNew: (p) =>
-    `${p.season}にプレーして引退した自分の選手で11人を組みます。空いた枠はユース選手（OVR ${p.ovr}）が埋めるので、1人だけでも試合ができます。チームはシーズンごとに新しく組みます。`,
+    `引退した自分の選手で${p.season}のチーム11人を組みます。過去シーズンの選手も使えます。空いた枠はユース選手（OVR ${p.ovr}）が埋めるので、1人だけでも試合ができます。チームはシーズンごとに新しく組みます。`,
   introNone: (p) => `${p.season}にはチームを組みませんでした。`,
   readonlyNote: '過去シーズンのチームなので閲覧のみです。',
   teamNameLabel: 'チーム名',
@@ -152,7 +152,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   noMatch: '条件に合う選手がいません。',
   resetFilter: '絞り込みをリセット',
   noRetired: (p) =>
-    `${p.season}にプレーして引退した選手はまだいません。今シーズン、キャリアを最後までプレーするとロッカールームに入ります。`,
+    `引退した選手はまだいません。キャリアを最後までプレーすると、${p.season}のロッカールームに入ります。`,
   chosen: '選択中',
   saveNote: '変更した内容を保存します',
   saveChangesWeb: '変更を保存',
@@ -175,7 +175,8 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   moreApp: '選手をもっと見る',
   emptyFilteredApp:
     '条件に合う控え選手がいません。スタメンも表示するか、絞り込みを変えてください。',
-  emptyNoneApp: '今シーズンにキャリアを最後までプレーして引退した選手を配置できます。',
+  emptyNoneApp:
+    '配置できる選手がいません。キャリアを最後までプレーして引退した選手を配置できます。',
   pitchAria: (p) => `スタメン${p.n}人 · 残りはユース選手`,
   attackDirection: '攻撃方向 ↑',
   placeAriaWeb: '選んだ選手をピッチに配置',

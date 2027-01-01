@@ -65,7 +65,8 @@ async function importAudio(): Promise<AudioModule | null> {
   }
 }
 
-function load(): Promise<AudioModule | null> {
+/** 소리 모듈(없으면 null). 결산 이야기 곡(storyMusic.ts)도 같은 설정으로 쓴다. */
+export function loadAudio(): Promise<AudioModule | null> {
   return (audio ??= importAudio());
 }
 
@@ -81,7 +82,7 @@ export function playSfx(id: AppSfx): void {
 function playNow(id: AppSfx): void {
   if (!prefs.sfx || AppState.currentState !== 'active') return;
   if (!gate(id, Date.now())) return;
-  void load()
+  void loadAudio()
     .then((m) => {
       if (!m) return;
       const old = players.get(id);
@@ -103,7 +104,7 @@ function playNow(id: AppSfx): void {
 /** 곧 쓸 소리를 미리 준비한다(첫 소리가 늦게 나지 않게). 꺼 두었거나 모듈이 없으면 아무것도 하지 않는다. */
 export function primeSfx(ids: readonly AppSfx[]): void {
   if (!prefs.sfx) return;
-  void load()
+  void loadAudio()
     .then((m) => {
       if (m)
         for (const id of ids)

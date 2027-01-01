@@ -18,6 +18,8 @@ for (const [width, height] of [
   test(`${width}px: 코치를 고르고 치고 멈춘다. 확률 · 비용은 서버 값 그대로고, 상태는 한 번만 조회한다`, async ({
     page,
   }) => {
+    // 3D 장면을 켠 채 세 번 치고 멈춘다. CI 러너가 느리면 기본 30초를 넘긴다.
+    test.setTimeout(60_000);
     await page.setViewportSize({ width, height });
     const s = await serve(page, { gl: true, kinds: ['up', 'keep', 'great'] });
     const t = await open(page, 'burst');

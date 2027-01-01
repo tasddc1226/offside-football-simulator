@@ -35,6 +35,7 @@ import { HomeXmas } from './HomeXmas';
 import { xmasPhase } from '@offside/contracts/xmas-dates';
 import { HomeTeamRank } from './HomeTeamRank';
 import { HomeEvents } from './HomeEvents';
+import { HomeRecap } from './HomeRecap';
 import { HomeDaily } from './HomeDaily';
 import { HomeLive } from './HomeLive';
 import { HomeNews } from './HomeNews';
@@ -281,6 +282,7 @@ export default function Home() {
           </PitchCard>
         )}
         {/* T-11-865 · T-11-970 오늘의 커리어(열려 있을 때만 보인다)는 히어로 바로 아래(웹과 같다). */}
+        <HomeRecap />
         <HomeDaily />
         {/* T-11-435 히어로 아래 블록 순서는 app-core homeOrder 한 곳에서 정한다(웹과 같다). 받을 선물 · 오늘 출석이 있으면
             그 블록이 히어로 바로 아래로 올라온다. 키로 그려서 순서가 바뀌어도 블록을 다시 만들지 않고 옮기기만 한다. */}

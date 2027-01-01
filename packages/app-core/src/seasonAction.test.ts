@@ -36,7 +36,7 @@ describe('seasonAction', () => {
   it('대기 중인 이벤트·시즌 결산은 요약 없이 그걸 여는 버튼', () => {
     const s = game();
     s.pending = { type: 'event', id: 'x' } as never;
-    expect(seasonAction(s)).toEqual({ kind: 'pending', label: '⚡ 이벤트 확인' });
+    expect(seasonAction(s)).toEqual({ kind: 'pending', label: '⚡ 이벤트 보기' });
     s.pending = { type: 'season' } as never;
     expect(seasonAction(s)).toEqual({ kind: 'pending', label: '시즌 결산 보기' });
   });

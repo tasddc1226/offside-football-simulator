@@ -346,6 +346,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     label: '랭크 전력 차이 반영', // i18n-ignore admin-only copy
     desc: '시즌 2부터 랭크 경기에서 공격과 상대 수비벽 10점 차이가 기대 득점에 주는 무게(지수). 높일수록 강한 팀이 이변 없이 이긴다. 시작하는 경기부터 적용된다', // i18n-ignore admin-only copy
   },
+  matchGapK: {
+    group: 'team',
+    label: '큰 전력 차 보정', // i18n-ignore admin-only copy
+    desc: '시즌 3부터 구단주 팀 경기(랭크 · 컵 · 리그 · 친선 · 길드 연습)에서 두 팀 줄 힘 차이가 3점을 넘을 때 넘은 만큼 강한 팀의 기대 득점을 올리고 약한 팀은 내린다. 0이면 끈다. 비슷한 팀끼리는 그대로다. 경기 전 예상에도 같이 쓴다', // i18n-ignore admin-only copy
+  },
   rankDefLoss: {
     group: 'team',
     label: '랭크 받은 쪽 패배 감점', // i18n-ignore admin-only copy

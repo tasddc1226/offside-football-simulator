@@ -38,8 +38,12 @@
  *   실제로 보임, end는 맨 아래 공유 버튼까지 닿음이다. auto는 화면이 고른 시즌이 저절로 펼쳐진 것, pick은 시즌 버튼을 눌러 연
  *   것이다(결산이 혼자 뜨는 창은 없고, 둘 다 명예관에 들어와 기록 칸을 연 뒤다). 명예관을 한 번 여는 동안 시즌 · 단계마다 한 번
  *   (ownerArchive.seen). 맞춤 측정기준 없이 보이게 값을 이름에 싣는다.
+ * - T-11-1005 recap_story_{행동}_s{시즌}: 이야기로 보는 결산(storyActions.ts의 허용 목록). page_{장}은 1초 넘게 본 장, end는 마지막 장,
+ *   quiz_{right|wrong|skip}은 첫 답, card_{카드} · from_{카드}는 고른 카드 · 보던 장에서 연 카드, shared_ · saved_{카드}는 공유 · 저장을
+ *   마친 카드, react_{fun|soso|bad}는 마지막 장의 답이다. 이야기를 한 번 여는 동안 행동마다 한 번이고 이름 · 기록 값은 싣지 않는다.
  */
 import { TEAM_RANK_GROUPS, type TeamRankGroup } from '@offside/contracts/owner-team';
+import { STORY_ACTIONS } from './storyActions.js';
 import { COACH_STEPS, type CoachId } from './tutorial.js';
 
 /** T-11-864b 첫 3일 안내 단계와 카드 행동. */
@@ -171,6 +175,7 @@ export type RecapAction = 'view' | 'end';
 export type RecapVia = 'auto' | 'pick';
 export type FunnelEvent =
   | { kind: 'recap'; action: RecapAction; via: RecapVia; season: number }
+  | { kind: 'story'; action: string; season: number }
   | { kind: 'impact'; action: ImpactAction }
   | { kind: 'winger'; action: WingerAction }
   | {
@@ -356,6 +361,10 @@ export function funnelParams(
       if (e.via !== 'auto' && e.via !== 'pick') return null;
       if (!Number.isInteger(e.season) || e.season < 0 || e.season > 99) return null;
       return { name: `recap_${e.action}_${e.via}_s${e.season}`, params: {} };
+    case 'story':
+      if (!STORY_ACTIONS.has(e.action)) return null;
+      if (!Number.isInteger(e.season) || e.season < 0 || e.season > 99) return null;
+      return { name: `recap_story_${e.action}_s${e.season}`, params: {} };
     case 'impact':
       return impactActions.includes(e.action) ? { name: 'impact_' + e.action, params: {} } : null;
     case 'winger':

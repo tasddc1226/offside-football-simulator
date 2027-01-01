@@ -69,7 +69,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   statPast: '過去賽季',
   leftAria: (p) => `今天剩餘 ${p.left} 場，每天最多 ${p.per} 場`,
   introNew: (p) =>
-    `用在 ${p.season} 出賽並退役的自家球員組成 11 人。空位由青訓球員（OVR ${p.ovr}）補上，只放一人也能比賽。球隊每個賽季重新組建。`,
+    `用自家退役球員組成 ${p.season} 球隊的 11 人，過去賽季的球員也能使用。空位由青訓球員（OVR ${p.ovr}）補上，只放一人也能比賽。球隊每個賽季重新組建。`,
   introNone: (p) => `${p.season} 沒有組建球隊。`,
   readonlyNote: '這是過去賽季的球隊，只能查看。',
   teamNameLabel: '球隊名稱',
@@ -148,8 +148,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   dragLabel: '拖曳配置',
   noMatch: '沒有符合條件的球員。',
   resetFilter: '重設篩選',
-  noRetired: (p) =>
-    `還沒有在 ${p.season} 出賽並退役的球員。本賽季把生涯踢到最後，球員就會進入更衣室。`,
+  noRetired: (p) => `還沒有退役的球員。把生涯踢到最後，球員就會進入 ${p.season} 的更衣室。`,
   chosen: '已選擇',
   saveNote: '儲存變更的內容',
   saveChangesWeb: '儲存變更',
@@ -171,7 +170,7 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   lockerPickAriaApp: (p) => `${p.who} · 最高 OVR ${p.peak} · LS ${p.ls} · ${p.attrs}`,
   moreApp: '查看更多球員',
   emptyFilteredApp: '沒有符合條件的候補球員。請顯示先發球員或更改篩選。',
-  emptyNoneApp: '沒有可配置的球員。只有本賽季踢到退役的球員才能配置。',
+  emptyNoneApp: '沒有可配置的球員。生涯踢到退役的球員就能配置。',
   pitchAria: (p) => `先發 ${p.n} 人 · 其餘為青訓球員`,
   attackDirection: '進攻方向 ↑',
   placeAriaWeb: '將所選球員配置到球場',

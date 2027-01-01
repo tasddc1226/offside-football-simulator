@@ -203,7 +203,7 @@
     <ClubBadge club={v.club} size={34} />
     <dl>
       {#each v.terms as t (t.label)}
-        <div><dt>{t.label}</dt><dd>{tn(t.value)}</dd></div>
+        <div class:wide={t.wide}><dt>{t.label}</dt>{#if t.value}<dd>{tn(t.value)}</dd>{/if}</div>
       {/each}
     </dl>
   </div>
@@ -273,10 +273,13 @@
   }
   .contract-club dl {
     flex: 1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
     margin: 0;
+  }
+  .contract-club .wide {
+    grid-column: 1 / -1;
   }
   .contract-club dt {
     font-size: var(--fs-caption2);

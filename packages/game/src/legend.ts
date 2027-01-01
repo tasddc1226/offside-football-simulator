@@ -19,8 +19,10 @@ export function legendScore(s: LegendSource): number {
 }
 
 /** T-10-005. 은퇴 상세를 다시 그리는 데 필요한 필드만 복사한다(서버 계약 LegendSnapshotSchema와 같은
- * 모양 — strictObject라 CareerRecord의 부가 필드(comps·lgApps 등)는 빼고 옮긴다). 선수 이름은 넣지 않는다. */
-export function legendSnapshot(s: GameState): LegendSnapshot {
+ * 모양 — strictObject라 CareerRecord의 부가 필드(comps·lgApps 등)는 빼고 옮긴다). 선수 이름은 넣지 않는다.
+ * miles: 은퇴(season.ts retire)는 서버 상한에 맞춘 이정표(goal-lines fitMiles)를 넘긴다. 첫 화면이 이 파일을 쓰므로 여기서
+ * 부르지 않는다 — 여기서 바로 뜨는 곳은 세리머니가 나오기 전에 은퇴한 옛 세이브뿐이라 상한에 닿지 않는다(app-core career.ts). */
+export function legendSnapshot(s: GameState, miles = s.miles ?? []): LegendSnapshot {
   return {
     number: s.number,
     pos: s.pos,
@@ -61,7 +63,7 @@ export function legendSnapshot(s: GameState): LegendSnapshot {
       name,
       ending,
     })),
-    miles: (s.miles || []).map(({ year, t }) => ({ year, t })),
+    miles: miles.map(({ year, t }) => ({ year, t })),
     titles: (s.titles || []).map(({ id, year }) => ({ id, year })),
     ...(s.style ? { style: { ...s.style } } : {}),
     ...(s.legacy ? { legacy: { ...s.legacy } } : {}),
