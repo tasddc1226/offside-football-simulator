@@ -371,7 +371,8 @@ export const manager3: Translation<Manager3Msgs> = {
   retire: '引退する',
   retireConfirm: '監督キャリアをここで終えますか？監督カードが作られ、元に戻せません。',
   retireMinNote: (p) => `${p.n}シーズンを終えると引退できます。`,
-  forcedEnd: '20シーズン、または65歳でキャリアが終わります。',
+  forcedEnd:
+    '25シーズン、または70歳でキャリアが終わります。成長ポイントは20シーズンまでもらえます。',
   // 監督カード
   cardHeading: '監督カード',
   cardSeasons: (p) => `${p.n}シーズン`,

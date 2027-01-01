@@ -384,7 +384,8 @@ export const manager3: Translation<Manager3Msgs> = {
   retireConfirm:
     'End your manager career here? A manager card will be created and this can’t be undone.',
   retireMinNote: (p) => `You can retire after ${p.n} ${p.n === 1 ? 'season' : 'seasons'}.`,
-  forcedEnd: 'Your career ends after 20 seasons or at age 65.',
+  forcedEnd:
+    'Your career ends after 25 seasons or at age 70. Growth points come through season 20.',
   // Manager card
   cardHeading: 'Manager card',
   cardSeasons: (p) => `${p.n} ${p.n === 1 ? 'season' : 'seasons'}`,

@@ -10,6 +10,7 @@ import type { Hono } from 'hono';
 import { cupKo } from '../cupText.js';
 import type { Db } from '../db/client.js';
 import {
+  claimOnOpen,
   claimSeasonPass,
   openSeasonPass,
   passOfTransaction,
@@ -94,6 +95,7 @@ export function registerSeasonPassRoutes(app: Hono<AppEnv>) {
       now,
     });
     if (!opened) throw reject('OTHER_ACCOUNT');
+    await claimOnOpen(db, me.id, opened.season, now);
     waitUntil(
       c,
       recordBillingAlert(

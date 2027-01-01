@@ -2,6 +2,8 @@
 import {
   LEAGUES,
   CLUBS,
+  isJpSchool,
+  JP_SCHOOLS,
   focusOfType,
   attrLabels,
   type AttrKey,
@@ -21,7 +23,13 @@ export const clubLeague = (c: Club, s?: Pick<GameState, 'leagueMoves'>): League 
   leagueOf(clubLeagueId(c, s));
 /** 리그의 구단 목록. s를 주면 그 커리어의 승강을 반영한다(순위표·이적 시장·대회). 승강표는 한 번만 복사해
  * 읽는다 — 게임 상태는 $state 프록시라 구단마다 읽으면 순위표 $derived가 구단 수만큼 의존성을 단다. */
-export function clubsIn(id: string, s?: Pick<GameState, 'leagueMoves'>): Club[] {
+export function clubsIn(
+  id: string,
+  s?: Pick<GameState, 'leagueMoves'> & { club?: { id: string } },
+): Club[] {
+  // T-11-1018 일본 고교 · 대학에 있는 선수의 리그는 일본 학교끼리다.
+  if (s?.club && (id === 'hs' || id === 'uni') && isJpSchool(s.club.id))
+    return JP_SCHOOLS.filter((c) => c.leagueId === id);
   const m = s?.leagueMoves && { ...s.leagueMoves };
   return CLUBS.filter((c) => (m?.[c.id] ?? c.leagueId) === id);
 }

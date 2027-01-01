@@ -34,7 +34,7 @@ export interface PrimeView {
   button?: string;
   badge?: string;
   confirm?: string;
-  /** 자금이 모자랄 때 광고(광고 제거 구매자는 바로)로 시도 — 앱에서 광고를 쓸 수 있고 횟수가 남았을 때만. */
+  /** 자금이 모자라거나 이번 시즌 도전을 쓴 뒤 광고(광고 제거 구매자는 바로)로 시도 — 앱에서 광고를 쓸 수 있고 횟수가 남았을 때만. */
   adButton?: string;
   adBadge?: string;
   adNote?: string;
@@ -83,7 +83,13 @@ export function primeView(s: GameState, adOffer: 'ad' | 'free' | null = null): P
       ? {
           adButton: L.button,
           adBadge: adOffer === 'free' ? `${chance}%` : `${L.adCost} · ${chance}%`,
-          adNote: (adOffer === 'free' ? L.adNoteFree : L.adNote)({ left: adLeft }),
+          adNote: (status === 'done'
+            ? adOffer === 'free'
+              ? L.adMoreFree
+              : L.adMore
+            : adOffer === 'free'
+              ? L.adNoteFree
+              : L.adNote)({ left: adLeft }),
         }
       : {}),
     note: primeNote(),

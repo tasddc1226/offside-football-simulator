@@ -276,8 +276,10 @@ export function balanceFactor(s: GameState, k: AttrKey): number {
   return clamp(1 - (excess - BALANCE_KNEE) / BALANCE_RANGE, BALANCE_MIN, 1);
 }
 /** 능력치 훈련 한 번의 주 능력치 성장 — 자기 투자 특훈도 같은 공식에 배율만 곱한다. */
-const attrGain = (s: GameState, k: AttrKey, g: number) =>
-  (1.6 + rnd() * 2.6) *
+const attrGain = (s: GameState, k: AttrKey, g: number) => attrGainAt(s, k, g, rnd());
+/** roll(0~1)이 정해졌을 때의 상승폭. 화면 안내는 가운데 값(0.5)으로 부른다 — 표시가 게임 난수를 쓰면 안 된다. */
+const attrGainAt = (s: GameState, k: AttrKey, g: number, roll: number) =>
+  (1.6 + roll * 2.6) *
   g *
   TRAIN_X *
   (focusOf(s).includes(k) ? FOCUS_GROWTH : OFF_FOCUS_GROWTH) *
@@ -410,9 +412,14 @@ export function investCard(
   const affordable = s.money >= cost;
   const money = !cost ? '' : affordable ? L.cost({ money: fmtMoney(cost) }) : L.investShort;
   const k = d.id === 'weak' || d.id === 'best' ? investTarget(s, d.id) : null;
-  const tag = [money, k ? maxNote(s, k).tag : ''].filter(Boolean).join(' · ');
+  const tag = [money, k ? maxNote(s, k).tag || (investTiny(s, k) ? L.investTiny : '') : '']
+    .filter(Boolean)
+    .join(' · ');
   return { effect: investEffect(s, d.id), tag, affordable };
 }
+/** T-11-1018 지금 특훈해도 능력치가 보통 0.1 안팎밖에 오르지 않는지 — 돈을 쓰기 전에 알린다(표시만, RNG를 쓰지 않는다). */
+export const investTiny = (s: GameState, k: AttrKey): boolean =>
+  attrGainAt(s, k, growthFactor(s), 0.5) * BAL.investGain < 0.15;
 export function investHelp(s: GameState, d: InvestDef): string {
   if (d.id === 'none') return L.helpInvestNone;
   if (d.id === 'medical') return L.helpInvestMedical({ games: MEDICAL.injury });
@@ -420,11 +427,16 @@ export function investHelp(s: GameState, d: InvestDef): string {
   const k = investTarget(s, d.id);
   const name = labelOf(s, k);
   const { bf, lopsided } = attrInfo(s, k);
+  const potF = potGrowth(s);
+  const age = ageGrowth(s);
   return [
     d.id === 'weak' ? L.helpInvestWeak({ attr: name }) : L.helpInvestBest({ attr: name }),
     L.helpInvestGain({ pct: pct(BAL.investGain) }),
     lopsided ? L.helpInvestLopsided({ pct: pct(1 - bf) }) : '',
     maxNote(s, k).help,
+    potF <= 0.5 ? L.helpNearPot({ pct: pct(1 - potF) }) : '',
+    age.f / age.peak <= 0.5 ? L.helpAge({ pct: pct(1 - age.f / age.peak) }) : '',
+    !maxNote(s, k).maxed && investTiny(s, k) ? L.helpInvestTiny : '',
     L.helpInvestSkip,
   ]
     .filter(Boolean)

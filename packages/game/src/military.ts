@@ -91,7 +91,11 @@ export function milAbroad(s: GameState): boolean {
 }
 export function sangmuChance(s: GameState): number {
   const L = leagueOf(s.leagueId);
-  let p = BAL.sangmuBase + (ovrCalc(s) - 63) * 0.035 + (fameEff(s) - 30) * 0.002;
+  const o = ovrCalc(s);
+  // T-11-1018 국가대표급 선수가 20%로 떨어져 커리어가 끊기던 문제(건의함) — 이 OVR부터는 반드시 합격한다.
+  // 데일리 판은 서버가 옛 저널을 다시 돌리므로 예전 그대로다(엔진 판을 올릴 때 함께 켠다).
+  if (!s.daily && o >= BAL.sangmuSureOvr) return 1;
+  let p = BAL.sangmuBase + (o - 63) * 0.035 + (fameEff(s) - 30) * 0.002;
   if (L.id === 'k1' || L.id === 'k2') p += 0.1;
   else if (L.tier >= 3) p -= 0.15;
   else p -= 0.1;

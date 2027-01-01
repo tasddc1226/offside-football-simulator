@@ -362,7 +362,7 @@ export const manager3: Translation<Manager3Msgs> = {
   retire: '退休',
   retireConfirm: '要在這裡結束總教練生涯嗎？會產生總教練卡，且無法復原。',
   retireMinNote: (p) => `完成 ${p.n} 個賽季後就能退休。`,
-  forcedEnd: '滿 20 個賽季或到 65 歲時，生涯就會結束。',
+  forcedEnd: '滿 25 個賽季或到 70 歲時，生涯就會結束。成長點數可領到第 20 個賽季。',
   // 總教練卡
   cardHeading: '總教練卡',
   cardSeasons: (p) => `${p.n}個賽季`,

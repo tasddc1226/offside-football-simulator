@@ -12,6 +12,7 @@ import {
   M3_LICENSE_NEXT,
   M3_LICENSE_TIER,
   M3_LICENSES,
+  M3_GROWTH_SEASONS,
   M3_MAX_AGE,
   M3_MAX_SEASONS,
   M3_MIN_SEASONS,
@@ -1003,12 +1004,13 @@ function developReviewManager(
 ) {
   // 감독 성장.
   let points = 3 + (met ? 2 : 0) + (title ? 2 : 0) + (cup ? 1 : 0) + (award ? 1 : 0);
-  points = sacked ? 3 : Math.min(points, 8);
+  const grows = s.season <= M3_GROWTH_SEASONS;
+  points = !grows ? 0 : sacked ? 3 : Math.min(points, 8);
   const cap = attrCap(s.license);
   const used = Math.max(...Object.values(s.formUse));
-  if (used >= 4) s.attrs.tac = Math.min(cap, s.attrs.tac + 1);
-  if (academyApps / allApps >= 0.15) s.attrs.youth = Math.min(cap, s.attrs.youth + 1);
-  if (s.harmony >= 65) s.attrs.mgmt = Math.min(cap, s.attrs.mgmt + 1);
+  if (grows && used >= 4) s.attrs.tac = Math.min(cap, s.attrs.tac + 1);
+  if (grows && academyApps / allApps >= 0.15) s.attrs.youth = Math.min(cap, s.attrs.youth + 1);
+  if (grows && s.harmony >= 65) s.attrs.mgmt = Math.min(cap, s.attrs.mgmt + 1);
   s.points += points;
   for (const f of M3_FORMATIONS) s.fam[f] = Math.round(s.fam[f] * 0.9);
   s.formUse = zeroForm();

@@ -14,6 +14,7 @@ import {
   type DetailPos,
   typeForFocus,
   type AttrKey,
+  JP_SCHOOLS,
   type Pos,
 } from './data.js';
 import { ovr, initSubs, legacyOvr, peakProfileOf } from './attributes.js';
@@ -101,7 +102,10 @@ export function newGame(
     applyBalance(o.daily.bal.values);
     applyClubStrength(o.daily.cs.values);
   }
-  const club = pick(clubsIn('hs'));
+  // T-11-1018 일본 국적은 일본 고교에서 시작한다(학교 수 · 전력이 같아 난수 순서 · 결과는 그대로다). 데일리 판은 서버가 옛 저널을
+  // 다시 돌리므로 예전 그대로다.
+  const jp = o.nation === 'JP' && !o.daily;
+  const club = pick(jp ? JP_SCHOOLS.filter((c) => c.leagueId === 'hs') : clubsIn('hs'));
   // 잠재력 추첨은 첫 시즌(newSeason) 전이라 최신 서버 밸런스를 먼저 맞춘다 — RNG는 쓰지 않는다.
   if (!o.daily) applyLatestBalance();
   // T-11-093 시즌에 만든 선수만 서버 설정(기본 75·6)으로 뽑는다. 프리시즌 선수는 예전 값 그대로.
@@ -214,7 +218,8 @@ export function newGame(
   log(
     s,
     M.gameStart({
-      nation: s.nation ? tn(nationOf(s).ko) : '',
+      // 일본 고교에서 시작한 선수는 유학생이 아니다.
+      nation: s.nation && !jp ? tn(nationOf(s).ko) : '',
       club: tn(club.name),
       pos: posLabel(s),
       name: s.name,

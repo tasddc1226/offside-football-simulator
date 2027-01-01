@@ -10,6 +10,8 @@ import { BAL } from './balance.js';
 import type { GameState, NatTour } from './types.js';
 import { isKorean, KR, nationOf, RIVAL, type Confed } from './nation.js';
 import { grantSportsService } from './military.js';
+import { natInit } from './nat-init.js';
+export { natInit } from './nat-init.js';
 import { gNationalText as L } from './i18n/ko/gNational.js';
 // 진행 중에 만드는 문장은 세이브에 남으므로 유저가 바꾼 이름 없이 원래 이름으로(T-11-647).
 import { tnBase as tn } from './i18n/names.js';
@@ -200,28 +202,6 @@ export const NATIONAL_TROPHIES = new Set([...NATIONAL_WINS, '올림픽 은메달
 /** 단계(phase)별 A매치 기간의 달 — 이름은 만들 때 지금 언어로 붙인다. */
 const WINDOW_MONTHS: number[][] = [[], [9, 10], [11, 3]];
 
-export function natInit(s: GameState) {
-  s.nat = Object.assign(
-    {
-      caps: 0,
-      goals: 0,
-      assists: 0,
-      tours: [],
-      qual: { 2026: true },
-      captain: false,
-      debutYear: null,
-    },
-    s.nat || {},
-  );
-  s.mil = s.mil || {
-    exempt: null,
-    served: false,
-    serving: false,
-    left: 0,
-    type: null,
-    prevClub: null,
-  };
-}
 const isQualYear = (y: number) => y % 4 === 0 || y % 4 === 1;
 export const nextWC = (y: number) => y + ((2 - (y % 4) + 4) % 4 || 4);
 const u23 = (t: [string, number]): [string, number] => [`${t[0]} U-23`, t[1] - 6];

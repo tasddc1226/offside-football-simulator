@@ -28,7 +28,7 @@ const ko = {
   nowTiers: (p: { tier: number }) => `열린 ${p.tier}단계까지의 보상을 합쳤어요.`,
   buyBusy: '결제 중…',
   owned: '패스를 가지고 있어요',
-  bought: '패스를 열었어요',
+  bought: '패스를 열고 지금 열린 보상을 넣었어요',
   claim: '열린 단계 보상 받기',
   claimBusy: '받는 중…',
   got: (p: { reward: string }) => `받은 아이템: ${p.reward}`,
