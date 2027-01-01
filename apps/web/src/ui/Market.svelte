@@ -282,20 +282,11 @@
 {/snippet}
 
 <div class="wrap market">
-  <Topbar />
+  <Topbar title={L.title} back={view === 'release' ? () => open('market') : undefined}>
+    {#snippet side()}<span>{L.funds}</span><b data-market-balance>{me ? fundsText(me.balance) : '–'}</b>{/snippet}
+  </Topbar>
 
   <section class="mk-hero" aria-label={L.funds} data-market-funds>
-    <div class="mk-hero-head">
-      <div class="eyebrow">Transfer market</div>
-      <h1>{L.title}</h1>
-    </div>
-    <div class="mk-wallet">
-      <div class="mk-wallet-sum">
-        <span>{L.funds}</span>
-        <b>{me ? fundsText(me.balance) : '–'}</b>
-      </div>
-      <button class="btn btn-accent btn-sm mk-make" data-act="open-release" aria-pressed={view === 'release'} onclick={() => open('release')}>{L.makeFunds}</button>
-    </div>
     {#if me}
       <dl class="mk-hero-stats">
         <div><dt>{L.statClubValue}</dt><dd>{fmtValue(me.clubValue)}</dd></div>
@@ -307,6 +298,7 @@
     {:else if meFailed}
       <p class="mk-hero-note">{meFailed}</p>
     {/if}
+    <button class="btn btn-sm btn-tonal mk-make" data-act="open-release" aria-pressed={view === 'release'} onclick={() => open('release')}>{L.makeFunds}</button>
   </section>
 
   {#if view === 'release'}

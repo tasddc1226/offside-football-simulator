@@ -32,11 +32,7 @@
 </script>
 
 <div class="wrap funds-history" data-funds-history>
-  <Topbar />
-  <header class="settings-head">
-    <div class="eyebrow">{H.eyebrow}</div>
-    <h1>{H.title}</h1>
-  </header>
+  <Topbar title={H.title} />
 
   {#if failed && !res}
     <section class="card fh-fail">

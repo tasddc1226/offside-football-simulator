@@ -244,7 +244,6 @@
 <AttrCard {s} />
 
 <section class="card">
-  <div class="eyebrow">Profile</div>
   <h2 style="margin-bottom:10px">{L.profile}<TermHelp of="playerProfile" /></h2>
   <dl class="kv">
     <dt>{L.nation}</dt><dd data-nation><span aria-hidden="true">{flagOf(nation.code)}</span> {tn(nation.ko)}</dd>
@@ -288,7 +287,6 @@
 
 {#if !boostHidden(s)}
   <section class="card" data-boost={boost.status}>
-    <div class="eyebrow">Potential</div>
     <div class="boost-head">
       <h2>{B.title}</h2>
       <span class="boost-steps" aria-label={B.stepsLabel({ max: boost.max, lv: boost.lv })}>
@@ -333,7 +331,6 @@
 
 {#if prime}
   <section class="card" data-prime={prime.status}>
-    <div class="eyebrow">Prime</div>
     <div class="boost-head">
       <h2>{PL.title}</h2>
       <span class="boost-steps" aria-label={PL.stepsLabel({ max: prime.max, lv: prime.lv })}>
@@ -360,7 +357,6 @@
 
 {#if care}
   <section class="card" data-care={care.status}>
-    <div class="eyebrow">Conditioning</div>
     <h2 style="margin-bottom:6px">{CL.title}</h2>
     <p class="fs-sm" data-care-line>{care.line}</p>
     {#if care.options.length}
@@ -383,7 +379,6 @@
 
 {#if legacy}
   <section class="card" data-legacy-card={s.legacyPick ?? 'none'}>
-    <div class="eyebrow">Legacy</div>
     <h2 style="margin-bottom:6px">{GL.title}</h2>
     <div class="legacy-kinds" role="group" aria-label={GL.title}>
       {#each legacy.kinds as o (o.k)}

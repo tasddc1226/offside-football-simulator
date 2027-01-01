@@ -166,7 +166,6 @@
 
 <section class="card stack" style="gap:12px" data-friends>
   <div>
-    <div class="eyebrow">Friends</div>
     <h1>{L.title}</h1>
     {#if data}
       <p class="muted fs-sm">{teamScoreLabel(season, L, 'info')({ left: data.matchesLeft, per: data.matchesPerDay })}</p>

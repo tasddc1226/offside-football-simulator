@@ -34,7 +34,6 @@
 
 <button class="card tm-stats-card" onclick={onstats} data-act="team-stats" aria-label={L.statsOpen}>
   <span class="tm-stats-text">
-    <span class="eyebrow">Stats</span>
     <b>{L.statsCardTitle}</b>
     {#if record}<span class="fs-sm" data-stats-record>{L.statsCardRecord({ season: seasonName, record: recordText(record) })}</span>{/if}
     <span class="muted fs-sm">{L.statsCardLead}</span>
@@ -44,7 +43,6 @@
 
 <section class="card stack" style="gap:12px">
   <div>
-    <div class="eyebrow">Matches</div>
     <h1>{L.historyTitle}</h1>
   </div>
   <LoadState {status} failText={L.historyFail} retry={onreload}>

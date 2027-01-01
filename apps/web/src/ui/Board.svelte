@@ -253,12 +253,8 @@
 <!-- T-10-119 글을 열면 화면 전체가 오른쪽에서, 목록으로 돌아오면 왼쪽에서 들어온다. -->
 {#key view}
   <div class="wrap" in:screenIn={{ dir: uaSwiped() ? 0 : view === 'list' ? -1 : 1 }}>
-    <Topbar />
+    <Topbar title={L.news} />
     <section class="card stack" style="gap:14px" data-board={board}>
-      <div>
-        <div class="eyebrow">News</div>
-        <h1>{L.news}</h1>
-      </div>
       {#if !detail && !editing && !entering}
         <div class="seg board-tabs">
           {#each BOARD_KEYS as k (k)}

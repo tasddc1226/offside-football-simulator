@@ -58,7 +58,6 @@
     {@const article = matchArticle(d)}
     <section class="card stack lmd" style="gap:14px" data-league-detail={m.id}>
       <div>
-        <div class="eyebrow">Offside League</div>
         <h1>{L.detailTitle({ tier: detail.league.tier, league: detail.league.league, round: detail.league.round })}</h1>
       </div>
       <div class="lmd-score">

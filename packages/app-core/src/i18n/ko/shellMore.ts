@@ -2,8 +2,6 @@
 import { ns } from '../core';
 
 const ko = {
-  navIntroGame: '게임 메뉴예요. 가운데 홈 버튼으로 나가요.',
-  navIntroTeam: '내 팀 메뉴예요. 가운데 구단주 버튼으로 나가요.',
   back: '← 이전으로',
   close: '닫기',
   retry: '다시 시도',

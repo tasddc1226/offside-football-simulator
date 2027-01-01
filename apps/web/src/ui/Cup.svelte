@@ -183,17 +183,13 @@
 {#snippet cupSkeleton()}<div class="stack"><Skeleton height={120} /><Skeleton height={260} /></div>{/snippet}
 
 <div class="wrap">
-  <Topbar />
+  <Topbar title={data ? L.fullTitle({ n: data.cup.edition, d: divisionLabel(data.cup.division) }) : L.title} back={detail ? closeDetail : undefined} />
   {#if detail && data}
     {#key detail.id}
       <CupMatchDetail cupId={data.cup.id} m={detail} teams={names} {mineId} onback={closeDetail} />
     {/key}
   {/if}
   <div bind:this={content} hidden={!!detail} class="cup-content">
-    <header class="settings-head">
-      <div class="eyebrow">Offside Cup</div>
-      <h1>{data ? L.fullTitle({ n: data.cup.edition, d: divisionLabel(data.cup.division) }) : L.title}</h1>
-    </header>
     {#if data?.divisions}
       <nav class="cup-divisions" aria-label={L.divisionTabs} data-cup-divisions>
         {#each data.divisions as d (d.id)}

@@ -4,11 +4,11 @@ import type { GameMsgs } from '../ko/game';
 export const game: Translation<GameMsgs> = {
   formerAway: 'First trip back',
   menuLabel: 'Game menu',
+  seasonBar: (p) => `${p.y} season`,
   tabSeason: 'Season',
   tabPlayer: 'Player',
-  tabCareer: 'Career',
+  tabCareer: 'Stats',
   tabTrophy: 'Trophies',
-  tabHome: 'Home',
   age: (p) => `Age ${p.n}`,
   salary: (p) => `Salary ${p.v}`,
   amateur: 'Amateur',

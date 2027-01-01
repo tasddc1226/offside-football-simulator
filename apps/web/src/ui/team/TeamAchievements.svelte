@@ -39,7 +39,6 @@
 <section class="card stack" style="gap:12px" data-club-achievements>
   <div class="tm-title">
     <div>
-      <div class="eyebrow">Season achievements</div>
       <h1>{L.achTitle}</h1>
     </div>
     {#if ach && ach.seasons.length > 1}

@@ -78,7 +78,6 @@
 <section class="card b11" data-best11>
   <div class="b11-head">
     <div>
-      <div class="eyebrow">Best XI</div>
       <h2>{L.title({ season: meta ? seasonLabel(meta.id, meta.name) : String(season) })}</h2>
     </div>
     {#if seasons.length > 1}

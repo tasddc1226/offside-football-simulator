@@ -27,7 +27,7 @@
 </script>
 
 <section class="card stack">
-  <div><div class="eyebrow">Career</div><h2>{L.totalsTitle}</h2></div>
+  <div><h2>{L.totalsTitle}</h2></div>
   <div class="totals">
     <div><b>{t.p}</b><span>{L.apps}</span></div>
     <div><b>{t.g}</b><span>{L.goals}</span></div>
@@ -45,7 +45,7 @@
 </section>
 {#if track}
   <section class="card stack" data-legend-track={track.tier}>
-    <div><div class="eyebrow">Card Grade</div><h2>{L.legendTrackTitle}</h2></div>
+    <div><h2>{L.legendTrackTitle}</h2></div>
     <p class="fs-sm" style="margin:0"><b>{track.now}</b> {track.score}</p>
     <div class="mile-next">
       <div class="mile-row">
@@ -60,7 +60,7 @@
 {#if 'attrs' in s && !s.retired}<RetiredNumberGuide {s} />{/if}
 {#if next.length}
   <section class="card stack" data-career-goals>
-    <div><div class="eyebrow">Next Goals</div><h2>{L.goalsTitle}</h2></div>
+    <div><h2>{L.goalsTitle}</h2></div>
     <p class="muted fs-sm">{goalsNote()}</p>
     <div class="mile-next">
       {#each next as m, i (m.key)}
@@ -102,7 +102,6 @@
   <p class="muted fs-xs">{L.recordsNote}</p>
 </section>
 <section class="card">
-  <div class="eyebrow">Journey</div>
   <h2 style="margin-bottom:4px">{L.journeyTitle}</h2>
   {#if miles.length}
     {#each miles as m, i (i)}

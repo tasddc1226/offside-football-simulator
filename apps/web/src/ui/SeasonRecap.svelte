@@ -148,10 +148,8 @@
 
 <div class:wrap={!embedded} class="recap" class:embedded data-recap>
   {#if !embedded}
-  <Topbar />
+  <Topbar title={L.title({ season: name || (season !== null ? teamSeasonLabel(season) : L.cardTitle) })} />
   <header class="settings-head">
-    <div class="eyebrow">Season recap</div>
-    <h1>{L.title({ season: name || (season !== null ? teamSeasonLabel(season) : L.cardTitle) })}</h1>
     {#if recap}<p class="muted fs-sm" data-recap-cutoff>{recapCutoffText(recap)}</p>{/if}
     {#if seasons.length > 1}
       <div class="recap-picker"><SeasonSelect compact caption={L.pickSeason} label={L.pickSeason} value={season ?? seasons.at(-1) ?? 0} {seasons} onpick={(v) => void load(Number(v))} data-recap-season /></div>

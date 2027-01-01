@@ -45,7 +45,6 @@
     {@const d = detail.match}
     <section class="card stack cmd" style="gap:14px" data-cup-detail={m.id}>
       <div>
-        <div class="eyebrow">Offside Cup</div>
         <h1>{L.detailRound({ round: roundLabel(detail.cup.round), group: detail.cup.group })}</h1>
       </div>
       <div class="cmd-score">

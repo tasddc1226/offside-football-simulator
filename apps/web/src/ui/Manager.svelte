@@ -334,11 +334,7 @@
 </script>
 
 <div class="wrap manager" class:has-actionbar={!!bar && !sheetLabel} data-manager>
-  <Topbar />
-  <header class="settings-head">
-    <div class="eyebrow">{M.eyebrow}</div>
-    <h1>{M.title}</h1>
-  </header>
+  <Topbar title={M.title} />
 
   {#if loginNeeded}
     <section class="card mg-col">

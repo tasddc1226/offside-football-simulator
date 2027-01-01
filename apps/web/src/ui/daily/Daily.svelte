@@ -7,10 +7,8 @@
   import { dailyDateLabel, dailyMetaText, dailyPlayerView } from '@offside/app-core/dailyView';
   import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChallenge';
   import Topbar from '../Topbar.svelte';
-  import BackBar from '../BackBar.svelte';
   import LoadState from '../LoadState.svelte';
   import { trackFunnel } from '../../analytics/index.js';
-  import { goHome } from '../nav.js';
   import { appState } from '../state.svelte.js';
   import { openDailyBoard, playDaily } from './dailyNav.js';
 
@@ -45,12 +43,11 @@
 </script>
 
 <div class="wrap" data-daily>
-  <Topbar />
+  <Topbar title={L.title} />
   <section class="card stack">
     <LoadState {status} failText={L.loadFailed} retry={load} rows={4}>
       {#if t}
         <div class="eyebrow">{L.eyebrow({ date: dailyDateLabel(t.day) })}</div>
-        <h1 class="daily-title">{L.title}</h1>
         {#if !t.open}
           <p class="muted">{L.closed}</p>
         {:else if !player}
@@ -82,7 +79,6 @@
     </LoadState>
   </section>
 </div>
-<BackBar act="daily-back" fallback={goHome} />
 
 <style>
   .daily-title {

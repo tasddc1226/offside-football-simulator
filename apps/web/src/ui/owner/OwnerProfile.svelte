@@ -128,14 +128,12 @@
         <CupHonors honors={owner.cupHonors} />
       {:else}
         <section class="card stack" style="gap:6px">
-          <div class="eyebrow">Offside Cup</div>
           <p class="empty">{L.trophiesEmpty}</p>
         </section>
       {/if}
 
       <section class="card stack" style="gap:10px" data-owner-seasons>
         <div>
-          <div class="eyebrow">Seasons</div>
           <h2>{L.seasons}</h2>
         </div>
         {#if owner.seasons.length}

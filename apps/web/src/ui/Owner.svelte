@@ -193,10 +193,7 @@
 {/snippet}
 
 <div class="wrap">
-  <Topbar />
-  <header class="settings-head">
-    <h1>{L.hubTitle}</h1>
-  </header>
+  <Topbar title={L.hubTitle} />
 
   {#if linked || guest}
     <!-- T-11-567 구단 가치 · 자금은 따로 카드를 두지 않고 프로필 카드 아래 줄에 둔다. -->

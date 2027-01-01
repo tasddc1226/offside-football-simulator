@@ -31,7 +31,6 @@
 
 {#if v}
   <section class="card" data-auction>
-    <div class="eyebrow">Auction</div>
     <div class="ac-head">
       <h2>{L.title}</h2>
       <span class="muted fs-xs" data-auction-count>{v.shelf.count}</span>

@@ -130,9 +130,7 @@
   });
 </script>
 
-<section class="card" data-my-players aria-labelledby="my-players-title">
-  <div class="eyebrow">My players</div>
-  <h1 id="my-players-title" style="margin-bottom:8px">{L.title}</h1>
+<section class="card" data-my-players aria-label={L.title}>
   {#if source === 'loading'}
     <Skeleton rows={5} />
   {:else}

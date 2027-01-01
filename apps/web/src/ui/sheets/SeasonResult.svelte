@@ -38,7 +38,6 @@
 {/if}
 {#if v.promo}
   <div class="story-end promo-card pop" style="--d:160ms" data-promo>
-    <div class="eyebrow">Promotion</div>
     <b>{L.promoTitle}</b>
     <p class="muted fs-sm">{L.promoBodyWeb({ club: v.promo.club })}</p>
     <p class="muted fs-xs">{L.promoDownWeb({ club: v.promo.down })}</p>
