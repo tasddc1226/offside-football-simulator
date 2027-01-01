@@ -77,13 +77,26 @@ export function Screen({
   };
   if (fixed)
     return (
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, backgroundColor: c.bg, marginBottom: barInset }}
-      >
-        <View style={[{ flex: 1 }, pad, style]}>{children}</View>
-        {footer}
-      </KeyboardAvoidingView>
+      <View style={{ flex: 1, backgroundColor: background ?? c.bg }}>
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: insets.top,
+            backgroundColor: top,
+          }}
+        />
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1, marginBottom: barInset }}
+        >
+          <View style={[{ flex: 1 }, pad, style]}>{children}</View>
+          {footer}
+        </KeyboardAvoidingView>
+      </View>
     );
   return (
     <View
@@ -139,10 +152,7 @@ export function Screen({
       {footer && barBelow ? (
         <Reanimated.View
           onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
-          style={[
-            { position: 'absolute', left: 0, right: 0, bottom: barInset },
-            footerSlide,
-          ]}
+          style={[{ position: 'absolute', left: 0, right: 0, bottom: barInset }, footerSlide]}
         >
           {footer}
           {/* 메뉴가 내려가면 버튼 줄은 안전 영역 위에 멈춘다. 그 아래로 글이 비치지 않게 덮는다. */}

@@ -3,7 +3,7 @@ import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { alpha } from '../theme/colors';
-import { useColors, useIsDark } from '../theme/useColors';
+import { useColors } from '../theme/useColors';
 import { rem } from '../theme/type';
 import { Press } from './Press';
 import { Txt } from './Txt';
@@ -119,8 +119,6 @@ export function Opt({
   accessibilityLabel?: string;
 }) {
   const c = useColors();
-  const dark = useIsDark();
-  const on = dark ? c.accent : c.pitch;
   return (
     <Press
       scale={0.985}
@@ -132,8 +130,8 @@ export function Opt({
       style={[
         {
           borderWidth: selected ? 2 : 1.5,
-          borderColor: selected ? on : c.line,
-          backgroundColor: selected ? alpha(c.pitch, 0.08) : c.surface,
+          borderColor: selected ? c.tint : 'transparent',
+          backgroundColor: selected ? c.tintFill : c.fill,
           borderRadius: RADIUS.md,
           paddingVertical: selected ? 9.5 : 10,
           paddingHorizontal: selected ? 11.5 : 12,

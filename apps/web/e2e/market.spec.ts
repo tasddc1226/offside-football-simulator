@@ -540,7 +540,7 @@ test('T-11-188 라커룸에서 선수를 잠그면 팔기 · 방출에서 막히
   ]);
 
   // 팔기: 잠긴 선수는 고를 수 없고 '잠금 풀기'로 바로 푼다.
-  await page.locator('[data-act="team-back"]').click();
+  await page.locator('.ground [data-act="back"]').click();
   await page.locator('[data-act="market"]').click();
   await page.locator('[data-market-tab="sell"]').click();
   await expect(page.locator(`[data-sell-pick="${RAISED}"]`)).toBeDisabled();

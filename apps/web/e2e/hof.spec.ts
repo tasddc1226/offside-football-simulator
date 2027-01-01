@@ -320,7 +320,7 @@ test('구단주 내 선수: 계정에 연결되지 않았으면 이 기기 기�
   await page.locator('[data-act="open-owner-players"]').click();
   await expect(page.locator('[data-my-source="device"]')).toContainText('구글 계정을 연결하면');
   await expect(page.locator('[data-my-player="0"]')).toContainText('기기선수');
-  await page.locator('[data-act="players-back"]').click();
+  await page.locator('.ground [data-act="back"]').click();
   // 기록실에는 전체/내 선수 전환이 없다(탭은 명예의 전당·BEST 11·영구결번·팀 랭킹·구단주 랭킹).
   await page.locator('[data-act="hof"]').click();
   await expect(page.locator('[data-hof-tab]')).toHaveText([
@@ -563,7 +563,7 @@ test('명예의 전당: 컴팩트 시즌 선택에서 개막 예정 시즌을 �
   const full = page.locator('[data-hof="full"]');
   const season = full.locator('[data-hof-season-select]');
   await expect(season.locator('option[value="1"]')).toContainText('개막 예정');
-  expect((await season.boundingBox())!.height).toBeLessThanOrEqual(40);
+  expect((await season.boundingBox())!.height).toBeLessThanOrEqual(44);
   await season.selectOption('1');
   await expect(full.locator('[data-hof-upcoming]')).toContainText('시즌 1은');
   await expectAccessible(page);

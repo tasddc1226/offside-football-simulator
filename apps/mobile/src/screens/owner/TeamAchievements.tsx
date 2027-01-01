@@ -27,7 +27,6 @@ import { teamAchText as L } from '@offside/app-core/i18n/ko/teamAch';
 import { LoadState, type LoadStatus } from '../../components/LoadState';
 import { go } from '../../game/nav';
 import { appState } from '../../store';
-import { mix } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
 import { Card, PitchCard, Press, Txt } from '../../ui';
@@ -462,9 +461,9 @@ export function TeamAchievements({
                       paddingVertical: 6,
                       paddingHorizontal: 4,
                       borderWidth: 1,
-                      borderColor: on ? c.accent : c.line,
+                      borderColor: on ? c.tint : c.line,
                       borderRadius: RADIUS.sm,
-                      backgroundColor: on ? mix(c.accent, c.surface, 0.12) : c.surface,
+                      backgroundColor: on ? c.tintFill : c.surface,
                     }}
                   >
                     <Txt

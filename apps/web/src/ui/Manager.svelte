@@ -334,7 +334,7 @@
 </script>
 
 <div class="wrap manager" class:has-actionbar={!!bar && !sheetLabel} data-manager>
-  <Topbar title={M.title} />
+  {#if data?.active?.engine !== 3}<Topbar title={M.title} />{/if}
 
   {#if loginNeeded}
     <section class="card mg-col">
@@ -972,8 +972,8 @@
   }
   :global(.mg-chip[aria-checked='true']),
   :global(.mg-chip.on) {
-    border-color: var(--accent);
-    background: var(--surface-2);
+    border-color: var(--tint);
+    background: var(--tint-fill);
   }
   :global(.mg-static) {
     cursor: default;

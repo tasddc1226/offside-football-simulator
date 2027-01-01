@@ -234,7 +234,7 @@ export default function RetiredLook({ v, close }: { v: LegendView; close: () => 
                       justifyContent: 'center',
                       alignItems: 'center',
                       borderWidth: r.current === o.value ? 3 : 1,
-                      borderColor: r.current === o.value ? c.accent : c.line,
+                      borderColor: r.current === o.value ? c.tint : c.line,
                       borderRadius: RADIUS.lg,
                     }}
                   >

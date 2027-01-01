@@ -362,11 +362,11 @@
 
 <div class="wrap">
   <div class="stack st" class:st-dark={view === 'live' || view === 'result'} data-squad-tour data-view={view} aria-busy={busy}>
-    <div class="st-head">
-      {#if !playing}<button class="btn btn-sm st-icon" data-act="tour-back" aria-label={L.back} onclick={back}>‹</button>{/if}
+    <header class="ground st-head">
+      {#if !playing}<button class="btn btn-sm st-ghost st-icon" data-act="tour-back" aria-label={L.back} onclick={back}>‹</button>{/if}
       <h1>{view === 'rank' ? L.rankingTitle : view === 'history' ? L.historyTitle : stage && view === 'prep' ? tourStageName(stage.stage) : match && (view === 'live' || view === 'result') ? tourStageName(match.stage) : L.title}</h1>
       {#if playing}<button class="btn btn-sm st-ghost" data-act="tour-skip" onclick={skip}>{L.skip}</button>{/if}
-    </div>
+    </header>
 
     {#if failed}
       <p class="muted">{L.loadFail}</p>
@@ -626,7 +626,7 @@
   .st-dark .st-result-stars small {text-shadow:none;opacity:.9;}
   :global(body:has(.st-dark)) {background:color-mix(in srgb, var(--pitch) 42%, #000);}
   .st-head {display:flex;align-items:center;gap:8px;}
-  .st-head {min-height:44px;}
+  .st-head {min-height:44px;margin-bottom:0;}
   .st-head h1 {flex:1;margin:0;font-size:1.2rem;}
   .st-icon {min-width:44px;min-height:44px;font-weight:700;}
   .st-num {font-family:var(--display);font-weight:700;}

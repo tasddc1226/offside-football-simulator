@@ -136,7 +136,7 @@ function LockedPitch() {
 
 function GroupTitle({ title }: { title: string }) {
   return (
-    <Txt bold tone="accent" accessibilityRole="header" style={{ width: '100%', marginTop: 10 }}>
+    <Txt v="h3" accessibilityRole="header" style={{ width: '100%', marginTop: 10 }}>
       {title}
     </Txt>
   );

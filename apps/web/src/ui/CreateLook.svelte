@@ -81,5 +81,5 @@
   .cl-opt {min-height:32px;min-width:32px;padding:0 10px;border:1px solid transparent;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--ink);font:inherit;font-size:var(--fs-label);cursor:pointer;}
   .cl-opt.swatch {padding:4px;display:grid;place-items:center;}
   .cl-opt.swatch span {display:block;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003;}
-  .cl-opt[aria-pressed='true'] {border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);font-weight:700;}
+  .cl-opt[aria-pressed='true'] {border-color:var(--tint);background:var(--tint-fill);font-weight:700;}
 </style>

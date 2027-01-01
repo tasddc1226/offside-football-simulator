@@ -1065,7 +1065,7 @@ export default function Manager() {
         ) : undefined
       }
     >
-      <Topbar title={M.title} />
+      {data?.active?.engine === 3 ? null : <Topbar title={M.title} />}
 
       {loginNeeded ? (
         <Card gap={10}>

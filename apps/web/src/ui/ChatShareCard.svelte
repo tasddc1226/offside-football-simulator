@@ -70,13 +70,13 @@
   .meta {color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;}
   .ovr {display:flex;flex:none;flex-direction:column;align-items:center;line-height:1.1;}
   .ovr b {font-size:22px;font-variant-numeric:tabular-nums;}
-  .ovr small {color:var(--muted);font-size:10px;}
+  .ovr small {color:var(--muted);font-size:11px;}
   .pitch {display:flex;flex-direction:column;gap:6px;padding:10px 4px;border-radius:var(--radius-sm);background:#1c4a35;color:#f2f6f1;}
   .line {display:flex;justify-content:space-around;gap:2px;}
   .dot {display:flex;flex:1 1 0;flex-direction:column;align-items:center;min-width:0;line-height:1.2;}
   .dot b {display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#f2f6f1;color:#14201a;font-size:12px;font-variant-numeric:tabular-nums;}
   .dot.youth b {background:#ffffff33;color:#f2f6f1;}
-  .dot small {overflow:hidden;max-width:100%;margin-top:2px;font-size:10px;text-overflow:ellipsis;white-space:nowrap;}
+  .dot small {overflow:hidden;max-width:100%;margin-top:2px;font-size:11px;text-overflow:ellipsis;white-space:nowrap;}
   .open {align-self:flex-end;color:var(--accent-text);font-size:12px;font-weight:600;}
   .player {align-items:center;width:fit-content;max-width:min(190px,100%);}
   .tag {align-self:flex-start;}

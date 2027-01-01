@@ -16,3 +16,4 @@ export { Skeleton } from './Skeleton';
 export { Tabs, type TabItem } from './Tabs';
 export { Chip, ChipGroup } from './ChipGroup';
 export { ResultState } from './ResultState';
+export { Ground } from './ground';

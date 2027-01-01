@@ -169,5 +169,5 @@
 <style>
 .mp-tabs {display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}
 .mp-tabs button {flex:1;min-height:44px;}
-.mp-tabs button[aria-pressed="true"] {background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--good);}
+.mp-tabs button[aria-pressed="true"] {background:var(--surface);box-shadow:var(--shadow);}
 </style>

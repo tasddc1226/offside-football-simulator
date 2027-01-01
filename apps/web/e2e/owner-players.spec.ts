@@ -180,8 +180,8 @@ test('내 선수: 320px 별도 화면, 시즌 기록과 방출 관리 및 캐시
   await page.locator('[data-act="players-release"]').click();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const confirmBox = await page.locator('[data-act="players-release-confirm"]').boundingBox();
-  const backBox = await page.locator('[data-act="players-back"]').boundingBox();
-  expect(confirmBox!.y + confirmBox!.height).toBeLessThanOrEqual(backBox!.y);
+  const navBox = await page.locator('.main-nav').boundingBox();
+  expect(confirmBox!.y + confirmBox!.height).toBeLessThanOrEqual(navBox!.y);
   await page.screenshot({ path: '/tmp/title563-player-confirm-320.png' });
   await expect(page.locator('[data-player-release-summary]')).toContainText(
     '다시 데려올 수 없어요',
@@ -195,7 +195,7 @@ test('내 선수: 320px 별도 화면, 시즌 기록과 방출 관리 및 캐시
   await expect(page.locator('[data-player-management] [role="status"]')).toContainText('1명');
   await page.locator('[data-act="players-records"]').click();
   await expect(page.locator('[data-my-player]')).toHaveCount(4);
-  await page.locator('[data-act="players-back"]').click();
+  await page.locator('.ground [data-act="back"]').click();
   await expect(page.locator('[data-act="open-owner-players"]')).toBeVisible();
   const counts = { mineGets, teamGets };
   await page.locator('[data-act="open-owner-players"]').click();
@@ -210,7 +210,7 @@ test('내 선수: 320px 별도 화면, 시즌 기록과 방출 관리 및 캐시
     teamGets: counts.teamGets,
   });
   const refreshed = { mineGets, teamGets };
-  await page.locator('[data-act="players-back"]').click();
+  await page.locator('.ground [data-act="back"]').click();
   await page.locator('[data-act="open-owner-players"]').click();
   await expect(page.locator('[data-managed-player]')).toHaveCount(5);
   expect({ mineGets, teamGets }).toEqual(refreshed);

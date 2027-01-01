@@ -68,7 +68,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 4px 12px;
     border: 1px solid var(--line);
     border-radius: var(--radius-pill);
@@ -128,6 +128,7 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    min-height: 0;
     opacity: 0;
     cursor: pointer;
     font-size: 16px;

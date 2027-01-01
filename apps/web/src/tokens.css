@@ -23,6 +23,7 @@
   --accent-ink: #231700;
   --tint: #1c4a35;
   --on-tint: #ffffff;
+  --tint-fill: #e8edeb;
   --good: #1a7049;
   --bad: #b3382e;
   --warn: #8a5708;
@@ -102,6 +103,7 @@
     --accent-ink: #231700;
     --tint: #f0b437;
     --on-tint: #231700;
+    --tint-fill: #32321e;
     --good: #5ccb97;
     --bad: #ff8a7d;
     --warn: #f0b75a;
@@ -141,6 +143,7 @@
   --accent-ink: #231700;
   --tint: #f0b437;
   --on-tint: #231700;
+  --tint-fill: #32321e;
   --good: #5ccb97;
   --bad: #ff8a7d;
   --warn: #f0b75a;

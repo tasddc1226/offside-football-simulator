@@ -63,7 +63,7 @@
   .desc {font-size:11px;color:var(--muted);overflow-wrap:anywhere;}
   .side {display:grid;justify-items:end;gap:3px;}
   .side small {font-size:11px;color:var(--muted);white-space:nowrap;}
-  .state {font-style:normal;font-size:10px;font-weight:700;padding:1px 7px;border-radius:var(--radius-pill);border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
+  .state {font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:var(--radius-pill);border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
   /* 적용 중은 모두 같은 모습. 누른 줄은 고른 것처럼 보이지 않게 배경만 바꾸고 '보는 중'을 단다. */
   .row[data-state='applied'] {border-color:color-mix(in srgb,var(--accent),transparent 55%);}
   .row[data-state='applied'] .mark {background:var(--accent);border-color:var(--accent);}

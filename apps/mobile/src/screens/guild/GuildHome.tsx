@@ -8,6 +8,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clearApiCache } from '@offside/app-core/api/client';
 import { guildChatSeen, unreadBadge } from '@offside/app-core/api/friendPending';
+import { GAP } from '@offside/app-core/design-tokens';
 import { useSnapshot } from 'valtio';
 import {
   fetchGuildPage,
@@ -201,7 +202,7 @@ export function GuildHome({
   }
 
   const tabBar = (
-    <>
+    <View style={{ paddingHorizontal: GAP.gutter }}>
       <GuildTabs
         tabs={[
           // T-11-944 다른 탭을 보는 중 안 읽은 채팅이 있으면 채팅 탭에 수(앱을 열 때 · 돌아올 때 받은 수, 99에서 멈춘다).
@@ -237,7 +238,7 @@ export function GuildHome({
         label={L.title}
         onPick={onTab}
       />
-    </>
+    </View>
   );
   const invite = (sheet: boolean) => (
     <>
@@ -278,18 +279,25 @@ export function GuildHome({
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={{ flex: 1, backgroundColor: c.bg }}
     >
-      <View testID={`guild-home-${g.id}`} style={{ flex: 1, minHeight: 0, paddingTop: insets.top }}>
+      <View testID={`guild-home-${g.id}`} style={{ flex: 1, minHeight: 0 }}>
         <GuildTop
           name={guildName(g)}
           emblem={g.emblem}
           sub={
-            <Txt v="xs" tone="muted" numberOfLines={2}>
+            <Txt v="xs" numberOfLines={2} style={{ color: c.onPitch2 }}>
               {`${lvTag ? `${lvTag} · ` : ''}${guildRoleLabel(role)} · ${L.members({ n: g.members, max: g.max })} · ${L.active({ n: g.active })}`}
             </Txt>
           }
           action={
-            <Btn sm testID="guild-invite" onPress={() => setInviteOpen(true)}>
-              {L.invite}
+            <Btn
+              sm
+              testID="guild-invite"
+              onPress={() => setInviteOpen(true)}
+              style={{ backgroundColor: c.pitch2 }}
+            >
+              <Txt bold style={{ color: c.onPitch }}>
+                {L.invite}
+              </Txt>
             </Btn>
           }
         />

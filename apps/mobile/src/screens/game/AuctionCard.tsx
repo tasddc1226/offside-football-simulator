@@ -121,7 +121,7 @@ export function AuctionCard({ s }: { s: GameState }) {
                 paddingHorizontal: 6,
                 borderRadius: RADIUS.md,
                 borderWidth: on ? 2 : 1,
-                borderColor: on ? c.accent : c.line,
+                borderColor: on ? c.tint : c.line,
                 backgroundColor: c.surface2,
                 opacity: lot.status === 'got' ? 0.45 : lot.status === 'short' ? 0.55 : 1,
               }}

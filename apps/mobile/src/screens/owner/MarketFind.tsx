@@ -350,14 +350,14 @@ export function MarketFind({
                           paddingHorizontal: 12,
                           borderRadius: RADIUS.pill,
                           borderWidth: 1,
-                          borderColor: on ? c.ink : c.line,
-                          backgroundColor: on ? c.ink : c.bg,
+                          borderColor: on ? c.tint : 'transparent',
+                          backgroundColor: on ? c.tint : c.fill,
                         }}
                       >
                         <Txt
                           style={{
                             fontSize: rem(FONT.label),
-                            color: on ? c.surface : c.ink,
+                            color: on ? c.onTint : c.ink,
                             fontWeight: on ? '600' : '400',
                           }}
                         >
@@ -368,7 +368,7 @@ export function MarketFind({
                           style={{
                             fontFamily: DISPLAY[600],
                             fontSize: rem(FONT.label),
-                            color: on ? c.surface : c.muted,
+                            color: on ? c.onTint : c.muted,
                           }}
                         >
                           {fmt(x.n)}

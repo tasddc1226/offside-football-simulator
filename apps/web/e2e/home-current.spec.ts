@@ -13,7 +13,7 @@ test('홈: 진행 중인 커리어가 있으면 첫 카드에서 바로 이어 �
   await page.locator('[data-act="home"]').click();
 
   const hero = page.locator('[data-home-current]');
-  await expect(hero.locator('strong')).toHaveText(name);
+  await expect(hero.locator('h1')).toContainText(name);
   // T-11-221 버튼 글자는 '이어서 하기', 이름이 든 전체 문구는 접근성 이름으로 남는다.
   await expect(hero.locator('[data-act="continue"]')).toContainText('이어서 하기');
   await expect(hero.locator('[data-act="continue"]')).toHaveAccessibleName(/(으)?로 계속/);

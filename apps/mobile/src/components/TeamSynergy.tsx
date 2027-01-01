@@ -49,7 +49,7 @@ export function TeamSynergy({
           }}
         >
           {applied ? (
-            <Txt bold style={{ fontSize: 10, lineHeight: 12, color: c.accentInk }}>
+            <Txt bold style={{ fontSize: 11, lineHeight: 12, color: c.accentInk }}>
               ✓
             </Txt>
           ) : null}
@@ -79,7 +79,7 @@ export function TeamSynergy({
             <Txt
               bold
               style={{
-                fontSize: 10,
+                fontSize: 11,
                 lineHeight: 13,
                 color: viewing ? c.accentInk : applied ? c.accentText : c.muted,
               }}

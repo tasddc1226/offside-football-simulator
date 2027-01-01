@@ -194,7 +194,7 @@
   .b11-name:hover { text-decoration:underline; }
   .b11-index { display:flex; flex-direction:column; align-items:flex-end; }
   .b11-index .num { font-size:1.6rem; font-weight:800; line-height:1; color:var(--accent); }
-  .b11-index small { font-size:10px; color:var(--muted); }
+  .b11-index small { font-size:11px; color:var(--muted); }
   .b11-pillars { list-style:none; padding:0; margin:12px 0 8px; display:grid; gap:6px; }
   .b11-pillars li { display:grid; grid-template-columns:7.5em 1fr 3em; align-items:center; gap:8px; font-size:var(--fs-caption); }
   .b11-pillars .num { text-align:right; }

@@ -13,5 +13,5 @@
 <Tabs {tabs} {value} {label} {onpick} data="guild-tab" cls="guild-tabs" activate="auto" />
 
 <style>
-  :global(.hof-tabs.guild-tabs) {margin-bottom:0;}
+  :global(.hof-tabs.guild-tabs) {margin:0 12px;}
 </style>

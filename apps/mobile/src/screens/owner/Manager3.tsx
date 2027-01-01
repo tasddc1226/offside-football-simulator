@@ -87,7 +87,7 @@ import { useSnapshot } from 'valtio';
 import { adFree } from '../../platform/adFree';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
-import { Btn, Card, Press, Txt } from '../../ui';
+import { Btn, Card, Press, Topbar, Txt } from '../../ui';
 import { PixelAvatar } from '../../ui/PixelAvatar';
 import { ProgBar } from '../../sheets/parts';
 import { playSfx } from '../../platform/sfx';
@@ -125,8 +125,8 @@ function Chip({
         paddingHorizontal: 10,
         borderRadius: RADIUS.sm,
         borderWidth: on ? 2 : 1,
-        borderColor: on ? c.accent : c.line,
-        backgroundColor: on ? c.surface2 : 'transparent',
+        borderColor: on ? c.tint : c.line,
+        backgroundColor: on ? c.tintFill : 'transparent',
       }}
     >
       <Txt bold style={small}>
@@ -913,21 +913,34 @@ export function Manager3({
     );
   }
 
+  // T-11-1016 선수 커리어처럼 머리 안에 감독 얼굴 · 이름 · 구단을 둔다.
+  const hero = (
+    <Topbar
+      label={M.title}
+      behind={
+        <View style={{ position: 'absolute', right: 8, bottom: -24 }}>
+          <PixelAvatar spec={face} width={132} portrait />
+        </View>
+      }
+    >
+      <View style={{ minHeight: 92, marginTop: 10, paddingRight: 128, gap: 2 }}>
+        <Txt v="h1" accessibilityRole="header" numberOfLines={1} style={{ color: c.onPitch }}>
+          {name}
+        </Txt>
+        <Txt style={[small, { color: c.onPitch2 }]}>
+          {`${T.seasonLabel({ n: st.season + (st.phase === 'done' ? 0 : 1) })} · ${T.ageLabel({ age: st.age })} · ${T.licenseLabel({ license: st.license })}`}
+        </Txt>
+        <Txt style={[small, { color: c.onPitch2 }]}>
+          {st.club ? `${tn(st.club.name)} · ${leagueName(st.club.leagueId)}` : T.noClub}
+        </Txt>
+      </View>
+    </Topbar>
+  );
+
   return (
     <>
+      {hero}
       <Card gap={10} testID={`manager3-${st.phase}`}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <PixelAvatar spec={face} width={64} portrait />
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Txt bold>{name}</Txt>
-            <Txt tone="muted" style={tiny}>
-              {`${T.seasonLabel({ n: st.season + (st.phase === 'done' ? 0 : 1) })} · ${T.ageLabel({ age: st.age })} · ${T.licenseLabel({ license: st.license })}`}
-            </Txt>
-            <Txt style={tiny}>
-              {st.club ? `${tn(st.club.name)} · ${leagueName(st.club.leagueId)}` : T.noClub}
-            </Txt>
-          </View>
-        </View>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {stats.map(([label, v]) => (
             <View

@@ -67,7 +67,7 @@ function TeamCard({
           <Txt num bold style={{ fontSize: 22, lineHeight: 25 }}>
             {share.ovr}
           </Txt>
-          <Txt tone="muted" style={{ fontSize: 10 }}>
+          <Txt tone="muted" style={{ fontSize: 11 }}>
             OVR
           </Txt>
         </View>
@@ -100,7 +100,7 @@ function TeamCard({
                     {s.rating}
                   </Txt>
                 </View>
-                <Txt numberOfLines={1} style={{ marginTop: 2, fontSize: 10, color: '#f2f6f1' }}>
+                <Txt numberOfLines={1} style={{ marginTop: 2, fontSize: 11, color: '#f2f6f1' }}>
                   {s.name}
                 </Txt>
               </View>

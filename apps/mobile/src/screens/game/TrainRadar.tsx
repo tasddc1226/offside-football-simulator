@@ -149,8 +149,8 @@ export function TrainRadar({ s, onPick }: { s: GameState; onPick: (id: string) =
                   borderRadius: RADIUS.md,
                   borderWidth: 1.5,
                   // T-11-212 고르지 않은 축도 누를 수 있는 버튼으로 보이게 옅은 테두리·바탕(웹 .tr-axis).
-                  borderColor: sel ? c.accent : c.line,
-                  backgroundColor: sel ? alpha(c.accent, 0.12) : c.surface2,
+                  borderColor: sel ? c.tint : c.line,
+                  backgroundColor: sel ? c.tintFill : c.surface2,
                 }}
               >
                 <Txt

@@ -36,6 +36,7 @@
   import { boardText as L } from '@offside/app-core/i18n/ko/board';
   import { boardLabelText } from '@offside/app-core/i18n/ko/boardLabel';
   import type { CommentReportReason } from '@offside/contracts/board-limits';
+  import Tabs from './Tabs.svelte';
   import Topbar from './Topbar.svelte';
   import NicknameForm from './NicknameForm.svelte';
   import LoadState, { type LoadStatus } from './LoadState.svelte';
@@ -256,11 +257,7 @@
     <Topbar title={L.news} />
     <section class="card stack" style="gap:14px" data-board={board}>
       {#if !detail && !editing && !entering}
-        <div class="seg board-tabs">
-          {#each BOARD_KEYS as k (k)}
-            <button class="opt" aria-pressed={board === k} data-board-tab={k} onclick={() => board !== k && openBoard(k)}>{BOARD_LABEL[k]}</button>
-          {/each}
-        </div>
+        <Tabs tabs={BOARD_KEYS.map((key) => ({ key, label: BOARD_LABEL[key] }))} value={board} label={L.news} data="board-tab" onpick={(k) => board !== k && openBoard(k)} />
       {/if}
 
       {#if editing}

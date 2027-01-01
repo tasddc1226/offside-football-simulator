@@ -71,7 +71,7 @@ import { askPushAfter } from '../../platform/pushAsk';
 import { trackFunnel } from '../../analytics';
 import { teamDoneContext } from '@offside/app-core/funnelEvents';
 import { useColors } from '../../theme/useColors';
-import { Btn, Card, Screen, Topbar, Txt, scrollTo } from '../../ui';
+import { ActionBar, Btn, Card, Screen, Topbar, Txt, scrollTo } from '../../ui';
 import { SkeletonFrame, useSkeletonBlock } from '../../ui/Skeleton';
 import { useOnPull } from '../../ui/refresh';
 import { Tabs, type TabItem } from '../../ui/Tabs';
@@ -1219,81 +1219,80 @@ export default function Team() {
 
   return (
     <>
-        <View style={{ flex: 1, backgroundColor: c.bg }}>
-          <Screen
-            scrollEnabled={!dragging}
-            footer={
-              view === 'team' && editable && (selected || dirty) ? (
-                <View
-                  style={{
-                    paddingHorizontal: 16,
-                    paddingVertical: 8,
-                    gap: 6,
-                    borderTopWidth: 1,
-                    borderColor: c.line,
-                    backgroundColor: c.surface,
-                  }}
-                >
-                  {selected ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Txt v="sm" numberOfLines={1} style={{ flex: 1 }}>
-                        {players.find((p) => p.careerId === selected)
-                          ? nameOf(players.find((p) => p.careerId === selected)!)
-                          : L.pickPlayerApp}
-                      </Txt>
-                      <Btn sm onPress={() => jump.current?.()}>
-                        {L.toGround}
-                      </Btn>
-                      <Btn sm kind="ghost" onPress={() => setSelected(null)}>
-                        {L.cancel}
-                      </Btn>
-                    </View>
-                  ) : null}
-                  {dirty && (!nameOk || cupBlock) ? (
-                    <Txt
-                      v="sm"
-                      tone="muted"
-                      accessibilityLiveRegion="polite"
-                      testID="team-save-reason"
-                    >
-                      {nameIssues.name || nameIssues.manager || cupBlock}
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <Screen
+          scrollEnabled={!dragging}
+          footer={
+            view === 'team' && editable && (selected || dirty) ? (
+              <ActionBar>
+                {selected ? (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      backgroundColor: c.bg,
+                    }}
+                  >
+                    <Txt v="sm" numberOfLines={1} style={{ flex: 1 }}>
+                      {players.find((p) => p.careerId === selected)
+                        ? nameOf(players.find((p) => p.careerId === selected)!)
+                        : L.pickPlayerApp}
                     </Txt>
-                  ) : null}
-                  {dirty ? (
-                    <Btn
-                      kind="primary"
-                      block
-                      testID="team-save"
-                      disabled={saving || !nameOk || !!pendingDraft || !!cupBlock}
-                      onPress={() => void save()}
-                    >
-                      {saving ? L.saving : team ? L.saveLineupApp : L.createTeam}
+                    <Btn sm onPress={() => jump.current?.()}>
+                      {L.toGround}
                     </Btn>
-                  ) : null}
-                </View>
-              ) : undefined
-            }
+                    <Btn sm kind="ghost" onPress={() => setSelected(null)}>
+                      {L.cancel}
+                    </Btn>
+                  </View>
+                ) : null}
+                {dirty && (!nameOk || cupBlock) ? (
+                  <Txt
+                    v="sm"
+                    tone="muted"
+                    accessibilityLiveRegion="polite"
+                    testID="team-save-reason"
+                    style={{ backgroundColor: c.bg }}
+                  >
+                    {nameIssues.name || nameIssues.manager || cupBlock}
+                  </Txt>
+                ) : null}
+                {dirty ? (
+                  <Btn
+                    kind="primary"
+                    block
+                    testID="team-save"
+                    disabled={saving || !nameOk || !!pendingDraft || !!cupBlock}
+                    onPress={() => void save()}
+                  >
+                    {saving ? L.saving : team ? L.saveLineupApp : L.createTeam}
+                  </Btn>
+                ) : null}
+              </ActionBar>
+            ) : undefined
+          }
+        >
+          <Topbar title={L.myTeam} />
+          {needLogin ? null : (
+            <Tabs
+              tabs={navItems}
+              value={navOn}
+              label={L.navLabel}
+              onPick={switchView}
+              testIDPrefix="team-tab"
+            />
+          )}
+          <LoadState
+            status={status}
+            failText={L.loadFail}
+            retry={() => void load()}
+            skeleton={<PitchSkeleton />}
           >
-            <Topbar title={L.myTeam} />
-            {needLogin ? null : (
-              <Tabs
-                tabs={navItems}
-                value={navOn}
-                label={L.navLabel}
-                onPick={switchView}
-                testIDPrefix="team-tab"
-              />
-            )}
-            <LoadState
-              status={status}
-              failText={L.loadFail}
-              retry={() => void load()}
-              skeleton={<PitchSkeleton />}
-            >
-              {body}
-            </LoadState>
-          </Screen>
-        </View>
+            {body}
+          </LoadState>
+        </Screen>
+      </View>
       {enhancing ? (
         <EnhanceSheet
           player={enhancing}

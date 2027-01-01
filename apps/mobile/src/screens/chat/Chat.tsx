@@ -1,3 +1,4 @@
+import { Ground, ToolBtn, ToolGroup } from '../../ui';
 import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import { GoogleLoginButton } from '../../ui/GoogleLoginButton';
 // T-11-015 라운지 채팅(웹 Chat.svelte) — 모두가 보는 실시간 공개 채팅. 누구나 읽고, 로그인하고 닉네임을 정하면 쓴다.
@@ -260,118 +261,109 @@ export default function Chat() {
         style={{
           flex: 1,
           minHeight: 0,
-          paddingTop: insets.top,
           paddingBottom: keyboardUp ? 0 : insets.bottom,
         }}
       >
-        <View
-          testID="chat"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            borderBottomWidth: 1,
-            borderBottomColor: c.line,
-          }}
-        >
-          <Press
-            testID="back"
-            accessibilityLabel={L.back}
-            onPress={() => goBack(goHome)}
-            style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
-              <Path
-                d="m14 5-7 7 7 7"
-                stroke={c.ink}
-                strokeWidth={2}
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
-          </Press>
-          <View style={{ flex: 1 }}>
-            <Txt bold accessibilityRole="header" style={{ fontSize: rem(FONT.title3) }}>
-              {L.title}
-            </Txt>
-            <Txt tone="muted" style={small} testID="chat-status">
-              {view.status === 'open'
-                ? `● ${L.online({ n: view.online })}`
-                : view.status === 'retrying'
-                  ? L.reconnecting
-                  : L.connecting}
-            </Txt>
-          </View>
-          {/* T-11-600 언어 방은 웹처럼 머리줄의 언어 버튼에서 고른다. */}
-          <Press
-            testID="chat-lang"
-            accessibilityLabel={L.roomsLabel}
-            accessibilityState={{ expanded: langOpen }}
-            onPress={() => setLangOpen(!langOpen)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5,
-              minHeight: 36,
-              paddingVertical: 6,
-              paddingHorizontal: 10,
-              borderRadius: RADIUS.pill,
-              backgroundColor: c.surface2,
-            }}
-          >
-            <Svg width={18} height={18} viewBox="0 0 24 24" accessible={false}>
-              <Circle cx={12} cy={12} r={9} stroke={c.ink} strokeWidth={1.8} fill="none" />
-              <Path
-                d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"
-                stroke={c.ink}
-                strokeWidth={1.8}
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </Svg>
-            <Txt bold style={{ fontSize: rem(FONT.label) }}>
-              {LOCALE_NAMES[room]}
-            </Txt>
-            <Svg
-              width={14}
-              height={14}
-              viewBox="0 0 24 24"
-              accessible={false}
-              style={{ transform: [{ rotate: langOpen ? '180deg' : '0deg' }] }}
+        <Ground flush sheet={c.surface}>
+          <View testID="chat" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <ToolGroup>
+              <ToolBtn icon="back" label={L.back} testID="back" onPress={() => goBack(goHome)} />
+            </ToolGroup>
+            <View style={{ flex: 1 }}>
+              <Txt
+                bold
+                accessibilityRole="header"
+                style={{ fontSize: rem(FONT.title3), color: c.onPitch }}
+              >
+                {L.title}
+              </Txt>
+              <Txt style={[small, { color: c.onPitch2 }]} testID="chat-status">
+                {view.status === 'open'
+                  ? `● ${L.online({ n: view.online })}`
+                  : view.status === 'retrying'
+                    ? L.reconnecting
+                    : L.connecting}
+              </Txt>
+            </View>
+            {/* T-11-600 언어 방은 웹처럼 머리줄의 언어 버튼에서 고른다. */}
+            <Press
+              testID="chat-lang"
+              accessibilityLabel={L.roomsLabel}
+              accessibilityState={{ expanded: langOpen }}
+              onPress={() => setLangOpen(!langOpen)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                minHeight: 44,
+                paddingVertical: 6,
+                paddingHorizontal: 10,
+                borderRadius: RADIUS.pill,
+                backgroundColor: c.pitch2,
+              }}
             >
-              <Path
-                d="m6 9 6 6 6-6"
-                stroke={c.muted}
-                strokeWidth={2.2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </Svg>
-          </Press>
-          <Press
-            accessibilityLabel={L.rulesLabel}
-            onPress={() =>
-              Alert.alert(L.rulesLabel, L.rulesBody, [
-                { text: L.terms, onPress: () => openWeb('/legal/terms/') },
-                ...(view.me?.author
-                  ? [{ text: L.blockedTitle, onPress: () => void openBlocks() }]
-                  : []),
-                { text: L.ok },
-              ])
-            }
-            style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Svg width={20} height={20} viewBox="0 0 24 24" accessible={false}>
-              <Circle cx={12} cy={12} r={9} stroke={c.ink} strokeWidth={1.8} fill="none" />
-              <Path d="M12 11v6M12 7v1" stroke={c.ink} strokeWidth={2} strokeLinecap="round" />
-            </Svg>
-          </Press>
-        </View>
-        <View style={{ height: 1, backgroundColor: c.line }} />
+              <Svg width={18} height={18} viewBox="0 0 24 24" accessible={false}>
+                <Circle cx={12} cy={12} r={9} stroke={c.onPitch} strokeWidth={1.8} fill="none" />
+                <Path
+                  d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"
+                  stroke={c.onPitch}
+                  strokeWidth={1.8}
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </Svg>
+              <Txt bold style={{ fontSize: rem(FONT.label), color: c.onPitch }}>
+                {LOCALE_NAMES[room]}
+              </Txt>
+              <Svg
+                width={14}
+                height={14}
+                viewBox="0 0 24 24"
+                accessible={false}
+                style={{ transform: [{ rotate: langOpen ? '180deg' : '0deg' }] }}
+              >
+                <Path
+                  d="m6 9 6 6 6-6"
+                  stroke={c.onPitch2}
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </Svg>
+            </Press>
+            <Press
+              accessibilityLabel={L.rulesLabel}
+              onPress={() =>
+                Alert.alert(L.rulesLabel, L.rulesBody, [
+                  { text: L.terms, onPress: () => openWeb('/legal/terms/') },
+                  ...(view.me?.author
+                    ? [{ text: L.blockedTitle, onPress: () => void openBlocks() }]
+                    : []),
+                  { text: L.ok },
+                ])
+              }
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: RADIUS.pill,
+                backgroundColor: c.pitch2,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Svg width={20} height={20} viewBox="0 0 24 24" accessible={false}>
+                <Circle cx={12} cy={12} r={9} stroke={c.onPitch} strokeWidth={1.8} fill="none" />
+                <Path
+                  d="M12 11v6M12 7v1"
+                  stroke={c.onPitch}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                />
+              </Svg>
+            </Press>
+          </View>
+        </Ground>
         {blocks !== undefined ? (
           <View
             testID="chat-blocks"

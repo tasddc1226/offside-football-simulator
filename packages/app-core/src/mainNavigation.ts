@@ -8,7 +8,7 @@ export type NavTab = (typeof NAV_TABS)[number];
 /** 각 탭의 첫 화면. 여기서는 뒤로 버튼을 두지 않는다. */
 const ROOT: Record<NavTab, Screen> = { home: 'home', career: 'game', owner: 'owner', hof: 'hof' };
 
-/** 탭바가 보이는 화면과 그때 켜지는 탭. 없는 화면(선수 만들기 · 은퇴 · 채팅 · 원정 투어 · 오늘의 커리어 · 공유 기록)은 한 가지
+/** 탭바가 보이는 화면과 그때 켜지는 탭. 없는 화면(선수 만들기 · 은퇴 · 채팅 · 길드 · 원정 투어 · 오늘의 커리어 · 공유 기록)은 한 가지
  *  일에 집중하는 흐름이라 탭바 없이 연다. */
 const TAB_OF: Partial<Record<Screen, NavTab>> = {
   home: 'home',
@@ -23,7 +23,6 @@ const TAB_OF: Partial<Record<Screen, NavTab>> = {
   market: 'owner',
   funds: 'owner',
   shop: 'owner',
-  guild: 'owner',
   manager: 'owner',
   managerCredits: 'owner',
   recap: 'owner',
@@ -43,6 +42,7 @@ export const navTab = (screen: Screen, visit = false): NavTab | undefined =>
 export const isTabRoot = (screen: Screen): boolean => ROOT[TAB_OF[screen] ?? 'home'] === screen;
 /** 쌓인 기록이 없을 때 뒤로 버튼이 갈 곳. */
 export const parentScreen = (screen: Screen): Screen => {
+  if (screen === 'guild' || screen === 'tour') return 'owner';
   const root = ROOT[TAB_OF[screen] ?? 'home'];
   return root === screen ? 'home' : root;
 };

@@ -659,7 +659,7 @@ test('T-11-885 클럽 멤버는 빠른 진행으로 정할 자리까지 이어�
   await expect(
     page.locator('[data-manager3-result], [data-manager3-window], [data-manager3-review]'),
   ).toBeVisible();
-  await expect(page.getByRole('status')).toContainText(/구간을 치렀어요|멈췄어요/);
+  await expect(page.locator('[data-manager3-note]')).toContainText(/구간을 치렀어요|멈췄어요/);
   await expect(page.locator('[data-manager3-block]')).toHaveCount(0);
 });
 

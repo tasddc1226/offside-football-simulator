@@ -1,6 +1,7 @@
 <script lang="ts">
   // T-11-648 감독 커리어 3(감독 키우기) 진행 화면. 커리어는 기기에서 돌고(세이브 ft_mgr3_save), 끝나면 감독 카드로 확정한다.
   import PopSheet from './PopSheet.svelte';
+  import Topbar from './Topbar.svelte';
   import type { ManagerCareer } from '@offside/contracts';
   import type { ManagerStyle } from '@offside/contracts/manager-rules';
   import { tn } from '@offside/game/i18n/names';
@@ -198,17 +199,18 @@
   }
 </script>
 
-<section class="card mg-col m3" data-manager3={st.phase}>
-  <div class="m3-who">
-    <span class="mg-face mg-face-lg" aria-hidden="true"><PixelAvatar spec={face} portrait /></span>
-    <div class="mg-head">
-      <b>{name}</b>
-      <span class="muted fs-sm"
-        >{T.seasonLabel({ n: st.season + (st.phase === 'done' ? 0 : 1) })} · {T.ageLabel({ age: st.age })} · {T.licenseLabel({ license: st.license })}</span
-      >
-      <span class="fs-sm">{st.club ? `${tn(st.club.name)} · ${leagueName(st.club.leagueId)}` : T.noClub}</span>
+<Topbar label={M.title}>
+  <div class="player mgr-hero">
+    <div class="who">
+      <h1>{name}</h1>
+      <p class="sub">{T.seasonLabel({ n: st.season + (st.phase === 'done' ? 0 : 1) })} · {T.ageLabel({ age: st.age })} · {T.licenseLabel({ license: st.license })}</p>
+      <p class="sub">{st.club ? `${tn(st.club.name)} · ${leagueName(st.club.leagueId)}` : T.noClub}</p>
     </div>
   </div>
+  <div class="ground-fig mgr-fig" aria-hidden="true"><PixelAvatar spec={face} portrait /></div>
+</Topbar>
+
+<section class="card mg-col m3" data-manager3={st.phase}>
   <dl class="mg-stats">
     <div><dt>{T.repLabel}</dt><dd>{st.rep}</dd></div>
     <div><dt>{T.boardLabel}</dt><dd>{st.board}</dd></div>
@@ -547,10 +549,19 @@
 {/if}
 
 <style>
-  .m3-who {
-    display: flex;
-    gap: 12px;
-    align-items: center;
+  .m3 .mg-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mgr-hero {
+    display: block;
+    min-height: 92px;
+    margin-top: 10px;
+  }
+  .mgr-fig {
+    height: 138px;
+  }
+  .mgr-fig :global(.avatar) {
+    height: 160px;
   }
   .m3-card-face {
     align-self: center;

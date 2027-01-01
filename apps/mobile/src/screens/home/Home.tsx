@@ -176,11 +176,7 @@ export default function Home() {
                   </Txt>
                   <Txt style={{ fontSize: rem(FONT.label), color: c.onPitch2 }}>OVR</Txt>
                 </View>
-                <Txt
-                  v="h1"
-                  accessibilityRole="header"
-                  style={{ marginTop: 6, color: c.onPitch }}
-                >
+                <Txt v="h1" accessibilityRole="header" style={{ marginTop: 6, color: c.onPitch }}>
                   {G.name}
                 </Txt>
                 <View style={{ flexDirection: 'row', gap: 6, marginTop: 2 }}>
@@ -207,7 +203,7 @@ export default function Home() {
                 accessibilityLabel={L.continueCareer({ name: G.name })}
                 onPress={goContinue}
               >
-                {`${L.continueBtn} →`}
+                {L.continueBtn}
               </Btn>
               <CoachTarget id="new" style={{ alignSelf: 'center' }}>
                 <Press
@@ -280,12 +276,7 @@ export default function Home() {
           <HomeFirsts />
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Tile
-            testID="dex"
-            title={L.dexTitle}
-            sub={L.dexSubWeb}
-            onPress={() => go('dex')}
-          />
+          <Tile testID="dex" title={L.dexTitle} sub={L.dexSubWeb} onPress={() => go('dex')} />
           {/* T-11-009 디시인사이드 마이너 갤러리로 가는 커뮤니티 타일. */}
           <Tile
             testID="dc-gallery"

@@ -236,7 +236,7 @@ export function HomeAttendance({ auto = false }: { auto?: boolean }) {
                   >
                     <Txt
                       num
-                      style={{ fontSize: 10, lineHeight: 12, color: cell.on ? c.accentInk : c.ink }}
+                      style={{ fontSize: 11, lineHeight: 12, color: cell.on ? c.accentInk : c.ink }}
                     >
                       {String(cell.n)}
                     </Txt>

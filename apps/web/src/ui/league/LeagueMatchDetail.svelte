@@ -17,7 +17,7 @@
   import { isMember } from '@offside/app-core/account';
   import { shareToLounge } from '../team/loungeShare.js';
 
-  let { season, m, table, mineId, onback }: { season: number; m: LeagueMatch; table: LeagueTableResponse; mineId: string | null; onback: () => void } = $props();
+  let { season, m, table, mineId }: { season: number; m: LeagueMatch; table: LeagueTableResponse; mineId: string | null } = $props();
 
   let status = $state<LoadStatus>('loading');
   let detail = $state<LeagueMatchResponse | null>(null);
@@ -48,7 +48,6 @@
   const mineSide = $derived(m.homeTeamId === mineId ? 'home' : m.awayTeamId === mineId ? 'away' : null);
 </script>
 
-<button class="btn btn-sm self-start" data-act="league-detail-back" onclick={onback}>{L.detailBack}</button>
 <LoadState {status} failText={C.detailFail} retry={load}>
   {#if detail && live}
     {@const v = cupLiveMatch(detail.match, mineId)}

@@ -1,4 +1,4 @@
-import { RADIUS } from '@offside/app-core/design-tokens';
+import { GAP, RADIUS } from '@offside/app-core/design-tokens';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -28,11 +28,10 @@ import { honorViews } from '@offside/app-core/seasonRecap';
 import Svg, { Path } from 'react-native-svg';
 import { titleLabel, titleIconPath } from '@offside/app-core/ownerTitle';
 import { teamSeasonLabel } from '@offside/app-core/seasonName';
-import { Screen, Press, Txt, Btn } from '../../ui';
+import { Screen, Press, Topbar, Txt, Btn } from '../../ui';
 import { registerScroll, noteScrollY, noteViewH } from '../../ui/scroll';
 import { appState, prefs } from '../../store';
 import { go, goBack } from '../../game/nav';
-import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
 import { useColors } from '../../theme/useColors';
 import { HonorEmblem } from '../../components/HonorEmblem';
 import { CupHonors } from '../../components/CupHonors';
@@ -238,7 +237,7 @@ function HonorsRoom({ visitTeam }: { visitTeam: string | null }) {
     [firstZone, motionOK, position, turn, width, zone],
   );
   return (
-    <Screen fixed gap={0} style={{ paddingHorizontal: 0, paddingBottom: 0 }}>
+    <Screen fixed gap={0} background={room.bg} style={{ paddingHorizontal: 0, paddingBottom: 0 }}>
       <Animated.ScrollView
         ref={registerScroll}
         testID="owner-honors-screen"
@@ -274,20 +273,14 @@ function HonorsRoom({ visitTeam }: { visitTeam: string | null }) {
             ],
           }}
         >
-          <View style={[styles.heading, styles.headingRow]}>
-            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-              <Txt v="h1" accessibilityRole="header" style={{ color: room.ink }}>
-                {L.hallTitle}
-              </Txt>
-              <Txt style={{ color: room.muted, fontSize: 12 }}>
-                {data?.owner.team?.name ?? L.roomTitle}
-              </Txt>
-            </View>
-            {visitTeam ? (
-              <Btn sm testID="owner-hall-visit-back" onPress={() => goBack(() => go('hof'))}>
-                {shellMoreText.back}
-              </Btn>
-            ) : null}
+          <View style={{ paddingHorizontal: GAP.gutter }}>
+            <Topbar
+              title={L.hallTitle}
+              sub={data?.owner.team?.name ?? L.roomTitle}
+              back={visitTeam ? () => goBack(() => go('hof')) : undefined}
+              gap={0}
+              sheet={room.bg}
+            />
           </View>
           <GestureDetector gesture={gesture}>
             <View
@@ -489,7 +482,6 @@ function HonorsRoom({ visitTeam }: { visitTeam: string | null }) {
 
 const styles = StyleSheet.create({
   heading: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12, gap: 4 },
-  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   ceiling: {
     position: 'absolute',
     top: 0,

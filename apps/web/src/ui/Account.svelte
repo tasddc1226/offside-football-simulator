@@ -99,7 +99,7 @@
   {@const label = accountLabel(profile)}
   <div class="account-card">
     <div class="who"><b>{label.title}</b><span class="muted">{label.via}</span></div>
-    <button class="btn btn-primary btn-sm" data-act="logout" onclick={askLogout}>{L.logout}</button>
+    <button class="btn btn-sm" data-act="logout" onclick={askLogout}>{L.logout}</button>
   </div>
   {#key profile.id}
     <AccountManagement google={!!profile.linked.google} unlink={askUnlink} remove={doDelete} />

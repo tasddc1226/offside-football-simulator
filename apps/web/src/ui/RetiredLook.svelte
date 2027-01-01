@@ -130,7 +130,7 @@
   section { padding: 14px 0; border-bottom: 1px solid var(--line); }
   .options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .option { min-height: 44px; min-width: 44px; max-width: 100%; border: 1px solid transparent; border-radius: var(--radius-pill); padding: 6px 12px; background: var(--surface-2); color: var(--ink); }
-  .option[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .option[aria-pressed='true'] { border-color:var(--tint);background:var(--tint-fill); }
   .swatch { padding: 6px; }
   .swatch span { display: block; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); }
   .scroll > .btn { margin-top: 16px; }

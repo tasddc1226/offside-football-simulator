@@ -56,6 +56,7 @@ import { Pill } from '../../ui/bits';
 import { useOnPull } from '../../ui/refresh';
 import { Press } from '../../ui/Press';
 import { Screen } from '../../ui/Screen';
+import { Tabs } from '../../ui/Tabs';
 import { scrollTo } from '../../ui/scroll';
 import { Topbar } from '../../ui/Topbar';
 import { Txt } from '../../ui/Txt';
@@ -64,7 +65,7 @@ import { PostEditor } from './PostEditor';
 import { draftOf, inputOf, postLangLabel, type PostDraft } from '@offside/app-core/boardEditor';
 import type { PostDetailResponse } from '@offside/contracts';
 import { Slide } from './Slide';
-import { Seg, TabOpt, TextBox, confirmAsync } from './parts';
+import { TextBox, confirmAsync } from './parts';
 
 // T-10-058 조회수는 기기마다 글 하나에 한 번만 센다. 최근 VIEWED_MAX개만 기억한다.
 const VIEWED_KEY = 'ft_board_viewed';
@@ -375,17 +376,13 @@ export default function Board() {
         <Topbar title={L.news} />
         <Card gap={14} testID={`board-${board}`}>
           {!detail && !editing && !entering ? (
-            <Seg cols={2} label={L.tabsLabel} style={{ marginBottom: 6 }}>
-              {BOARD_KEYS.map((k) => (
-                <TabOpt
-                  key={k}
-                  title={BOARD_LABEL[k]}
-                  selected={board === k}
-                  testID={`board-tab-${k}`}
-                  onPress={() => board !== k && openBoard(k)}
-                />
-              ))}
-            </Seg>
+            <Tabs
+              tabs={BOARD_KEYS.map((key) => ({ key, label: BOARD_LABEL[key] }))}
+              value={board}
+              label={L.tabsLabel}
+              testIDPrefix="board-tab"
+              onPick={(k) => board !== k && openBoard(k)}
+            />
           ) : null}
 
           {editing ? (

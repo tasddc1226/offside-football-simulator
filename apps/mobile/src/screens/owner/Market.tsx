@@ -381,52 +381,52 @@ export default function Market() {
           side={<GroundFigure label={L.funds} value={me ? fundsText(me.balance) : '–'} />}
         >
           <View testID="market-funds" style={{ gap: 10, marginTop: 12 }}>
-          {me ? (
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              {[
-                [L.statClubValue, fmtValue(me.clubValue)],
-                [L.statBuysToday, String(me.boughtToday)],
-                [L.statListed, String(me.listings.length)],
-              ].map(([k, v]) => (
-                <View
-                  key={k}
-                  accessible
-                  accessibilityLabel={`${k} ${v}`}
-                  style={{
-                    ...glass,
-                    flex: 1,
-                    minWidth: 0,
-                    paddingVertical: 8,
-                    alignItems: 'center',
-                  }}
-                >
-                  <Txt style={{ fontSize: rem(FONT.caption2), color: c.onPitch, opacity: 0.8 }}>
-                    {k}
-                  </Txt>
-                  <Txt
+            {me ? (
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {[
+                  [L.statClubValue, fmtValue(me.clubValue)],
+                  [L.statBuysToday, String(me.boughtToday)],
+                  [L.statListed, String(me.listings.length)],
+                ].map(([k, v]) => (
+                  <View
+                    key={k}
+                    accessible
+                    accessibilityLabel={`${k} ${v}`}
                     style={{
-                      fontFamily: DISPLAY[700],
-                      fontSize: rem(FONT.title3),
-                      color: c.onPitch,
+                      ...glass,
+                      flex: 1,
+                      minWidth: 0,
+                      paddingVertical: 8,
+                      alignItems: 'center',
                     }}
                   >
-                    {v}
-                  </Txt>
-                </View>
-              ))}
-            </View>
-          ) : guest ? (
-            <Txt
-              testID="market-guest-note"
-              style={{ fontSize: rem(FONT.label), color: c.onPitch, opacity: 0.85 }}
-            >
-              {L.guestHero}
-            </Txt>
-          ) : meFailed ? (
-            <Txt style={{ fontSize: rem(FONT.label), color: c.onPitch, opacity: 0.85 }}>
-              {meFailed}
-            </Txt>
-          ) : null}
+                    <Txt style={{ fontSize: rem(FONT.caption2), color: c.onPitch, opacity: 0.8 }}>
+                      {k}
+                    </Txt>
+                    <Txt
+                      style={{
+                        fontFamily: DISPLAY[700],
+                        fontSize: rem(FONT.title3),
+                        color: c.onPitch,
+                      }}
+                    >
+                      {v}
+                    </Txt>
+                  </View>
+                ))}
+              </View>
+            ) : guest ? (
+              <Txt
+                testID="market-guest-note"
+                style={{ fontSize: rem(FONT.label), color: c.onPitch, opacity: 0.85 }}
+              >
+                {L.guestHero}
+              </Txt>
+            ) : meFailed ? (
+              <Txt style={{ fontSize: rem(FONT.label), color: c.onPitch, opacity: 0.85 }}>
+                {meFailed}
+              </Txt>
+            ) : null}
             <Btn
               testID="market-open-release"
               sm
@@ -558,18 +558,13 @@ export default function Market() {
           </View>
         ) : (
           <>
-            {/* 밑줄 탭(공용 Tabs, T-11-895d) — 흰 카드 머리 자리 */}
+            {/* 공용 탭 */}
             <Tabs
               tabs={marketTabs().map(([key, label]) => ({ key, label }))}
               value={view}
               label={L.menu}
               onPick={(k) => open(k)}
               testIDPrefix="market-tab"
-              style={{
-                borderTopLeftRadius: 14,
-                borderTopRightRadius: 14,
-                backgroundColor: c.surface,
-              }}
             />
 
             {view === 'market' ? (
@@ -826,8 +821,8 @@ export default function Market() {
                                 paddingHorizontal: 4,
                                 borderRadius: RADIUS.md,
                                 borderWidth: on ? 2 : 1,
-                                borderColor: on ? c.accent : c.line,
-                                backgroundColor: on ? c.surface2 : c.surface,
+                                borderColor: on ? c.tint : c.line,
+                                backgroundColor: on ? c.tintFill : c.surface,
                               }}
                             >
                               <MiniCard c={p} name={nameOfPlayer(p)} dim={off} />
@@ -890,8 +885,8 @@ export default function Market() {
                             gap: 2,
                             borderRadius: RADIUS.md,
                             borderWidth: on ? 2 : 1,
-                            borderColor: on ? c.accent : c.line,
-                            backgroundColor: on ? c.surface2 : c.surface,
+                            borderColor: on ? c.tint : c.line,
+                            backgroundColor: on ? c.tintFill : c.surface,
                           }}
                         >
                           <Txt tone="muted" style={tiny}>

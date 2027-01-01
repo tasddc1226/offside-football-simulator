@@ -229,13 +229,13 @@
     color: var(--muted);
   }
   .mf-league[aria-pressed='true'] {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--surface);
+    border-color: var(--tint);
+    background: var(--tint);
+    color: var(--on-tint);
     font-weight: 600;
   }
   .mf-league[aria-pressed='true'] b {
-    color: var(--surface);
+    color: var(--on-tint);
   }
   .mf-list {
     list-style: none;

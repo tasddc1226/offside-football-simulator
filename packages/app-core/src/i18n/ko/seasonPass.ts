@@ -51,7 +51,7 @@ const ko = {
   entryOwned: (p: { tier: number; total: number }) => `${p.tier}/${p.total}단계`,
   entryClaim: '받을 보상이 있어요',
   entryNew: '이번 시즌 보상 단계',
-  back: '구단주 화면으로',
+  back: '내 구단 화면으로',
 };
 
 export type SeasonPassMsgs = typeof ko;

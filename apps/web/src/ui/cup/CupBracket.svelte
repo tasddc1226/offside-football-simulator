@@ -97,7 +97,7 @@
   .team-row {display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;}
   .team-name {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .winner {font-weight:700;}
-  small {font-size:10px;color:var(--muted);white-space:nowrap;}
+  small {font-size:11px;color:var(--muted);white-space:nowrap;}
   .compact .match-state,.compact small {display:none;}
   .compact {gap:2px;padding-block:4px;}
   @media (prefers-reduced-motion:reduce) { .bracket-viewport,.bracket-pan,.bracket-canvas,.bracket-match,path {transition:none;} }

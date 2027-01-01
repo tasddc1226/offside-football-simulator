@@ -468,15 +468,15 @@ export function FindRow({
           flexDirection: 'row',
           alignItems: 'center',
           gap: 6,
-          borderColor: c.accent,
-          backgroundColor: c.surface,
+          borderColor: 'transparent',
+          backgroundColor: c.fill,
         }}
       >
         <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
-          <Circle cx={11} cy={11} r={7} stroke={c.accentText} strokeWidth={2.2} />
-          <Path d="m20 20-3.5-3.5" stroke={c.accentText} strokeWidth={2.2} strokeLinecap="round" />
+          <Circle cx={11} cy={11} r={7} stroke={c.ink} strokeWidth={2.2} />
+          <Path d="m20 20-3.5-3.5" stroke={c.ink} strokeWidth={2.2} strokeLinecap="round" />
         </Svg>
-        <Txt style={{ fontSize: rem(FONT.label), fontWeight: '600', color: c.accentText }}>
+        <Txt style={{ fontSize: rem(FONT.label), fontWeight: '600', color: c.ink }}>
           {L.findOpen}
         </Txt>
       </Press>

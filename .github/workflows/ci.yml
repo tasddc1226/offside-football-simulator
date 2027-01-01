@@ -118,6 +118,7 @@ jobs:
           pnpm format:check
           pnpm lint:deps
           pnpm lint:i18n
+          pnpm lint:design
       - name: Lint and typecheck affected packages
         if: needs.pr-plan.outputs.any == 'true'
         run: pnpm turbo run lint typecheck ${{ needs.pr-plan.outputs.check_filter }}

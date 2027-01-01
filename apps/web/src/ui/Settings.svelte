@@ -100,7 +100,6 @@
   <section class="card settings-card">
     <div class="settings-row">
       <div class="settings-label">
-        <small class="eyebrow">Display</small>
         <strong id="dark-label">{L.darkTitle}</strong>
         <span class="muted">{L.darkBodyWeb}</span>
       </div>
@@ -140,7 +139,6 @@
   <section class="card settings-card">
     <div class="settings-row">
       <div class="settings-label">
-        <small class="eyebrow">Sound</small>
         <strong id="sfx-label">{L.sfxTitle}</strong>
         <span class="muted">{L.sfxBody}</span>
       </div>
@@ -193,7 +191,6 @@
   <section class="card settings-card">
     <div class="settings-row">
       <div class="settings-label">
-        <small class="eyebrow">Privacy</small>
         <strong id="name-public-label">{L.namePublicTitle}</strong>
         <span class="muted">{L.namePublicBody}</span>
       </div>

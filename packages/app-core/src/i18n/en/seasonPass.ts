@@ -54,5 +54,5 @@ export const seasonPass: Translation<SeasonPassMsgs> = {
   entryOwned: (p) => `Tier ${p.tier}/${p.total}`,
   entryClaim: 'Rewards ready to claim',
   entryNew: 'Reward tiers for this season',
-  back: 'Back to owner',
+  back: 'Back to My club',
 };

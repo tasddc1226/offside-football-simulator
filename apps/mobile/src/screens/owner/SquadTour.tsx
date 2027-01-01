@@ -96,7 +96,7 @@ import { tourText as L } from '@offside/app-core/i18n/ko/tour';
 import { mix } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
-import { Btn, Opt, Press, Screen, Txt } from '../../ui';
+import { Btn, Ground, Opt, Press, Screen, ToolBtn, ToolGroup, Txt } from '../../ui';
 import type { TxtProps } from '../../ui/Txt';
 import { scrollTo, viewH } from '../../ui/scroll';
 import { prefs, sheetState } from '../../store';
@@ -837,21 +837,30 @@ export default function SquadTour() {
   return (
     <NightCtx.Provider value={night}>
       <Screen scrollEnabled={!dragging} {...(night ? { background: nightColor } : {})}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
-          {!playing ? (
-            <Btn sm testID="tour-back" accessibilityLabel={L.back} onPress={back}>
-              ‹
-            </Btn>
-          ) : null}
-          <Tx v="h2" style={{ flex: 1 }} accessibilityRole="header" testID="squad-tour">
-            {header}
-          </Tx>
-          {playing ? (
-            <Btn sm testID="tour-skip" onPress={skip}>
-              {L.skip}
-            </Btn>
-          ) : null}
-        </View>
+        <Ground {...(night ? { sheet: nightColor } : {})}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+            {!playing ? (
+              <ToolGroup>
+                <ToolBtn icon="back" label={L.back} testID="tour-back" onPress={back} />
+              </ToolGroup>
+            ) : null}
+            <Txt
+              v="h2"
+              style={{ flex: 1, color: c.onPitch }}
+              accessibilityRole="header"
+              testID="squad-tour"
+            >
+              {header}
+            </Txt>
+            {playing ? (
+              <Btn sm testID="tour-skip" onPress={skip} style={{ backgroundColor: c.pitch2 }}>
+                <Txt bold style={{ color: c.onPitch }}>
+                  {L.skip}
+                </Txt>
+              </Btn>
+            ) : null}
+          </View>
+        </Ground>
 
         {failed ? (
           <>

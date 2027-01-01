@@ -151,7 +151,7 @@ export function StyleEditor({
           paddingHorizontal: 10,
           borderWidth: on ? 2 : 1,
           borderRadius: 10,
-          borderColor: on ? c.accent : c.line,
+          borderColor: on ? c.tint : c.line,
           opacity: disabled ? 0.65 : 1,
         }}
       >

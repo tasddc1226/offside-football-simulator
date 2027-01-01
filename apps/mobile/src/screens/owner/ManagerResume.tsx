@@ -36,7 +36,6 @@ export function ManagerResume() {
       <Card gap={12} style={{ borderWidth: 1, borderColor: c.accent }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Txt v="eyebrow">{MG.resumeEyebrow}</Txt>
             <Txt v="h2">{MG.resumeTitle}</Txt>
             <Txt tone="muted" style={{ fontSize: rem(FONT.body2) }}>
               {r.name ? `${r.name} · ${line}` : line}

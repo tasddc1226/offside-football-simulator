@@ -38,6 +38,8 @@ export const LIGHT = {
   /** 고른 것 · 링크 · 작은 채운 버튼. 라이트는 초록, 다크는 금색. */
   tint: '#1c4a35',
   onTint: '#ffffff',
+  /** 고른 칸의 옅은 면(tint를 카드색에 섞은 색). 테두리 tint와 함께 쓴다. */
+  tintFill: '#e8edeb',
   good: '#1a7049',
   bad: '#b3382e',
   warn: '#8a5708',
@@ -80,6 +82,7 @@ export const DARK: typeof LIGHT = {
   accentInk: '#231700',
   tint: '#f0b437',
   onTint: '#231700',
+  tintFill: '#32321e',
   good: '#5ccb97',
   bad: '#ff8a7d',
   warn: '#f0b75a',

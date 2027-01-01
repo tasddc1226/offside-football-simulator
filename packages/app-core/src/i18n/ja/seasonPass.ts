@@ -50,5 +50,5 @@ export const seasonPass: Translation<SeasonPassMsgs> = {
   entryOwned: (p) => `${p.tier}/${p.total}段階`,
   entryClaim: '受け取れる報酬があります',
   entryNew: '今シーズンの報酬段階',
-  back: 'オーナー画面へ',
+  back: 'マイクラブ画面へ',
 };

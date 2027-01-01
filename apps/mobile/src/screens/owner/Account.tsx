@@ -162,7 +162,7 @@ export function Account() {
             {label.via}
           </Txt>
         </View>
-        <Btn kind="primary" sm onPress={askLogout} testID="logout">
+        <Btn sm onPress={askLogout} testID="logout">
           {L.logout}
         </Btn>
       </View>

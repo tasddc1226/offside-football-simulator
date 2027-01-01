@@ -81,7 +81,7 @@
             {#if owner.tier}<span class="op-crest" title={tierTitle(owner.tier)} data-owner-crest={owner.tier.tier}><GradeEmblem id={owner.tier.tier} size={30} /></span>{/if}
           </span>
           <div class="op-who">
-            <span class="eyebrow op-eyebrow">{['Owner profile', owner.tier ? tierTitle(owner.tier) : null, mine ? L.mine : null].filter(Boolean).join(' · ')}</span>
+            <span class="eyebrow op-eyebrow">{[owner.tier ? tierTitle(owner.tier) : null, mine ? L.mine : null].filter(Boolean).join(' · ')}</span>
             <h1>{owner.nickname ?? L.noNickname}</h1>
             {#if owner.title}<TitleBadge title={owner.title} />{/if}
             <SupporterBadge tier={owner.supporter} data-owner-supporter />
@@ -189,5 +189,5 @@
   .op-table td {padding:8px 4px; border-top:1px solid var(--line);}
   .op-table .num {text-align:right; font-variant-numeric:tabular-nums;}
   .op-team-cell {max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .op-live {margin-left:6px; font-size:10px;}
+  .op-live {margin-left:6px; font-size:11px;}
 </style>

@@ -160,7 +160,7 @@
   <Topbar title={data ? L.seasonTitle({ season: data.league.season }) : L.title} back={detail ? () => (detail = null) : undefined} />
   {#if detail && data}
     {#key detail.m.id}
-      <LeagueMatchDetail season={data.league.season} m={detail.m} table={detail.table} {mineId} onback={() => (detail = null)} />
+      <LeagueMatchDetail season={data.league.season} m={detail.m} table={detail.table} {mineId} />
     {/key}
   {/if}
   <div class="stack" hidden={!!detail}>

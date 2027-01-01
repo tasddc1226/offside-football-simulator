@@ -85,6 +85,12 @@
   });
   // T-11-371 이번에 연 평가만 등급 공개 연출(저장한 뒤 보여 준다). 다시 들어오면 그대로 글자.
   let peekFx = $state(false);
+  let potEl = $state<HTMLElement | null>(null);
+  /** 평가 결과는 버튼보다 위 칸에 뜬다. 그 칸이 화면 밖이면 보이게 옮긴다. */
+  function revealPot() {
+    peekFx = true;
+    if (potEl && potEl.getBoundingClientRect().top < 64) potEl.scrollIntoView({ block: 'center' });
+  }
   function onPeek() {
     if (memberWait) return;
     memberClock = Date.now();
@@ -95,7 +101,7 @@
     save();
     savePeek(p);
     peek = p;
-    peekFx = true;
+    revealPot();
   }
   // T-11-083 잠재력 강화. 자금을 쓰는 시도라 버튼을 한 번 더 눌러야 한다.
   let arming = $state(false);
@@ -135,7 +141,7 @@
       const p = peekOf(s);
       savePeek(p);
       peek = p;
-      peekFx = true;
+      revealPot();
     });
     clubBusy = false;
     if (!r) return;
@@ -250,7 +256,7 @@
     <dt>{L.body}</dt><dd data-body>{body.h}cm · {body.w}kg</dd>
     <dt>{L.foot}</dt><dd>{C.foot({ v: s.foot })}</dd>
     <dt>{L.trait}</dt><dd>{traitName}</dd>
-    <dt>{L.potential}</dt><dd data-pot>{#if pot.kind === 'shown' && peekFx}<RevealFx grade={pot.grade} text={pot.text} tier={gradeTier(pot.grade)} />{:else}{pot.kind === 'shown' ? pot.text : potentialNotice()}{/if}</dd>
+    <dt>{L.potential}</dt><dd data-pot bind:this={potEl}>{#if pot.kind === 'shown' && peekFx}<RevealFx grade={pot.grade} text={pot.text} tier={gradeTier(pot.grade)} />{:else}{pot.kind === 'shown' ? pot.text : potentialNotice()}{/if}</dd>
     <dt>{L.peakOvr}</dt><dd>{Math.max(s.peak, ovr(s))}</dd>
     <dt>{L.trust}</dt><dd>{s.trust >= 2 ? L.trustHigh : s.trust >= 0 ? L.trustMid : L.trustLow}</dd>
     <dt>{L.contract}</dt><dd>{s.contract ? L.contractLeft({ years: s.contract.years, salary: fmtMoney(s.contract.salary) }) : lg.amateur ? L.amateur : '-'}</dd>
