@@ -1394,6 +1394,13 @@
       "when": 1798441682406,
       "tag": "0202_focus_training",
       "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "6",
+      "when": 1798787746116,
+      "tag": "0203_career_season_packs",
+      "breakpoints": true
     }
   ]
 }

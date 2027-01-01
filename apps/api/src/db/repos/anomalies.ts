@@ -12,6 +12,7 @@ import {
 } from './firstsMutations.js';
 import { appMeta, careers } from '../schema.js';
 import { sweepFarmedPotential } from './potentialAudit.js';
+import { packedSeasonsSql } from './seasonPacks.js';
 
 // 비정상 기록 정기 점검(매일 cron, 운영자 화면). 서버가 이미 받아 둔 시즌 기록만으로 게임에서 나올 수 없는 흐름을 찾는다.
 // 확실한 것(숨김)과 애매한 것(검토)을 나눈다 — 자동으로 내리는 건 사람이 낼 수 없는 값뿐이고, 정상 선수일 수도 있는 높은
@@ -92,24 +93,34 @@ async function findAnomalies(d1: D1Database, since: string, ids?: string[]): Pro
   }
   const found: Found = new Map();
   const columns = COLUMNS;
-  const [seasons, legends] = await Promise.all([
+  const scan = (source: string, binds: unknown[]) =>
     d1
       .prepare(
         `WITH s AS (
            SELECT career_id, age, ovr, ovr - LAG(ovr) OVER (PARTITION BY career_id ORDER BY year) AS jump
-           FROM career_seasons
-           ${ids ? `WHERE career_id IN (SELECT value FROM json_each(?))` : since ? `WHERE career_id IN (SELECT DISTINCT career_id FROM career_seasons WHERE created_at >= ?)` : ''}
+           FROM ${source}
          )
          SELECT ${columns}, s.age, s.ovr, s.jump FROM s JOIN careers c ON c.id = s.career_id
          WHERE s.jump >= ? OR (s.age < ? AND s.ovr > ?)`,
       )
-      .bind(
-        ...(ids ? [JSON.stringify(ids)] : since ? [since] : []),
-        ANOMALY.jump,
-        CAPPED_BELOW_AGE,
-        LOWEST_CAP,
-      )
-      .all<Info & { age: number; ovr: number; jump: number | null }>(),
+      .bind(...binds, ANOMALY.jump, CAPPED_BELOW_AGE, LOWEST_CAP);
+  const scans = [
+    scan(
+      `career_seasons ${ids ? `WHERE career_id IN (SELECT value FROM json_each(?))` : since ? `WHERE career_id IN (SELECT DISTINCT career_id FROM career_seasons WHERE created_at >= ?)` : ''}`,
+      ids ? [JSON.stringify(ids)] : since ? [since] : [],
+    ),
+  ];
+  // T-11-1015 전부 훑을 때만 묶인 선수도 본다(한 batch라 그 사이에 묶여도 빠지지 않는다). 매일 점검은 새 시즌이 올라온 커리어만
+  // 보는데, 묶인 선수는 새 시즌이 오면 줄로 풀린다.
+  if (!since)
+    scans.push(
+      scan(
+        `(${packedSeasonsSql(['year', 'age', 'ovr'], ids ? 'p.career_id IN (SELECT value FROM json_each(?))' : '')})`,
+        ids ? [JSON.stringify(ids)] : [],
+      ),
+    );
+  const [seasons, legends] = await Promise.all([
+    d1.batch<Info & { age: number; ovr: number; jump: number | null }>(scans),
     since
       ? undefined
       : d1
@@ -119,7 +130,7 @@ async function findAnomalies(d1: D1Database, since: string, ids?: string[]): Pro
           .bind(...(ids ? [JSON.stringify(ids)] : []), ANOMALY.legend)
           .all<Info>(),
   ]);
-  for (const r of seasons.results)
+  for (const r of seasons.flatMap((x) => x.results))
     for (const reason of seasonReasons(r.age, r.ovr, r.jump)) note(found, r, reason);
   for (const r of legends?.results ?? []) note(found, r, 'legend');
   return found;

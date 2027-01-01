@@ -44,7 +44,7 @@ import {
   publishCareerNames,
   putRetirement,
   seasonOvrQuery,
-  storedSeasonsQuery,
+  storedSeasonsQueries,
   updateRetired,
   updateRetiredLook,
   retiredLookPolicy,
@@ -64,6 +64,7 @@ import { offerRetiredBest11 } from '../db/repos/best11.js';
 import { refreshOwnerTitles } from '../db/repos/ownerTitles.js';
 import { refreshAfterChange } from '../team/ownerAchievements.js';
 import { recordFirsts } from './firsts.js';
+import { decodeSeasonPack, seasonPacksQuery } from '../db/repos/seasonPacks.js';
 import { exceedsOvrCap, growthTampered } from '../db/repos/anomalies.js';
 import { farmedOnUpload } from '../db/repos/potentialAudit.js';
 import { judgeRetirement } from './retiredNumbers.js';
@@ -288,15 +289,22 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
     // T-11-468 지운 버린 커리어의 흔적도 같은 왕복으로 읽는다(다시 만들 때 주인 · 처음 서비스 시즌).
     // T-11-860e 내 길드(주간 미션 세기용, 기본 키 한 줄)도 같은 왕복으로.
     // 이 시즌이 이미 있었는지(미션은 처음 올라온 시즌만 센다)도 같은 왕복으로.
-    const [[headRow], [prevRow], [pruned], [guildMember], [sameRow]] = await db.batch([
+    // T-11-1015 은퇴한 지 오래된 선수의 묶음도 같은 왕복으로(기본 키 한 줄, 대개 없다).
+    const [[headRow], [prevRow], [pruned], [guildMember], [sameRow], [pack]] = await db.batch([
       careerHeadQuery(db, careerId),
       seasonOvrQuery(db, careerId, year - 1),
       prunedCareerQuery(db, careerId),
       guildMemberQuery(db, session.profileId),
       seasonOvrQuery(db, careerId, year),
+      seasonPacksQuery(db, [careerId]),
     ]);
     const head = assertOwnable(headRow, session.profileId);
     if (!head && pruned && pruned.profileId !== session.profileId) throw careerOwnerMismatch();
+    // T-11-1015 이미 묶인 시즌이면 아무것도 쓰지 않고 받은 것으로 답한다(은퇴 뒤에는 시즌을 고치지 않는다). 없던 연도면 아래
+    // 저장이 묶음을 줄로 풀고 넣는다.
+    const packed = pack ? decodeSeasonPack(pack, ['year', 'ovr']) : [];
+    if (head && packed.some((s) => s.year === year))
+      return ok(c, CareerUpsertResponseSchema, { careerId, year, status: head.status });
     await enforceUploadLimit(
       c,
       'CAREER_SEASON',
@@ -318,7 +326,8 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
     // T-11-097 시즌 중간에 세이브를 고쳐 올린 OVR도 성장 기록으로만 보이므로 같이 숨긴다(지난 시즌 조회는 성장 기록이 올 때만).
     const { growth } = body.season;
     const overCap = exceedsOvrCap(body.season.age, body.season.ovr);
-    const prevOvr = growth && !overCap ? (prevRow?.ovr ?? null) : null;
+    const prevSeason = prevRow ?? packed.find((s) => s.year === year - 1);
+    const prevOvr = growth && !overCap ? (prevSeason?.ovr ?? null) : null;
     // T-11-462 처음 올라오는 높은 잠재력 선수는 구단주가 후보를 조작해 모은 것인지 같이 본다(높은 잠재력일 때만 조회).
     const hide =
       overCap ||
@@ -349,6 +358,7 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
         adsJson: body.ads && JSON.stringify(body.ads),
         hide,
         now,
+        mayBePacked: head?.status === 'retired',
         ...(!head && pruned && { serviceSeason: pruned.serviceSeason }),
       },
       !hide,
@@ -379,9 +389,9 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
 
     // T-11-276 응답 전에 필요한 읽기를 한 왕복으로. 은퇴 PUT은 D1 왕복 수가 그대로 응답 시간이라(쿼리 자체는 1ms 아래)
     // 커리어 머리·받아 둔 시즌·활성 밸런스·구단명 커스텀(결번 심사용)을 한 batch로 받고, 뒤의 판정은 나란히 돌린다.
-    const [[career], seasonRows, [balanceRow], customRows, [guildMember]] = await db.batch([
+    const [[career], seasonRows, packs, [balanceRow], customRows, [guildMember]] = await db.batch([
       careerHeadQuery(db, careerId),
-      storedSeasonsQuery(db, [careerId]),
+      ...storedSeasonsQueries(db, [careerId]),
       activeBalanceQuery(db),
       clubsJsonQuery(db, [session.profileId]),
       guildMemberQuery(db, session.profileId),
@@ -436,7 +446,7 @@ export function registerCareerRoutes(app: Hono<AppEnv>): void {
       ),
     ]);
 
-    const seasons = groupStoredSeasons(seasonRows).get(careerId) ?? [];
+    const seasons = groupStoredSeasons(seasonRows, packs).get(careerId) ?? [];
     let written;
     // T-11-860 레전드 · 아이콘 등급 첫 은퇴는 길드 방에 알림 줄로 올린다.
     let legendTier: 'legend' | 'icon' | null = null;

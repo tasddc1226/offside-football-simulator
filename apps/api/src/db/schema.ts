@@ -850,6 +850,24 @@ export const careerSeasons = sqliteTable(
 );
 
 /**
+ * T-11-1015 은퇴한 지 오래된 선수의 시즌 기록 묶음. 한 선수의 시즌은 career_seasons 줄과 이 표의 한 줄 가운데 한쪽에만 있다.
+ * seasons · signals의 형식과 읽기 · 풀기는 모두 `repos/seasonPacks.ts`에 있다. career_seasons를 읽을 때는 그 함수를 쓴다.
+ * 묶는 작업은 아직 없다(docs/tracking/career-season-pack-plan.md 2단계). 그 전까지 이 표는 비어 있다.
+ */
+export const careerSeasonPacks = sqliteTable('career_season_packs', {
+  careerId: text('career_id')
+    .primaryKey()
+    .references(() => careers.id, { onDelete: 'cascade' }),
+  /** 묶은 시즌 수. */
+  n: integer('n').notNull(),
+  /** 시즌별 배열의 배열(연도 순). */
+  seasons: text('seasons').notNull(),
+  /** 자동 플레이 판정에 쓰는 조작 요약 합계(SignalTotals JSON). 조작 요약이 없던 선수는 NULL. */
+  signals: text('signals'),
+  packedAt: text('packed_at').notNull(),
+});
+
+/**
  * T-11-207 시즌 업로드의 측정 기록(선택 로그·성장 기록). 게임·기록·부정 판정에서 읽지 않는다.
  * career_seasons 행 안에서 열만 비우면 빈 자리가 페이지에 남아 D1 파일이 계속 커진다. 여기에 업로드마다 한 행씩
  * 덧붙이고(id = 올라온 순서), 5분 cron이 7일 지난 행을 R2로 올린 뒤 오래된 순서대로 통째로 지운다 — 빈 페이지는 새 행이

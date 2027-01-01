@@ -3,9 +3,10 @@ export { hideCareerStatements, setMeta } from './firstsMutations.js';
 import type { FirstsResponse } from '@offside/contracts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../client.js';
-import { blockingReasons } from './automation.js';
+import { blockingReasons, blockingReasonsOf, type SignalTotals } from './automation.js';
 import { autoHideCareer } from './automationEnforcement.js';
 import { runBatch } from './batch.js';
+import { seasonPacksQuery, seasonRowsQuery, withPacked } from './seasonPacks.js';
 import {
   appMeta,
   careers,
@@ -81,24 +82,26 @@ export function upsertRecord(db: Db, r: RecordClaim, repair = false) {
 const chunks = <T>(xs: T[], n = IN_CHUNK): T[][] =>
   Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
-const seasonColumns = {
-  careerId: careerSeasons.careerId,
-  year: careerSeasons.year,
-  age: careerSeasons.age,
-  club: careerSeasons.club,
-  league: careerSeasons.league,
-  apps: careerSeasons.apps,
-  goals: careerSeasons.goals,
-  assists: careerSeasons.assists,
-  cs: careerSeasons.cs,
-  caps: careerSeasons.caps,
-  rating: careerSeasons.rating,
-  ovr: careerSeasons.ovr,
-  honorsJson: careerSeasons.honorsJson,
-  mil: careerSeasons.mil,
-  createdAt: careerSeasons.createdAt,
-};
-type SeasonRow = Pick<typeof careerSeasons.$inferSelect, keyof typeof seasonColumns>;
+const SEASON_FIELDS = [
+  'year',
+  'age',
+  'club',
+  'league',
+  'apps',
+  'goals',
+  'assists',
+  'cs',
+  'caps',
+  'rating',
+  'ovr',
+  'honorsJson',
+  'mil',
+  'createdAt',
+] as const;
+type SeasonRow = Pick<
+  typeof careerSeasons.$inferSelect,
+  'careerId' | (typeof SEASON_FIELDS)[number]
+>;
 
 export function honorsOf(json: string): string[] {
   try {
@@ -234,12 +237,19 @@ async function claimStatements(db: Db, list: SeasonCareer[], repair = false) {
 /** 공개 순위에서 뺀(자동 플레이로 판정된) 커리어는 기록을 쥘 수 없다. */
 const shown = (careerId: string) => and(eq(careers.id, careerId), eq(careers.hidden, 0));
 
-// 시즌 저장 배치의 끝에서 읽으면 같은 트랜잭션의 최신 판정 근거를 별도 왕복 없이 얻는다.
+// 시즌 저장 배치의 끝에서 읽으면 같은 트랜잭션의 최신 판정 근거를 별도 왕복 없이 얻는다. 시즌 줄만 읽는다: 저장 배치는 묶인
+// 선수를 먼저 풀어(T-11-1015) 그 시점에 묶음이 없다. 그 밖에서는 seasonPacksQuery를 함께 보낸다.
 export function firstsQueries(db: Db, careerId: string) {
   return [
     db.select(careerColumns).from(careers).where(shown(careerId)),
     db
-      .select({ ...seasonColumns, signalsJson: careerSeasons.signalsJson })
+      .select({
+        ...(Object.fromEntries(SEASON_FIELDS.map((f) => [f, careerSeasons[f]])) as {
+          [K in (typeof SEASON_FIELDS)[number]]: (typeof careerSeasons)[K];
+        }),
+        careerId: careerSeasons.careerId,
+        signalsJson: careerSeasons.signalsJson,
+      })
       .from(careerSeasons)
       .where(eq(careerSeasons.careerId, careerId)),
   ] as const;
@@ -262,17 +272,22 @@ export async function recordCareerFirsts(
     prefetched?: FirstsSnapshot | undefined;
   } = {},
 ): Promise<boolean> {
-  const [cs, rows] = legendOnly
+  const [cs, rows, packs = []] = legendOnly
     ? [await db.select(careerColumns).from(careers).where(shown(careerId)), []]
-    : (prefetched ?? (await db.batch([...firstsQueries(db, careerId)])));
-  const [career] = toCareers(cs, rows);
+    : (prefetched ??
+      (await db.batch([...firstsQueries(db, careerId), seasonPacksQuery(db, [careerId])])));
+  const [career] = toCareers(cs, withPacked(rows, packs, SEASON_FIELDS));
   if (!career) return false;
   // 방금 올라온 시즌까지 모은 신호가 자동 플레이로 확실하면 기록을 쥐지 못하게 뺀다(모든 시즌 업로드가 여기를 지난다).
-  const reasons = blockingReasons(rows.map((r) => r.signalsJson));
+  const reasons = packs[0]
+    ? packs[0].signals
+      ? blockingReasonsOf(JSON.parse(packs[0].signals) as SignalTotals)
+      : []
+    : blockingReasons(rows.map((r) => r.signalsJson));
   if (
     automaticHiding &&
     reasons.length &&
-    (await autoHideCareer(db, careerId, reasons, rows.length, 'upload', Date.now()))
+    (await autoHideCareer(db, careerId, reasons, career.seasons.length, 'upload', Date.now()))
   )
     return true;
   const statements = await claimStatements(db, [career]);
@@ -283,11 +298,12 @@ export async function recordCareerFirsts(
 // Re-evaluate just the restored/corrected player. Vacating a changed holding queues
 // that exact slot via trigger; unchanged holdings keep their original tie priority.
 export async function rejudgeCareer(db: Db, id: string, seq: number) {
-  const [cs, rows] = await db.batch([
+  const [cs, rows, packs] = await db.batch([
     db.select(careerColumns).from(careers).where(shown(id)),
-    db.select(seasonColumns).from(careerSeasons).where(eq(careerSeasons.careerId, id)),
+    seasonRowsQuery(db, [id], SEASON_FIELDS),
+    seasonPacksQuery(db, [id]),
   ]);
-  const [career] = toCareers(cs, rows);
+  const [career] = toCareers(cs, withPacked(rows, packs, SEASON_FIELDS));
   const acknowledge = db.delete(firstsRepairs).where(eq(firstsRepairs.seq, seq));
   if (!career) {
     await acknowledge;
@@ -323,14 +339,15 @@ export async function readFirstsPage(db: Db, cursor: number, size: number, seaso
     .where(where)
     .orderBy(sql`rowid`)
     .limit(size);
-  const [cs, rows] = await db.batch([
+  const [cs, rows, packs] = await db.batch([
     db
       .select({ ...careerColumns, rowid: sql<number>`rowid` })
       .from(careers)
       .where(where)
       .orderBy(sql`rowid`)
       .limit(size),
-    db.select(seasonColumns).from(careerSeasons).where(inArray(careerSeasons.careerId, ids)),
+    seasonRowsQuery(db, ids, SEASON_FIELDS),
+    seasonPacksQuery(db, ids),
   ]);
   const versions = JSON.stringify(cs.map((c) => [c.id, c.revision]));
   // If the strongest candidate disappeared while we computed the page, retry the page
@@ -338,7 +355,11 @@ export async function readFirstsPage(db: Db, cursor: number, size: number, seaso
   const unchanged = sql`NOT EXISTS (SELECT 1 FROM json_each(${versions}) j
     LEFT JOIN careers c ON c.id=json_extract(j.value,'$[0]')
     WHERE c.id IS NULL OR c.hidden<>0 OR c.firsts_revision<>json_extract(j.value,'$[1]'))`;
-  return { careers: toCareers(cs, rows), last: cs.at(-1)?.rowid ?? cursor, unchanged };
+  return {
+    careers: toCareers(cs, withPacked(rows, packs, SEASON_FIELDS)),
+    last: cs.at(-1)?.rowid ?? cursor,
+    unchanged,
+  };
 }
 
 /** 다시 훑는 중이면 다음 한 조각(chunk명)을 판정한다. 무언가 했으면 true. */

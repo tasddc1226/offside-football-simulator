@@ -21,10 +21,14 @@ import { newId } from '../ids.js';
 import { retryTransientWrite } from '../retry.js';
 import { cardPublicName } from '../cardName.js';
 import { FOCUS_CLEAR } from './focusTraining.js';
+import { seasonsOfSql } from './seasonPacks.js';
 
 /** 프로 시즌(병역 · 고교 · 대학 제외) 조건. 클럽 id가 없는 옛 시즌은 리그 이름으로 거른다. */
 const PRO_SEASON = `s.mil = 0 AND coalesce(s.club_id, '') NOT LIKE 'hs-%' AND coalesce(s.club_id, '') NOT LIKE 'uni-%'
   AND s.league NOT IN ('고교 리그', 'U리그 (대학)')`; // i18n-ignore 저장값(리그 이름)
+
+/** 은퇴한 지 오래된 선수는 시즌이 묶음에 있다(T-11-1015). */
+const SEASONS = seasonsOfSql(['club', 'clubId', 'league', 'mil'], '?1');
 
 /** 감독 시작값의 재료(은퇴 요약 + 시즌 수 · 구단 수). 옛 기록이라 모르는 값은 0 · null. */
 export async function managerOriginOf(db: Db, careerId: string): Promise<ManagerOrigin | null> {
@@ -32,10 +36,9 @@ export async function managerOriginOf(db: Db, careerId: string): Promise<Manager
     .prepare(
       `SELECT k.pos, k.dpos, k.peak, k.legend_score legendScore, c.apps, c.trophies, c.caps, c.retire_age retireAge,
               k.nation,
-              (SELECT count(*) FROM career_seasons s WHERE s.career_id = k.career_id AND ${PRO_SEASON}) seasons,
-              (SELECT count(DISTINCT coalesce(s.club_id, s.club)) FROM career_seasons s
-                WHERE s.career_id = k.career_id AND ${PRO_SEASON}) clubs
-         FROM cards k LEFT JOIN careers c ON c.id = k.career_id WHERE k.career_id = ?`,
+              (SELECT count(*) FROM (${SEASONS}) s WHERE ${PRO_SEASON}) seasons,
+              (SELECT count(DISTINCT coalesce(s.club_id, s.club)) FROM (${SEASONS}) s WHERE ${PRO_SEASON}) clubs
+         FROM cards k LEFT JOIN careers c ON c.id = k.career_id WHERE k.career_id = ?1`,
     )
     .bind(careerId)
     .first<Record<string, number | string | null>>();

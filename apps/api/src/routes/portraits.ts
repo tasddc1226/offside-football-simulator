@@ -26,6 +26,7 @@ import {
   restoreTrash,
   expirePortraits,
   firstPortrait,
+  HAS_SEASON,
   memberPortraits,
   reservePortrait,
   library,
@@ -105,7 +106,7 @@ export function registerPortraitRoutes(app: Hono<AppEnv>) {
       `SELECT 1 WHERE
       NOT EXISTS(SELECT 1 FROM portrait_renders WHERE profile_id=?1)
       AND EXISTS(SELECT 1 FROM careers c WHERE c.profile_id=?1
-        AND EXISTS(SELECT 1 FROM career_seasons s WHERE s.career_id=c.id))`,
+        AND ${HAS_SEASON})`,
     )
       .bind(id)
       .first();

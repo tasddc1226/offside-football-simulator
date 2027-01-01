@@ -32,6 +32,7 @@ export const EXPECTED_TABLES = Object.freeze([
   'cards',
   'careers',
   'career_seasons',
+  'career_season_packs',
   'career_activity',
   'career_reminder_outcomes',
   'chat_mutes',

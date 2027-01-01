@@ -10,12 +10,15 @@ export const memberPortraits = (db: D1Database, now: string, owner?: string) =>
     )
     .bind(month(now), now, ...(owner ? [owner] : []));
 
+/** 시즌을 하나라도 올린 커리어(c)인가. 은퇴한 지 오래된 선수는 시즌이 묶음에 있다(T-11-1015). */
+export const HAS_SEASON = `(EXISTS(SELECT 1 FROM career_seasons s WHERE s.career_id=c.id)
+    OR EXISTS(SELECT 1 FROM career_season_packs s WHERE s.career_id=c.id))`;
 export const firstPortrait = (db: D1Database, id: string) =>
   db
     .prepare(
       `INSERT OR IGNORE INTO portrait_grants(profile_id,period,qty)
   SELECT ?1,'first',1 WHERE EXISTS(SELECT 1 FROM careers c WHERE c.profile_id=?1
-  AND EXISTS(SELECT 1 FROM career_seasons s WHERE s.career_id=c.id))`,
+  AND ${HAS_SEASON})`,
     )
     .bind(id);
 

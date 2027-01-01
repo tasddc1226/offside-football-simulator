@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, sql, type SQL } from 'drizzle-orm';
 import {
   ACHIEVEMENT_EUROPEAN_LEAGUES,
   GAME_CENTER_WEEKLY_START,
@@ -11,8 +11,9 @@ import {
 } from '@offside/contracts/game-center';
 import { NATIONAL_WINS } from '@offside/contracts/nations';
 import type { Db } from '../client.js';
-import { careers, careerSeasons } from '../schema.js';
+import { careers, careerSeasonPacks, careerSeasons } from '../schema.js';
 import { isPublicRetired, retiredLiteral } from './careers.js';
+import { packedCell } from './seasonPacks.js';
 
 /** One indexed owner scan across seasons. No player details, R2 reads or per-career queries. */
 async function loadProgress(
@@ -33,18 +34,27 @@ async function loadProgress(
     NATIONAL_WINS.map((name) => sql`${name}`),
     sql`, `,
   );
+  const hasNational = (honors: SQL) => sql`exists (
+    select 1 from json_each(case when json_valid(${honors}) then ${honors} else '[]' end) as honor
+    where honor.value in (${nationalNames})
+  )`;
   const [row] = await db
     .select({
       legendScore: sql<
         number | null
       >`max(case when ${isPublicRetired} then ${careers.legendScore} end)`,
       retired: sql<number>`coalesce(max(1), 0)`,
-      europe: sql<number>`coalesce(max(${inArray(careerSeasons.league, ACHIEVEMENT_EUROPEAN_LEAGUES)}), 0)`,
-      national: sql<number>`coalesce(max(exists (
-        select 1 from json_each(case when json_valid(${careerSeasons.honorsJson})
-          then ${careerSeasons.honorsJson} else '[]' end) as honor
-        where honor.value in (${nationalNames})
-      )), 0)`,
+      // T-11-1015 은퇴한 지 오래된 선수는 시즌이 묶음 한 줄에 있다. 줄과 묶음을 저마다 보고 하나라도 맞으면 달성이다.
+      europe: sql<number>`coalesce(max(${inArray(careerSeasons.league, ACHIEVEMENT_EUROPEAN_LEAGUES)}), 0)
+        or coalesce(max(exists (
+          select 1 from json_each(${careerSeasonPacks.seasons}) as j
+          where ${inArray(sql.raw(packedCell('league')), ACHIEVEMENT_EUROPEAN_LEAGUES)}
+        )), 0)`,
+      national: sql<number>`coalesce(max(${hasNational(sql`${careerSeasons.honorsJson}`)}), 0)
+        or coalesce(max(exists (
+          select 1 from json_each(${careerSeasonPacks.seasons}) as j
+          where ${hasNational(sql.raw(packedCell('honorsJson')))}
+        )), 0)`,
       ballon: sql<number>`coalesce(max(${careers.ballon} > 0), 0)`,
       goals: sql<number | null>`max(case when ${isPublicRetired} then ${careers.goals} end)`,
       assists: sql<number | null>`max(case when ${isPublicRetired} then ${careers.assists} end)`,
@@ -61,6 +71,8 @@ async function loadProgress(
     })
     // Public HOF predicates otherwise tempt SQLite into a global score-index scan.
     .from(sql`${careers} INDEXED BY careers_profile_status_legend_idx`)
+    // 묶음을 먼저 붙여 커리어마다 한 번만 찾는다.
+    .leftJoin(careerSeasonPacks, eq(careerSeasonPacks.careerId, careers.id))
     .leftJoin(careerSeasons, eq(careerSeasons.careerId, careers.id))
     .where(
       and(
