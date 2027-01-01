@@ -296,6 +296,7 @@ function rollInjury(s: GameState, rd: number): string | null {
   if (!chance(ip)) return null;
   const big = chance(BAL.bigInjuryShare);
   s.injury = big ? ri(8, 18) : ri(1, 5);
+  if (big) s.fin?.inj.push({ y: s.year, n: s.injury });
   return L.hlInjury({ rd, big, n: s.injury });
 }
 

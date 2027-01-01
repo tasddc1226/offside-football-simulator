@@ -18,7 +18,8 @@ const CAREERS = 32;
 function stateHash(s: GameState): string {
   return createHash('sha256')
     .update(
-      JSON.stringify({ ...s, cid: '' }, (_, v: unknown) =>
+      // fin(T-11-992 결말 기록)은 게임 계산이 읽지 않는 기록이라 뺀다. 이 칸이 생겨도 나머지가 그대로인지 본다.
+      JSON.stringify({ ...s, cid: '', fin: undefined }, (_, v: unknown) =>
         typeof v === 'number' && !Number.isInteger(v) ? Number(v.toPrecision(10)) : v,
       ),
     )

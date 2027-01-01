@@ -58,7 +58,7 @@ export const analytics = {
     adapter?.analytics.start(s, previous, via),
   play: (s: Career, firstAction = false) => adapter?.analytics.play(s, firstAction),
   firstSeason: (s: Career) => adapter?.analytics.firstSeason(s),
-  retire: (s: Career) => adapter?.analytics.retire(s),
+  retire: (s: Career, ending?: string) => adapter?.analytics.retire(s, ending),
 };
 /**
  * T-11-792 로그인 시도 · 이번 시즌 팀 저장 · 따라가기 안내 단계(@offside/app-core/funnelEvents, 앱과 같은 이벤트).

@@ -54,6 +54,7 @@ import { FilmBackdrop, FilmPill, FText, H2, Kicker, useFilm } from './film';
 import { gradeTier } from '@offside/app-core/reveal';
 import { loadKey, saveKey } from '@offside/game/storage';
 import { RevealGrade } from '../../components/RevealFx';
+import { CareerEnding } from './CareerEnding';
 import { LateCredits } from './LateCredits';
 import { tn } from '@offside/game/i18n/names';
 import { NATION_BY_CODE, flagOf } from '@offside/contracts/nations';
@@ -334,6 +335,7 @@ export function LegendReport({
                 </FilmPill>
               ) : null}
             </Pop>
+            {d ? <CareerEnding v={v} fresh={!!fresh} playing={playing} /> : null}
             {clubs.length ? (
               <Pop on={playing} delay={1500} style={{ marginTop: 8 }}>
                 <View

@@ -152,7 +152,10 @@ describe('report conversion parity (R6)', () => {
       const actions = createGameActions(host);
       await Promise.all([actions.advance(), actions.advance()]);
       expect({
-        stateHash: createHash('sha256').update(JSON.stringify(s)).digest('hex'),
+        // fin(결말 기록)은 게임 계산이 읽지 않는 기록 전용 칸이라 뺀다(golden.test.ts와 같다).
+        stateHash: createHash('sha256')
+          .update(JSON.stringify({ ...s, fin: undefined }))
+          .digest('hex'),
         rng: getActiveRng().getState(),
         report: state.report,
         calls,

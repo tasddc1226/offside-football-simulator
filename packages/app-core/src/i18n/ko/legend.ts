@@ -12,6 +12,8 @@ const ko = {
   scoreMore: '자세히',
   scoreMoreLabel: '레전드 점수 구성 자세히 보기',
   worth: '은퇴 가치',
+  /** 방금 은퇴한 화면. 전체 개수는 적지 않는다(드문 엔딩은 수천 커리어에 한 번이다). */
+  endingsSeen: (p: { n: number }) => `지금까지 본 엔딩 ${p.n}가지`,
   clubsLabel: '거쳐 간 구단',
   peakValue: (p: { value: string; season: string; club: string }) =>
     `최고 몸값 ${p.value} · ${p.season} ${p.club}`,

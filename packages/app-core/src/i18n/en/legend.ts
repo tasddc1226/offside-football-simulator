@@ -10,6 +10,7 @@ export const legend: Translation<LegendMsgs> = {
   scoreMore: 'Details',
   scoreMoreLabel: 'See Legend Score breakdown',
   worth: 'Retirement value',
+  endingsSeen: (p) => `${p.n} ${p.n === 1 ? 'ending' : 'endings'} seen so far`,
   clubsLabel: 'Clubs',
   peakValue: (p) => `Peak value ${p.value} · ${p.season} ${p.club}`,
   peakOvr: (p) => `Peak OVR ${p.peak}`,

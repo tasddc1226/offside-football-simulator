@@ -163,3 +163,23 @@ test('T-11-439 은퇴 리포트 맨 위 점수는 한국어 라벨이고, 자세
   await expect(more).toHaveAttribute('open', '');
   await expect(more.locator('summary')).toBeInViewport();
 });
+
+test('T-11-992 은퇴 리포트에 엔딩 이름과 문장이 나온다', async ({ page }) => {
+  await seed(page);
+  const ending = page.locator('[data-legend-ending]');
+  await expect(ending.locator('h2')).not.toBeEmpty();
+  await expect(ending.locator('p')).toContainText('맨체스터 스카이블루');
+  // 방금 은퇴한 화면이 아니면 본 엔딩 수는 없다.
+  await expect(page.locator('[data-endings-seen]')).toHaveCount(0);
+});
+
+test('T-11-992 엔딩 문구를 못 받아도 은퇴 리포트와 공유 이미지는 나온다', async ({ page }) => {
+  await page.route(/gEndings/, (r) => r.abort());
+  await seed(page);
+  await expect(page.locator('[data-credit="finale"]')).toBeAttached();
+  await expect(page.locator('.film-score span')).toHaveText('레전드 점수');
+  await expect(page.locator('[data-legend-ending]')).toHaveCount(0);
+  // 공유 카드는 엔딩 없이도 만들어진다.
+  await page.locator('[data-act="share-image-make"]').click();
+  await expect(page.locator('[data-share-image-preview]')).toBeVisible();
+});

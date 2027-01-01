@@ -17,12 +17,16 @@ import { acceptOption, endSeason } from './season.js';
 // T-10-046: 저장본 마이그레이션. 지금 형식의 저장본은 그대로 두고, 옛 형식은 빠진 필드를 채운다.
 // 저장 형식을 바꾸면 여기에 그 이전 형식의 사례를 더한다.
 
-const current = (): GameState => structuredClone(fixture) as unknown as GameState;
+const current = (): GameState => ({
+  ...(structuredClone(fixture) as unknown as GameState),
+  fin: { from: 18, inj: [] },
+});
 
 /** 지금 저장본에서 형식 도입 순서대로 필드를 뺀 옛 저장본. */
 function legacy(edit: (g: Record<string, unknown>) => void = () => {}): GameState {
   const g = current() as unknown as Record<string, unknown>;
-  for (const k of ['rng', 'sub', 'seasonStartSub', 'bloom', 'halves', 'cid', 'titles']) delete g[k];
+  for (const k of ['rng', 'sub', 'seasonStartSub', 'bloom', 'halves', 'cid', 'titles', 'fin'])
+    delete g[k];
   edit(g);
   return g as unknown as GameState;
 }
@@ -45,6 +49,20 @@ describe('migrateSave (T-10-046)', () => {
     migrateSave(s);
     expect(s).not.toHaveProperty('celebrations');
     expect(s.pending).toEqual({ type: 'seasonEnd' });
+  });
+  it('결말 기록(fin)이 없는 진행 중 저장은 지금 나이부터 세고, 은퇴한 저장은 비워 둔다 (T-11-992)', () => {
+    const s = current();
+    delete s.fin;
+    const old = structuredClone(s);
+    migrateSave(s);
+    expect(s.fin).toEqual({ from: s.age, inj: [] });
+    const kept = { from: 18, inj: [{ y: 2030, n: 12 }], refuse: 2031 };
+    s.fin = structuredClone(kept);
+    migrateSave(s);
+    expect(s.fin).toEqual(kept);
+    old.retired = true;
+    migrateSave(old);
+    expect(old.fin).toBeUndefined();
   });
   it('preserves drawn winger offers and leaves older careers outside the playtest', () => {
     const s = current();

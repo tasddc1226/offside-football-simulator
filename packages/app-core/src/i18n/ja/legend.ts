@@ -9,6 +9,7 @@ export const legend: Translation<LegendMsgs> = {
   scoreMore: '詳しく',
   scoreMoreLabel: 'レジェンドスコアの内訳を詳しく見る',
   worth: '引退時の価値',
+  endingsSeen: (p) => `これまでに見た結末 ${p.n}種類`,
   clubsLabel: '所属クラブ',
   peakValue: (p) => `最高市場価値 ${p.value} · ${p.season} ${p.club}`,
   peakOvr: (p) => `最高OVR ${p.peak}`,

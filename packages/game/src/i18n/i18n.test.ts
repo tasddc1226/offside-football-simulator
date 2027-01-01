@@ -16,7 +16,8 @@ import { zh } from './zh/index.js';
 const HANGUL = /[가-힣]/;
 const files = readdirSync(new URL('./ko', import.meta.url))
   .filter((f) => f.endsWith('.ts'))
-  .map((f) => f.slice(0, -3));
+  .map((f) => f.slice(0, -3))
+  .filter((f) => f !== 'gEndings'); // 따로 불러오는 사전. 짝은 endings/endings.test.ts가 본다.
 // T-11-140 일본어(ja) · T-11-553 번체 중국어(zh)도 영어와 같은 검사를 받는다.
 const LANGS = [
   ['en', en],

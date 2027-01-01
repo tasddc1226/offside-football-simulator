@@ -534,6 +534,11 @@ export interface GameState {
   /** T-11-735 명품 경매(auction.ts). 기능 전 저장·사지 않은 커리어엔 없다. */
   auction?: AuctionState | undefined;
   retired: boolean;
+  /**
+   * T-11-992 결말 기록. 은퇴할 때 은퇴 상세(LegendSnapshot.fin)로 옮길 뿐, 게임 계산은 읽지 않는다. from은 세기 시작한 나이로,
+   * 이 칸이 생기기 전에 시작한 커리어는 업데이트 때의 나이다(그 전의 부상 · 거절은 모른다).
+   */
+  fin?: { from: number; inj: { y: number; n: number }[]; refuse?: number } | undefined;
   chains: ChainEvent[];
   story: Record<string, StoryState>;
   storyLog: { year: number; key: string; name: string; ending: string }[];

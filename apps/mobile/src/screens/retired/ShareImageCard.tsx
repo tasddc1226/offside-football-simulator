@@ -34,7 +34,9 @@ import { pickedTitles, rnResults } from '../../store';
 import { Btn } from '../../ui/Btn';
 import { Card } from '../../ui/Card';
 import { Txt } from '../../ui/Txt';
+import { useEndingsReady } from './CareerEnding';
 import { ShareCardView } from './ShareCardView';
+import { endingOf } from '@offside/app-core/careerEnding';
 import { shareText as L } from '@offside/app-core/i18n/ko/share';
 
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
@@ -53,13 +55,19 @@ export function ShareImageCard({ v }: { v: LegendView }) {
   const [include, setInclude] = useState(false);
   const [gold, setGold] = useState(false);
   const photoReady = useRef<(() => void) | null>(null);
+  // 엔딩 문구를 못 읽으면 카드는 성향 · 대표 우승 칸으로 그린다.
+  const endings = useEndingsReady();
   const data = useMemo(
     () => ({
-      ...shareCardData({ ...v, rn: rnNow as LegendView['rn'] }, titleNow),
+      ...shareCardData(
+        { ...v, rn: rnNow as LegendView['rn'] },
+        titleNow,
+        endings ? endingOf : undefined,
+      ),
       goldEdition: gold && member,
       withPhoto: include && !!portrait,
     }),
-    [v, rnNow, titleNow, gold, member, include, portrait],
+    [v, rnNow, titleNow, endings, gold, member, include, portrait],
   );
   const stale = !!shot && shot.key !== shareCardKey(data);
   const [story, setStory] = useState(false);

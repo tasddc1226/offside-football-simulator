@@ -182,7 +182,7 @@ export function createTracker(io: IO, restoredCareerId: string | null = null) {
         io.send('career_progress_milestone', { ...params, milestone_seasons: milestone });
       });
     },
-    retire(s: Career) {
+    retire(s: Career, ending?: string) {
       run(s, (l) =>
         once(l, s, 'retire', () => {
           l.next = { kind: 'after_retirement', id: s.cid, pos: s.pos, trait: s.trait };
@@ -193,6 +193,7 @@ export function createTracker(io: IO, restoredCareerId: string | null = null) {
               ? 'observed_start'
               : 'preexisting_or_unknown',
             completed_seasons_bucket: seasonBucket(s.career.length),
+            ...(ending ? { ending } : {}),
           });
         }),
       );

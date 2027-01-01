@@ -47,6 +47,7 @@ import { nationOf } from './nation.js';
 import { detectCareerHighs } from './records.js';
 import { noteMarket } from './playStyle.js';
 import { movedWithClub, promoteClub, type Promotion } from './promotion.js';
+import type { CareerFinish } from '@offside/contracts';
 import { PRESEASON_RETIRE_AT } from '@offside/contracts/service-seasons';
 import type {
   GameState,
@@ -887,6 +888,19 @@ function applyRetirement(s: GameState): number {
   return score;
 }
 
+/** T-11-992 은퇴 상세에 남길 결말 기록. 고를 팀이 없던 시장에서 은퇴했으면 noOffer다. 기록 칸이 없는 옛 커리어는 비운다. */
+function finishOf(s: GameState): CareerFinish | undefined {
+  if (!s.fin) return undefined;
+  const p = s.pending;
+  const why =
+    s.age >= retireAge(s)
+      ? 'age'
+      : p?.type === 'market' && p.m && !p.m.options.length
+        ? 'noOffer'
+        : 'own';
+  return { why, ...s.fin, inj: s.fin.inj.slice(-40) };
+}
+
 /** Entry projection has no storage effects. An explicit date supports deterministic callers. */
 export function buildHofEntry(
   s: GameState,
@@ -921,7 +935,7 @@ export function buildHofEntry(
     title: mainTitle(s)?.id,
     date: date ?? new Date().toISOString().slice(0, 10),
     id: s.cid,
-    detail: legendSnapshot(s, fitMiles(s.miles ?? [], s.career)),
+    detail: { ...legendSnapshot(s, fitMiles(s.miles ?? [], s.career)), fin: finishOf(s) },
     profile: s.peakProfile ?? peakProfileOf(s, s.peak - ovr(s)),
     pot: Math.round(truePot(s)),
     potFlow: {

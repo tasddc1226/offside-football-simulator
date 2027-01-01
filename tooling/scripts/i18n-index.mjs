@@ -10,10 +10,14 @@ const head = (lang) =>
   `// ${NAME[lang]} 사전 묶음 — 파일 이름 = ns() 이름 = export 이름 = 여기 키. ${NAME[lang]} 사용자에게만 불러온다(웹은 지연 청크).\n` +
   '// 직접 고치지 않는다: node tooling/scripts/i18n-index.mjs\n';
 
+/** 화면 하나에서만 쓰는 큰 사전 — 묶음에 넣지 않고 그 화면이 따로 불러온다(game/src/endings/load.ts). */
+const LAZY = new Set(['gEndings']);
+
 function namesIn(pkg) {
   return readdirSync(new URL(`${pkg}/src/i18n/ko/`, root))
     .filter((f) => f.endsWith('.ts') && !f.startsWith('_'))
     .map((f) => f.slice(0, -3))
+    .filter((f) => !LAZY.has(f))
     .sort();
 }
 

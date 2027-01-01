@@ -71,6 +71,7 @@ export const MOMENT_EVENTS: EventDef[] = [
             // 이번 시즌과 다음 시즌 A대표팀 소집·대회 명단에서 빠진다(다음 월드컵 예선 해에 돌아온다).
             bookSquadCall(s, 'refused');
             s.flags.natQuit = s.year + 1;
+            if (s.fin) s.fin.refuse = s.year;
             s.nat.captain = false;
             addStat(s, 'fame', 4);
             addStat(s, 'morale', 5);

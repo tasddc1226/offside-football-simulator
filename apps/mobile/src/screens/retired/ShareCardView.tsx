@@ -8,8 +8,10 @@ import {
   CARD_H,
   CARD_W,
   CLUB_ROW_TOP,
+  ENDING,
   cardBrand,
   clubRowLayout,
+  endingBlock,
   lowerBlockY,
   statsTop,
   tagline,
@@ -317,8 +319,74 @@ export function ShareCardView({
         );
       })}
 
+      {/* 엔딩 이름과 문장(성향 · 대표 우승은 아래 한 줄) — 웹 캔버스와 같은 줄 높이 */}
+      {c.ending ? (
+        <View
+          style={{
+            position: 'absolute',
+            left: PAD,
+            width: INNER,
+            top: endingBlock(c).top,
+            height: endingBlock(c).bottom - endingBlock(c).top,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text
+            style={fitLine({
+              fontFamily: DISPLAY[600],
+              fontSize: ENDING.head,
+              lineHeight: ENDING.headH,
+              letterSpacing: 6,
+              paddingLeft: 6,
+              color: C.gold,
+            })}
+          >
+            THE ENDING
+          </Text>
+          {c.ending.name ? (
+            <Text
+              numberOfLines={1}
+              style={fitLine({
+                fontSize: ENDING.name,
+                lineHeight: ENDING.nameH,
+                fontWeight: '700',
+                color: C.ink,
+              })}
+            >
+              {c.ending.name}
+            </Text>
+          ) : null}
+          <Text
+            numberOfLines={ENDING.lines}
+            lineBreakStrategyIOS="hangul-word"
+            style={fitLine({
+              fontSize: ENDING.line,
+              lineHeight: ENDING.lineH,
+              textAlign: 'center',
+              color: C.muted,
+            })}
+          >
+            {c.ending.line}
+          </Text>
+          {c.ending.note ? (
+            <Text
+              numberOfLines={1}
+              style={fitLine({
+                fontSize: ENDING.note,
+                lineHeight: ENDING.noteH,
+                fontWeight: '600',
+                color: C.ink,
+              })}
+            >
+              {c.ending.note}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
       {/* 대표 우승(성향이 없을 때) */}
-      {c.honours.length ? (
+      {!c.ending && c.honours.length ? (
         <>
           <T y={lowY} size={28} color={C.gold} display={600} gap={6}>
             {c.honoursHead ?? 'HONOURS'}
@@ -353,7 +421,7 @@ export function ShareCardView({
       ) : null}
 
       {/* 플레이 성향 */}
-      {c.style ? (
+      {!c.ending && c.style ? (
         <>
           <T y={lowY} size={28} color={C.gold} display={600} gap={6}>
             HOW I PLAYED
@@ -387,6 +455,7 @@ export function ShareCardView({
           flexDirection: 'row',
           alignItems: 'baseline',
           justifyContent: 'space-between',
+          gap: 28,
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 24, flexShrink: 1 }}>
@@ -395,6 +464,8 @@ export function ShareCardView({
           </Text>
           <Text
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.77}
             style={{ flexShrink: 1, fontSize: 26, lineHeight: 36, color: C.muted }}
           >
             {tagline()}
