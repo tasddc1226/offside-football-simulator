@@ -215,7 +215,7 @@ export function LeagueDaily({
                 gap: 8,
                 padding: 12,
                 borderWidth: 1,
-                borderColor: c.line,
+                borderColor: 'transparent',
                 borderRadius: RADIUS.md,
                 backgroundColor: c.tintFill,
               }}

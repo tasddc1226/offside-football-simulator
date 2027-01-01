@@ -5,7 +5,6 @@
 // T-11-029 시즌 탭(프리시즌 / 시즌 1…)으로 거른다 — 개막한 시즌이 둘 이상일 때만 보이고, 기본은 지금 시즌이다.
 import { FONT } from '@offside/app-core/design-tokens';
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
 import { useSnapshot } from 'valtio';
 import { appState } from '../../store';
 import { PlayerRelease } from './PlayerRelease';
@@ -27,7 +26,8 @@ import { playerName } from '@offside/app-core/format';
 import { fillGranted, openLocalLegend, openPublicLegend } from '../../game/host';
 import { HofRow, type RowStats } from '../../components/HofRow';
 import { rem } from '../../theme/type';
-import { Opt, Card, Press, Txt, Skeleton } from '../../ui';
+import { Tabs } from '../../ui/Tabs';
+import { Card, Press, Txt, Skeleton } from '../../ui';
 import { SelectField } from '../settings/parts';
 import { ownerPlayersText as L } from '@offside/app-core/i18n/ko/ownerPlayers';
 import { useRefresh } from '../../ui/refresh';
@@ -198,23 +198,17 @@ export function MyPlayers() {
             />
           ) : null}
           {source === 'account' ? (
-            <View style={{ flexDirection: 'row', gap: 8, marginVertical: 12 }}>
-              <Opt
-                style={{ flex: 1 }}
-                selected={playersView === 'records'}
-                onPress={() => (appState.playersView = 'records')}
-              >
-                <Txt>{L.records}</Txt>
-              </Opt>
-              <Opt
-                style={{ flex: 1 }}
-                selected={playersView === 'manage'}
-                testID="players-manage"
-                onPress={() => (appState.playersView = 'manage')}
-              >
-                <Txt>{L.manage}</Txt>
-              </Opt>
-            </View>
+            <Tabs
+              tabs={[
+                { key: 'records', label: L.records },
+                { key: 'manage', label: L.manage },
+              ]}
+              value={playersView}
+              label={L.menu}
+              onPick={(k) => (appState.playersView = k)}
+              testIDPrefix="players"
+              style={{ marginVertical: 12 }}
+            />
           ) : null}
           {source === 'account' && playersView === 'manage' ? (
             <PlayerRelease season={season} />

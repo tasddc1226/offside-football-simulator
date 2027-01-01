@@ -433,7 +433,7 @@ export default function Inbox() {
                   marginBottom: 8,
                   borderRadius: RADIUS.lg,
                   borderWidth: 1,
-                  borderColor: c.line,
+                  borderColor: 'transparent',
                   backgroundColor: item.readAt ? c.surface2 : c.surface,
                 }}
               >

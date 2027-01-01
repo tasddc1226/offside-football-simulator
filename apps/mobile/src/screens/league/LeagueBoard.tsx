@@ -879,7 +879,8 @@ function Rounds({
                       minHeight: 44,
                       justifyContent: 'center',
                       borderWidth: 1,
-                      borderColor: c.line,
+                      borderColor: 'transparent',
+                      backgroundColor: c.surface2,
                       borderRadius: RADIUS.sm,
                     }}
                   >

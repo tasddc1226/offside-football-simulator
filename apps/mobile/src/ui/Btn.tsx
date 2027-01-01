@@ -60,7 +60,8 @@ export function Btn({
     default: { bg: c.fill, fg: c.ink },
     primary: small ? { bg: c.tint, fg: c.onTint } : { bg: c.accent, fg: c.accentInk },
     accent: { bg: c.accent, fg: c.accentInk },
-    ghost: { bg: 'transparent', fg: c.ink },
+    // 둘째 버튼은 모두 옅은 면이다(웹 .btn). 선만 있는 버튼은 두지 않는다.
+    ghost: { bg: c.fill, fg: c.ink },
     danger: { bg: alpha(c.bad, 0.12), fg: c.bad },
     tonal: { bg: alpha(c.tint, dark ? 0.16 : 0.13), fg: c.tint },
   }[k];
@@ -74,7 +75,7 @@ export function Btn({
         {
           backgroundColor: palette.bg,
           borderWidth: 1,
-          borderColor: k === 'ghost' ? c.line : 'transparent',
+          borderColor: 'transparent',
           borderRadius: RADIUS.pill,
           minHeight: small ? SIZE.touch : SIZE.btn,
           paddingVertical: small ? 9 : 12,

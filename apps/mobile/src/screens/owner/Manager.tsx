@@ -202,7 +202,8 @@ function Chip({ title, sub }: { title: string; sub?: string | undefined }) {
         paddingHorizontal: 10,
         borderRadius: RADIUS.sm,
         borderWidth: 1,
-        borderColor: c.line,
+        borderColor: 'transparent',
+        backgroundColor: c.surface2,
       }}
     >
       <Txt bold style={small}>
@@ -739,7 +740,8 @@ export default function Manager() {
                 padding: 12,
                 borderRadius: RADIUS.md,
                 borderWidth: 1,
-                borderColor: c.line,
+                borderColor: 'transparent',
+                backgroundColor: c.surface2,
               }}
             >
               <Pop delay={300} style={{ alignSelf: 'flex-start' }}>
@@ -1155,7 +1157,8 @@ export default function Manager() {
                           padding: 12,
                           borderRadius: RADIUS.md,
                           borderWidth: 1,
-                          borderColor: c.line,
+                          borderColor: 'transparent',
+                          backgroundColor: c.surface2,
                         }}
                       >
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

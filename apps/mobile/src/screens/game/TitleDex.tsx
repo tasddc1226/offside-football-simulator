@@ -17,8 +17,7 @@ import { TitleTag } from '../../components/TitleTag';
 import { buzz, save } from '../../game/host';
 import { chooseTitle } from '@offside/app-core/playerActions';
 import { appState } from '../../store';
-import { useColors, useIsDark } from '../../theme/useColors';
-import { alpha } from '../../theme/colors';
+import { useColors } from '../../theme/useColors';
 import { DisclosureRow } from '../../ui/Disclosure';
 import { num, rem } from '../../theme/type';
 import { Card } from '../../ui/Card';
@@ -27,7 +26,6 @@ import { Txt } from '../../ui/Txt';
 
 export function TitleDex({ s }: { s: GameState }) {
   const c = useColors();
-  const selColor = useIsDark() ? c.accent : c.pitch;
   const [openLocked, setOpenLocked] = useState(false);
   const earned = (s.titles ?? [])
     .map((e) => ({ d: titleById(e.id), year: e.year }))
@@ -100,12 +98,12 @@ export function TitleDex({ s }: { s: GameState }) {
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 10,
-                    paddingVertical: on ? 7.5 : 8,
-                    paddingHorizontal: on ? 9.5 : 10,
+                    paddingVertical: 8,
+                    paddingHorizontal: 10,
                     borderRadius: RADIUS.sm,
-                    borderWidth: on ? 2 : 1.5,
-                    borderColor: on ? selColor : c.line,
-                    backgroundColor: on ? alpha(c.pitch, 0.08) : c.surface,
+                    borderWidth: 1.5,
+                    borderColor: on ? c.tint : 'transparent',
+                    backgroundColor: on ? c.tintFill : c.surface2,
                   }}
                 >
                   <TitleTag name={x.d.name} rarity={x.d.rarity} />

@@ -159,7 +159,8 @@ export function TeamSynergy({
             paddingHorizontal: 14,
             borderRadius: RADIUS.pill,
             borderWidth: 1,
-            borderColor: c.line,
+            borderColor: 'transparent',
+            backgroundColor: c.surface2,
           }}
         >
           <Txt v="xs" bold tone="tint">

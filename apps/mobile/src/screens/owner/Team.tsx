@@ -862,7 +862,7 @@ export default function Team() {
             </Btn>
           ) : null}
           {editable ? (
-            <Btn sm kind="ghost" testID="team-more" onPress={() => setMenu(true)}>
+            <Btn sm testID="team-more" onPress={() => setMenu(true)}>
               {L.more}
             </Btn>
           ) : (

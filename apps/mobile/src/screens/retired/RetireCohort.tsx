@@ -47,7 +47,8 @@ export function RetireCohort({ v }: { v: LegendView }) {
               paddingVertical: 8,
               paddingHorizontal: 10,
               borderWidth: 1,
-              borderColor: c.line,
+              borderColor: 'transparent',
+              backgroundColor: c.surface2,
               borderRadius: RADIUS.md,
             }}
           >

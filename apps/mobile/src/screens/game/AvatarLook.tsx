@@ -103,7 +103,8 @@ export function AvatarLook({ close }: { close: () => void }) {
             gap: 8,
             padding: 12,
             borderWidth: 1,
-            borderColor: c.line,
+            borderColor: 'transparent',
+            backgroundColor: c.surface2,
             borderRadius: RADIUS.md,
           }}
         >
@@ -187,7 +188,8 @@ export function AvatarLook({ close }: { close: () => void }) {
           gap: 8,
           padding: 12,
           borderWidth: 1,
-          borderColor: c.line,
+          borderColor: 'transparent',
+          backgroundColor: c.surface2,
           borderRadius: RADIUS.md,
         }}
       >

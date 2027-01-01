@@ -121,7 +121,7 @@ export function Tabs<K extends string>({
               backgroundColor: c.bad,
             }}
           >
-            <Txt num bold style={{ fontSize: 11, color: '#fff' }}>
+            <Txt num bold style={{ fontSize: 11, lineHeight: 18, color: '#fff' }}>
               {t.badge}
             </Txt>
           </View>

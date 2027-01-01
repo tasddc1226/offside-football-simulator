@@ -741,7 +741,8 @@ export default function Market() {
                           gap: 12,
                           padding: 16,
                           borderRadius: RADIUS.sm,
-                          borderColor: c.line,
+                          borderColor: 'transparent',
+                          backgroundColor: c.surface2,
                           borderWidth: 1,
                         }}
                       >

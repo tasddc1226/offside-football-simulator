@@ -287,7 +287,8 @@ export function EnhanceSheet({
         flexBasis: '47%',
         flexGrow: 1,
         borderWidth: 1,
-        borderColor: c.line,
+        borderColor: 'transparent',
+        backgroundColor: c.surface2,
         borderRadius: RADIUS.sm,
         padding: 8,
       }}
@@ -333,7 +334,14 @@ export function EnhanceSheet({
   const rankLine = rankHint ? (
     <View
       testID={`enhance-rank-${rankPlace}`}
-      style={{ gap: 8, padding: 10, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: c.line }}
+      style={{
+        gap: 8,
+        padding: 10,
+        borderRadius: RADIUS.sm,
+        borderWidth: 1,
+        borderColor: 'transparent',
+        backgroundColor: c.surface2,
+      }}
     >
       <Txt v="sm">{rankHint}</Txt>
       {matchesLeft > 0 ? (
@@ -403,7 +411,8 @@ export function EnhanceSheet({
               padding: 10,
               borderRadius: RADIUS.sm,
               borderWidth: 1,
-              borderColor: c.line,
+              borderColor: 'transparent',
+              backgroundColor: c.surface2,
             }}
           >
             {enhanceEffectText(view.level) ? (
@@ -543,7 +552,8 @@ export function EnhanceSheet({
               testID="enhance-auto"
               style={{
                 borderWidth: 1,
-                borderColor: c.line,
+                borderColor: 'transparent',
+                backgroundColor: c.surface2,
                 borderRadius: RADIUS.sm,
                 padding: 10,
                 gap: 8,
@@ -650,7 +660,8 @@ export function EnhanceSheet({
             testID="enhance-mine"
             style={{
               borderWidth: 1,
-              borderColor: c.line,
+              borderColor: 'transparent',
+              backgroundColor: c.surface2,
               borderRadius: RADIUS.sm,
               padding: 10,
               gap: 8,

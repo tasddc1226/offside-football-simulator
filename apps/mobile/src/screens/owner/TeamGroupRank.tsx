@@ -37,7 +37,8 @@ export function TeamGroupRank({
           minHeight: 44,
           paddingHorizontal: 12,
           borderWidth: 1,
-          borderColor: c.line,
+          borderColor: 'transparent',
+          backgroundColor: c.surface2,
           borderRadius: RADIUS.sm,
         }}
       >

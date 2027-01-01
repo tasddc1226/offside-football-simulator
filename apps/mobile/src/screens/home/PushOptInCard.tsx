@@ -34,7 +34,7 @@ export function PushOptInCard() {
   }, [visible]);
   if (!visible) return null;
   return (
-    <Card testID="push-opt-in" gap={12} style={{ borderWidth: 1, borderColor: c.line }}>
+    <Card testID="push-opt-in" gap={12}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
           <Path

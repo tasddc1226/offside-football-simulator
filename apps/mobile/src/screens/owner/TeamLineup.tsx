@@ -623,7 +623,8 @@ export function TeamLineup({
                             paddingHorizontal: 8,
                             borderRadius: RADIUS.pill,
                             borderWidth: 1,
-                            borderColor: c.line,
+                            borderColor: 'transparent',
+                            backgroundColor: c.surface2,
                             justifyContent: 'center',
                           }}
                         >
