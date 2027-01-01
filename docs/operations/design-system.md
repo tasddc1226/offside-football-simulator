@@ -12,9 +12,48 @@ OFFSIDE 웹 · 앱이 함께 쓰는 화면 규칙이다. 2027-01-01에 [애플 �
 | 하단 메뉴 · 화면의 부모                  | `packages/app-core/src/mainNavigation.ts`                                         |
 | 대비 검사                                | `design-tokens.test.ts` — 글자색은 카드 · 바탕 위 4.5:1 이상(주의 색은 카드 위만) |
 | 정의 없는 CSS 변수 검사                  | `apps/web/src/css-vars.test.ts`                                                   |
-| 직접 적은 색 · 크기 검사                 | `pnpm lint:design` — 기준선 `tooling/design-baseline.json`보다 늘면 실패          |
+| 직접 적은 색 · 크기, 부품 · 머리 검사    | `pnpm lint:design` — 기준선 `tooling/design-baseline.json`보다 늘면 실패          |
+| 견본 화면                                | 웹 `ui/dev/DesignSample.svelte` · 앱 `screens/dev/DesignSample.tsx`               |
 
 토큰을 바꾸면 `pnpm --filter @offside/app-core exec vitest run design-tokens -u`로 `tokens.css`를 다시 만들어 같이 커밋한다.
+
+## 새 화면을 만들 때
+
+새 화면 · 새 팝업 · 기존 화면의 큰 개편은 아래 순서를 따른다. 게임 규칙 · 문구는 웹 · 앱이 함께 쓰고(`packages/game` · `packages/app-core`), 화면만 두 벌 만든다.
+
+1. **견본을 복사해 시작한다.** 웹 `apps/web/src/ui/dev/DesignSample.svelte`, 앱 `apps/mobile/src/screens/dev/DesignSample.tsx`. 머리 · 탭 · 카드 · 고르기 · 목록 · 상태 · 확인 창 · 고정 버튼이 한 파일에 있다. 쓰지 않는 구역을 지운다.
+   - 웹으로 보기: `pnpm --filter @offside/web dev` 뒤 `/design.html`(`?theme=dark` · `?skin=sheet` 업무 모드 · `?text=1.2` 큰 글자). 앱으로 보기: 개발 빌드에서 `offside://design`. 둘 다 배포본에는 들어가지 않는다.
+2. **화면을 등록한다.** `packages/app-core/src/state.ts`의 `Screen`, `mainNavigation.ts`의 탭 · 부모, 웹 `App.svelte`의 `LAZY`, 앱 `app/index.tsx`의 `SCREENS`. 하단 메뉴 칸은 늘리지 않고 네 칸 중 하나의 안쪽 화면으로 둔다.
+3. **아래 표의 부품으로 그린다.** 표에 없는 것이 두 화면 이상에서 필요하면 화면 안에 만들지 않고 공용 부품으로 만들어 견본 · 표에 더한다(웹 · 앱 함께).
+4. **시험을 단다.** 웹 e2e에서 화면이 뜬 뒤 `expectDesign(page)`(`e2e/helpers.ts`)를 부른다. 320 · 1,180px 가로 넘침, 제목 하나, 금색 큰 버튼 하나, 누르는 높이를 본다.
+5. **눈으로 본다.** 라이트 · 다크, 320px, 업무 모드, 빈 상태 · 오류 · 긴 이름. 앱은 시뮬레이터에서 같은 것을 본다.
+
+### 무엇을 쓸까
+
+| 필요한 것                      | 웹 (`apps/web/src/ui`)                               | 앱 (`apps/mobile/src/ui`)                    |
+| ------------------------------ | ---------------------------------------------------- | -------------------------------------------- |
+| 화면 틀                        | `.wrap`                                              | `Screen`                                     |
+| 머리(제목 · 뒤로 · 도구)       | `Topbar`                                             | `Topbar`                                     |
+| 화면 안 영역 나누기            | `Tabs`                                               | `Tabs`                                       |
+| 거르기 · 정렬                  | `.hof-sorts` 안 `.hof-sort`(`aria-pressed`)          | `ChipGroup`                                  |
+| 카드                           | `.card`(세로 간격은 `.stack`)                        | `Card`(`gap`)                                |
+| 여럿 중 하나 고르기            | `.opt`(`aria-pressed`)                               | `Opt`(`selected`)                            |
+| 목록 줄                        | `ListRow`                                            | `ListRow`                                    |
+| 켜고 끄기                      | `.settings-row` + `.switch`                          | `SettingsLabel` + `Switch`(`settings/parts`) |
+| 다음에 누를 버튼(화면에 하나)  | `.btn.btn-primary`                                   | `Btn kind="primary"`                         |
+| 보통 · 중간 · 약한 · 위험 버튼 | `.btn` · `.btn-tonal` · `.btn-ghost` · `.btn-danger` | `Btn` · `tonal` · `ghost` · `danger`         |
+| 아래 고정 버튼                 | `ActionBar`(`.wrap`의 마지막)                        | `Screen footer={<ActionBar>}`                |
+| 팝업 · 확인 창                 | `PopSheet`                                           | `PopSheet`                                   |
+| 불러오는 중 · 실패             | `LoadState`                                          | `components/LoadState`                       |
+| 빈 화면 · 로그인 안내          | `ResultState`                                        | `ResultState`                                |
+| 상태 표시                      | `.pill`(`.good` · `.bad` · `.warn`)                  | `Pill`(`tone`)                               |
+| 숫자                           | `.num`                                               | `Txt num`                                    |
+
+### 자동으로 막는 것
+
+`pnpm lint:design`(PR 검사)이 새로 생긴 것을 실패로 알린다: 직접 적은 색 · 글자 크기 · 모서리 · 층(z-index), 화면이 직접 만든 탭 · 팝업, 공용 머리가 없는 새 화면. 남은 옛 값은 기준선에 있고 줄기만 한다. 기준선을 올리는 커밋은 PR 본문에 이유를 적는다.
+
+사람이 봐야 하는 것: 금색이 정말 다음 행동인지, 머리에 가장 중요한 것만 있는지, 문구([copy-style](../tracking/copy-style.md)), 웹 · 앱이 같은 모양인지.
 
 ## 화면의 뼈대
 

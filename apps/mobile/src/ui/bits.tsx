@@ -56,9 +56,10 @@ export function Pill({ children, tone }: { children: ReactNode; tone?: Tone | un
         borderRadius: RADIUS.pill,
         paddingVertical: 2,
         paddingHorizontal: 9,
-        backgroundColor: c.surface2,
+        // 상태 칩은 그 색의 옅은 면(웹 .pill.good · .bad · .warn). warn은 12%에서 대비가 모자라 10%.
+        backgroundColor: tone ? alpha(fg, tone === 'warn' ? 0.1 : 0.12) : c.surface2,
         borderWidth: 1,
-        borderColor: tone ? alpha(fg, 0.4) : c.line,
+        borderColor: 'transparent',
       }}
     >
       {typeof children === 'string' ? (

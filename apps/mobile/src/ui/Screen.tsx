@@ -168,9 +168,10 @@ export function Screen({
             }}
           />
         </Reanimated.View>
-      ) : (
-        footer
-      )}
+      ) : footer ? (
+        // 틀의 바탕은 머리 색(잔디)이라 버튼 줄 밑에는 화면 바탕을 깐다.
+        <View style={{ backgroundColor: background ?? c.bg }}>{footer}</View>
+      ) : null}
     </View>
   );
 }

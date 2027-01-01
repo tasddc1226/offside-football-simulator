@@ -20,13 +20,14 @@ export const ROOTS = [
   'packages/contracts/src',
 ];
 const EXT = /\.(ts|tsx|svelte|mjs|js)$/;
-/** 검사하지 않는 경로 — 사전 자체, 테스트, 운영 도구(한국어로 둔다). */
+/** 검사하지 않는 경로 — 사전 자체, 테스트, 운영 도구 · 디자인 견본(한국어로 둔다). */
 const SKIP = [
   /(^|\/)i18n\//,
   /\.(test|spec)\.[a-z]+$/,
   /(^|\/)__fixtures__\//,
   /(^|\/)node_modules\//,
   /(^|\/)admin\//,
+  /(^|\/)dev\/DesignSample\.(svelte|tsx)$/,
   /(^|\/)Admin\.(svelte|tsx)$/,
 ];
 export const BASELINE = 'tooling/i18n-baseline.json';
