@@ -1,6 +1,7 @@
 // ───────── 화면 고르기 (웹 App.svelte) ─────────
 // 웹처럼 주소가 아니라 appState.screen으로 화면을 그린다(expo-router는 딥링크 입구만 맡는다). 화면이 바뀔 때마다
 // 방문 기록을 쌓아 Android 뒤로 버튼이 이전 화면으로 간다(마지막이면 앱을 닫는다).
+import RecapScreen from '../screens/owner/RecapScreen';
 import { useEffect, type ComponentType } from 'react';
 import { BackHandler, View } from 'react-native';
 import { subscribe, useSnapshot } from 'valtio';
@@ -85,7 +86,7 @@ const SCREENS: Record<Screen, ComponentType> = {
   // T-11-971 감독 엔딩 크레딧(커리어가 끝나는 순간 · 감독 카드의 다시 보기로 연다).
   managerCredits: ManagerCredits,
   // T-11-128 구단주 시즌 결산(구단주 화면의 결산 카드로 연다).
-  recap: OwnerHonors,
+  recap: RecapScreen,
   // T-11-145 오프사이드 컵(구단주 화면의 컵 배너로 연다).
   cup: Cup,
   // T-11-418 오프사이드 리그(홈의 리그 배너로 연다).

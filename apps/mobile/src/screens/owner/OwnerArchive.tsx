@@ -4,7 +4,7 @@ import { Animated, View } from 'react-native';
 import { useSnapshot } from 'valtio';
 import { OwnerArchive as Archive } from '@offside/app-core/ownerArchive';
 import { ownerProfileText as L } from '@offside/app-core/i18n/ko/ownerProfile';
-import { honorViews } from '@offside/app-core/seasonRecap';
+import { honorViews, recapCover } from '@offside/app-core/seasonRecap';
 import { ownerTierOf } from '@offside/contracts/owner-tier';
 import { tierName } from '@offside/app-core/ownerTier';
 import { teamSeasonLabel } from '@offside/app-core/seasonName';
@@ -18,13 +18,18 @@ import { GradeEmblem } from '../../ui/GradeEmblem';
 import { HonorEmblem } from '../../components/HonorEmblem';
 import { CupHonors } from '../../components/CupHonors';
 import { Btn, Card, Press, Txt } from '../../ui';
+import { RecapCover } from './recap/RecapCover';
 import SeasonRecap from './SeasonRecap';
+import { SeasonStory } from './story/SeasonStory';
+import { hasStory } from '@offside/app-core/seasonStory';
+import { seasonStoryText as S } from '@offside/app-core/i18n/ko/seasonStory';
 import { trackFunnel } from '../../analytics';
 import { Skeleton } from '../../ui/Skeleton';
 
 export function OwnerArchive() {
   const [archive] = useState(() => new Archive());
   const [state, setState] = useState(archive.state);
+  const [storyOpen, setStoryOpen] = useState(false);
   const c = useColors();
   const { motionOK } = useSnapshot(prefs);
   const opacity = useRef(new Animated.Value(1)).current;
@@ -53,6 +58,16 @@ export function OwnerArchive() {
   const owner = state.data?.owner;
   const line = owner?.seasons.find((s) => s.season === state.season);
   const pending = state.data?.pendingSeasons.includes(state.season ?? -1);
+  const closed =
+    !pending &&
+    line?.closed &&
+    state.detail?.status === 'ready' &&
+    state.detail.season === line.season
+      ? state.detail.recap
+      : null;
+  const cover = closed ? recapCover(closed) : null;
+  // T-11-1005 이야기로 보는 결산. 집계가 끝난 시즌만 열 수 있다.
+  const story = closed && hasStory(closed) ? closed : null;
   const badges = honorViews(state.data?.honors.filter((h) => h.season === state.season) ?? []);
   const cups = owner?.cupHonors.filter((h) => h.season === state.season) ?? [];
   // T-11-489 서버가 시즌마다 정한 티어(시즌 2부터 상위 비율). 옛 응답이면 점수로 정한다.
@@ -101,7 +116,10 @@ export function OwnerArchive() {
           </View>
         ))}
       </View>
-      <View accessibilityLabel={L.archiveChoose} style={{ gap: 4 }}>
+      <View
+        accessibilityLabel={L.archiveChoose}
+        style={{ gap: 4, flexDirection: 'row', flexWrap: 'wrap' }}
+      >
         {[...owner.seasons].reverse().map((s) => (
           <Press
             key={s.season}
@@ -112,44 +130,33 @@ export function OwnerArchive() {
               void archive.select(s.season);
             }}
             style={{
-              flexDirection: 'row',
+              flexBasis: 78,
+              flexGrow: 1,
+              flexShrink: 1,
               alignItems: 'center',
-              gap: 12,
-              minHeight: 64,
-              padding: 12,
+              justifyContent: 'center',
+              minHeight: 48,
+              padding: 6,
               borderRadius: RADIUS.md,
               borderWidth: 1,
-              borderColor: state.season === s.season ? c.line : 'transparent',
+              borderColor: state.season === s.season ? c.pitchAccent : 'transparent',
               backgroundColor: state.season === s.season ? c.surface2 : 'transparent',
             }}
           >
-            <View
-              style={{
-                width: 10,
-                height: 10,
-                borderRadius: RADIUS.xs,
-                borderWidth: 2,
-                borderColor: c.muted,
-                backgroundColor: state.season === s.season ? c.accent : 'transparent',
-              }}
-            />
-            <View style={{ flex: 1, gap: 3 }}>
-              <Txt bold>{teamSeasonLabel(s.season)}</Txt>
-              <Txt tone="muted" style={small}>
-                {state.data?.pendingSeasons.includes(s.season)
-                  ? L.archivePending
-                  : s.closed
-                    ? L.archiveClosed
-                    : L.ongoing}
-              </Txt>
-            </View>
+            <Txt bold center>
+              {teamSeasonLabel(s.season)}
+            </Txt>
+            <Txt tone="muted" center style={small}>
+              {state.data?.pendingSeasons.includes(s.season)
+                ? L.archivePending
+                : s.closed
+                  ? L.archiveClosed
+                  : L.ongoing}
+            </Txt>
             {s.achScore !== null ? (
-              <View style={{ alignItems: 'flex-end', gap: 3 }}>
-                <Txt num={600}>{num(s.achScore)}</Txt>
-                <Txt tone="muted" style={small}>
-                  {L.archiveScore}
-                </Txt>
-              </View>
+              <Txt accessibilityLabel={L.archiveScore + ' ' + num(s.achScore)} num={600}>
+                {num(s.achScore)}
+              </Txt>
             ) : null}
           </Press>
         ))}
@@ -160,24 +167,37 @@ export function OwnerArchive() {
             gap={14}
             testID="archive-cover"
             style={{
-              borderTopWidth: 3,
+              borderTopWidth: cover ? 0 : 3,
+              overflow: 'hidden',
               borderTopColor: tier ? EMBLEM_PALETTE[tier].base : c.accent,
             }}
           >
+            {cover ? <RecapCover cover={cover} season={line.season} /> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1, gap: 6 }}>
                 <Txt tone="muted" style={small}>
                   {pending ? L.archivePending : line.closed ? L.archiveClosed : L.ongoing}
                 </Txt>
-                <Txt v="h1" accessibilityRole="header">
-                  {teamSeasonLabel(line.season)}
-                </Txt>
-                {line.teamName ? <Txt bold>{line.teamName}</Txt> : null}
+                {!cover ? (
+                  <Txt v="h1" accessibilityRole="header">
+                    {teamSeasonLabel(line.season)}
+                  </Txt>
+                ) : null}
+                {line.teamName && line.teamName !== cover?.title ? (
+                  <Txt bold>{line.teamName}</Txt>
+                ) : null}
               </View>
               {tier ? (
-                <View style={{ alignItems: 'center', gap: 3 }}>
-                  <GradeEmblem id={tier} size={72} />
-                  <Txt bold style={small}>
+                <View
+                  style={{
+                    alignItems: 'center',
+                    gap: 3,
+                    flexDirection: cover ? 'row' : 'column',
+                    maxWidth: '54%',
+                  }}
+                >
+                  <GradeEmblem id={tier} size={cover ? 42 : 72} />
+                  <Txt bold style={[small, { flexShrink: 1 }]}>
                     {tierName(tier)}
                   </Txt>
                 </View>
@@ -187,9 +207,10 @@ export function OwnerArchive() {
               style={{
                 flexDirection: 'row',
                 gap: 12,
-                paddingVertical: 14,
+                paddingTop: 14,
+                paddingBottom: cover ? 0 : 14,
                 borderTopWidth: 1,
-                borderBottomWidth: 1,
+                borderBottomWidth: cover ? 0 : 1,
                 borderColor: c.line,
               }}
             >
@@ -210,9 +231,22 @@ export function OwnerArchive() {
                 </Txt>
               </View>
             </View>
-            <Txt tone="muted" style={small}>
-              {pending ? L.archivePendingNote : line.closed ? L.archiveFinal : L.archiveLive}
-            </Txt>
+            {story ? (
+              <>
+                <Txt tone="muted" style={small}>
+                  {S.enterLead}
+                </Txt>
+                <Btn block kind="primary" testID="story-open" onPress={() => setStoryOpen(true)}>
+                  {S.enter}
+                </Btn>
+                {storyOpen ? <SeasonStory recap={story} close={() => setStoryOpen(false)} /> : null}
+              </>
+            ) : null}
+            {!cover ? (
+              <Txt tone="muted" style={small}>
+                {pending ? L.archivePendingNote : line.closed ? L.archiveFinal : L.archiveLive}
+              </Txt>
+            ) : null}
           </Card>
           {line.closed && !pending ? (
             <Card gap={14}>
@@ -250,7 +284,7 @@ export function OwnerArchive() {
           ) : null}
           {cups.length ? (
             <CupHonors honors={cups} />
-          ) : (
+          ) : pending ? null : (
             <Txt tone="muted" style={small}>
               {L.archiveCupEmpty}
             </Txt>

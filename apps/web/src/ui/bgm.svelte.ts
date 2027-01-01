@@ -33,10 +33,18 @@ export const bgm = $state({
 });
 
 let engine: Bgm | null = null;
+/** 결산 이야기가 열려 있으면 그 곡의 주소(소리를 껐으면 ''). 배경음악 설정과 따로 켜고 끈다. */
+let story: string | null = null;
 
 /** 지금 틀 곡. 꺼져 있거나 탭이 가려졌거나 음악 없는 화면이거나 업무 모드(T-11-022)면 null. */
 const wanted = () =>
-  (bgm.on && !document.hidden && !sheetOn() && TRACK_OF[appState.screen]) || null;
+  (!document.hidden && !sheetOn() && (story ?? (bgm.on && TRACK_OF[appState.screen]))) || null;
+
+/** T-11-1005 결산 이야기 곡. 주소면 틀고, ''면 끄고, null이면 이야기를 닫고 원래 화면 곡으로 돌아간다. */
+export function playStory(src: string | null) {
+  story = src;
+  sync();
+}
 
 function sync() {
   const track = wanted();

@@ -148,6 +148,8 @@ describe('T-11-372 시즌 특별 카드', () => {
       '1:stats',
       '1:ach',
       '1:ranks',
+      '1:ranks',
+      '1:ranks',
       '1:honors',
       '1:specials',
       '1:division',
