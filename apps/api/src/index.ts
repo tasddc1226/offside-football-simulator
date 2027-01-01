@@ -40,7 +40,7 @@ import { alertLeagueStalls } from './team/leagueAlert.js';
 import { writeLeagueNewsAi } from './team/leagueNewsAi.js';
 import { purgeEdgeOrigin } from './edgeCache.js';
 import { EDGE, STALE } from './edgeKeys.js';
-import { runSeasonClose } from './team/seasonClose.js';
+import { runSeasonClose, STATS_ROUNDS } from './team/seasonClose.js';
 import { runDailyRank } from './team/dailyRank.js';
 import { runGuildWeeks } from './cron/guildWeeks.js';
 import { overloadCause, recordOverload } from './status/pressure.js';
@@ -187,7 +187,12 @@ export default {
       mark('runSeasonGauge');
       // T-11-128 끝난 시즌 결산을 한 단계씩 굳힌다. 시간이 급한 알림을 먼저 보내고,
       // 실패하면 다음 5분에 같은 단계를 다시 한다.
-      await runSeasonClose(createDb(env.DB), new Date(controller.scheduledTime).toISOString())
+      await runSeasonClose(
+        createDb(env.DB),
+        new Date(controller.scheduledTime).toISOString(),
+        undefined,
+        STATS_ROUNDS,
+      )
         .then((r) => r && console.log(JSON.stringify({ level: 'info', job: 'season-close', ...r })))
         .catch(logged('season-close'));
       mark('runSeasonClose');

@@ -8,6 +8,7 @@ import { grantPioneerTitles } from '../db/repos/ownerTitles.js';
 // ranks:   팀 레이팅 · 업적 · 명예의 전당 순위를 매긴다.
 // honors:  순위와 보유 기록으로 휘장을 준다.
 // specials: T-11-372 그 시즌 특별 카드(포지션별 베스트 11 · 득점왕 · 도움왕 · MVP) 표식을 카드에 붙인다(시즌 1부터).
+// story:   T-11-1005 이야기 결산에 쓰는 모두의 집계(시즌 2부터). done 뒤에 한 번 돈다(seasonStory.ts).
 // division: T-11-375 시즌 마감 디비전 휘장 · 리롤권(보상 시작 시즌부터, 휘장과 리롤권을 한 batch로).
 import { HONOR_BANDS, type RankedHonorKind } from '@offside/contracts';
 import {
@@ -47,6 +48,8 @@ import { divisionRerolls, TEAM_DIVISION_REWARD_MIN } from '@offside/contracts/te
 import { getActiveBalance } from '../db/repos/balance.js';
 
 import { CUP_PLAN_DEFAULTS } from '@offside/contracts/cup';
+import { SEASON_STORY_FIRST_SEASON } from '@offside/contracts';
+import { closeStory, storyMetaKey } from './seasonStory.js';
 
 /** T-11-375 디비전 보상을 받는 선발 은퇴 선수 수(컵 참가 자격과 같다). */
 export const DIVISION_REWARD_FILLED = CUP_PLAN_DEFAULTS.minFilled;
@@ -54,6 +57,9 @@ export const DIVISION_REWARD_FILLED = CUP_PLAN_DEFAULTS.minFilled;
 /** 업적 다시 세기 한 번에 몇 명(구단주마다 D1을 7번쯤 부른다). */
 const ACH_CHUNK = 40;
 const STATS_CHUNK = 200;
+/** T-11-1011 5분 cron 한 번에 이어서 처리하는 통계 묶음 수와, 이 시간(ms)을 넘기면 다음 cron으로 넘기는 기준. */
+export const STATS_ROUNDS = 5;
+const STATS_BUDGET_MS = 2000;
 
 export type CloseStep =
   'records' | 'stats' | 'ach' | 'ranks' | 'honors' | 'specials' | 'division' | 'done';
@@ -61,6 +67,8 @@ export type CloseState = {
   step: CloseStep;
   cutoff: string;
   statsAfter?: string;
+  /** T-11-1011 순위 단계에서 다음에 매길 순위(RANK_PARTS의 자리). 없으면 처음부터. */
+  rankPart?: number;
   /** 순위에 오른 수(ranks 단계에서 센다). */
   ranked?: { team: number; ach: number; hof: number };
   closedAt?: string;
@@ -286,10 +294,10 @@ const hofCareers = (season: number, cutoff: string) => {
     and c.retire_age >= ${HOF_MIN_RETIRE_AGE} and c.hidden = 0 and c.retired_at <= ${cutoff}`;
 };
 
-async function closeRanks(db: Db, season: number, cutoff: string) {
+/** 순위 셋(팀 · 업적 · 명예의 전당). 하나하나가 시즌 전체를 정렬하므로 한 cron에 하나씩 돈다(T-11-1011). */
+const RANK_PARTS: readonly ((season: number, cutoff: string) => SQL)[] = [
   // 팀 랭킹은 라이브 랭킹(listTeamRanking)과 같은 순서, 명예의 전당은 레전드 점수 · 먼저 은퇴한 순(listHof).
-  await runEach(db, [
-    sql`
+  (season, cutoff) => sql`
       update owner_season_records set team_rank = x.rk
       from (
         select t.profile_id, row_number() over (order by t.rating desc, t.ovr desc, t.created_at, t.id) as rk
@@ -297,7 +305,7 @@ async function closeRanks(db: Db, season: number, cutoff: string) {
         where t.season = ${season} and t.filled > 0 and t.created_at < ${cutoff} and ${LINKED}
       ) x
       where x.profile_id = owner_season_records.profile_id and owner_season_records.season = ${season}`,
-    sql`
+  (season) => sql`
       update owner_season_records set ach_rank = x.rk
       from (
         select r.profile_id, row_number() over (order by r.ach_score desc, r.ach_at, r.profile_id) as rk
@@ -305,7 +313,7 @@ async function closeRanks(db: Db, season: number, cutoff: string) {
         where r.season = ${season} and r.ach_score > 0 and ${LINKED}
       ) x
       where x.profile_id = owner_season_records.profile_id and owner_season_records.season = ${season}`,
-    sql`
+  (season, cutoff) => sql`
       update owner_season_records set hof_rank = x.rk
       from (
         select profile_id, min(rk) as rk from (
@@ -314,7 +322,9 @@ async function closeRanks(db: Db, season: number, cutoff: string) {
         ) group by profile_id
       ) x
       where x.profile_id = owner_season_records.profile_id and owner_season_records.season = ${season}`,
-  ]);
+];
+
+async function countRanks(db: Db, season: number, cutoff: string) {
   const [counts] = await db.all<{ team: number; ach: number; hof: number }>(sql`
     select
       (select count(*) from owner_season_records where season = ${season} and team_rank is not null) as team,
@@ -465,7 +475,12 @@ export async function closeDivisions(db: Db, season: number, cutoff: string, now
 }
 
 /** 끝났는데 아직 굳히지 않은 가장 오래된 시즌의 다음 단계를 하나 돈다. 할 일이 없으면 null. */
-export async function runSeasonClose(db: Db, now: string, statsChunk = STATS_CHUNK) {
+export async function runSeasonClose(
+  db: Db,
+  now: string,
+  statsChunk = STATS_CHUNK,
+  statsRounds = 1,
+) {
   const closed = openTeamSeasons(now).filter((s) => teamSeasonClosed(s, now));
   if (closed.length === 0) return null;
   // 끝난 시즌의 상태를 한 번에 읽는다 — 다 굳힌 뒤에는 5분마다 이 읽기 하나로 끝난다.
@@ -475,21 +490,26 @@ export async function runSeasonClose(db: Db, now: string, statsChunk = STATS_CHU
     .where(
       inArray(
         appMeta.key,
-        closed.flatMap((s) => [closeMetaKey(s), specialMetaKey(s)]),
+        closed.flatMap((s) => [closeMetaKey(s), specialMetaKey(s), storyMetaKey(s)]),
       ),
     );
   const states = new Map(metas.map((m) => [m.key, parseState(m.value)]));
-  const specialDone = new Set(metas.map((m) => m.key));
+  const metaDone = new Set(metas.map((m) => m.key));
   for (const season of closed) {
     const cutoff = teamSeasonEndsAt(season);
     if (!cutoff) continue;
     const state = states.get(closeMetaKey(season)) ?? { step: 'records' as const, cutoff };
     if (state.step === 'done') {
-      if (season >= CARD_SPECIAL_FIRST_SEASON && !specialDone.has(specialMetaKey(season))) {
+      if (season >= CARD_SPECIAL_FIRST_SEASON && !metaDone.has(specialMetaKey(season))) {
         // Supplement an already closed season without replaying ranks, honors or rewards.
         if (!(await closeSpecials(db, season, state.cutoff, now)))
           return { season, step: 'specials' as const, next: 'specials' as const };
         return { season, step: 'specials' as const, next: 'done' as const };
+      }
+      // T-11-1005 이야기 결산 집계. 이미 굳힌 시즌에도 순위 · 휘장 · 보상을 건드리지 않고 한 번만 더한다.
+      if (season >= SEASON_STORY_FIRST_SEASON && !metaDone.has(storyMetaKey(season))) {
+        await closeStory(db, season, state.cutoff);
+        return { season, step: 'story' as const, next: 'done' as const };
       }
       continue;
     }
@@ -498,16 +518,30 @@ export async function runSeasonClose(db: Db, now: string, statsChunk = STATS_CHU
       await closeRecords(db, season, cutoff, now);
       state.step = 'stats';
     } else if (state.step === 'stats') {
-      const last = await closeStats(db, season, cutoff, state.statsAfter ?? '', statsChunk);
-      if (last === null) {
-        delete state.statsAfter;
-        state.step = 'ach';
-      } else state.statsAfter = last;
+      const until = Date.now() + STATS_BUDGET_MS;
+      for (let round = 1; ; round++) {
+        const last = await closeStats(db, season, cutoff, state.statsAfter ?? '', statsChunk);
+        if (last === null) {
+          delete state.statsAfter;
+          state.step = 'ach';
+          break;
+        }
+        state.statsAfter = last;
+        if (round >= statsRounds || Date.now() >= until) break;
+        // 뒤 묶음이 실패해도 끝낸 묶음은 다시 하지 않는다.
+        await saveState(db, season, state);
+      }
     } else if (state.step === 'ach') {
       if (await closeAchievements(db, season, cutoff)) state.step = 'ranks';
     } else if (state.step === 'ranks') {
-      state.ranked = await closeRanks(db, season, cutoff);
-      state.step = 'honors';
+      const part = state.rankPart ?? 0;
+      await db.run(RANK_PARTS[part]!(season, cutoff));
+      if (part + 1 < RANK_PARTS.length) state.rankPart = part + 1;
+      else {
+        delete state.rankPart;
+        state.ranked = await countRanks(db, season, cutoff);
+        state.step = 'honors';
+      }
     } else if (state.step === 'honors') {
       await closeHonors(db, season, now);
       await grantPioneerTitles(db, now);

@@ -113,6 +113,7 @@ export { seasonGauge } from './seasonGauge';
 export { seasonPass } from './seasonPass';
 export { seasonPick } from './seasonPick';
 export { seasonRecap } from './seasonRecap';
+export { seasonStory } from './seasonStory';
 export { serverStatus } from './serverStatus';
 export { settings } from './settings';
 export { settingsApi } from './settingsApi';

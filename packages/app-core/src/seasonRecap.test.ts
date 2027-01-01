@@ -9,6 +9,7 @@ import {
   rankLine,
   rankText,
   recapRanks,
+  recapCover,
   recapShareCells,
   recapCutoffText,
   recapHeadline,
@@ -62,7 +63,7 @@ describe('T-11-128 시즌 결산 문구', () => {
     expect(rankText(null, 10)).toBe('순위 밖');
     expect(rankText(3, 1818)).toBe('3위 / 1,818');
     expect(recapCutoffText({ cutoff: '2026-10-05T15:00:00.000Z' })).toBe(
-      '2026년 10월 5일까지의 기록이에요',
+      '2026년 10월 5일까지 집계한 기록이에요',
     );
   });
 
@@ -107,6 +108,62 @@ describe('T-11-128 시즌 결산 문구', () => {
       ...o,
     });
 
+    it('단독 은퇴는 포지션에 맞는 통산 기록을 먼저 보여준다', () => {
+      const best = { careerId: 'a', name: 'A', score: 10, peak: 90, lastClub: null };
+      for (const [pos, value] of [
+        ['GK', '2,685'],
+        ['DF', '2,685'],
+        ['MF', '589'],
+        ['FW', '457'],
+      ] as const) {
+        expect(recapCover(recap({ retired: 1, best: { ...best, pos } }))).toMatchObject({
+          title: 'A',
+          value,
+          share: null,
+        });
+      }
+    });
+    it('최다 득점과 대표 선수가 다르면 대표 선수의 카드를 쓰지 않는다', () => {
+      const scorer = { careerId: 'b', name: null, pos: 'FW' as const, goals: 300 };
+      const stats = { ...recap().stats!, goals: 600, scorer };
+      const card = {
+        careerId: 'a',
+        pos: 'FW' as const,
+        peak: 90,
+        legendScore: 100,
+        publicName: 'A',
+        dpos: 'ST' as const,
+        roles: null,
+        number: 9,
+        attrs: { pac: 80, sho: 90, pas: 78, dri: 83, def: 31, phy: 72 },
+      };
+      const best = {
+        careerId: 'a',
+        pos: card.pos,
+        peak: 90,
+        score: 100,
+        name: 'A',
+        lastClub: null,
+        card,
+      };
+      const half = recapCover(recap({ stats, best }));
+      expect(half).toMatchObject({ value: '300', share: { ratio: 0.5 }, cards: [] });
+      expect(half?.title).not.toBe('A');
+      const squad = [{ card: { ...card, careerId: 'b' }, lastClub: null, lastClubId: null }];
+      expect(recapCover(recap({ stats, best, squad }))?.cards[0]?.careerId).toBe('b');
+      expect(
+        recapCover(recap({ stats: { ...stats, scorer: { ...scorer, goals: 299 } }, best }))?.value,
+      ).toBe('600');
+    });
+    it('0골이면 출전, 은퇴 전이면 팀 경기, 통계가 없는 옛 결산은 기존 표지를 유지한다', () => {
+      expect(recapCover(recap({ stats: { ...recap().stats!, goals: 0 } }))?.value).toBe('2,685');
+      expect(recapCover(recap({ retired: 0 }))?.value).toBe(
+        String(team.wins + team.losses + team.draws),
+      );
+      expect(recapCover(recap({ retired: 0, team: null }))).toBeNull();
+      expect(recapCover(recap({ stats: null }))).toBeNull();
+    });
+
     it('상위 %는 올림, 1% 아래는 1%, 순위가 없으면 null', () => {
       expect(topPercent(5, 233)).toBe(3);
       expect(topPercent(1, 5000)).toBe(1);
@@ -126,7 +183,7 @@ describe('T-11-128 시즌 결산 문구', () => {
         ['caps', 202],
         ['ballon', 2],
       ]);
-      expect(recapHeadline(recap())).toBe('선수 7명이 은퇴하며 457골을 남겼어요');
+      expect(recapHeadline(recap())).toBe('은퇴 선수 7명 · 통산 457골');
       expect(recapHighlights(recap())).toEqual([
         '명예의 전당 1위',
         '발롱도르 2회',
@@ -141,7 +198,7 @@ describe('T-11-128 시즌 결산 문구', () => {
       const old = recap({ stats: null, retired: 0, hofRank: null });
       expect(recapNumbers(old).map((n) => n.key)).toEqual(['players', 'retired']);
       expect(recapTierBars(old)).toEqual([]);
-      expect(recapHeadline(old)).toBe('수영 유나이티드 팀으로 경쟁한 시즌이에요');
+      expect(recapHeadline(old)).toBe('내 팀 · 수영 유나이티드');
       expect(recapHighlights(old)).toEqual(['팀 레이팅 5위', '영구결번 2개', '7연승']);
     });
 

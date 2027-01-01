@@ -5,7 +5,15 @@ import { CARD_TIERS } from './card-tier.js';
 import { CareerPosSchema } from './careers.js';
 import { OWNER_TIERS } from './owner-tier.js';
 import { IsoUtcSchema } from './primitives.js';
-import { CardSpecialSchema, TeamPlayerSchema, TeamSeasonSchema } from './teams.js';
+import { LINEUP_SIZE } from './owner-team.js';
+import {
+  CardSpecialSchema,
+  FormationIdSchema,
+  TeamLayoutSchema,
+  TeamPlayerSchema,
+  TeamSeasonSchema,
+  TeamSlotSchema,
+} from './teams.js';
 
 /** 휘장 종류. 순위 휘장은 band(1위 · 상위 10 · …)로, 보유 휘장은 value(개수)로 단계를 나눈다. */
 export const HONOR_KINDS = [
@@ -83,6 +91,74 @@ export const RecapSquadMemberSchema = z.strictObject({
 });
 export type RecapSquadMember = z.infer<typeof RecapSquadMemberSchema>;
 
+/** T-11-1005 이야기로 보는 결산(시즌 2부터). 집계는 시즌이 끝난 뒤 한 번만 계산해 둔 값이다(team/seasonStory.ts). */
+export const SEASON_STORY_FIRST_SEASON = 2;
+/** 상위 몇 % 안인지 말할 때 쓰는 단계. */
+export const STORY_TOP_LEVELS = [1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50] as const;
+export const STORY_METRICS = ['goals', 'apps', 'trophies', 'streak'] as const;
+export type StoryMetric = (typeof STORY_METRICS)[number];
+/**
+ * 플레이 유형과 기준. streak: 랭크전 최다 연승 · veteran: 은퇴 나이 · positions: 은퇴시킨 포지션 수 · leagues: 대표 리그 수 ·
+ * loyal: 대표 구단이 같은 선수 수가 이 값 이상이다.
+ */
+export const STORY_KIND_MIN = {
+  streak: 5,
+  veteran: 45,
+  positions: 4,
+  leagues: 5,
+  loyal: 3,
+} as const;
+export const STORY_KINDS = ['streak', 'veteran', 'positions', 'leagues', 'loyal'] as const;
+export type StoryKind = (typeof STORY_KINDS)[number];
+
+const byPos = z.strictObject({
+  FW: CountSchema,
+  MF: CountSchema,
+  DF: CountSchema,
+  GK: CountSchema,
+});
+/** 그 시즌 모든 구단주의 집계(누구에게나 같은 값). */
+export const SeasonStoryTotalsSchema = z.strictObject({
+  /** 결산이 있는 구단주 · 선수를 은퇴시킨 구단주. */
+  owners: CountSchema,
+  keepers: CountSchema,
+  retired: CountSchema,
+  goals: CountSchema,
+  apps: CountSchema,
+  /** 그 포지션 선수를 은퇴시킨 구단주 수. */
+  positions: byPos,
+  /** STORY_TOP_LEVELS 단계마다 그 안에 드는 가장 작은 값. 그 단계에 드는 값이 없으면 null. */
+  cuts: z.record(
+    z.enum(STORY_METRICS),
+    z.array(CountSchema.nullable()).length(STORY_TOP_LEVELS.length),
+  ),
+  /** 플레이 유형 기준을 채운 구단주 수. */
+  kinds: z.record(z.enum(STORY_KINDS), CountSchema),
+});
+export type SeasonStoryTotals = z.infer<typeof SeasonStoryTotalsSchema>;
+
+/** 이야기 결산에만 쓰는 값. */
+export const SeasonStorySchema = z.strictObject({
+  totals: SeasonStoryTotalsSchema,
+  /** 내 은퇴 선수의 포지션별 수 · 플레이 유형 값(STORY_KIND_MIN과 견준다). */
+  mine: z.strictObject({
+    positions: byPos,
+    kinds: z.record(z.enum(STORY_KINDS), CountSchema),
+  }),
+  /** 그 시즌 팀의 마지막 선발 명단. 팀이 없었으면 null. */
+  lineup: z
+    .strictObject({
+      formation: FormationIdSchema,
+      layout: TeamLayoutSchema.nullable(),
+      ovr: z.number().int(),
+      slots: z.array(TeamSlotSchema).length(LINEUP_SIZE),
+      /** 선발 가운데 직접 키운 선수와 얼굴(꾸미기 코드). */
+      raised: z.array(z.strictObject({ careerId: z.string(), look: z.string().nullable() })),
+    })
+    .nullable(),
+});
+export type SeasonStory = z.infer<typeof SeasonStorySchema>;
+
 export const SeasonRecapSchema = z.strictObject({
   season: TeamSeasonSchema,
   /** 이 시각까지의 기록이다(프리시즌은 첫 시즌 개막). */
@@ -149,6 +225,8 @@ export const SeasonRecapSchema = z.strictObject({
     )
     .max(SEASON_BEST_MAX)
     .optional(),
+  /** T-11-1005 이야기 결산. 시즌 2 전이거나 집계가 끝나기 전이면 없다. */
+  story: SeasonStorySchema.optional(),
 });
 export type SeasonRecap = z.infer<typeof SeasonRecapSchema>;
 

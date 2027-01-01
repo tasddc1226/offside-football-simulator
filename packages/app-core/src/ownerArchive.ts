@@ -77,11 +77,24 @@ export class OwnerArchive {
     const r = await fetchOwnerArchive();
     if (epoch !== this.epoch) return;
     if (!r.ok) return this.update({ loading: false, error: true });
-    const seasons = r.data.owner.seasons;
+    let data = r.data;
+    // 개막과 records 작업 사이에는 아직 시즌 행이 없다. 홈에서 고른 시즌에 집계 안내만 보여 준다.
+    if (
+      preferred === 2 &&
+      data.pendingSeasons?.includes(2) &&
+      !data.owner.seasons.some((s) => s.season === 2)
+    ) {
+      const seasons = [
+        ...data.owner.seasons,
+        { season: 2, name: '', achScore: null, teamName: null, teamRank: null, closed: true },
+      ].sort((a, b) => a.season - b.season);
+      data = { ...data, owner: { ...data.owner, seasons } };
+    }
+    const seasons = data.owner.seasons;
     const season = seasons.some((s) => s.season === preferred)
       ? preferred
       : (seasons.at(-1)?.season ?? null);
-    this.update({ data: r.data, loading: false, season });
+    this.update({ data, loading: false, season });
     await this.expand();
   }
   async select(season: number) {
@@ -101,7 +114,7 @@ export class OwnerArchive {
     const season = this.state.season;
     if (season === null) return;
     const line = this.state.data?.owner.seasons.find((s) => s.season === season);
-    if (!line?.closed) return;
+    if (!line?.closed || this.state.data?.pendingSeasons?.includes(season)) return;
     if (this.state.detailLoading) return;
     const found = this.records.get(season);
     if (found && !retry) {

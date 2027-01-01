@@ -1,0 +1,26 @@
+{
+  "id": "s2-archive-highlight",
+  "title": "시즌 결산의 첫 장",
+  "items": [
+    "명예관에서 마감한 시즌을 고르면 선수별 주요 기록이나 은퇴 선수들의 합계를 먼저 볼 수 있어요."
+  ],
+  "en": {
+    "title": "Season recap highlights",
+    "items": [
+      "Select a completed season in your hall to see a player highlight or career totals for your retired players."
+    ]
+  },
+  "ja": {
+    "title": "シーズン総括の見どころ",
+    "items": [
+      "終了したシーズンを選ぶと、選手の主な記録や引退選手の合計記録を最初に確認できます。"
+    ]
+  },
+  "zh": {
+    "title": "賽季回顧亮點",
+    "items": [
+      "選擇已結束的賽季，就能先看到球員的代表成績或退役球員的累計紀錄。"
+    ]
+  },
+  "availability": "web-app"
+}

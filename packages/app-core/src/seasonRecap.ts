@@ -2,6 +2,7 @@
 import type { OwnerHonor, SeasonRecap, SeasonRecapResponse } from '@offside/contracts';
 import { CARD_TIERS, type CardTier } from '@offside/contracts/card-tier';
 import { loadKey, saveKey } from '@offside/game/storage';
+import { playerName } from './format.js';
 import { intlLocale } from './i18n/core.js';
 import { seasonRecapText as L } from './i18n/ko/seasonRecap.js';
 import { teamSeasonLabel } from './seasonName.js';
@@ -320,4 +321,74 @@ export function photoRows<T>(squad: readonly T[]): T[][] {
     at += size;
   }
   return out;
+}
+
+/** 확정된 결산의 첫 장. 여러 선수의 합계를 개인 기록으로 소개하지 않는다. */
+export function recapCover(r: SeasonRecap) {
+  const { best, stats, retired, team } = r;
+  const squad = r.squad ?? [];
+  const face = (id: string) => {
+    const card =
+      best?.card?.careerId === id ? best.card : squad.find((m) => m.card.careerId === id)?.card;
+    return card ? [card] : [];
+  };
+  if (retired === 1 && best && stats) {
+    const key =
+      best.pos === 'FW' && stats.goals > 0
+        ? 'goals'
+        : best.pos === 'MF' && stats.assists > 0
+          ? 'assists'
+          : 'apps';
+    return {
+      title: playerName(best.name, best.pos, null),
+      label: best.pos,
+      value: num(stats[key]),
+      unit: key === 'goals' ? L.careerGoals : key === 'assists' ? L.careerAssists : L.careerApps,
+      cards: face(best.careerId),
+      share: null,
+    };
+  }
+  const top = stats?.scorer;
+  if (
+    retired > 1 &&
+    stats &&
+    top &&
+    top.goals > 0 &&
+    top.goals <= stats.goals &&
+    top.goals * 2 >= stats.goals
+  ) {
+    return {
+      title: playerName(top.name, top.pos, null),
+      label: L.scorer,
+      value: num(top.goals),
+      unit: L.careerGoals,
+      cards: face(top.careerId),
+      share: {
+        ratio: top.goals / stats.goals,
+        text: L.goalShare({ goals: num(stats.goals), n: num(top.goals) }),
+      },
+    };
+  }
+  if (retired > 0 && stats) {
+    const useGoals = stats.goals > 0;
+    return {
+      title: L.pioneerDetail({ n: retired }),
+      label: L.secSquad,
+      value: num(useGoals ? stats.goals : stats.apps),
+      unit: useGoals ? L.totalGoals : L.totalApps,
+      cards: squad.slice(0, 3).map((m) => m.card),
+      share: null,
+    };
+  }
+  if (retired === 0 && team && team.wins + team.losses + team.draws > 0) {
+    return {
+      title: team.name,
+      label: L.secTeam,
+      value: num(team.wins + team.losses + team.draws),
+      unit: L.teamMatches,
+      cards: [],
+      share: null,
+    };
+  }
+  return null;
 }

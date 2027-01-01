@@ -3,7 +3,11 @@
 // T-11-489 시즌 2부터는 마감 업적 순위(ach_rank)와 결산이 센 랭킹 인원(state.ranked.ach)의 상위 비율로 정한다.
 import type { OwnerTierTag } from '@offside/contracts';
 import { ownerTierOf } from '@offside/contracts/owner-tier';
-import { lastClosedSeason } from '@offside/contracts/service-seasons';
+import {
+  lastClosedSeason,
+  teamSeasonAt,
+  teamSeasonEndsAt,
+} from '@offside/contracts/service-seasons';
 import { and, eq, inArray, desc, lte, sql } from 'drizzle-orm';
 import { closeStateOf, type CloseState } from '../../team/seasonClose.js';
 import type { Db } from '../client.js';
@@ -21,6 +25,11 @@ export async function ownerTiersOf(
   if (season === null || ids.length === 0) return out;
   const state = await closeStateOf(db, season);
   if (state?.step !== 'done') return out;
+  return finalizedTiers(db, ids, season, state);
+}
+
+async function finalizedTiers(db: Db, ids: string[], season: number, state: CloseState) {
+  const out = new Map<string, OwnerTierTag>();
   // D1 바인딩 한도(100) 안에서 나눠 읽는다(댓글은 한 글에 200개까지).
   const chunks = Array.from({ length: Math.ceil(ids.length / 90) }, (_, i) =>
     ids.slice(i * 90, i * 90 + 90),
@@ -46,6 +55,23 @@ export async function ownerTiersOf(
 
 export const ownerTierOfProfile = async (db: Db, profileId: string, now: string) =>
   (await ownerTiersOf(db, [profileId], now)).get(profileId) ?? null;
+
+/** 홈 결산은 읽음 여부와 별개다. 첫 records 작업 전에는 마감 대상과 같은 조건으로 본인 기록만 확인한다. */
+export async function ownerRecapStatus(db: Db, profileId: string, now: string) {
+  if (teamSeasonAt(now) !== 3 || lastClosedSeason(now) !== 2)
+    return { tier: await ownerTierOfProfile(db, profileId, now) };
+  const state = await closeStateOf(db, 2);
+  if (state?.step === 'done') {
+    return { tier: (await finalizedTiers(db, [profileId], 2, state)).get(profileId) ?? null };
+  }
+  const [pending] = await db.all<{ eligible: number }>(sql`
+    SELECT EXISTS(SELECT 1 FROM owner_season_records WHERE profile_id=${profileId} AND season=2)
+    OR (${state ? 0 : 1} AND (
+      EXISTS(SELECT 1 FROM careers WHERE profile_id=${profileId} AND status IN ('active','retired') AND service_season=2 AND hidden=0)
+      OR EXISTS(SELECT 1 FROM owner_teams WHERE profile_id=${profileId} AND season=2 AND created_at < ${teamSeasonEndsAt(2)})
+    )) AS eligible`);
+  return pending?.eligible ? { tier: null, pendingSeason: 2 as const } : { tier: null };
+}
 
 /** Indexed owner+season read with close-state join; no per-season request or query loop. */
 export async function ownerTierHistoryOfProfile(
