@@ -79,3 +79,42 @@ test('커리어 생성 후 2시즌 이상 진행한다', async ({ page }) => {
   expect(signals[0]!.clicks).toBeGreaterThan(0);
   expect(signals[0]!.ms).toBeGreaterThan(0);
 });
+
+test('길게 내려도 커리어 메뉴 탭이 위에 붙어 있고 바로 옮길 수 있다(T-11-1019)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await startCareer(page);
+  await page.locator('#sheet').waitFor({ state: 'hidden' });
+  await page.locator('[data-tab="player"]').click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  const bar = await page.locator('.hof-tabs.pinned').boundingBox();
+  expect(bar!.y).toBeGreaterThanOrEqual(0);
+  expect(bar!.y).toBeLessThan(40);
+  await page.locator('[data-tab="season"]').click();
+  await expect(page.locator('[data-tab="season"]')).toHaveAttribute('aria-selected', 'true');
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+for (const width of [360, 390])
+  test(`선수 탭의 능력치 숫자가 세로로 쪼개지지 않는다(${width}px, T-11-1019)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 780 });
+    await startCareer(page);
+    await page.locator('[data-tab="player"]').click();
+    const nums = page.locator('.stat-list .num');
+    await expect(nums.first()).toBeVisible();
+    // 한 줄이면 글자 상자의 높이가 글자 크기의 두 배를 넘지 않는다.
+    const tall = await nums.evaluateAll((els) =>
+      els
+        .filter((el) => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          return r.getBoundingClientRect().height > parseFloat(getComputedStyle(el).fontSize) * 1.9;
+        })
+        .map((el) => el.textContent),
+    );
+    expect(tall).toEqual([]);
+  });

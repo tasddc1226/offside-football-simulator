@@ -528,7 +528,7 @@
 
 <div class="wrap">
   <Topbar title={L.myTeam} />
-  {#if !needLogin}<Tabs tabs={teamTabs()} value={navOn} label={L.navLabel} onpick={switchView} data="team-tab" />{/if}
+  {#if !needLogin}<Tabs tabs={teamTabs()} value={navOn} label={L.navLabel} onpick={switchView} data="team-tab" cls="pinned" />{/if}
 
   <LoadState {status} failText={L.loadFail} retry={load} skeleton={pitchSkeleton}>
     {#if needLogin}

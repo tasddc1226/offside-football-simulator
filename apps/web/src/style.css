@@ -2880,6 +2880,7 @@ details[open] > summary .disc-chev,
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
   padding-bottom: 4px;
   margin-bottom: 4px;
   border-bottom: 1px solid var(--line);
@@ -2894,8 +2895,15 @@ details[open] > summary .disc-chev,
   margin-right: 6px;
 }
 .stat-head .num {
+  flex: none;
   font-size: var(--fs-title2);
   line-height: 1;
+}
+/* 좁으면 'OVR 반영 n%'만 통째로 다음 줄로 내려간다(T-11-1019 — 숫자가 한 자씩 세로로 쪼개졌다). */
+.stat-head .ovr-pct {
+  display: inline-block;
+  margin-left: 0;
+  white-space: nowrap;
 }
 .stat-grp ul {
   list-style: none;
@@ -2935,6 +2943,8 @@ details[open] > summary .disc-chev,
 }
 .stat-grp .sv {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   align-items: baseline;
   gap: 6px;
 }
@@ -4908,6 +4918,19 @@ html:has(.wrap.has-actionbar) {
   padding: 3px;
   border-radius: var(--radius-pill);
   background: var(--fill);
+}
+/* T-11-1019 커리어 · 내 팀의 메뉴 탭은 길게 내려도 위에 붙어 있다(바로 다른 탭으로 옮길 수 있게). 뒤로 지나가는 글이 비치지
+   않게 바탕색을 깔고 둘레도 그만큼 덮는다. */
+.hof-tabs.pinned {
+  position: sticky;
+  top: calc(var(--safe-t) + 8px);
+  z-index: var(--z-sticky);
+  background: linear-gradient(var(--fill), var(--fill)) var(--bg);
+  box-shadow: 0 0 0 8px var(--bg);
+}
+/* 포커스 · scrollIntoView로 옮긴 곳이 붙은 탭 뒤에 숨지 않게 그만큼 비운다. */
+html:has(.hof-tabs.pinned) {
+  scroll-padding-top: calc(var(--safe-t) + 68px);
 }
 .hof-tabs.scroll {
   display: flex;

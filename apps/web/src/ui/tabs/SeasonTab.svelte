@@ -151,7 +151,9 @@
       if (k === 'go') el.focus({ preventScroll: true });
       else if (i) {
         const box = el.getBoundingClientRect();
-        let y = box.top + scrollY - 12;
+        // 위에 붙은 메뉴 탭(T-11-1019) 바로 아래에 멈춘다.
+        const pin = document.querySelector<HTMLElement>('.hof-tabs.pinned');
+        let y = box.top + scrollY - 12 - (pin ? pin.offsetHeight + 8 : 0);
         // 고르기를 기다리는 카드가 화면보다 길면 선택지·설명이 있는 아래쪽이 보이게, 아래 고정 진행 바 바로 위에 바닥을 맞춘다.
         if (typeof wait !== 'number') {
           const floor = document.querySelector('.season-bar, .tabs-main')?.getBoundingClientRect().top ?? innerHeight;

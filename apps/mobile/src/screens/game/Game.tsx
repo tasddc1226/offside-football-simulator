@@ -49,7 +49,7 @@ import { avatarLookText as LK } from '@offside/app-core/i18n/ko/avatarLook';
 import { lookSeen, markLookSeen } from '@offside/app-core/lookSeen';
 import { AvatarHint } from './AvatarHint';
 import { Screen } from '../../ui/Screen';
-import { Tabs, type TabItem } from '../../ui/Tabs';
+import { PINNED_H, PinnedTabs, type TabItem } from '../../ui/Tabs';
 import { Topbar } from '../../ui/Topbar';
 import { Txt } from '../../ui/Txt';
 import { scrollTo } from '../../ui/scroll';
@@ -241,7 +241,8 @@ export default function Game() {
   const panelY = useRef(0);
   const titlesY = useRef(0);
   const wantTitles = useRef(false);
-  const toTitles = () => scrollTo(Math.max(0, panelY.current + titlesY.current - insets.top - 8));
+  const toTitles = () =>
+    scrollTo(Math.max(0, panelY.current + titlesY.current - insets.top - 8 - PINNED_H));
   useEffect(() => {
     if (tab !== 'trophy' || !wantTitles.current) return;
     wantTitles.current = false;
@@ -316,6 +317,15 @@ export default function Game() {
 
   return (
     <Screen
+      pinned={
+        <PinnedTabs
+          tabs={tabs}
+          value={tab}
+          label={T.menuLabel}
+          onPick={switchTab}
+          testIDPrefix="tab"
+        />
+      }
       footer={
         showAction ? (
           <ActionBar>
@@ -465,7 +475,6 @@ export default function Game() {
           <HeroPill>{focusName}</HeroPill>
         </View>
       </Topbar>
-      <Tabs tabs={tabs} value={tab} label={T.menuLabel} onPick={switchTab} testIDPrefix="tab" />
       {snap.G?.daily ? <DailyBand day={snap.G.daily.day} seasons={snap.G.career.length} /> : null}
       {lookOpen ? <AvatarLook close={() => setLookOpen(false)} /> : null}
       {renameOpen && freeEdit ? (

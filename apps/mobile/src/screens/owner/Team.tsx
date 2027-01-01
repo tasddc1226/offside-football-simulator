@@ -74,7 +74,7 @@ import { useColors } from '../../theme/useColors';
 import { ActionBar, Btn, Card, Screen, Topbar, Txt, scrollTo } from '../../ui';
 import { SkeletonFrame, useSkeletonBlock } from '../../ui/Skeleton';
 import { useOnPull } from '../../ui/refresh';
-import { Tabs, type TabItem } from '../../ui/Tabs';
+import { PinnedTabs, type TabItem } from '../../ui/Tabs';
 import { Field, SelectField, TextField } from '../settings/parts';
 import { LoginButtons } from './LoginButtons';
 import { TeamAchievements } from './TeamAchievements';
@@ -1222,6 +1222,17 @@ export default function Team() {
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         <Screen
           scrollEnabled={!dragging}
+          pinned={
+            needLogin ? null : (
+              <PinnedTabs
+                tabs={navItems}
+                value={navOn}
+                label={L.navLabel}
+                onPick={switchView}
+                testIDPrefix="team-tab"
+              />
+            )
+          }
           footer={
             view === 'team' && editable && (selected || dirty) ? (
               <ActionBar>
@@ -1274,15 +1285,6 @@ export default function Team() {
           }
         >
           <Topbar title={L.myTeam} />
-          {needLogin ? null : (
-            <Tabs
-              tabs={navItems}
-              value={navOn}
-              label={L.navLabel}
-              onPick={switchView}
-              testIDPrefix="team-tab"
-            />
-          )}
           <LoadState
             status={status}
             failText={L.loadFail}
