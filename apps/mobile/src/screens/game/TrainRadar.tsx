@@ -158,12 +158,12 @@ export function TrainRadar({ s, onPick }: { s: GameState; onPick: (id: string) =
                   style={{
                     fontSize: rem(FONT.caption),
                     fontWeight: '600',
-                    color: sel ? c.accentText : c.muted,
+                    color: sel ? c.tint : c.muted,
                   }}
                 >
                   {p.labelKr}
                   {focus.includes(p.key) ? (
-                    <Txt style={{ fontSize: rem(FONT.caption), color: c.accentText }}>{' ★'}</Txt>
+                    <Txt style={{ fontSize: rem(FONT.caption), color: c.tint }}>{' ★'}</Txt>
                   ) : null}
                 </Txt>
                 <Txt style={{ fontFamily: DISPLAY[700], fontSize: rem(FONT.title3), color: c.ink }}>

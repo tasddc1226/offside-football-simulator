@@ -125,9 +125,9 @@
 
 <style>
   .extra {display:grid;padding:0 16px 8px;}
-  dialog {width:100%;max-width:480px;max-height:92dvh;margin:auto auto 0;padding:0;border: 1px solid transparent;border-radius:var(--radius-lg) var(--radius-lg) 0 0;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);overflow:hidden;}
+  dialog {width:100%;max-width:480px;max-height:92dvh;margin:auto auto 0;padding:0;border: 1px solid transparent;border-radius:var(--radius-xl) var(--radius-xl) 0 0;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);overflow:hidden;}
   dialog[open] {display:flex;flex-direction:column;}
-  dialog::backdrop {background:#0009;}
+  dialog::backdrop {background:var(--scrim);}
   header {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px;flex:none;}
   h2 {margin:0;font-size:18px;}
   header p,.note,.error {margin:5px 0 0;font-size:12px;line-height:1.6;color:var(--muted);}

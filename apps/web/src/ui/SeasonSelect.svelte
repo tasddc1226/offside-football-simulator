@@ -70,7 +70,7 @@
     gap: 6px;
     min-height: 44px;
     padding: 4px 12px;
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background: var(--surface-2);
     color: var(--ink);
@@ -134,7 +134,7 @@
     font-size: 16px;
   }
   .ss-box:focus-within .ss-face {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--tint);
     outline-offset: 2px;
   }
   .ss-box:hover .ss-face {

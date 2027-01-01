@@ -1,6 +1,7 @@
 <script lang="ts">
   // T-11-648 감독 커리어 3(감독 키우기) 진행 화면. 커리어는 기기에서 돌고(세이브 ft_mgr3_save), 끝나면 감독 카드로 확정한다.
   import PopSheet from './PopSheet.svelte';
+  import Tabs from './Tabs.svelte';
   import Topbar from './Topbar.svelte';
   import type { ManagerCareer } from '@offside/contracts';
   import type { ManagerStyle } from '@offside/contracts/manager-rules';
@@ -268,11 +269,7 @@
 {:else if st.phase === 'window'}
   <section class="card mg-col" data-manager3-window={st.window}>
     <h2>{st.window === 'winter' ? T.windowWinter : T.windowSummer}</h2>
-    <div class="mg-chips" role="tablist">
-      <button class="mg-chip" role="tab" aria-selected={tab === 'targets'} class:on={tab === 'targets'} onclick={() => (tab = 'targets')}>{T.tabTargets}</button>
-      <button class="mg-chip" role="tab" aria-selected={tab === 'squad'} class:on={tab === 'squad'} onclick={() => (tab = 'squad')}>{T.tabSquad}</button>
-      <button class="mg-chip" role="tab" aria-selected={tab === 'bids'} class:on={tab === 'bids'} onclick={() => (tab = 'bids')}>{T.tabBids({ n: st.bids.length })}</button>
-    </div>
+    <Tabs tabs={[{ key: 'targets', label: T.tabTargets }, { key: 'squad', label: T.tabSquad }, { key: 'bids', label: T.tabBids({ n: st.bids.length }) }]} value={tab} label={st.window === 'winter' ? T.windowWinter : T.windowSummer} onpick={(k) => (tab = k)} data="mg-tab" activate="auto" />
     {#if note}<p class="fs-sm" role="status">{note}</p>{/if}
     {#if tab === 'targets'}
       {#each st.targets as t, i (t.player.id)}
@@ -607,7 +604,7 @@
     display: grid;
     gap: 0.5rem;
     padding: 0.75rem;
-    border-radius: 12px;
+    border-radius: var(--radius-sm);
     background: var(--surface-2);
   }
   .m3-attrs {

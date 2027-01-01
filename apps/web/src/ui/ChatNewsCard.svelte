@@ -18,7 +18,7 @@
 </button>
 
 <style>
-  .news {display:flex;flex-direction:column;gap:8px;width:280px;max-width:100%;padding:10px;border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:var(--radius-md);background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;}
+  .news {display:flex;flex-direction:column;gap:8px;width:280px;max-width:100%;padding:10px;border:1px solid transparent;border-top:3px solid var(--ink);border-radius:var(--radius-md);background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;}
   .tag {display:flex;justify-content:space-between;gap:6px;align-items:baseline;}
   .tag b {font-family:var(--display);font-size:13px;}
   .tag small {color:var(--muted);font-size:11px;}
@@ -26,5 +26,5 @@
   .side {display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;overflow-wrap:anywhere;font-size:13px;}
   .side.away {align-items:flex-end;text-align:right;}
   .goals {font-family:var(--display);font-weight:800;font-size:1.5rem;font-variant-numeric:tabular-nums;}
-  .open {font-size:12px;color:var(--accent-text);}
+  .open {font-size:12px;color:var(--tint);}
 </style>

@@ -293,7 +293,7 @@ export default function Market() {
       onPress={() => void run(() => setCardLock(p.careerId, false), MARKET_TOAST.unlocked)}
       style={{ minHeight: 32, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Txt style={{ fontSize: rem(FONT.caption), fontWeight: '600', color: c.accentText }}>
+      <Txt style={{ fontSize: rem(FONT.caption), fontWeight: '600', color: c.tint }}>
         {L.playerUnlock}
       </Txt>
     </Press>
@@ -349,7 +349,7 @@ export default function Market() {
                       style={{
                         fontFamily: DISPLAY[700],
                         fontSize: rem(FONT.title1),
-                        color: c.accentText,
+                        color: c.tint,
                       }}
                     >
                       {`+${fundsText(pickedAmount)}`}
@@ -455,9 +455,7 @@ export default function Market() {
                 {L.releasePane}
               </Txt>
               <Press onPress={() => open('market')} accessibilityRole="button" hitSlop={8}>
-                <Txt style={{ ...small, fontWeight: '600', color: c.accentText }}>
-                  {L.backToMarket}
-                </Txt>
+                <Txt style={{ ...small, fontWeight: '600', color: c.tint }}>{L.backToMarket}</Txt>
               </Press>
             </View>
             <Txt tone="muted" style={small}>
@@ -486,7 +484,7 @@ export default function Market() {
                   hitSlop={8}
                   onPress={() => setPicked(pickAllIds(releasable, picked))}
                 >
-                  <Txt style={{ ...small, fontWeight: '600', color: c.accentText }}>
+                  <Txt style={{ ...small, fontWeight: '600', color: c.tint }}>
                     {pickAllLabel(releasable.length, allPicked)}
                   </Txt>
                 </Press>
@@ -742,7 +740,7 @@ export default function Market() {
                         style={{
                           gap: 12,
                           padding: 16,
-                          borderRadius: 12,
+                          borderRadius: RADIUS.sm,
                           borderColor: c.line,
                           borderWidth: 1,
                         }}
@@ -833,7 +831,7 @@ export default function Market() {
                                 style={{
                                   fontSize: rem(FONT.caption2),
                                   fontWeight: '600',
-                                  color: on ? c.accentText : c.muted,
+                                  color: on ? c.tint : c.muted,
                                 }}
                               >
                                 {on ? L.sellSelected : sellNote(p)}

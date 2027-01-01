@@ -213,7 +213,7 @@ export function CardExchange({ onClose }: { onClose: () => void }) {
   const box = {
     borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: 'transparent',
     backgroundColor: c.surface,
   } as const;
   const playerRow = (p: TeamPlayer, lock: string | null) => {
@@ -353,13 +353,13 @@ export function CardExchange({ onClose }: { onClose: () => void }) {
                     flexBasis: 92,
                     gap: 2,
                     padding: 10,
-                    borderRadius: 12,
+                    borderRadius: RADIUS.sm,
                     borderWidth: 1,
-                    borderColor: c.line,
+                    borderColor: 'transparent',
                     backgroundColor: c.surface2,
                   }}
                 >
-                  <Txt tone="accent" style={{ fontFamily: DISPLAY[700], fontSize: rem(1.2) }}>
+                  <Txt tone="tint" style={{ fontFamily: DISPLAY[700], fontSize: rem(1.2) }}>
                     {String(p.peak)}
                   </Txt>
                   <Txt v="sm" bold numberOfLines={1}>
@@ -383,7 +383,7 @@ export function CardExchange({ onClose }: { onClose: () => void }) {
                 gap: 10,
                 paddingVertical: 10,
                 paddingHorizontal: 12,
-                borderRadius: 12,
+                borderRadius: RADIUS.sm,
                 backgroundColor: c.pitch,
               }}
             >
@@ -467,7 +467,7 @@ export function CardExchange({ onClose }: { onClose: () => void }) {
                     style={{
                       width: 30,
                       height: 30,
-                      borderRadius: 15,
+                      borderRadius: RADIUS.md,
                       borderWidth: 2,
                       borderColor: used(d) ? c.pitchAccent : c.chalk,
                       backgroundColor: used(d) ? c.pitchAccent : c.pitch,
@@ -488,7 +488,7 @@ export function CardExchange({ onClose }: { onClose: () => void }) {
                   style={{
                     width: 44,
                     height: 44,
-                    borderRadius: 12,
+                    borderRadius: RADIUS.sm,
                     borderWidth: 1,
                     borderStyle: 'dashed',
                     borderColor: c.pitchAccent,
@@ -634,7 +634,7 @@ export function CardExchange({ onClose }: { onClose: () => void }) {
                               paddingRight: 10,
                               borderRadius: RADIUS.pill,
                               borderWidth: 1,
-                              borderColor: c.line,
+                              borderColor: 'transparent',
                               backgroundColor: c.surface2,
                             }}
                           >
@@ -642,13 +642,13 @@ export function CardExchange({ onClose }: { onClose: () => void }) {
                               style={{
                                 width: 24,
                                 height: 24,
-                                borderRadius: 12,
+                                borderRadius: RADIUS.sm,
                                 backgroundColor: c.bg,
                                 alignItems: 'center',
                                 justifyContent: 'center',
                               }}
                             >
-                              <Txt v="xs" tone="accent" style={{ fontFamily: DISPLAY[700] }}>
+                              <Txt v="xs" tone="tint" style={{ fontFamily: DISPLAY[700] }}>
                                 {String(x.peak)}
                               </Txt>
                             </View>

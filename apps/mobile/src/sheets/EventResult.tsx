@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { useSnapshot } from 'valtio';
 import type { SheetView } from '@offside/app-core/sheets';
 import { sheetPlayText as L } from '@offside/app-core/i18n/ko/sheetPlay';
-import { alpha } from '../theme/colors';
 import { useColors } from '../theme/useColors';
 import { DISPLAY, rem } from '../theme/type';
 import { Txt } from '../ui/Txt';
@@ -64,8 +63,6 @@ export function EventResult({ v }: { v: Extract<SheetView, { kind: 'eventResult'
             paddingHorizontal: 10,
             borderRadius: RADIUS.sm,
             backgroundColor: mixColor(c.accent, c.surface, 12),
-            borderWidth: 1,
-            borderColor: alpha(c.accent, 0.45),
           }}
         >
           <Txt style={{ fontSize: rem(FONT.label) }}>
@@ -86,8 +83,6 @@ export function EventResult({ v }: { v: Extract<SheetView, { kind: 'eventResult'
               paddingHorizontal: 14,
               borderRadius: RADIUS.md,
               backgroundColor: mixColor(c.accent, c.surface, 12),
-              borderWidth: 1,
-              borderColor: alpha(c.accent, 0.5),
             }}
           >
             <Txt v="eyebrow">{L.storyEnd({ name: s.story.name })}</Txt>

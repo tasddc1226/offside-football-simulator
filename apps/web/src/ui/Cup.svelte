@@ -1,5 +1,6 @@
 <script lang="ts">
   import Skeleton from './Skeleton.svelte';
+  import Tabs from './Tabs.svelte';
   import LoginButtons from './LoginButtons.svelte';
   // T-11-145 오프사이드 컵 화면 — 구단주 화면의 컵 배너로 연다. 내 상태(신청·다음 경기), 토너먼트 대진, 조별 순위표와 경기,
   // 일정·보상·규칙. 치른 경기를 누르면 같은 화면에서 상세(득점·승부차기)를 연다. 처음 열 때 불러오는 지연 청크다.
@@ -296,15 +297,11 @@
         <section class="card cup-sec" class:cup-bracket={scheduleTab === 'knockout' && !bracketList} data-cup-fixtures tabindex="-1" aria-label={L.scheduleMatches}>
           <h2>{L.scheduleMatches}</h2>
           <p class="muted fs-xs" data-cup-odds-note>{L.matchOddsPending}</p>
-          <nav class="schedule-tabs" aria-label={L.scheduleMatches}>
-            {#each [['groups', L.secGroups], ['knockout', L.secBracket]] as [tab, label] (tab)}
-              <button aria-pressed={scheduleTab === tab} class:active={scheduleTab === tab} onclick={() => scheduleChoice = tab as CupScheduleTab}>{label}</button>
-            {/each}
-          </nav>
+          <Tabs tabs={[{ key: 'groups', label: L.secGroups }, { key: 'knockout', label: L.secBracket }]} value={scheduleTab} label={L.scheduleMatches} onpick={(k) => (scheduleChoice = k as CupScheduleTab)} data="schedule-tab" activate="auto" />
           <div hidden={scheduleTab !== 'groups'} data-cup-groups>
             {#if groups.length}
-              <nav class="schedule-chips" aria-label={L.secGroups}>
-                {#each groups as g (g.no)}<button aria-pressed={selectedGroup === g.no} class:active={selectedGroup === g.no} onclick={() => groupChoice = g.no}>{L.groupName({no:g.no})}{g.no === mineGroup ? ` · ${L.myGroup}` : ''}</button>{/each}
+              <nav class="schedule-chips hof-sorts" aria-label={L.secGroups}>
+                {#each groups as g (g.no)}<button class="hof-sort" aria-pressed={selectedGroup === g.no} onclick={() => groupChoice = g.no}>{L.groupName({no:g.no})}{g.no === mineGroup ? ` · ${L.myGroup}` : ''}</button>{/each}
               </nav>
               <p class="muted fs-sm">{L.advanceNote}</p>
               {#each groups as g (g.no)}
@@ -315,10 +312,7 @@
           <div hidden={scheduleTab !== 'knockout'} data-cup-bracket>
         {#if rounds.length}
 
-            <div class="bracket-tabs" role="group" aria-label={L.secBracket}>
-              <button class:chosen={!bracketList} aria-pressed={!bracketList} onclick={() => bracketListChoice = false}>{L.bracketView}</button>
-              <button class:chosen={bracketList} aria-pressed={bracketList} onclick={() => bracketListChoice = true}>{L.bracketList}</button>
-            </div>
+            <Tabs tabs={[{ key: 'tree', label: L.bracketView }, { key: 'list', label: L.bracketList }]} value={bracketList ? 'list' : 'tree'} label={L.secBracket} onpick={(k) => (bracketListChoice = k === 'list')} data="bracket-tab" activate="auto" />
             <div hidden={bracketList}>
               <CupBracket bind:this={bracket} start={folds?.bracket ?? null} matches={data.matches} teams={names} {mineId} {now} onselect={async m => { bracketMatch = m; await tick(); content.querySelector('[data-bracket-selected]')?.scrollIntoView({block:'center'}); }} />
               {#if bracketMatch}<div data-bracket-selected><CupMatchRow {prediction} m={bracketMatch} teams={names} {mineId} onopen={openMatch} /></div>{/if}
@@ -344,23 +338,15 @@
 <style>
   @media (min-width: 900px) { .cup-bracket { width:min(1400px, calc(100vw - 48px)); align-self:center; box-sizing:border-box; } }
   .cup-divisions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
-  .cup-divisions button {display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;min-height:64px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
-  .cup-divisions button.active {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
+  .cup-divisions button {display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;min-height:64px;padding:8px 10px;border:1.5px solid transparent;border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
+  .cup-divisions button.active {border-color:var(--tint);background:var(--tint-fill);}
   .cup-divisions b {display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:var(--fs-body);}
   .cup-divisions small {font-size:12px;overflow-wrap:anywhere;}
   .cup-divisions .pill {font-size:11px;padding:1px 6px;}
-  .schedule-tabs {display:flex;gap:16px;border-bottom:1px solid var(--line);}
-  .schedule-tabs button {background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:inherit;font-weight:700;min-height:48px;padding:8px 0;cursor:pointer;}
-  .schedule-tabs button.active {border-bottom-color:var(--accent);color:var(--ink);}
-  .schedule-chips {display:flex;gap:6px;overflow-x:auto;padding:8px 0 12px;max-width:100%;}
-  .schedule-chips button {flex:none;border: 1px solid transparent;border-radius:var(--radius-sm);min-height:44px;padding:6px 10px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;}
-  .schedule-chips button.active {border-color:var(--accent);color:var(--accent-text);font-weight:700;}
+  .schedule-chips {flex-wrap:nowrap;overflow-x:auto;margin-block:12px 8px;max-width:100%;scrollbar-width:none;}
+  .schedule-chips button {flex:none;}
   [data-cup-bracket]:not([hidden]) {display:flex;flex-direction:column;gap:10px;}
-  .bracket-tabs { display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border: 1px solid transparent;border-radius:var(--radius-md);background:var(--bg); }
-  .bracket-tabs button { min-width:0;min-height:44px;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:inherit;font-size:var(--fs-body2);font-weight:600;padding:8px 12px;cursor:pointer; }
-  .bracket-tabs button.chosen { background:var(--surface);border-color:var(--line);color:var(--ink);box-shadow:0 1px 3px #0002; }
-  .bracket-tabs button:focus-visible { outline:2px solid var(--accent);outline-offset:2px; }
-  .cup-login { gap: 10px; border-color: var(--accent); }
+  .cup-login { gap: 10px; border-color: var(--tint); }
   .cup-login h2 { margin: 0; }
   .cup-content {display:contents;}
   .cup-content[hidden] {display:none;}
@@ -514,7 +500,7 @@
     border-top: 1px solid var(--line);
   }
   .cup-entrants li.mine b {
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .cup-entrant-no {
     width: 2ch;

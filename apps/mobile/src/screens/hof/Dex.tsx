@@ -51,10 +51,10 @@ function DexItem({
     marginVertical: 6,
     borderWidth: 1,
     borderLeftWidth: 4,
-    borderColor: `${c.accent}8c`,
-    borderLeftColor: c.accent,
+    borderColor: c.tint,
+    borderLeftColor: c.tint,
     borderRadius: RADIUS.sm,
-    backgroundColor: `${c.accent}0f`,
+    backgroundColor: c.tintFill,
   } as const;
   if (locked)
     return (
@@ -88,7 +88,7 @@ function DexItem({
           paddingHorizontal: open ? 10 : 2,
         }}
       >
-        <Txt bold tone={open ? 'accent' : undefined} style={{ flex: 1 }}>
+        <Txt bold tone={open ? 'tint' : undefined} style={{ flex: 1 }}>
           {found ? (
             <Txt accessibilityLabel={L.foundMark} style={{ color: c.good, fontWeight: '700' }}>
               {'✓ '}
@@ -110,7 +110,7 @@ function DexItem({
           <Txt
             accessibilityElementsHidden
             importantForAccessibility="no"
-            tone={open ? 'accent' : 'muted'}
+            tone={open ? 'tint' : 'muted'}
             style={{ fontSize: 13, lineHeight: 20 }}
           >
             {open ? '▴' : '▾'}

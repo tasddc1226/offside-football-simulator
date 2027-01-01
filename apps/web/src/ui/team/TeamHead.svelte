@@ -194,7 +194,7 @@
   .tm-identity {display:flex;align-items:center;gap:10px;min-width:0;}
   .tm-identity-text {min-width:0;}
   .tm-identity-text > span {display:block;margin-top:4px;font-size:12px;overflow-wrap:anywhere;}
-  .tm-draft {display:inline-block;margin-left:6px;padding:1px 5px;border:1px solid var(--line);border-radius:4px;font-size:11px;color:var(--accent-text);}
+  .tm-draft {display:inline-block;margin-left:6px;padding:1px 5px;border:1px solid var(--line);border-radius:4px;font-size:11px;color:var(--tint);}
   .tm-logo-edit {display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;padding:0;border:0;border-radius:var(--radius-sm);background:none;color:inherit;cursor:pointer;}
   .tm-ovr-badge {
     flex: none;
@@ -267,7 +267,7 @@
     margin-top: 8px;
     padding: 0 12px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-sm);
     background: none;
     font-size: 13px;
     text-align: left;

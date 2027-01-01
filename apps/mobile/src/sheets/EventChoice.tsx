@@ -7,12 +7,10 @@ import type { SheetView } from '@offside/app-core/sheets';
 import type { PeekChip } from '@offside/app-core/eventPeek';
 import { sheetPlayText as L } from '@offside/app-core/i18n/ko/sheetPlay';
 import { buzz, chooseEvent } from '../game/host';
-import { alpha } from '../theme/colors';
 import { useColors } from '../theme/useColors';
 import { DISPLAY, rem } from '../theme/type';
 import { Press } from '../ui/Press';
 import { Txt } from '../ui/Txt';
-import { mixColor } from './parts';
 import { CoachTarget } from '../components/Coachmark';
 
 export function EventChoice({ v }: { v: Extract<SheetView, { kind: 'event' }> }) {
@@ -27,9 +25,7 @@ export function EventChoice({ v }: { v: Extract<SheetView, { kind: 'event' }> })
             paddingVertical: 4,
             paddingHorizontal: 10,
             borderRadius: RADIUS.pill,
-            backgroundColor: mixColor(c.accent, c.surface, 16),
-            borderWidth: 1,
-            borderColor: alpha(c.accent, 0.55),
+            backgroundColor: c.tintFill,
           }}
         >
           <Txt style={{ fontSize: rem(FONT.caption), fontWeight: '600' }}>
@@ -38,7 +34,7 @@ export function EventChoice({ v }: { v: Extract<SheetView, { kind: 'event' }> })
               style={{
                 fontFamily: DISPLAY[700],
                 fontSize: rem(FONT.body2),
-                color: c.accent,
+                color: c.tint,
               }}
             >{`${s.story.stage}/${s.story.total}`}</Txt>
           </Txt>

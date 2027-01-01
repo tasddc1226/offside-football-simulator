@@ -96,10 +96,10 @@
   .ri-bar i {display: block; height: 100%; border-radius: 3px; background: var(--accent);}
   .ri-bar i.guard {background: var(--bad);}
   .ri-rp {flex: none; display: grid; justify-items: center; line-height: 1.1;}
-  .ri-rp b {font-family: var(--display); font-size: var(--fs-title2); font-weight: 700; color: var(--accent-text); font-variant-numeric: tabular-nums;}
+  .ri-rp b {font-family: var(--display); font-size: var(--fs-title2); font-weight: 700; color: var(--tint); font-variant-numeric: tabular-nums;}
   .ri-rp small {font-size: var(--fs-caption2);}
   .ri-tiles {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0;}
-  .ri-tiles div {padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 4%, var(--surface)); min-width: 0;}
+  .ri-tiles div {padding: 8px 10px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--ink) 4%, var(--surface)); min-width: 0;}
   .ri-tiles dt {font-size: var(--fs-caption2);}
   .ri-tiles dd {margin: 2px 0 0; font-weight: 700; font-size: var(--fs-body2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;}
   .ri-recent {display: grid; gap: 8px;}
@@ -108,7 +108,7 @@
   .ri-form {display: flex; flex-wrap: wrap; align-items: center; gap: 8px;}
   .ri-pips {display: inline-flex; gap: 4px;}
   .ri-pip {width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; font-size: var(--fs-caption2); font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, var(--surface));}
-  .ri-pip.w {background: color-mix(in srgb, var(--accent) 28%, var(--surface));}
+  .ri-pip.w {background: var(--tint-fill);}
   .ri-pip.l {background: color-mix(in srgb, var(--bad) 22%, var(--surface));}
-  .ri-streak {font-weight: 700; color: var(--accent-text);}
+  .ri-streak {font-weight: 700; color: var(--tint);}
 </style>

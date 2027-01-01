@@ -87,7 +87,7 @@ function LinkList({ label, items }: { label: string; items: LinkItem[] }) {
             }}
           >
             <Txt style={{ fontSize: rem(FONT.body1), fontWeight: '600' }}>{it.text}</Txt>
-            <Txt tone="accent" accessible={false}>
+            <Txt tone="tint" accessible={false}>
               ›
             </Txt>
           </Press>

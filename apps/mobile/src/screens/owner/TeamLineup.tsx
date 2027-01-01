@@ -395,7 +395,7 @@ export function TeamLineup({
                 onPress={onAch}
                 style={{ minHeight: 44, justifyContent: 'center' }}
               >
-                <Txt v="sm" bold style={{ color: c.accentText }}>
+                <Txt v="sm" bold style={{ color: c.tint }}>
                   {`${seasonRaisedText(players, season)} · ${L.seasonRaisedAch} ›`}
                 </Txt>
               </Press>
@@ -477,7 +477,7 @@ export function TeamLineup({
                         style={{
                           borderRadius: RADIUS.md,
                           borderWidth: selected === p.careerId ? 2 : 0,
-                          borderColor: c.accent,
+                          borderColor: c.tint,
                         }}
                       >
                         <PlayerCard
@@ -591,7 +591,7 @@ export function TeamLineup({
                             paddingHorizontal: 8,
                             borderRadius: RADIUS.pill,
                             borderWidth: 1,
-                            borderColor: p.locked ? c.accent : c.line,
+                            borderColor: p.locked ? c.tint : c.line,
                             justifyContent: 'center',
                             opacity: lockToggleable(p) ? 1 : 0.6,
                           }}
@@ -599,7 +599,7 @@ export function TeamLineup({
                           <Txt
                             v="xs"
                             style={{
-                              color: p.locked ? c.accentText : c.muted,
+                              color: p.locked ? c.tint : c.muted,
                               fontWeight: p.locked ? '600' : '400',
                             }}
                           >
@@ -627,7 +627,7 @@ export function TeamLineup({
                             justifyContent: 'center',
                           }}
                         >
-                          <Txt v="xs" style={{ color: c.accentText, fontWeight: '600' }}>
+                          <Txt v="xs" style={{ color: c.tint, fontWeight: '600' }}>
                             {enhanceButtonText(p.enhance)}
                           </Txt>
                         </Press>

@@ -185,7 +185,7 @@ export function CustomNamesSettings() {
               <Btn
                 key={g.id}
                 sm
-                kind={group === g.id ? 'accent' : 'ghost'}
+                kind={group === g.id ? 'tonal' : 'default'}
                 testID={`name-group-${g.id}`}
                 accessibilityState={{ selected: group === g.id }}
                 onPress={() => {

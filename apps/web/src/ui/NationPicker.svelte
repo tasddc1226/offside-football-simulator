@@ -191,7 +191,7 @@
   }
   .combo-opt[aria-selected='true'] {
     font-weight: 700;
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .combo-empty {
     padding: 14px 10px;

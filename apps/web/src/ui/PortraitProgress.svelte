@@ -74,13 +74,13 @@
   </div>
 </dialog>
 <style>
-  dialog{margin:auto;padding:0;color:var(--ink);background:var(--surface);width:min(360px,calc(100vw - 32px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:24px;overscroll-behavior:contain}
-  dialog::backdrop{background:rgb(3 14 10 / .79)}
+  dialog{margin:auto;padding:0;color:var(--ink);background:var(--surface);width:min(360px,calc(100vw - 32px));max-height:90dvh;overflow:auto;border:0;border-radius:var(--radius-xl);overscroll-behavior:contain}
+  dialog::backdrop{background:var(--scrim)}
   .stage{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;text-align:center;padding:20px;overflow-wrap:anywhere}
   h2,p{margin:0;text-wrap:balance}
   h2{font-size:1.12rem;line-height:1.4}
   p{font-size:.9rem;line-height:1.55;color:var(--muted)}
-  .frame{width:min(100%,216px,38dvh);aspect-ratio:1;position:relative;justify-self:center;background:var(--pitch);border-radius:18px;overflow:hidden}
+  .frame{width:min(100%,216px,38dvh);aspect-ratio:1;position:relative;justify-self:center;background:var(--pitch);border-radius: var(--radius-lg);overflow:hidden}
   img,canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .done{box-shadow:0 0 0 2px var(--pitch-accent)}
   .stage button{min-height:46px;white-space:normal}

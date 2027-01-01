@@ -66,7 +66,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border: 0;
   }
   .hg-text {
     flex: 1;

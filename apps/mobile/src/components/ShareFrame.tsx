@@ -26,7 +26,7 @@ export function FormatButtons({
           disabled={busy}
           accessibilityState={{ selected: mode === story }}
           style={{ flexGrow: 1, minHeight: 48 }}
-          kind={mode === story ? 'primary' : 'default'}
+          kind={mode === story ? 'tonal' : 'default'}
           onPress={() => {
             if (story !== mode) change(mode);
           }}

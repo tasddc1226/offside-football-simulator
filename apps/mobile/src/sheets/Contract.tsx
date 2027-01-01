@@ -315,7 +315,7 @@ export function Contract({ v }: { v: ContractView }) {
             onPress={fn}
             style={{ minHeight: 40, justifyContent: 'center', opacity: sealed ? 0.45 : 1 }}
           >
-            <Txt bold style={{ fontSize: rem(FONT.label), color: c.accentText }}>
+            <Txt bold style={{ fontSize: rem(FONT.label), color: c.tint }}>
               {label}
             </Txt>
           </Press>

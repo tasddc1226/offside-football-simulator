@@ -64,8 +64,8 @@
   </dialog>
 
 <style>
-  dialog {width:min(94vw,440px);max-height:88dvh;background:var(--surface);color:var(--ink);padding:0 14px;border:0;border-radius:var(--radius-lg);overscroll-behavior:contain;margin:auto}
-  dialog::backdrop {background:rgb(0 0 0 / 62%)}
+  dialog {width:min(94vw,440px);max-height:88dvh;background:var(--surface);color:var(--ink);padding:0 14px;border:0;border-radius:var(--radius-xl);overscroll-behavior:contain;margin:auto}
+  dialog::backdrop {background:var(--scrim)}
   header {display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;background:var(--surface);padding:12px 0}
   .selected {text-align:center;padding-top:10px}
   .cl-preview {border:0;cursor:pointer;width:88px;display:grid;justify-items:center;gap:6px}

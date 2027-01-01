@@ -45,7 +45,7 @@ function TeamCard({
         gap: 8,
         padding: 10,
         borderWidth: 1,
-        borderColor: c.line,
+        borderColor: 'transparent',
         borderRadius: RADIUS.md,
         backgroundColor: c.surface,
       }}
@@ -90,7 +90,7 @@ function TeamCard({
                   style={{
                     width: 26,
                     height: 26,
-                    borderRadius: 13,
+                    borderRadius: RADIUS.md,
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: s.youth ? '#ffffff33' : '#f2f6f1',
@@ -108,7 +108,7 @@ function TeamCard({
           </View>
         ))}
       </View>
-      <Txt tone="accent" style={{ alignSelf: 'flex-end', fontSize: 12, fontWeight: '600' }}>
+      <Txt tone="tint" style={{ alignSelf: 'flex-end', fontSize: 12, fontWeight: '600' }}>
         {`${L.shareOpenTeam} ›`}
       </Txt>
     </Press>
@@ -141,7 +141,7 @@ function PlayerShareCard({
         maxWidth: 190,
         padding: 10,
         borderWidth: 1,
-        borderColor: c.line,
+        borderColor: 'transparent',
         borderRadius: RADIUS.md,
         backgroundColor: c.surface,
       }}
@@ -193,7 +193,7 @@ function PlayerShareCard({
             hitSlop={8}
             onPress={() => onlisting(listing.id)}
           >
-            <Txt tone="accent" style={link}>
+            <Txt tone="tint" style={link}>
               {`${L.shareListingOpen} ›`}
             </Txt>
           </Press>
@@ -205,7 +205,7 @@ function PlayerShareCard({
           hitSlop={8}
           onPress={() => onteam(teamId)}
         >
-          <Txt tone="accent" style={link}>
+          <Txt tone="tint" style={link}>
             {`${L.shareOwnedBy({ team: teamName })} ›`}
           </Txt>
         </Press>

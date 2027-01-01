@@ -111,7 +111,7 @@
     align-items: flex-end;
   }
   .cmd-side.mine b {
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .cmd-goals {
     display: flex;

@@ -7,7 +7,7 @@ import { useSnapshot } from 'valtio';
 import type { PhaseReport as Report } from '@offside/app-core/sheets';
 import { Chips } from '../../sheets/Chips';
 import { Enter, Pop } from '../../sheets/anim';
-import { Hl, StatGrid, mixColor } from '../../sheets/parts';
+import { Hl, StatGrid } from '../../sheets/parts';
 import { ResBadge, TickerLine } from '../../sheets/TickerLine';
 import { cubicOut, useTween } from '../../sheets/useTween';
 import { prefs } from '../../store';
@@ -60,7 +60,7 @@ export function PhaseReport({ r }: { r: Report }) {
   const small = { fontSize: rem(FONT.title2), color: c.muted } as const;
 
   return (
-    <Card gap={14} style={{ borderWidth: 1.5, borderColor: mixColor(c.accent, c.line, 45) }}>
+    <Card gap={14}>
       <View
         testID="report"
         accessibilityLabel={r.title}

@@ -156,7 +156,7 @@ function ColorField({
                 borderRadius: RADIUS.sm,
                 backgroundColor: hex,
                 borderWidth: hex.toLowerCase() === value.toLowerCase() ? 3 : 1,
-                borderColor: hex.toLowerCase() === value.toLowerCase() ? c.accent : c.line,
+                borderColor: hex.toLowerCase() === value.toLowerCase() ? c.tint : c.line,
               }}
             />
           ))}

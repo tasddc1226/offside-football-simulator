@@ -208,8 +208,6 @@ export function CareerTab({ s, chart = true }: { s: LegendSource | GameState; ch
                             paddingVertical: 2,
                             paddingHorizontal: 6,
                             backgroundColor: alpha(c.accent, 0.22),
-                            borderWidth: 1,
-                            borderColor: alpha(c.accent, 0.55),
                           }}
                         >
                           <Txt

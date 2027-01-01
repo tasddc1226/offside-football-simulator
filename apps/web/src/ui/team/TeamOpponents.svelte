@@ -126,7 +126,7 @@
     font-family: var(--display);
     font-size: var(--fs-title2);
     font-weight: 700;
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .tm-opp-score small {
     font-size: var(--fs-caption2);

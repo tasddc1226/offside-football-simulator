@@ -97,7 +97,7 @@
 </LoadState>
 
 <style>
-  .lmd-article { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--radius-sm); }
+  .lmd-article { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-left: 3px solid var(--tint); background: var(--surface-2); border-radius: var(--radius-sm); }
   .lmd-article h2, .lmd-article p { margin: 0; }
   .lmd-article h2 { font-size: 1.1rem; line-height: 1.35; }
   .lmd-article p { line-height: 1.55; }
@@ -105,7 +105,7 @@
   .lmd-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
   .lmd-side { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
   .lmd-side.away { text-align: right; align-items: flex-end; }
-  .lmd-side.mine b { color: var(--accent-text); }
+  .lmd-side.mine b { color: var(--tint); }
   .lmd-goals { display: flex; gap: 8px; font-family: var(--display); font-size: 2.5rem; font-weight: 700; line-height: 1; }
   .lmd-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .lmd-events li { display: flex; gap: 10px; align-items: baseline; }

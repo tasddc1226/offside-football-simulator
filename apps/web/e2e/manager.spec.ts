@@ -520,6 +520,8 @@ test('T-11-648 이력서를 보고 감독 키우기를 시작해 5시즌 뒤 은
   await expect(dialog.locator('[data-manager-cv]')).toContainText('명성');
   expect(s.previews).toBe(1);
   {
+    // 창이 다 나타난 뒤에 잰다(나타나는 0.2초 동안은 글자가 옅다).
+    await expect(page.locator('.modal:has([data-manager-confirm])')).toHaveCSS('opacity', '1');
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => `${v.id} (${v.impact})`)).toEqual([]);
   }

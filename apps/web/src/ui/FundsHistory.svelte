@@ -119,7 +119,7 @@
   .fh-balance b {
     font-family: var(--display);
     font-size: var(--fs-title1);
-    color: var(--accent-text);
+    color: var(--tint);
     font-variant-numeric: tabular-nums;
   }
   .fh-totals {

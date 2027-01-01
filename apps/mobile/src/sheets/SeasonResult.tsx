@@ -10,7 +10,6 @@ import type { SheetView } from '@offside/app-core/sheets';
 import { sheetPlayText as L } from '@offside/app-core/i18n/ko/sheetPlay';
 import { sheetCoreText } from '@offside/app-core/i18n/ko/sheetCore';
 import { NewTitles } from '../screens/game/NewTitles';
-import { alpha } from '../theme/colors';
 import { useColors } from '../theme/useColors';
 import { rem } from '../theme/type';
 import { Txt } from '../ui/Txt';
@@ -40,8 +39,6 @@ export function SeasonResult({ v }: { v: Extract<SheetView, { kind: 'season' }> 
                   paddingHorizontal: 6,
                   borderRadius: RADIUS.pill,
                   backgroundColor: mixColor(c.accent, c.surface, 22),
-                  borderWidth: 1,
-                  borderColor: alpha(c.accent, 0.55),
                 }}
               >
                 <Txt
@@ -127,8 +124,6 @@ export function SeasonResult({ v }: { v: Extract<SheetView, { kind: 'season' }> 
               padding: 12,
               borderRadius: RADIUS.md,
               backgroundColor: mixColor(c.accent, c.surface, 14),
-              borderWidth: 1,
-              borderColor: alpha(c.accent, 0.55),
             }}
           >
             <Txt bold style={{ color: c.accentText }}>
@@ -259,7 +254,7 @@ export function SeasonResult({ v }: { v: Extract<SheetView, { kind: 'season' }> 
                   paddingVertical: 3,
                   paddingLeft: 10,
                   borderLeftWidth: 2,
-                  borderLeftColor: alpha(c.accent, 0.45),
+                  borderLeftColor: c.line,
                 }}
               >
                 <Txt style={{ fontSize: rem(FONT.label) }}>

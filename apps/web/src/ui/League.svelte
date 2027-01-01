@@ -294,7 +294,7 @@
     color: var(--warn);
   }
   .readiness {border-inline-start:3px solid var(--good);padding:6px 10px;}
-  .readiness.league-warn {border-color:var(--accent);}
+  .readiness.league-warn {border-color:var(--tint);}
   .league-row {
     display: flex;
     align-items: center;

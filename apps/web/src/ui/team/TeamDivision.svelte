@@ -37,7 +37,7 @@
     margin-top: 10px;
     padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--ink) 3%, var(--surface));
   }
   .tm-div-body {
@@ -79,8 +79,8 @@
   .tm-div-notice {
     margin: 8px 0 0;
     padding: 8px 10px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    border-radius: var(--radius-sm);
+    background: var(--tint-fill);
   }
   .tm-div-more {
     margin-top: 6px;

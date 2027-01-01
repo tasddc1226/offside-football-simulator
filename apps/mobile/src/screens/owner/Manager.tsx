@@ -629,7 +629,7 @@ export default function Manager() {
                     bold={i === steps.active}
                     style={tiny}
                   >
-                    {i === steps.active ? <Txt style={{ color: c.accent }}>{'▸ '}</Txt> : null}
+                    {i === steps.active ? <Txt style={{ color: c.tint }}>{'▸ '}</Txt> : null}
                     {i < steps.active ? <Txt style={{ color: c.good }}>{'✓ '}</Txt> : null}
                     {t}
                   </Txt>
@@ -743,7 +743,7 @@ export default function Manager() {
               }}
             >
               <Pop delay={300} style={{ alignSelf: 'flex-start' }}>
-                <Txt bold tone="accent" style={{ fontSize: rem(FONT.title2) }}>
+                <Txt bold tone="tint" style={{ fontSize: rem(FONT.title2) }}>
                   {M.grade({ grade: result.grade })}
                 </Txt>
               </Pop>
@@ -1001,7 +1001,7 @@ export default function Manager() {
                     </Txt>
                     <Chips chips={seasonChips(lastSeason)} pop split />
                     {masteryUpLine(lastSeason) ? (
-                      <Txt bold tone="accent">
+                      <Txt bold tone="tint">
                         {masteryUpLine(lastSeason)}
                       </Txt>
                     ) : null}
@@ -1169,7 +1169,7 @@ export default function Manager() {
                             portrait
                           />
                           <Txt bold>{nameOf(m)}</Txt>
-                          <Txt bold tone="accent">
+                          <Txt bold tone="tint">
                             {M.grade({ grade: r.grade })}
                           </Txt>
                           {seated ? (

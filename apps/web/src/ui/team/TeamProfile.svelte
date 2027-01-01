@@ -298,15 +298,15 @@
     cursor: pointer;
   }
   .tp-people:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--tint);
     outline-offset: 2px;
   }
   @media (hover: hover) {
     .tp-people:hover {
-      border-color: var(--accent);
+      border-color: var(--tint);
     }
     .tp-people:hover .tp-people-go {
-      color: var(--accent-text);
+      color: var(--tint);
     }
   }
   .tp-people-text {

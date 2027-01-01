@@ -16,14 +16,11 @@ import { notificationDestination } from '../../platform/notificationDestination'
 import { reviewPrompt } from '../../platform/review';
 import { interstitial } from '../../platform/interstitial';
 import { rnAlert, sheetState } from '../../store';
-import { alpha } from '../../theme/colors';
-import { useColors } from '../../theme/useColors';
 import { Btn, Card, Txt } from '../../ui';
 import { useOnPull } from '../../ui/refresh';
 import { playSfx } from '../../platform/sfx';
 
 export function HomeGift() {
-  const c = useColors();
   const [gift, setGift] = useState<Gift | null>(null);
   const [busy, setBusy] = useState(false);
   // T-11-440 받은 뒤 결과 줄 · 쓰는 곳 안내 · 내 구단 버튼(토스트 한 번으로 끝내지 않는다). 홈을 떠나면 사라진다.
@@ -39,11 +36,7 @@ export function HomeGift() {
   }, [reload, home]);
   useOnPull(reload);
   const doneCard = done ? (
-    <Card
-      testID="home-gift-done"
-      gap={10}
-      style={{ borderWidth: 1, borderColor: alpha(c.accent, 0.45) }}
-    >
+    <Card testID="home-gift-done" gap={10} style={{}}>
       <View style={{ gap: 2 }} accessibilityLiveRegion="polite">
         <Txt bold accessibilityRole="header">
           {L.doneTitle}
@@ -95,11 +88,7 @@ export function HomeGift() {
   return (
     <>
       {doneCard}
-      <Card
-        testID="home-gift"
-        gap={12}
-        style={{ borderWidth: 1, borderColor: alpha(c.accent, 0.45), flexDirection: 'row' }}
-      >
+      <Card testID="home-gift" gap={12} style={{ flexDirection: 'row' }}>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Txt bold accessibilityRole="header">
             {copy.title}

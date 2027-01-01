@@ -8,7 +8,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clearApiCache } from '@offside/app-core/api/client';
 import { guildChatSeen, unreadBadge } from '@offside/app-core/api/friendPending';
-import { GAP } from '@offside/app-core/design-tokens';
+import { GAP, RADIUS } from '@offside/app-core/design-tokens';
 import { useSnapshot } from 'valtio';
 import {
   fetchGuildPage,
@@ -339,7 +339,7 @@ export function GuildHome({
                     alignItems: 'center',
                     gap: 8,
                     padding: 10,
-                    borderRadius: 8,
+                    borderRadius: RADIUS.sm,
                     backgroundColor: alpha(c.line, 0.4),
                   }}
                 >
@@ -372,7 +372,7 @@ export function GuildHome({
                         style={{
                           paddingVertical: 8,
                           paddingHorizontal: 4,
-                          borderRadius: 8,
+                          borderRadius: RADIUS.sm,
                           backgroundColor: isMe ? alpha(c.pitch, 0.08) : 'transparent',
                         }}
                       >

@@ -167,9 +167,9 @@
     gap: 8px;
     min-height: 46px;
     padding: 0 14px;
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
-    background: var(--bg);
+    background: var(--surface-2);
     color: var(--muted);
   }
   .mf-search input {
@@ -182,7 +182,7 @@
     outline: none;
   }
   .mf-search:focus-within {
-    border-color: var(--accent);
+    border-color: var(--tint);
   }
   .mf-body {
     flex: 1;
@@ -204,7 +204,7 @@
     border: 0;
     padding: 0;
     background: none;
-    color: var(--accent-text);
+    color: var(--tint);
     font: inherit;
     cursor: pointer;
   }
@@ -216,7 +216,7 @@
   .mf-league {
     min-height: 34px;
     padding: 0 12px;
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background: var(--bg);
     color: var(--ink);
@@ -265,7 +265,7 @@
   .mf-opt[aria-pressed='true'] b,
   .mf-all,
   .mf-all b {
-    color: var(--accent-text);
+    color: var(--tint);
     font-weight: 700;
   }
   .mf-name {

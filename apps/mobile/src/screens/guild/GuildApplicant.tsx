@@ -48,8 +48,8 @@ export function GuildApplicant({
         ) : null}
       </View>
       {p.team ? (
-        <Txt tone="accent" bold>
-          <Txt tone="accent" v="xs" bold>
+        <Txt tone="tint" bold>
+          <Txt tone="tint" v="xs" bold>
             OVR{' '}
           </Txt>
           {p.team.ovr}

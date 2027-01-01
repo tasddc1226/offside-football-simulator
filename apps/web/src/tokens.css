@@ -119,7 +119,8 @@
     --shadow: none;
   }
 }
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+.night {
   color-scheme: dark;
   --bg: #0c110e;
   --surface: #18201b;

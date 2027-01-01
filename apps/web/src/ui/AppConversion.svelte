@@ -62,7 +62,7 @@
 {/if}
 
 <style>
-  .app-conversion { border-left: 3px solid var(--accent); margin-block: 12px; padding: 14px; }
+  .app-conversion { border-left: 0; margin-block: 12px; padding: 14px; }
   .heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .heading strong { min-width: 0; line-height: 1.4; }
   .heading button { flex-shrink: 0; min-width: 44px; min-height: 44px; font-size: 24px; }

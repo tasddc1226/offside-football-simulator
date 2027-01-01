@@ -289,7 +289,7 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px;
-    border: 1.5px solid var(--accent-text);
+    border: 1.5px solid var(--tint);
     border-radius: var(--radius-md);
   }
   .fr-invite p {
@@ -302,7 +302,7 @@
     gap: 4px;
     padding: 12px;
     border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    background: var(--tint-fill);
   }
   .fr-event p {
     margin: 0;

@@ -254,7 +254,7 @@
     animation: ccp-rise 0.4s ease 0.75s both;
   }
   .ccp-nomore input {
-    accent-color: var(--accent);
+    accent-color: var(--tint);
     width: 16px;
     height: 16px;
     margin: 0;

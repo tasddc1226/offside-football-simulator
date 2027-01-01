@@ -441,7 +441,7 @@
   }
   .owner-stats .owner-value dd {
     font-size: var(--fs-title1);
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .owner-team-stats div {
     padding-inline: 6px;
@@ -546,7 +546,7 @@
     min-width: 0;
     min-height: 76px;
     padding: 14px;
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     border-radius: var(--radius-lg);
     background: var(--surface);
     color: var(--ink);

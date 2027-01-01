@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Hl, mixColor } from '../../sheets/parts';
 import { Pop } from '../../sheets/anim';
-import { alpha } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { rem } from '../../theme/type';
 import { Card } from '../../ui/Card';
@@ -88,8 +87,6 @@ export function EraCard({ v }: { v: EraCardView }) {
           padding: 12,
           borderRadius: RADIUS.md,
           backgroundColor: mixColor(c.accent, c.surface, 12),
-          borderWidth: 1,
-          borderColor: alpha(c.accent, 0.5),
         }}
       >
         <Txt bold style={{ color: c.accentText }}>

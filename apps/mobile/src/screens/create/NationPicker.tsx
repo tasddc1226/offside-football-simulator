@@ -116,8 +116,8 @@ export function NationPicker({
             style={{
               height: '80%',
               backgroundColor: c.surface,
-              borderTopLeftRadius: 16,
-              borderTopRightRadius: 16,
+              borderTopLeftRadius: RADIUS.xl,
+              borderTopRightRadius: RADIUS.xl,
               paddingTop: 12,
               paddingBottom: insets.bottom,
             }}
@@ -218,9 +218,7 @@ export function NationPicker({
                     })}
                   >
                     <Txt accessibilityElementsHidden>{flagOf(n.code)}</Txt>
-                    <Txt
-                      style={{ flex: 1, ...(on ? { fontWeight: '700', color: c.accentText } : {}) }}
-                    >
+                    <Txt style={{ flex: 1, ...(on ? { fontWeight: '700', color: c.tint } : {}) }}>
                       {tn(n.ko)}
                     </Txt>
                   </Press>

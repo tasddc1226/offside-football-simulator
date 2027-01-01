@@ -339,7 +339,7 @@ select:focus-visible {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .tap-cover:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 /* 누르면 넘어가는 카드 오른쪽 › */
@@ -634,7 +634,7 @@ label:has(> input[type='checkbox'], > input[type='radio']) {
   }
   .link-btn:hover,
   button.what:hover {
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .link-btn.bad:hover {
     color: color-mix(in srgb, var(--bad) 70%, var(--ink));
@@ -1269,7 +1269,7 @@ button.hof-row {
   font-family: var(--display);
   font-size: var(--fs-title2);
   font-weight: 700;
-  color: var(--accent-text);
+  color: var(--tint);
   text-align: center;
 }
 
@@ -1393,7 +1393,6 @@ a.tile-link {
   padding: 6px 10px;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .switch {
   position: relative;
@@ -1501,9 +1500,9 @@ a.tile-link {
   padding: 10px;
 }
 .dex-list > li:has(> details[open]) {
-  border-color: color-mix(in srgb, var(--accent), transparent 45%);
-  background: color-mix(in srgb, var(--accent), var(--surface) 94%);
-  box-shadow: inset 3px 0 0 var(--accent);
+  border-color: color-mix(in srgb, var(--tint), transparent 45%);
+  background: var(--tint-fill);
+  box-shadow: inset 3px 0 0 var(--tint);
   margin: 6px 0;
 }
 .dex-list summary {
@@ -1526,11 +1525,11 @@ a.tile-link {
   }
 }
 .dex-list summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--tint);
   outline-offset: -2px;
 }
 .dex-list details[open] > summary {
-  color: var(--accent-text);
+  color: var(--tint);
 }
 .dex-list details[open] > summary:hover {
   background: transparent;
@@ -1551,7 +1550,7 @@ a.tile-link {
 }
 .dex-list details[open] .dex-chevron {
   transform: rotate(180deg);
-  stroke: var(--accent-text);
+  stroke: var(--tint);
 }
 .dex-body-head {
   margin: 0 10px;
@@ -2437,7 +2436,7 @@ body:has(.main-nav) .wrap.has-actionbar {
   white-space: nowrap;
 }
 .train-tag {
-  color: var(--accent-text) !important;
+  color: var(--tint) !important;
   font-weight: 600;
 }
 /* T-11-200 자기 투자. T-11-219부터 드롭다운 대신 2열 칸을 늘 보여 주고 비용은 이름 아래에. */
@@ -2522,7 +2521,7 @@ details[open] > summary .disc-chev,
 .invest-grid .iv-cost {
   font-size: var(--fs-label);
   font-weight: 700;
-  color: var(--accent-text);
+  color: var(--tint);
 }
 /* T-11-221 투자 설명 칸 머리 — 오른쪽 끝 '선택 해제' 글자 버튼. */
 .iv-help-head {
@@ -2538,7 +2537,7 @@ details[open] > summary .disc-chev,
   padding: 0 8px;
   border: 0;
   background: none;
-  color: var(--accent-text);
+  color: var(--tint);
   font-size: var(--fs-label);
   font-weight: 700;
 }
@@ -2869,7 +2868,7 @@ details[open] > summary .disc-chev,
 }
 .role-line .on,
 .role-line .on b {
-  color: var(--accent-text);
+  color: var(--tint);
 }
 .stat-list {
   columns: 2;
@@ -3208,7 +3207,7 @@ th.n {
   inset: -6px;
 }
 .sheet-x:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 @media (min-width: 720px) {
@@ -3371,7 +3370,7 @@ th.n {
 }
 .steps div.on::before {
   content: '▸ ';
-  color: var(--accent-text);
+  color: var(--tint);
 }
 .steps div.done::before {
   content: '✓ ';
@@ -3834,15 +3833,14 @@ th.n {
   font-weight: 600;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  background: var(--tint-fill);
   color: var(--ink);
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .story-tag b {
   font-family: var(--display);
   font-size: var(--fs-body2);
   margin-left: 2px;
-  color: var(--accent-text);
+  color: var(--tint);
 }
 .story-next {
   font-size: var(--fs-label);
@@ -3859,7 +3857,6 @@ th.n {
   padding: 12px 14px;
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
 }
 .story-end b {
   font-size: var(--fs-title3);
@@ -3937,8 +3934,8 @@ th.n {
   border-color: var(--bad);
 }
 .bracket-row.next .bracket-result {
-  color: var(--accent-text);
-  border-color: var(--accent);
+  color: var(--tint);
+  border-color: var(--tint);
 }
 @media (max-width: 359px) {
   .bracket-row {
@@ -4083,7 +4080,7 @@ th.n {
 }
 .settings-label .eyebrow {
   font-size: var(--fs-caption2);
-  color: var(--accent-text);
+  color: var(--tint);
 }
 .settings-label strong {
   font-size: var(--fs-title3);
@@ -4126,7 +4123,7 @@ th.n {
   margin-top: 6px;
 }
 .settings-group .eyebrow {
-  color: var(--accent-text);
+  color: var(--tint);
   padding-inline: 2px;
 }
 .settings-group h2 {
@@ -4174,7 +4171,7 @@ th.n {
   margin: 0;
 }
 .site-foot a {
-  color: var(--accent-text);
+  color: var(--tint);
   font-weight: 600;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -4254,7 +4251,7 @@ th.n {
   accent-color: var(--pitch);
 }
 .notice-steps li::marker {
-  color: var(--accent-text);
+  color: var(--tint);
   font-weight: 700;
 }
 
@@ -4400,7 +4397,7 @@ th.n {
   color: var(--muted);
 }
 .pos-opt[aria-pressed='true'] .pos-code {
-  color: var(--accent-text);
+  color: var(--tint);
 }
 .focus-opt small.up {
   color: var(--good);
@@ -4478,9 +4475,9 @@ th.n {
   gap: 8px;
 }
 .cand-card.open.picked {
-  border-color: var(--accent);
+  border-color: var(--tint);
   box-shadow:
-    inset 0 0 0 1.5px var(--accent),
+    inset 0 0 0 1.5px var(--tint),
     var(--shadow);
 }
 .cc-head {
@@ -4512,7 +4509,7 @@ th.n {
 .cc-scout {
   font-size: var(--fs-body2);
   font-weight: 600;
-  color: var(--accent-text);
+  color: var(--tint);
 }
 .cc-body {
   display: flex;
@@ -4576,7 +4573,6 @@ th.n {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 22%, var(--surface));
   color: var(--accent-text);
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .fan-feed {
   display: flex;
@@ -4587,7 +4583,7 @@ th.n {
 .fan-line {
   font-size: var(--fs-label);
   padding: 3px 0 3px 10px;
-  border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-left: 2px solid var(--line);
 }
 .fan-heart {
   margin-right: 6px;
@@ -4605,7 +4601,7 @@ th.n {
 }
 /* T-10-110 K리그2 우승 승격 카드(.story-end 강조 카드 + 팝) */
 .promo-card b {
-  color: var(--accent-text);
+  color: var(--tint);
 }
 .promo-card.pop {
   animation: pop-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
@@ -4754,7 +4750,7 @@ th.n {
 }
 .os-screen nav a,
 .os-screen p a {
-  color: var(--accent-text);
+  color: var(--tint);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -4986,7 +4982,7 @@ html:has(.wrap.has-actionbar) {
   vertical-align: 1px;
 }
 #hof-tab-panel:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--tint);
   outline-offset: 3px;
 }
 /* T-11-028 시즌 업적 등급 배지 — T-11-033부터 엠블럼(GradeEmblem) + 등급 이름. 글자는 등급 색(--g)을 잉크와 섞어 밝기 모드 모두에서 읽히게. */
@@ -5162,7 +5158,7 @@ html:has(.wrap.has-actionbar) {
   min-width: 0;
   min-height: 44px;
   height: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--ink);
@@ -5181,11 +5177,11 @@ html:has(.wrap.has-actionbar) {
   cursor: pointer;
 }
 .hof-filter-trigger[aria-expanded='true'] {
-  border-color: var(--accent);
+  border-color: var(--tint);
 }
 .hof-filter-trigger:focus-visible,
 .hof-season-picker select:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 .hof-filter-label {
@@ -5761,7 +5757,7 @@ html:has(.wrap.has-actionbar) {
   font-weight: 700;
 }
 .league-table tr.top td:first-child {
-  color: var(--accent-text);
+  color: var(--tint);
   font-weight: 700;
 }
 .league-table tr.me td {
@@ -5769,7 +5765,7 @@ html:has(.wrap.has-actionbar) {
   font-weight: 700;
 }
 .league-table tr.me td:first-child {
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--tint);
 }
 .league-table .lt-gap td {
   color: var(--muted);
@@ -5784,7 +5780,7 @@ html:has(.wrap.has-actionbar) {
 }
 .league-table tr.lt-moving td:first-child {
   box-shadow:
-    inset 3px 0 0 var(--accent),
+    inset 3px 0 0 var(--tint),
     0 6px 14px -8px rgb(0 0 0 / 0.35);
 }
 .league-table td[data-delta]::after {
@@ -5990,7 +5986,7 @@ button.title-item:hover {
   font-family: var(--display);
   font-size: var(--fs-title2);
   font-weight: 700;
-  color: var(--accent-text);
+  color: var(--tint);
 }
 .first-day {
   font-size: var(--fs-label);
@@ -6103,7 +6099,7 @@ button.title-item:hover {
 }
 .first-rank {
   font-weight: 800;
-  color: var(--accent-text);
+  color: var(--tint);
 }
 
 /* ───────── 은퇴 크레딧 (T-10-029 → T-10-062) ─────────
@@ -7544,7 +7540,7 @@ button.what {
   display: none;
 }
 .chat-lang summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 .chat-lang-caret {
@@ -7583,7 +7579,7 @@ button.what {
   text-align: left;
 }
 .chat-lang-opt[aria-pressed='true'] {
-  color: var(--accent-text);
+  color: var(--tint);
 }
 @media (hover: hover) {
   .chat-lang-opt:hover {
@@ -7601,7 +7597,7 @@ button.what {
   display: none;
 }
 .chat-rules summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 .chat-rules-pop p {

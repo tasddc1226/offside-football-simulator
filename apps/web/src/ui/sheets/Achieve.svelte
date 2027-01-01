@@ -87,7 +87,7 @@
   .ach-up-reward {
     margin: 10px 0 0;
     padding: 8px 12px;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
     color: var(--accent-text);
     font-size: 0.875rem;

@@ -42,7 +42,7 @@
     cursor: pointer;
   }
   .league-banner:hover {
-    background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+    background: var(--tint-fill);
   }
   .lb-who {
     flex: 1;

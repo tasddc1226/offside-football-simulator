@@ -55,7 +55,6 @@ import type { PhaseReport as PhaseReportData } from '@offside/app-core/sheets';
 import { save } from '../../game/host';
 import { useTween } from '../../sheets/useTween';
 import { appState, prefs, sheetState } from '../../store';
-import { alpha } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
 import { Card } from '../../ui/Card';
@@ -364,7 +363,7 @@ function Spotlight({
         padding: 3,
         borderWidth: 2,
         borderRadius: RADIUS.lg,
-        borderColor: on ? c.accent : 'transparent',
+        borderColor: on ? c.tint : 'transparent',
       }}
     >
       {children}
@@ -382,12 +381,10 @@ function TourHint({ children }: { children: string }) {
         paddingVertical: 6,
         paddingHorizontal: 10,
         borderRadius: RADIUS.sm,
-        backgroundColor: alpha(c.accent, 0.14),
+        backgroundColor: c.tintFill,
       }}
     >
-      <Txt style={{ fontSize: rem(FONT.label), fontWeight: '700', color: c.accentText }}>
-        {children}
-      </Txt>
+      <Txt style={{ fontSize: rem(FONT.label), fontWeight: '700', color: c.tint }}>{children}</Txt>
     </View>
   );
 }
@@ -451,7 +448,7 @@ function ChoiceGrid({
             >
               <Txt style={{ fontSize: rem(FONT.body2), fontWeight: '700' }}>
                 {it.label}
-                {it.star ? <Txt style={{ color: c.accentText }}>{' ★'}</Txt> : null}
+                {it.star ? <Txt style={{ color: c.tint }}>{' ★'}</Txt> : null}
               </Txt>
               {it.effect ? (
                 <Txt
@@ -467,7 +464,7 @@ function ChoiceGrid({
                     fontSize: rem(FONT.caption),
                     lineHeight: rem(FONT.caption) * 1.35,
                     fontWeight: '600',
-                    color: c.accentText,
+                    color: c.tint,
                   }}
                 >
                   {it.tag}
@@ -511,7 +508,7 @@ function TrainViewToggle({
     >
       {(['buttons', 'radar'] as const).map((v) => {
         const on = view === v;
-        const color = on ? c.accentText : c.muted;
+        const color = on ? c.tint : c.muted;
         return (
           <Press
             key={v}
@@ -527,9 +524,7 @@ function TrainViewToggle({
               borderRadius: RADIUS.sm,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: on ? c.surface : 'transparent',
-              borderWidth: on ? 1 : 0,
-              borderColor: c.accent,
+              backgroundColor: on ? c.segOn : 'transparent',
             }}
           >
             <Svg width={18} height={18} viewBox="0 0 18 18">
@@ -959,7 +954,7 @@ export function SeasonTab({ s }: { s: GameState }) {
                             style={{
                               fontFamily: DISPLAY[700],
                               fontSize: rem(FONT.label),
-                              color: c.accentText,
+                              color: c.tint,
                             }}
                           >
                             {cd.affordable
@@ -987,7 +982,7 @@ export function SeasonTab({ s }: { s: GameState }) {
                     hitSlop={{ top: 6, bottom: 6 }}
                     style={{ minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 }}
                   >
-                    <Txt bold style={{ fontSize: rem(FONT.label), color: c.accentText }}>
+                    <Txt bold style={{ fontSize: rem(FONT.label), color: c.tint }}>
                       {invest.id !== 'none' ? L.investClear : investName(s, invest)}
                     </Txt>
                   </Press>

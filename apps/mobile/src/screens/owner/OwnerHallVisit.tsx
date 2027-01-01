@@ -45,7 +45,7 @@ export function OwnerHallVisit({
                   gap: 6,
                   borderRadius: RADIUS.md,
                   borderWidth: 1,
-                  borderColor: title === id ? c.accent : c.line,
+                  borderColor: title === id ? c.tint : c.line,
                   backgroundColor: c.surface,
                 }}
               >
@@ -61,7 +61,7 @@ export function OwnerHallVisit({
                     {tier ? ` · ${tier}` : ''}
                   </Txt>
                   {title === id ? (
-                    <Txt style={{ ...small, color: c.accentText }}>✓ {L.titleUsing}</Txt>
+                    <Txt style={{ ...small, color: c.tint }}>✓ {L.titleUsing}</Txt>
                   ) : null}
                 </View>
                 {def ? (

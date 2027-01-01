@@ -31,7 +31,7 @@
     align-items: flex-start;
     gap: 10px;
     padding-right: 52px;
-    border-color: var(--accent);
+    border-color: transparent;
   }
   .inapp-hint p {
     margin: 0;

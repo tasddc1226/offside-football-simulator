@@ -390,10 +390,10 @@ function HonorsRoom({ visitTeam }: { visitTeam: string | null }) {
             paddingTop: 22,
             minHeight: windowHeight - 100,
             gap: 16,
-            borderTopLeftRadius: 22,
-            borderTopRightRadius: 22,
+            borderTopLeftRadius: RADIUS.xl,
+            borderTopRightRadius: RADIUS.xl,
             borderWidth: 1,
-            borderColor: c.line,
+            borderColor: 'transparent',
             backgroundColor: c.bg,
           }}
         >

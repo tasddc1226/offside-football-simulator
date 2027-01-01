@@ -47,7 +47,7 @@
     cursor: pointer;
   }
   .cup-banner:hover {
-    background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+    background: var(--tint-fill);
   }
   .cb-title {
     font-size: var(--fs-body1);

@@ -86,6 +86,7 @@ import { appState } from '../../store';
 import { useSnapshot } from 'valtio';
 import { adFree } from '../../platform/adFree';
 import { rem } from '../../theme/type';
+import { Tabs } from '../../ui/Tabs';
 import { useColors } from '../../theme/useColors';
 import { Btn, Card, Press, Topbar, Txt } from '../../ui';
 import { PixelAvatar } from '../../ui/PixelAvatar';
@@ -472,15 +473,16 @@ export function Manager3({
     body = (
       <Card gap={10} testID={`manager3-window-${st.window}`}>
         <Txt v="h2">{st.window === 'winter' ? T.windowWinter : T.windowSummer}</Txt>
-        <Chips>
-          <Chip on={tab === 'targets'} label={T.tabTargets} onPress={() => setTab('targets')} />
-          <Chip on={tab === 'squad'} label={T.tabSquad} onPress={() => setTab('squad')} />
-          <Chip
-            on={tab === 'bids'}
-            label={T.tabBids({ n: st.bids.length })}
-            onPress={() => setTab('bids')}
-          />
-        </Chips>
+        <Tabs
+          tabs={[
+            { key: 'targets', label: T.tabTargets },
+            { key: 'squad', label: T.tabSquad },
+            { key: 'bids', label: T.tabBids({ n: st.bids.length }) },
+          ]}
+          value={tab}
+          onPick={setTab}
+          testIDPrefix="mg-tab"
+        />
         {/* 제안 결과는 탭 바로 아래에 둬서 목록 위쪽에서 눌러도 보인다. */}
         {noteLine}
         {tab === 'targets'
@@ -667,7 +669,7 @@ export function Manager3({
             <Txt
               key={t.clubId}
               bold={t.clubId === st.club?.id}
-              tone={t.clubId === st.club?.id ? 'accent' : 'ink'}
+              tone={t.clubId === st.club?.id ? 'tint' : 'ink'}
               style={tiny}
             >
               {`${i + 1}. ${tn(t.name)} · ${t.pts}`}
@@ -731,7 +733,7 @@ export function Manager3({
                 </Btn>
               ))
             ) : (
-              <Txt bold tone="accent" style={small}>
+              <Txt bold tone="tint" style={small}>
                 {evText.result}
               </Txt>
             )}
@@ -970,7 +972,7 @@ export function Manager3({
                 <Txt
                   key={i}
                   bold={i === steps.active}
-                  tone={i === steps.active ? 'accent' : i < steps.active ? 'muted' : 'ink'}
+                  tone={i === steps.active ? 'tint' : i < steps.active ? 'muted' : 'ink'}
                   style={{ fontSize: rem(FONT.caption2) }}
                 >
                   {t}

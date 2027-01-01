@@ -51,7 +51,7 @@ function Stage({ children }: { children: string }) {
         backgroundColor: c.surface2,
       }}
     >
-      <Txt tone="accent" style={{ fontSize: rem(FONT.caption2), fontWeight: '700' }}>
+      <Txt tone="tint" style={{ fontSize: rem(FONT.caption2), fontWeight: '700' }}>
         {children}
       </Txt>
     </View>
@@ -95,7 +95,7 @@ function Bar({ ratio, sm, label }: { ratio: number; sm?: boolean; label?: string
 function Pts({ children, got }: { children: string; got: boolean }) {
   return (
     <Txt
-      tone={got ? 'accent' : 'muted'}
+      tone={got ? 'tint' : 'muted'}
       style={{
         flexShrink: 0,
         fontFamily: DISPLAY[700],
@@ -152,7 +152,7 @@ function Group({
         <Txt bold style={{ flex: 1, minWidth: 0 }}>
           {tn(g.title)}
         </Txt>
-        <Txt tone="accent" style={{ fontFamily: DISPLAY[700] }}>
+        <Txt tone="tint" style={{ fontFamily: DISPLAY[700] }}>
           {`${achDone(g.items)}/${g.items.length}`}
         </Txt>
       </Press>
@@ -183,7 +183,7 @@ function Group({
                   </Txt>
                 ) : null}
                 <Txt
-                  tone={i.done ? 'accent' : 'muted'}
+                  tone={i.done ? 'tint' : 'muted'}
                   style={{ fontSize: rem(FONT.caption), fontWeight: i.done ? '700' : '400' }}
                 >
                   {achState(i)}
@@ -370,7 +370,7 @@ export function TeamAchievements({
                 <Txt v="sm" style={{ flexShrink: 1 }}>
                   {L.rankTitle}
                 </Txt>
-                <Txt tone="accent" v="sm" bold style={{ textAlign: 'right', flex: 1 }}>
+                <Txt tone="tint" v="sm" bold style={{ textAlign: 'right', flex: 1 }}>
                   {achRankText(ach.rank, ach.ranked)}
                 </Txt>
                 <Txt tone="muted">›</Txt>
@@ -393,7 +393,7 @@ export function TeamAchievements({
                   </Txt>
                   <Txt v="sm">{bonus.next}</Txt>
                   {bonus.got ? (
-                    <Txt v="sm" tone="accent">
+                    <Txt v="sm" tone="tint">
                       {bonus.got}
                     </Txt>
                   ) : null}
@@ -460,10 +460,10 @@ export function TeamAchievements({
                       gap: 1,
                       paddingVertical: 6,
                       paddingHorizontal: 4,
-                      borderWidth: 1,
-                      borderColor: on ? c.tint : c.line,
-                      borderRadius: RADIUS.sm,
-                      backgroundColor: on ? c.tintFill : c.surface,
+                      borderWidth: 1.5,
+                      borderColor: on ? c.tint : 'transparent',
+                      borderRadius: RADIUS.md,
+                      backgroundColor: on ? c.tintFill : c.surface2,
                     }}
                   >
                     <Txt
@@ -476,7 +476,7 @@ export function TeamAchievements({
                     </Txt>
                     <Txt
                       num={400}
-                      tone={on ? 'accent' : 'muted'}
+                      tone={on ? 'tint' : 'muted'}
                       style={{ fontSize: rem(FONT.caption) }}
                     >
                       {x.locked ? '🔒︎' : num(x.score)}
@@ -552,7 +552,7 @@ function AchievementPerks() {
             [L.tierRule, L.perkTier],
           ].map(([title, text]) => (
             <View key={title} style={{ gap: 3 }}>
-              <Txt bold v="sm" tone="accent">
+              <Txt bold v="sm" tone="tint">
                 {title}
               </Txt>
               <Txt v="sm">{text}</Txt>

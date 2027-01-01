@@ -234,7 +234,7 @@ export default function Best11() {
                           </Txt>
                         </Press>
                         <View style={{ alignItems: 'flex-end' }}>
-                          <Txt v="h2" num tone="accent">
+                          <Txt v="h2" num tone="tint">
                             {fmtIndex(player.index)}
                           </Txt>
                           <Txt v="xs" tone="muted">

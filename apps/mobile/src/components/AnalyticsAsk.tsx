@@ -29,7 +29,7 @@ export function AnalyticsAsk() {
       </Txt>
       <Txt
         v="sm"
-        tone="accent"
+        tone="tint"
         accessibilityRole="link"
         onPress={() => openWeb('/legal/privacy/#analytics')}
       >

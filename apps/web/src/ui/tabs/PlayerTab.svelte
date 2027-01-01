@@ -499,7 +499,7 @@
   }
   .boost-steps i.on {
     background: var(--accent);
-    border-color: var(--accent);
+    border-color: var(--tint);
   }
   .boost-steps b {
     margin-left: 4px;
@@ -541,14 +541,14 @@
   }
   .legacy-ladder li {
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     padding: 4px 2px;
     display: flex;
     flex-direction: column;
     color: var(--muted);
   }
   .legacy-ladder li.on {
-    border-color: var(--accent);
+    border-color: var(--tint);
     color: var(--ink);
   }
   .boost-log {

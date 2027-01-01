@@ -122,7 +122,10 @@ test('내 선수: 320px 별도 화면, 시즌 기록과 방출 관리 및 캐시
   await page.locator('[data-act="owner"]').click();
   await expect(page.locator('[data-my-player]')).toHaveCount(0);
   await page.locator('[data-act="open-owner-players"]').click();
-  await expect(page.locator('[data-act="players-manage"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-act="players-manage"]')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await page.locator('[data-act="players-records"]').click();
   await expect(page.locator('[data-my-player]')).toHaveCount(4);
   await page.selectOption('[data-my-season-select]', '0');
@@ -199,7 +202,10 @@ test('내 선수: 320px 별도 화면, 시즌 기록과 방출 관리 및 캐시
   await expect(page.locator('[data-act="open-owner-players"]')).toBeVisible();
   const counts = { mineGets, teamGets };
   await page.locator('[data-act="open-owner-players"]').click();
-  await expect(page.locator('[data-act="players-manage"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-act="players-manage"]')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await page.locator('[data-act="players-records"]').click();
   await expect(page.locator('[data-my-player]')).toHaveCount(4);
   await page.locator('[data-act="players-manage"]').click();

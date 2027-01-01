@@ -7,7 +7,8 @@ import { fitLine, num as numStyle, T } from '../theme/type';
 import type { Colors } from '../theme/colors';
 
 type Variant = keyof typeof T;
-type Tone = 'ink' | 'muted' | 'good' | 'bad' | 'warn' | 'accent' | 'onPitch' | 'pitchAccent';
+type Tone =
+  'ink' | 'muted' | 'good' | 'bad' | 'warn' | 'accent' | 'tint' | 'onPitch' | 'pitchAccent';
 
 const TONE: Record<Tone, keyof Colors> = {
   ink: 'ink',
@@ -15,7 +16,9 @@ const TONE: Record<Tone, keyof Colors> = {
   good: 'good',
   bad: 'bad',
   warn: 'warn',
+  /** 보상 · 기록 강조. 링크 · 고른 것 · 내 줄은 tint. */
   accent: 'accentText',
+  tint: 'tint',
   onPitch: 'onPitch',
   pitchAccent: 'pitchAccent',
 };

@@ -1,5 +1,5 @@
 import { RADIUS } from '@offside/app-core/design-tokens';
-import { alpha } from '../../theme/colors';
+import { Chip } from '../../ui/ChipGroup';
 import { useSnapshot } from 'valtio';
 import { prefs } from '../../store';
 import { useEffect, useRef, useState } from 'react';
@@ -81,26 +81,7 @@ export default function CupBracket({
         contentContainerStyle={{ gap: 6, flexGrow: 1, paddingVertical: 2 }}
       >
         {tree.rounds.map((r, i) => (
-          <Press
-            key={r}
-            accessibilityState={{ selected: i === active }}
-            onPress={() => jump(i)}
-            style={{
-              flexGrow: 1,
-              minHeight: 44,
-              paddingHorizontal: 10,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: RADIUS.lg,
-              borderWidth: 1,
-              borderColor: i === active ? c.accent : c.line,
-              backgroundColor: i === active ? alpha(c.accent, 0.12) : 'transparent',
-            }}
-          >
-            <Txt v="sm" bold={i === active} tone={i === active ? 'accent' : 'muted'}>
-              {roundLabel(r)}
-            </Txt>
-          </Press>
+          <Chip key={r} on={i === active} label={roundLabel(r)} onPress={() => jump(i)} />
         ))}
       </ScrollView>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -118,10 +99,10 @@ export default function CupBracket({
               gap: 4,
             }}
           >
-            <Txt v="sm" tone="accent" bold>
+            <Txt v="sm" tone="tint" bold>
               {L.bracketMine}
             </Txt>
-            <Txt v="sm" tone="accent" accessible={false}>
+            <Txt v="sm" tone="tint" accessible={false}>
               ↗
             </Txt>
           </Press>
@@ -195,7 +176,7 @@ export default function CupBracket({
                     gap: n.compact ? 2 : 4,
                     borderRadius: RADIUS.sm,
                     borderWidth: mine ? 2 : 1,
-                    borderColor: mine ? c.accent : c.line,
+                    borderColor: mine ? c.tint : c.line,
                     backgroundColor: c.surface,
                   }}
                 >
@@ -205,7 +186,7 @@ export default function CupBracket({
                         {status}
                       </Txt>
                       {mine ? (
-                        <Txt v="xs" tone="accent">
+                        <Txt v="xs" tone="tint">
                           {L.mineTag}
                         </Txt>
                       ) : null}
@@ -223,7 +204,7 @@ export default function CupBracket({
                           v="sm"
                           numberOfLines={1}
                           bold={!!id && m?.winnerTeamId === id}
-                          tone={id && id === mineId ? 'accent' : 'ink'}
+                          tone={id && id === mineId ? 'tint' : 'ink'}
                           style={{ flex: 1 }}
                         >
                           {t?.name ?? L.tbd}

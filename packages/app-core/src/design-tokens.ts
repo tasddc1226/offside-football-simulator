@@ -164,7 +164,8 @@ const SHADOW = {
   float: '0 8px 28px rgba(8, 14, 11, 0.18)',
 };
 
-/** 웹 tokens.css 본문. 다크는 시스템 설정(고르지 않았을 때)과 data-theme='dark' 두 갈래에 같은 값을 넣는다. */
+/** 웹 tokens.css 본문. 다크는 시스템 설정(고르지 않았을 때)과 data-theme='dark' 두 갈래에 같은 값을 넣는다.
+ * .night은 테마와 상관없이 늘 어두운 연출 장면(집중 훈련)의 틀에 붙인다. 안의 공용 부품이 다크 값으로 그려진다. */
 export function tokensCss(): string {
   const dark = (indent: string) =>
     [`${indent}color-scheme: dark;`, vars(DARK, indent), `${indent}--shadow: ${SHADOW.dark};`].join(
@@ -191,7 +192,8 @@ ${scale}
 ${dark('    ')}
   }
 }
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+.night {
 ${dark('  ')}
 }
 `;

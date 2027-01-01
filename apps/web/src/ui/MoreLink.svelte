@@ -19,7 +19,7 @@
     padding: 0 0 0 10px;
     border: 0;
     background: none;
-    color: var(--accent-text);
+    color: var(--tint);
     font-size: 14px;
     font-weight: 700;
     white-space: nowrap;

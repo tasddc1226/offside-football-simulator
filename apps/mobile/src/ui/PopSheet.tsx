@@ -136,7 +136,7 @@ export function PopSheet({
                     right: -8,
                     width: 32,
                     height: 32,
-                    borderRadius: 16,
+                    borderRadius: RADIUS.md,
                     backgroundColor: c.surface2,
                     alignItems: 'center',
                     justifyContent: 'center',

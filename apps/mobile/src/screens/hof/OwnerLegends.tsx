@@ -1,3 +1,4 @@
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { ShareFrame, FormatButtons, captureSize } from '../../components/ShareFrame';
 import { shareStep } from '@offside/app-core/shareActions';
 import { rankCaption, rankRecord } from '@offside/app-core/shareArt';
@@ -120,7 +121,7 @@ export default function OwnerLegends({ mine, now }: { mine: boolean; now: string
                         backgroundColor: alpha(medal, 0.09),
                         borderColor: alpha(medal, 0.48),
                         borderWidth: 1,
-                        borderRadius: 12,
+                        borderRadius: RADIUS.sm,
                         marginBottom: 7,
                       }
                     : {}),
@@ -135,7 +136,7 @@ export default function OwnerLegends({ mine, now }: { mine: boolean; now: string
                     ...(medal
                       ? {
                           backgroundColor: medal,
-                          borderRadius: 20,
+                          borderRadius: RADIUS.lg,
                           borderWidth: 2,
                           borderColor: alpha('#ffffff', 0.45),
                         }
@@ -241,7 +242,7 @@ function Awards({ total }: { total: number }) {
               style={{
                 backgroundColor: earned ? '#154634' : c.surface2,
                 padding: 8,
-                borderRadius: 8,
+                borderRadius: RADIUS.sm,
                 maxWidth: '100%',
                 ...(a.n === next?.n ? { borderWidth: 1, borderColor: '#b5893b' } : {}),
               }}
@@ -332,7 +333,7 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
         style={{
           backgroundColor: '#0c352b',
           padding: 16,
-          borderRadius: 16,
+          borderRadius: RADIUS.md,
           borderColor: '#bd994e',
           borderWidth: 1,
           gap: 14,
@@ -473,7 +474,7 @@ function Book({ book, mine }: { book: RnBook; mine: boolean }) {
             style={{
               ...split,
               backgroundColor: v.count ? '#154634' : c.surface2,
-              borderRadius: 8,
+              borderRadius: RADIUS.sm,
               padding: 9,
             }}
           >

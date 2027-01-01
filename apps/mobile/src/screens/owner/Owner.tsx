@@ -177,7 +177,7 @@ function Tile({
           padding: 14,
           borderRadius: RADIUS.lg,
           borderWidth: 1,
-          borderColor: c.line,
+          borderColor: 'transparent',
           backgroundColor: c.surface,
         }}
       >

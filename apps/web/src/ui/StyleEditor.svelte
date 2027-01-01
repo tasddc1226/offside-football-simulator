@@ -199,6 +199,6 @@
   input[type='range'] {
     width: 100%;
     min-height: 44px;
-    accent-color: var(--accent);
+    accent-color: var(--tint);
   }
 </style>

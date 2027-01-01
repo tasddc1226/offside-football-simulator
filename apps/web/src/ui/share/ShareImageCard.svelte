@@ -118,4 +118,4 @@
     </button>
   {/if}
 </section>
-<style>.share-option{display:flex;align-items:center;gap:10px;min-height:44px}.share-option input{width:20px;height:20px;accent-color:var(--accent)}</style>
+<style>.share-option{display:flex;align-items:center;gap:10px;min-height:44px}.share-option input{width:20px;height:20px;accent-color:var(--tint)}</style>

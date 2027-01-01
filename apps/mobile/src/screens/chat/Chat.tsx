@@ -249,7 +249,7 @@ export default function Chat() {
     borderRadius: RADIUS.sm,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: c.line,
+    borderColor: 'transparent',
   } as const;
   const me = view.me;
   return (
@@ -480,7 +480,7 @@ export default function Chat() {
                       {m.admin ? (
                         <Pill tone="good">{ADMIN_NICKNAME}</Pill>
                       ) : (
-                        <Txt bold tone={mine(m) ? 'accent' : 'ink'}>
+                        <Txt bold tone={mine(m) ? 'tint' : 'ink'}>
                           {m.nickname}
                         </Txt>
                       )}
@@ -766,14 +766,14 @@ export default function Chat() {
                   borderRadius: RADIUS.sm,
                 }}
               >
-                <Txt bold style={room === r ? { color: c.accent } : undefined}>
+                <Txt bold style={room === r ? { color: c.tint } : undefined}>
                   {LOCALE_NAMES[r]}
                 </Txt>
                 {room === r ? (
                   <Svg width={16} height={16} viewBox="0 0 24 24" accessible={false}>
                     <Path
                       d="m5 12.5 4.5 4.5L19 7.5"
-                      stroke={c.accent}
+                      stroke={c.tint}
                       strokeWidth={2.4}
                       strokeLinecap="round"
                       strokeLinejoin="round"

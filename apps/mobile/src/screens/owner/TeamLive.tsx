@@ -816,7 +816,7 @@ export function TeamLive({
                     style={{
                       width: 22,
                       height: 22,
-                      borderRadius: 11,
+                      borderRadius: RADIUS.sm,
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: c.pitch,

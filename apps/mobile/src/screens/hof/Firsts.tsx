@@ -238,7 +238,7 @@ export default function Firsts() {
                         borderTopColor: c.line,
                       }}
                     >
-                      <Txt num style={{ width: 20, fontWeight: '800', color: c.accentText }}>
+                      <Txt num style={{ width: 20, fontWeight: '800', color: c.tint }}>
                         {String(i + 1)}
                       </Txt>
                       <View style={{ flex: 1 }}>{who(t.holder)}</View>

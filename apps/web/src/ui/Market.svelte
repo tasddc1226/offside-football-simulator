@@ -994,7 +994,7 @@
     font-size: var(--fs-body2);
   }
   .mk-attr-hi {
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .mk-attr-lo {
     color: var(--muted);
@@ -1316,7 +1316,7 @@
     width: 100%;
     height: 28px;
     margin: 0;
-    accent-color: var(--accent);
+    accent-color: var(--tint);
   }
   .mk-slider-ends {
     display: flex;
@@ -1432,7 +1432,7 @@
   .mk-dock-sum b {
     font-family: var(--display);
     font-size: var(--fs-title1);
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .mk-warn {
     margin: 0;

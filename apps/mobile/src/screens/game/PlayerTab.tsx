@@ -205,7 +205,7 @@ function BoostCard({ s }: { s: GameState }) {
                 height: 10,
                 borderRadius: RADIUS.xs,
                 borderWidth: 1.5,
-                borderColor: i < v.lv ? c.accent : c.line,
+                borderColor: i < v.lv ? c.tint : c.line,
                 backgroundColor: i < v.lv ? c.accent : 'transparent',
               }}
             />
@@ -376,7 +376,7 @@ function PrimeCard({ s }: { s: GameState }) {
                 height: 10,
                 borderRadius: RADIUS.xs,
                 borderWidth: 1.5,
-                borderColor: i < v.lv ? c.accent : c.line,
+                borderColor: i < v.lv ? c.tint : c.line,
                 backgroundColor: i < v.lv ? c.accent : 'transparent',
               }}
             />
@@ -495,7 +495,7 @@ function LegacyCard({ s }: { s: GameState }) {
               paddingVertical: 4,
               borderRadius: RADIUS.sm,
               borderWidth: 1,
-              borderColor: r.on ? c.accent : c.line,
+              borderColor: r.on ? c.tint : c.line,
             }}
           >
             <Txt style={{ fontWeight: '700', fontSize: rem(FONT.caption) }}>{r.name}</Txt>

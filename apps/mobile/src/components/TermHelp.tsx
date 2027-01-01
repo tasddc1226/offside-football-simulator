@@ -1,5 +1,6 @@
 // T-11-732 용어 설명 "?" 버튼(웹 TermHelp.svelte). 누르면 아래에서 설명 창이 올라와 그 화면에 나오는 용어만 풀어 준다.
 // more가 false면(선수 만들기처럼 화면을 떠나면 안 되는 곳) 용어 사전으로 가는 버튼을 숨긴다.
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { TERM_HELP, term, type TermHelpKey } from '@offside/app-core/glossary';
@@ -26,9 +27,9 @@ export function TermHelp({ of, more = true }: { of: TermHelpKey; more?: boolean 
         style={{
           width: 20,
           height: 20,
-          borderRadius: 10,
+          borderRadius: RADIUS.sm,
           borderWidth: 1,
-          borderColor: c.line,
+          borderColor: 'transparent',
           backgroundColor: c.surface2,
           alignItems: 'center',
           justifyContent: 'center',

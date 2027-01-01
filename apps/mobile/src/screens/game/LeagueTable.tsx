@@ -140,7 +140,7 @@ export function LeagueTable({ s, play }: { s: GameState; play?: RankPlay | null 
             paddingVertical: 8,
             paddingHorizontal: 10,
             borderWidth: 1,
-            borderColor: c.accent,
+            borderColor: c.tint,
             borderRadius: 12,
             backgroundColor: c.surface2,
           }}
@@ -218,14 +218,14 @@ export function LeagueTable({ s, play }: { s: GameState; play?: RankPlay | null 
                     x.r.me && {
                       backgroundColor: alpha(c.pitch, 0.1),
                       borderLeftWidth: 3,
-                      borderLeftColor: c.accent,
+                      borderLeftColor: c.tint,
                     },
                   ]}
                 >
                   <View style={{ width: COL, flexDirection: 'row', justifyContent: 'center' }}>
                     <Cell
                       bold={x.r.me || x.rank === 1}
-                      color={x.rank === 1 ? c.accentText : undefined}
+                      color={x.rank === 1 ? c.tint : undefined}
                       width={x.r.me && delta ? 'auto' : COL}
                     >
                       {x.rank}

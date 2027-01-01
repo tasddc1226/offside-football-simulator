@@ -36,7 +36,7 @@
 <style>
   .retire-bridge {
     margin: 0 0 16px;
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    border-color: transparent;
   }
   .bridge-later {
     align-self: center;

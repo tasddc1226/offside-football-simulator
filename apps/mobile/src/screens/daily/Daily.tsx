@@ -1,5 +1,6 @@
 // T-11-865 오늘의 커리어 소개 · 시작(웹 daily/Daily.svelte). 그날 선수(엔진이 시드로 만든다) · 규칙 · 남은 시간 · 참여 인원을 보이고
 // [시작]으로 판에 들어간다. 진행 중인 일반 커리어는 덮지 않는다(데일리 판은 따로 저장). 화면을 열 때 today를 한 번 부른다.
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { DailyTodayResponse } from '@offside/contracts';
@@ -66,7 +67,12 @@ export default function Daily() {
                   </Txt>
                   <View
                     testID="daily-player"
-                    style={{ gap: 4, padding: 12, borderRadius: 12, backgroundColor: c.surface2 }}
+                    style={{
+                      gap: 4,
+                      padding: 12,
+                      borderRadius: RADIUS.sm,
+                      backgroundColor: c.surface2,
+                    }}
                   >
                     <Txt bold>{`${player.pos}${player.type ? ` · ${player.type}` : ''}`}</Txt>
                     <Txt v="sm" tone="muted">

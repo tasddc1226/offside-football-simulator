@@ -132,7 +132,7 @@ export function SettingsTrigger({
         }}
       >
         <Txt
-          tone="accent"
+          tone="tint"
           accessible={false}
           style={{
             fontSize: rem(FONT.caption),
@@ -241,7 +241,7 @@ export function TextField({
       style={[
         {
           borderWidth: 1,
-          borderColor: c.line,
+          borderColor: 'transparent',
           backgroundColor: c.surface2,
           borderRadius: RADIUS.sm,
           paddingVertical: 11,
@@ -402,8 +402,8 @@ export function SelectField<V extends string | number>({
             accessibilityLabel={label}
             style={{
               backgroundColor: c.surface,
-              borderTopLeftRadius: 18,
-              borderTopRightRadius: 18,
+              borderTopLeftRadius: RADIUS.xl,
+              borderTopRightRadius: RADIUS.xl,
               maxHeight: '70%',
               paddingTop: 12,
               paddingBottom: 12 + insets.bottom,

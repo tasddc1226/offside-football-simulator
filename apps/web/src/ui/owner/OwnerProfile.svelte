@@ -180,7 +180,7 @@
   .op-row {display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:10px 14px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer;}
   .op-row + .op-row {border-top:1px solid var(--line);}
   .op-row:hover {background:color-mix(in srgb, currentColor 6%, transparent);}
-  .op-row:focus-visible {outline:2px solid var(--accent); outline-offset:-2px;}
+  .op-row:focus-visible {outline:2px solid var(--tint); outline-offset:-2px;}
   .op-row-text {display:flex; flex-direction:column; min-width:0; flex:1;}
   .op-row-text b {overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .op-go {color:var(--muted); font-size:20px; line-height:1;}

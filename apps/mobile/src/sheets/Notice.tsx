@@ -28,7 +28,7 @@ export function Notice({ v }: { v: Extract<SheetView, { kind: 'notice' }> }) {
             backgroundColor: c.surface2,
             padding: 14,
             borderLeftWidth: 4,
-            borderLeftColor: c.accent,
+            borderLeftColor: c.tint,
           }}
         >
           <Portrait cid={s.scorer.cid} size={48} trophy={!!active?.trophies.length}>

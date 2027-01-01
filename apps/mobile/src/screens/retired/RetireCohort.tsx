@@ -53,7 +53,7 @@ export function RetireCohort({ v }: { v: LegendView }) {
           >
             <Txt style={{ flex: 1 }}>{line.label}</Txt>
             <Txt tone="muted">{line.value}</Txt>
-            <Txt bold style={{ color: c.accent }}>
+            <Txt bold style={{ color: c.tint }}>
               {line.top}
             </Txt>
           </View>

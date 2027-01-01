@@ -146,7 +146,7 @@ export function TeamOpponents({
                       {label}
                     </Txt>
                     <Txt
-                      tone="accent"
+                      tone="tint"
                       style={{
                         fontFamily: DISPLAY[700],
                         fontSize: rem(FONT.title2),

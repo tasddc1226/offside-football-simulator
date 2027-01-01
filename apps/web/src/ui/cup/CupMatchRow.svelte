@@ -79,7 +79,7 @@
     min-height: 44px;
   }
   .cm.mine {
-    border-top-color: var(--accent);
+    border-top-color: var(--tint);
   }
   .cm-side {
     display: flex;
@@ -124,13 +124,13 @@
   .cm-team-btn:focus-visible,
   .cm-owner:focus-visible,
   .cm-open:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--tint);
     outline-offset: 2px;
   }
   @media (hover: hover) {
     .cm-team-btn:hover .cm-team,
     .cm-owner:hover {
-      color: var(--accent-text);
+      color: var(--tint);
     }
   }
   .cm-team {
@@ -139,7 +139,7 @@
     overflow-wrap: anywhere;
     font-size: var(--fs-body2);
   }
-  .cm-team.own { color: var(--accent-text); }
+  .cm-team.own { color: var(--tint); }
   .cm-team.win {
     font-weight: 700;
   }
@@ -168,7 +168,7 @@
   }
   @media (hover: hover) {
     .cm-open:hover {
-      border-color: var(--accent);
+      border-color: var(--tint);
     }
   }
   .cm-odds {

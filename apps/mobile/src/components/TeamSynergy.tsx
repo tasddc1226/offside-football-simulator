@@ -44,12 +44,12 @@ export function TeamSynergy({
             justifyContent: 'center',
             borderWidth: 1,
             borderStyle: r.state === 'off' ? 'dashed' : 'solid',
-            borderColor: applied ? c.accent : c.line,
-            backgroundColor: applied ? c.accent : 'transparent',
+            borderColor: applied ? c.tint : c.line,
+            backgroundColor: applied ? c.tint : 'transparent',
           }}
         >
           {applied ? (
-            <Txt bold style={{ fontSize: 11, lineHeight: 12, color: c.accentInk }}>
+            <Txt bold style={{ fontSize: 11, lineHeight: 12, color: c.onTint }}>
               ✓
             </Txt>
           ) : null}
@@ -63,7 +63,7 @@ export function TeamSynergy({
           </Txt>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 3, maxWidth: '42%' }}>
-          <Txt v="xs" tone={applied ? 'accent' : 'muted'} style={{ textAlign: 'right' }}>
+          <Txt v="xs" tone={applied ? 'tint' : 'muted'} style={{ textAlign: 'right' }}>
             {r.effect}
           </Txt>
           <View
@@ -72,8 +72,8 @@ export function TeamSynergy({
               paddingVertical: 1,
               borderRadius: RADIUS.pill,
               borderWidth: 1,
-              borderColor: viewing ? c.accent : applied ? `${c.accent}80` : c.line,
-              backgroundColor: viewing ? c.accent : 'transparent',
+              borderColor: viewing ? c.tint : applied ? c.tint : c.line,
+              backgroundColor: viewing ? c.tint : 'transparent',
             }}
           >
             <Txt
@@ -81,7 +81,7 @@ export function TeamSynergy({
               style={{
                 fontSize: 11,
                 lineHeight: 13,
-                color: viewing ? c.accentInk : applied ? c.accentText : c.muted,
+                color: viewing ? c.onTint : applied ? c.tint : c.muted,
               }}
             >
               {state}
@@ -100,8 +100,8 @@ export function TeamSynergy({
       borderWidth: 1,
       borderStyle: r.badge ? ('dashed' as const) : ('solid' as const),
       // 적용 중은 모두 같은 모습 — 누른 줄은 고른 것처럼 보이지 않게 배경만 바꾸고 '보는 중'을 단다.
-      borderColor: applied ? `${c.accent}80` : c.line,
-      backgroundColor: viewing ? `${c.accent}2e` : r.state === 'off' ? 'transparent' : c.surface2,
+      borderColor: applied ? c.tint : c.line,
+      backgroundColor: viewing ? c.tintFill : r.state === 'off' ? 'transparent' : c.surface2,
       opacity: r.state === 'off' ? 0.62 : 1,
     };
     return r.state === 'off' ? (
@@ -134,7 +134,7 @@ export function TeamSynergy({
       >
         <Txt v="h3">
           {L.title}
-          {power > 0 ? <Txt v="h3" tone="accent">{` +${power}`}</Txt> : null}
+          {power > 0 ? <Txt v="h3" tone="tint">{` +${power}`}</Txt> : null}
         </Txt>
         <Txt v="xs" tone="muted">
           {synergyNote(season)}
@@ -162,7 +162,7 @@ export function TeamSynergy({
             borderColor: c.line,
           }}
         >
-          <Txt v="xs" bold tone="accent">
+          <Txt v="xs" bold tone="tint">
             {`${showOff ? L.lessOff : L.moreOff({ n: offCount })} ${showOff ? '▴' : '▾'}`}
           </Txt>
         </Press>

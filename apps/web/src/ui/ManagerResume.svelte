@@ -39,7 +39,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border: 1px solid var(--accent);
+    border: 0;
   }
   .mg-resume-text {
     flex: 1;
