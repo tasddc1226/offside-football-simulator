@@ -25,7 +25,6 @@
 {#if r}
   <section class="card mg-resume" data-manager-resume aria-label={MG.resumeTitle}>
     <div class="mg-resume-text">
-      <span class="eyebrow">{MG.resumeEyebrow}</span>
       <b class="mg-resume-title">{MG.resumeTitle}</b>
       <span class="muted fs-sm">{#if r.name}<b class="mg-resume-name">{r.name}</b> · {/if}{line}</span>
     </div>
@@ -40,7 +39,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border: 1px solid var(--accent);
+    border: 0;
   }
   .mg-resume-text {
     flex: 1;

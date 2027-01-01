@@ -62,7 +62,7 @@ export const membership: Translation<MembershipMsgs> = {
   entry: '俱樂部會員',
   entrySub: '簽到 2 倍 · 每日潛力強化券 · 移除廣告 · 連續訂閱禮物',
   entryActive: '使用中',
-  back: '回到球隊老闆頁面',
+  back: '返回我的球隊',
   adHint: '加入會員就不用看廣告',
   adHintGo: '查看會員',
 };

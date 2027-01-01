@@ -36,8 +36,8 @@ test('리그 화면 신문 → 예측 → 기사 읽기 · 공유, 신문은 한
 
   // 기사 읽기 → 경기 상세 기사(중계를 건너뛰면 기사가 보인다).
   await daily.locator('[data-league-news="upset"] [data-act="league-news-open"]').click();
-  await expect(page.locator('[data-act="league-detail-back"]')).toBeVisible();
-  await page.locator('[data-act="league-detail-back"]').click();
+  await expect(page.locator('.ground [data-act="back"]')).toBeVisible();
+  await page.locator('.ground [data-act="back"]').click();
   await daily.locator('[data-league-news="upset"] [data-act="league-news-open"]').click();
   const article = page.locator('[data-league-article]');
   await expect(article.locator('h2')).toHaveText('숲속 FC, 밀리고도 이겼다');

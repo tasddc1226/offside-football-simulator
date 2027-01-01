@@ -45,11 +45,7 @@
 </script>
 
 <div class="wrap" data-shop>
-  <Topbar />
-  <header class="settings-head">
-    <div class="eyebrow">Shop</div>
-    <h1>{L.shopTitle}</h1>
-  </header>
+  <Topbar title={L.shopTitle} />
 
   {#if linked}
     <button class="card shop-funds" data-act="shop-funds" aria-label={F.openAria} onclick={() => go('funds')}>

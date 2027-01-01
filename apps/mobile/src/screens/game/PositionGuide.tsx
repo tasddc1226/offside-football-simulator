@@ -38,7 +38,7 @@ export function PositionGuide({ pos, initialOpen = false }: { pos: Pos; initialO
                   justifyContent: 'center',
                   borderRadius: RADIUS.lg,
                   borderWidth: 1,
-                  borderColor: c.line,
+                  borderColor: 'transparent',
                   backgroundColor: current === p ? c.pitch : c.surface2,
                 }}
               >
@@ -58,7 +58,8 @@ export function PositionGuide({ pos, initialOpen = false }: { pos: Pos; initialO
                 padding: 10,
                 gap: 4,
                 borderWidth: 1,
-                borderColor: c.line,
+                borderColor: 'transparent',
+                backgroundColor: c.surface2,
                 borderRadius: RADIUS.sm,
               }}
             >

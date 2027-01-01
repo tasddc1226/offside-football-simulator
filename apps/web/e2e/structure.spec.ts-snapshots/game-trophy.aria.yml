@@ -1,12 +1,20 @@
 - main:
-  - text: "풀타임: 휘슬이 울릴 때까지 오프사이드"
+  - text: /\d+-\d+ 시즌/
   - switch "배경음악"
-  - button "선수 꾸미기 열기"
-  - text: /No\.\d+ · 공격수/
-  - button "대표 칭호 슈퍼스타, 칭호 도감 열기": ‘슈퍼스타’
+  - button "소식"
+  - button "설정"
+  - text: /\d+ OVR/
   - heading "구조테스트" [level=1]
   - button "구조테스트 이름 바꾸기"
-  - text: /\d+세 · 런던 해머스 프리미어리그 · 연봉 \d+억 \d+,\d+만 · 몸값 \d+억 9천만 \d+ OVR 로테이션 부상 4경기 주력 슈팅·드리블 Titles/
+  - text: /No\.\d+ · 공격수 · \d+세/
+  - button "대표 칭호 슈퍼스타, 칭호 도감 열기": ‘슈퍼스타’
+  - text: /런던 해머스 · 프리미어리그 연봉 \d+억 \d+,\d+만 · 몸값 \d+억 9천만 로테이션 부상 4경기 주력 슈팅·드리블/
+  - button "선수 꾸미기 열기"
+  - tablist "게임 메뉴":
+    - tab "시즌"
+    - tab "선수"
+    - tab "기록"
+    - tab "트로피" [selected]
   - heading "칭호 도감" [level=2]
   - text: /\d+ \/ \d+/
   - paragraph: 대표 칭호 영웅 칭호 슈퍼스타 자동
@@ -49,7 +57,6 @@
     - listitem:
       - button /일반 칭호 컵 위너 국내 컵 대회 우승 \d+/
   - group: /아직 얻지 못한 칭호 \d+개/
-  - text: Team Honours
   - heading "우승 연혁" [level=2]
   - text: /\d+/
   - list:
@@ -69,7 +76,6 @@
     - listitem:
       - button "전국고교축구선수권 로고 바꾸기"
       - text: 전국고교축구선수권 우승 서해공고
-  - text: Individual
   - heading "개인 수상" [level=2]
   - text: /\d+/
   - list:
@@ -90,13 +96,12 @@
     - listitem: /대회 베스트 \d+/
     - listitem: 대회 MVP
     - listitem: 득점왕
-  - text: Story Album
   - heading "완결된 스토리" [level=2]
   - paragraph: 아직 없어요.
-  - navigation "게임 메뉴":
-    - tablist:
-      - tab "시즌"
-      - tab "선수"
-      - tab "커리어"
-      - tab "트로피" [selected]
-    - button "홈"
+- navigation "메인 메뉴":
+  - button "홈"
+  - button "커리어"
+  - button "내 구단"
+  - button "기록실"
+  - button "채팅":
+    - status

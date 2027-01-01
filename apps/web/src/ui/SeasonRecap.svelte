@@ -148,10 +148,8 @@
 
 <div class:wrap={!embedded} class="recap" class:embedded data-recap>
   {#if !embedded}
-  <Topbar />
+  <Topbar title={L.title({ season: name || (season !== null ? teamSeasonLabel(season) : L.cardTitle) })} />
   <header class="settings-head">
-    <div class="eyebrow">Season recap</div>
-    <h1>{L.title({ season: name || (season !== null ? teamSeasonLabel(season) : L.cardTitle) })}</h1>
     {#if recap}<p class="muted fs-sm" data-recap-cutoff>{recapCutoffText(recap)}</p>{/if}
     {#if seasons.length > 1}
       <div class="recap-picker"><SeasonSelect compact caption={L.pickSeason} label={L.pickSeason} value={season ?? seasons.at(-1) ?? 0} {seasons} onpick={(v) => void load(Number(v))} data-recap-season /></div>
@@ -392,7 +390,7 @@
   .specials-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 8px; }
   .specials-grid li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .specials-grid li.mine { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-  .specials-mine { font-size: 0.7rem; font-weight: 700; color: var(--accent); }
+  .specials-mine { font-size: 0.7rem; font-weight: 700; color: var(--accent-text); }
   .specials-mine-count { margin: 6px 0 0; font-weight: 700; }
   .embedded {display:flex;flex-direction:column;gap:14px;}
   .embedded :global(*) {animation:none !important;}

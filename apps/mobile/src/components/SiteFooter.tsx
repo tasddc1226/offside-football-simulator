@@ -10,7 +10,7 @@ function Link({ href, children }: { href: string; children: string }) {
   return (
     <Txt
       accessibilityRole="link"
-      tone="accent"
+      tone="tint"
       onPress={() => void Linking.openURL(href)}
       style={{ fontSize: rem(FONT.caption), fontWeight: '600' }}
     >

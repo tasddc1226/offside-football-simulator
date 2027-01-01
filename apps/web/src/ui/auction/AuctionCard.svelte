@@ -31,7 +31,6 @@
 
 {#if v}
   <section class="card" data-auction>
-    <div class="eyebrow">Auction</div>
     <div class="ac-head">
       <h2>{L.title}</h2>
       <span class="muted fs-xs" data-auction-count>{v.shelf.count}</span>
@@ -93,15 +92,15 @@
     min-width: 0;
     padding: 12px 6px 10px;
     border-radius: var(--radius-md);
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     background: var(--surface-2);
     color: var(--ink);
     font: inherit;
     cursor: pointer;
   }
   .ac-lot.on {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
+    border-color: var(--tint);
+    box-shadow: 0 0 0 1px var(--tint);
   }
   .ac-lot:disabled {
     cursor: default;

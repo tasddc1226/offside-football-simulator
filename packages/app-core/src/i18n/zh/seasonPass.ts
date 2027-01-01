@@ -48,5 +48,5 @@ export const seasonPass: Translation<SeasonPassMsgs> = {
   entryOwned: (p) => `${p.tier}/${p.total} 階段`,
   entryClaim: '有可領取的獎勵',
   entryNew: '本賽季獎勵階段',
-  back: '返回球隊老闆畫面',
+  back: '返回我的球隊',
 };

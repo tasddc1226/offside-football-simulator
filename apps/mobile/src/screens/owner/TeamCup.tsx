@@ -386,7 +386,6 @@ export function CupCard({
           ) : null}
           {onOpen ? (
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="eyebrow">Offside Cup</Txt>
               <Txt v="h2" accessibilityRole="header">
                 {L.fullTitle({ n: data.cup.edition })}
               </Txt>
@@ -591,7 +590,6 @@ export function CupBanner({ data, onOpen }: { data: CupHomeResponse; onOpen: () 
           </Pill>
         </View>
         <View style={{ gap: 2, minWidth: 0 }}>
-          <Txt v="eyebrow">Offside Cup</Txt>
           <Txt bold accessibilityRole="header" style={{ fontSize: rem(FONT.body1) }}>
             {L.fullTitle({ n: data.cup.edition })}
           </Txt>

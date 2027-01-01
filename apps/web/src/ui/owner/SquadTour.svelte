@@ -362,11 +362,11 @@
 
 <div class="wrap">
   <div class="stack st" class:st-dark={view === 'live' || view === 'result'} data-squad-tour data-view={view} aria-busy={busy}>
-    <div class="st-head">
-      {#if !playing}<button class="btn btn-sm st-icon" data-act="tour-back" aria-label={L.back} onclick={back}>‹</button>{/if}
+    <header class="ground st-head">
+      {#if !playing}<button class="btn btn-sm st-ghost st-icon" data-act="tour-back" aria-label={L.back} onclick={back}>‹</button>{/if}
       <h1>{view === 'rank' ? L.rankingTitle : view === 'history' ? L.historyTitle : stage && view === 'prep' ? tourStageName(stage.stage) : match && (view === 'live' || view === 'result') ? tourStageName(match.stage) : L.title}</h1>
       {#if playing}<button class="btn btn-sm st-ghost" data-act="tour-skip" onclick={skip}>{L.skip}</button>{/if}
-    </div>
+    </header>
 
     {#if failed}
       <p class="muted">{L.loadFail}</p>
@@ -626,7 +626,7 @@
   .st-dark .st-result-stars small {text-shadow:none;opacity:.9;}
   :global(body:has(.st-dark)) {background:color-mix(in srgb, var(--pitch) 42%, #000);}
   .st-head {display:flex;align-items:center;gap:8px;}
-  .st-head {min-height:44px;}
+  .st-head {min-height:44px;margin-bottom:0;}
   .st-head h1 {flex:1;margin:0;font-size:1.2rem;}
   .st-icon {min-width:44px;min-height:44px;font-weight:700;}
   .st-num {font-family:var(--display);font-weight:700;}
@@ -649,19 +649,19 @@
   .st-node.done:not(:last-child)::before {background:var(--good);}
   .st-badge {width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:1.2rem;background:var(--surface);color:var(--muted);box-sizing:border-box;}
   .st-node.done .st-badge {background:var(--good);border-color:var(--good);color:var(--surface);}
-  .st-node.next .st-badge {border-color:var(--accent-text);color:var(--accent-text);}
-  .st-node-body {gap:6px;padding:12px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--surface);min-width:0;}
-  .st-node.next .st-node-body {border-color:var(--accent-text);}
+  .st-node.next .st-badge {border-color:var(--tint);color:var(--tint);}
+  .st-node-body {gap:6px;padding:12px;border-radius:var(--radius-md);border:1px solid transparent;background:var(--surface);min-width:0;}
+  .st-node.next .st-node-body {border-color:var(--tint);}
   /* 잠긴 경기는 흐리게 하지 않는다(글자 대비). 점선 테두리와 옅은 배경으로 구분한다. */
   .st-node.locked .st-node-body {border-style:dashed;background:var(--surface-2);}
   .st-node.locked .st-fee {color:var(--muted);}
   .st-node-top {display:flex;justify-content:space-between;align-items:center;gap:8px;}
   .st-stars {color:var(--warn);letter-spacing:2px;}
   .st-stars i {font-style:normal;color:var(--line);}
-  .st-rule {display:inline-flex;align-self:flex-start;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);font-size:12px;font-weight:700;}
-  .st-fee {color:var(--accent-text);font-weight:700;}
+  .st-rule {display:inline-flex;align-self:flex-start;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;border:1px solid transparent;background:var(--surface-2);font-size:12px;font-weight:700;}
+  .st-fee {color:var(--tint);font-weight:700;}
   .st-info {margin:0;padding-left:18px;font-size:12px;display:flex;flex-direction:column;gap:4px;}
-  .st-card {gap:6px;padding:14px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--surface);}
+  .st-card {gap:6px;padding:14px;border-radius:var(--radius-md);border:1px solid transparent;background:var(--surface);}
   .st-tools {display:flex;justify-content:space-between;align-items:center;gap:8px;}
   .st-row {display:flex;gap:8px;}
   .st-row .btn,.st-tools .btn {min-height:44px;white-space:nowrap;}
@@ -673,13 +673,13 @@
   .st-bench-row :global(.card-name.scrolling) {overflow-x:hidden;}
   .st-picker {display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;}
   .st-picker:empty {display:none;}
-  .st-opt {flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:76px;min-height:44px;padding:6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit;font:inherit;cursor:pointer;}
-  .st-opt.on {border-color:var(--accent-text);}
+  .st-opt {flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:76px;min-height:44px;padding:6px;border-radius: var(--radius-sm);border:1px solid transparent;background: var(--surface-2);color:inherit;font:inherit;cursor:pointer;}
+  .st-opt.on {border-color:var(--tint);}
   .st-opt.off,.st-opt:disabled {opacity:.5;cursor:default;}
   .st-opt small {font-size:11px;}
   .st-tactics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
-  .st-tactic {display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;}
-  .st-tactic.on {border:2px solid var(--accent-text);}
+  .st-tactic {display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:8px 12px;border-radius: var(--radius-sm);border:1px solid transparent;background: var(--surface-2);color:inherit;font:inherit;text-align:left;cursor:pointer;}
+  .st-tactic.on {border:2px solid var(--tint);}
   .st-tactic small {font-size:12px;}
   /* 아래에 붙는 버튼은 뒤 내용이 비치지 않게 창 배경색 띠를 두른다. */
   .st-cta {min-height:52px;margin-top:12px;position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));box-shadow:0 0 0 12px var(--bg);}
@@ -724,10 +724,10 @@
   .st-segs i.on {background:var(--pitch-accent);opacity:1;}
   .st-events,.st-stamina,.st-rank {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px;}
   .st-events li {display:flex;gap:10px;}
-  .st-events li.mine {color:var(--accent-text);font-weight:700;}
+  .st-events li.mine {color:var(--tint);font-weight:700;}
   .st-events .st-num {width:32px;flex:none;}
   .st-stamina li,.st-sub {display:flex;justify-content:space-between;align-items:center;gap:8px;}
-  .st-sub {padding:8px 12px;border-radius:12px;border:1px solid var(--line);font-size:13px;}
+  .st-sub {padding:8px 12px;border-radius: var(--radius-sm);border:1px solid var(--line);font-size:13px;}
   .st-result-stars {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;}
   .st-result-stars div {display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--line);}
   .st-result-stars div.on {color:var(--warn);}
@@ -741,7 +741,7 @@
   .st-node.unlock .st-node-body {animation:st-open 1.1s ease-out .7s both;}
   .st-unlocked {animation:st-rise .4s ease-out 1s both;}
   .st-node.next .st-badge {animation:st-beat 1.6s ease-in-out 3;}
-  @keyframes st-open {0% {box-shadow:0 0 0 0 var(--accent-text);} 40% {box-shadow:0 0 0 5px var(--accent-text);} 100% {box-shadow:0 0 0 0 transparent;}}
+  @keyframes st-open {0% {box-shadow:0 0 0 0 var(--tint);} 40% {box-shadow:0 0 0 5px var(--tint);} 100% {box-shadow:0 0 0 0 transparent;}}
   @keyframes st-beat {0%,100% {transform:none;} 50% {transform:scale(1.12);}}
   @media (prefers-reduced-motion: reduce) {
     .st *,.st {animation:none !important;transition:none !important;}

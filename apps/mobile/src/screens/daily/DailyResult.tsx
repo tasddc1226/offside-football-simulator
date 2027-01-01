@@ -80,13 +80,10 @@ export default function DailyResult() {
         </ActionBar>
       }
     >
-      <Topbar />
+      <Topbar title={L.resultTitle} />
       <Card>
         <View style={{ gap: 10 }} testID="daily-result-view">
           {day ? <Txt v="eyebrow">{L.eyebrow({ date: dailyDateLabel(day) })}</Txt> : null}
-          <Txt v="h2" accessibilityRole="header">
-            {L.resultTitle}
-          </Txt>
           {view ? (
             <>
               <PitchCard gap={2}>

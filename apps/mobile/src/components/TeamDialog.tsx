@@ -1,4 +1,5 @@
 import { Toast } from '../ui/Toast';
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, type ReactNode } from 'react';
 import {
   Keyboard,
@@ -99,8 +100,8 @@ export function TeamDialog({
             style={{
               backgroundColor: c.surface,
               maxHeight: '90%',
-              borderTopLeftRadius: 20,
-              borderTopRightRadius: 20,
+              borderTopLeftRadius: RADIUS.xl,
+              borderTopRightRadius: RADIUS.xl,
             }}
           >
             {pinTitle ? (

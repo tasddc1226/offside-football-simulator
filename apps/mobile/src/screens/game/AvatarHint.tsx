@@ -54,7 +54,7 @@ export function AvatarHint({ fresh }: { fresh: boolean }) {
         pointerEvents="none"
         style={{
           position: 'absolute',
-          right: -8,
+          right: -2,
           bottom: -6,
           paddingHorizontal: 6,
           paddingVertical: 1,

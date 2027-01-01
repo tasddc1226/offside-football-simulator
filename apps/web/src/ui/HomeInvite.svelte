@@ -13,5 +13,5 @@
 </script>
 
 <button class="tile tile-link tile-wide" data-act="home-invite" onclick={openFriends}>
-  <span class="eyebrow">Invite event</span><b>{LF.eventTitle}</b><span class="muted fs-sm">{L.inviteSub({ n: INVITE_REROLLS * k, s: INVITE_SCOUTS * k })}</span>
+  <b>{LF.eventTitle}</b><span class="muted fs-sm">{L.inviteSub({ n: INVITE_REROLLS * k, s: INVITE_SCOUTS * k })}</span>
 </button>

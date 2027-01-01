@@ -7,7 +7,6 @@ export const teamHome: Translation<TeamHomeMsgs> = {
   navMatches: '比賽',
   navAch: '成就',
   navHistory: '比賽紀錄',
-  navOwner: '我的俱樂部',
   navNewAch: (p) => `新成就 ${p.n} 項`,
   loadFail: '無法載入球隊。',
   myTeam: '我的球隊',

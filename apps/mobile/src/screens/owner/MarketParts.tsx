@@ -31,7 +31,7 @@ import { DPOS } from '@offside/game/data';
 import { prefs } from '../../store';
 
 import { useColors } from '../../theme/useColors';
-import { mix, type Colors } from '../../theme/colors';
+import { type Colors } from '../../theme/colors';
 import { alpha } from '../../theme/colors';
 import { DISPLAY, rem } from '../../theme/type';
 import { Chip, Press, Txt } from '../../ui';
@@ -145,8 +145,8 @@ export function MarketSheet({
           accessibilityLabel={label}
           style={{
             maxHeight: '92%',
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
+            borderTopLeftRadius: RADIUS.xl,
+            borderTopRightRadius: RADIUS.xl,
             overflow: 'hidden',
             backgroundColor: c.surface,
           }}
@@ -179,7 +179,7 @@ export function MarketSheet({
               right: 8,
               width: 44,
               height: 44,
-              borderRadius: 22,
+              borderRadius: RADIUS.lg,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: alpha(c.surface, 0.8),
@@ -326,7 +326,7 @@ export function PctSlider({
           borderRadius: RADIUS.sm,
           backgroundColor: c.surface,
           borderWidth: 3,
-          borderColor: c.accent,
+          borderColor: c.tint,
         }}
       />
     </View>
@@ -468,15 +468,15 @@ export function FindRow({
           flexDirection: 'row',
           alignItems: 'center',
           gap: 6,
-          borderColor: c.accent,
-          backgroundColor: c.surface,
+          borderColor: 'transparent',
+          backgroundColor: c.fill,
         }}
       >
         <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
-          <Circle cx={11} cy={11} r={7} stroke={c.accentText} strokeWidth={2.2} />
-          <Path d="m20 20-3.5-3.5" stroke={c.accentText} strokeWidth={2.2} strokeLinecap="round" />
+          <Circle cx={11} cy={11} r={7} stroke={c.ink} strokeWidth={2.2} />
+          <Path d="m20 20-3.5-3.5" stroke={c.ink} strokeWidth={2.2} strokeLinecap="round" />
         </Svg>
-        <Txt style={{ fontSize: rem(FONT.label), fontWeight: '600', color: c.accentText }}>
+        <Txt style={{ fontSize: rem(FONT.label), fontWeight: '600', color: c.ink }}>
           {L.findOpen}
         </Txt>
       </Press>
@@ -532,7 +532,7 @@ export function AttrStrip({ card }: { card: MarketCard }) {
             style={{
               fontSize: rem(FONT.body2),
               fontWeight: a.tone === 'lo' ? '500' : '700',
-              color: a.tone === 'hi' ? c.accentText : a.tone === 'lo' ? c.muted : c.ink,
+              color: a.tone === 'hi' ? c.tint : a.tone === 'lo' ? c.muted : c.ink,
             }}
           >
             {a.value}
@@ -583,8 +583,8 @@ export function FilterChip({
         borderRadius: RADIUS.pill,
         borderWidth: 1,
         // 세부 칩(small)은 바탕색 위에 강조색 톤으로 골라 위 포지션 칩과 위계를 나눈다(웹 .mk-chip-sm).
-        borderColor: sm ? (on ? c.accent : c.line) : on ? c.ink : c.line,
-        backgroundColor: sm ? (on ? mix(c.accent, c.surface, 0.18) : c.bg) : on ? c.ink : c.surface,
+        borderColor: sm ? (on ? c.tint : c.line) : on ? c.ink : c.line,
+        backgroundColor: sm ? (on ? c.tintFill : c.bg) : on ? c.ink : c.surface,
         justifyContent: 'center',
       }}
     >
@@ -592,7 +592,7 @@ export function FilterChip({
         style={{
           fontSize: rem(FONT.label),
           fontWeight: on ? '600' : '400',
-          color: sm ? (on ? c.accentText : c.ink) : on ? c.surface : c.ink,
+          color: sm ? (on ? c.tint : c.ink) : on ? c.surface : c.ink,
         }}
       >
         {label}

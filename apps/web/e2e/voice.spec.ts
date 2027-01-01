@@ -53,6 +53,8 @@ test('설정에서 연 시트는 요청이 없고, 보내면 POST 한 번 뒤 �
   await expect(sheet.locator('[data-act="voice-close"]')).toBeFocused();
   await expect(sheet.locator('[data-voice-count]')).toHaveText('0/500자');
   expect(api.requests.length).toBe(before);
+  // 창이 다 나타난 뒤에 잰다(나타나는 0.2초 동안은 글자가 옅다).
+  await expect(page.locator('.modal:has([data-voice-sheet])')).toHaveCSS('opacity', '1');
   expect((await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations).toEqual(
     [],
   );

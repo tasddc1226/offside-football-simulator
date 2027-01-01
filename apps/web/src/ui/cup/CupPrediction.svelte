@@ -51,14 +51,14 @@
   .cp-track { display: block; height: 4px; overflow: hidden; background: var(--line); border-radius: 3px; }
   .cp-track > span { display: block; height: 100%; background: var(--muted); border-radius: inherit; }
   .cp-action { color: var(--muted); font-size: var(--fs-caption2); font-weight: 600; }
-  .cp-choice.selected { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .cp-choice.selected { background: var(--tint); border-color: var(--tint); color: var(--on-tint); }
   .cp-choice.selected .cp-action { color: inherit; }
-  .cp-choice.selected .cp-check { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--accent); }
-  .cp-choice.selected .cp-track { background: color-mix(in srgb, var(--accent-ink) 18%, transparent); }
-  .cp-choice.selected .cp-track > span { background: var(--accent-ink); }
+  .cp-choice.selected .cp-check { background: var(--on-tint); border-color: var(--on-tint); color: var(--tint); }
+  .cp-choice.selected .cp-track { background: color-mix(in srgb, var(--on-tint) 18%, transparent); }
+  .cp-choice.selected .cp-track > span { background: var(--on-tint); }
   .cp-choice:disabled { cursor: default; }
-  .cp-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  @media (hover: hover) { .cp-choice:not(:disabled):not(.selected):hover { border-color: var(--accent); } }
+  .cp-choice:focus-visible { outline: 2px solid var(--tint); outline-offset: 3px; }
+  @media (hover: hover) { .cp-choice:not(:disabled):not(.selected):hover { border-color: var(--tint); } }
   @media (prefers-reduced-motion: reduce) { .cp-choice { transition: none; } }
   .cp p { margin: 0; }
 </style>

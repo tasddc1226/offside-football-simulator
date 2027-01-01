@@ -44,7 +44,7 @@ const ko = {
   promoMoveStep1: (p: { stores: readonly string[] }) =>
     `${p.stores.join('나 ')}에서 오프사이드를 받아요.`,
   promoMoveStep2:
-    '앱의 구단주 화면에서 같은 구글 계정으로 로그인하면 명예의 전당 · 구단 기록이 이어져요.',
+    '앱의 내 구단 화면에서 같은 구글 계정으로 로그인하면 명예의 전당 · 구단 기록이 이어져요.',
   promoMoveStep3: '진행 중인 커리어는 아래 백업 코드를 복사해 앱 설정의 백업에 붙여 넣어요.',
 };
 

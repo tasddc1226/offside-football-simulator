@@ -334,11 +334,7 @@
 </script>
 
 <div class="wrap manager" class:has-actionbar={!!bar && !sheetLabel} data-manager>
-  <Topbar />
-  <header class="settings-head">
-    <div class="eyebrow">{M.eyebrow}</div>
-    <h1>{M.title}</h1>
-  </header>
+  {#if data?.active?.engine !== 3}<Topbar title={M.title} />{/if}
 
   {#if loginNeeded}
     <section class="card mg-col">
@@ -800,7 +796,7 @@
   }
   :global(.mg-steps li.on::before) {
     content: '▸ ';
-    color: var(--accent);
+    color: var(--tint);
   }
   :global(.mg-steps li.done::before) {
     content: '✓ ';
@@ -867,7 +863,7 @@
     flex: 0 0 auto;
     width: 40px;
     height: 40px;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     background: var(--surface-2);
     overflow: hidden;
     display: flex;
@@ -877,7 +873,7 @@
   :global(.mg-face-lg) {
     width: 56px;
     height: 56px;
-    border-radius: 12px;
+    border-radius: var(--radius-sm);
   }
   :global(.mg-face .avatar) {
     width: 100%;
@@ -976,8 +972,8 @@
   }
   :global(.mg-chip[aria-checked='true']),
   :global(.mg-chip.on) {
-    border-color: var(--accent);
-    background: var(--surface-2);
+    border-color: var(--tint);
+    background: var(--tint-fill);
   }
   :global(.mg-static) {
     cursor: default;
@@ -1017,7 +1013,7 @@
   }
   :global(.mg-up) {
     font-weight: 700;
-    color: var(--accent-text);
+    color: var(--tint);
   }
   :global(.mg-grade-pop) {
     display: inline-block;
@@ -1050,7 +1046,7 @@
   }
   :global(.mg-grade) {
     font-weight: 700;
-    color: var(--accent-text);
+    color: var(--tint);
   }
   :global(.mg-badge) {
     padding: 2px 8px;

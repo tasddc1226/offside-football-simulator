@@ -108,7 +108,7 @@ function HeadLink({
       hitSlop={8}
       style={{ minHeight: 36, justifyContent: 'center' }}
     >
-      <Txt v="sm" bold tone="accent">
+      <Txt v="sm" bold tone="tint">
         {label}
       </Txt>
     </Press>
@@ -234,7 +234,7 @@ export function LeaguePicker({
                           paddingHorizontal: 10,
                           borderRadius: RADIUS.sm,
                           borderWidth: on ? 2 : 1,
-                          borderColor: on ? c.accent : c.line,
+                          borderColor: on ? c.tint : c.line,
                           backgroundColor: c.surface,
                         }}
                       >
@@ -244,7 +244,7 @@ export function LeaguePicker({
                             {l.title}
                           </Txt>
                           {own ? (
-                            <Txt v="xs" bold tone="accent">
+                            <Txt v="xs" bold tone="tint">
                               {L.myLeague}
                             </Txt>
                           ) : null}
@@ -466,7 +466,7 @@ function Standings({
                       flexWrap: 'wrap',
                     }}
                   >
-                    <Txt v="sm" bold={mine} tone={mine ? 'accent' : 'ink'}>
+                    <Txt v="sm" bold={mine} tone={mine ? 'tint' : 'ink'}>
                       {team?.name ?? C.tbd}
                     </Txt>
                     <ClinchPill clinch={clinches.get(s.teamId)} />
@@ -670,7 +670,7 @@ function FinalLive({
             <Txt
               bold
               num
-              tone={fresh ? 'accent' : 'ink'}
+              tone={fresh ? 'tint' : 'ink'}
               style={{ fontFamily: DISPLAY[700], minWidth: 56, textAlign: 'center' }}
             >
               {`${sc?.home ?? 0} : ${sc?.away ?? 0}`}
@@ -702,7 +702,7 @@ function FinalLive({
             <Txt v="sm" tone="muted" num style={{ width: 22 }}>
               {String(r.rank)}
             </Txt>
-            <Txt v="sm" bold={mine} tone={mine ? 'accent' : 'ink'} style={{ flex: 1, minWidth: 0 }}>
+            <Txt v="sm" bold={mine} tone={mine ? 'tint' : 'ink'} style={{ flex: 1, minWidth: 0 }}>
               {name(r.teamId)}
             </Txt>
             <Txt v="xs" tone={r.move > 0 ? 'good' : 'warn'}>
@@ -879,7 +879,8 @@ function Rounds({
                       minHeight: 44,
                       justifyContent: 'center',
                       borderWidth: 1,
-                      borderColor: c.line,
+                      borderColor: 'transparent',
+                      backgroundColor: c.surface2,
                       borderRadius: RADIUS.sm,
                     }}
                   >
@@ -941,15 +942,15 @@ function Rounds({
                 borderTopColor: c.line,
                 ...(f.state === 'now'
                   ? {
-                      backgroundColor: alpha(c.accent, 0.12),
+                      backgroundColor: c.tintFill,
                       borderLeftWidth: 3,
-                      borderLeftColor: c.accent,
+                      borderLeftColor: c.tint,
                     }
                   : null),
               }}
             >
               <View style={{ minWidth: 96, gap: 2 }}>
-                <Txt v="sm" bold tone={f.round === round ? 'accent' : 'ink'}>
+                <Txt v="sm" bold tone={f.round === round ? 'tint' : 'ink'}>
                   {L.roundName({ n: f.round })}
                 </Txt>
                 <Txt v="xs" tone="muted">
@@ -1160,7 +1161,6 @@ export function LeagueMatchDetail({
   return (
     <Card gap={14} testID="league-match-detail">
       <View>
-        <Txt v="eyebrow">Full time</Txt>
         <Txt v="h1" accessibilityRole="header">
           {info
             ? L.detailTitle({ tier: info.tier, league: info.league, round: info.round })
@@ -1192,9 +1192,9 @@ export function LeagueMatchDetail({
                   gap: 6,
                   padding: 12,
                   borderLeftWidth: 3,
-                  borderLeftColor: c.accent,
+                  borderLeftColor: c.tint,
                   borderRadius: RADIUS.sm,
-                  backgroundColor: alpha(c.accent, 0.06),
+                  backgroundColor: c.tintFill,
                 }}
               >
                 <Txt v="eyebrow">{N.articleTitle}</Txt>

@@ -25,13 +25,13 @@ export function MoreLink({
       onPress={onPress}
       style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingLeft: 10 }}
     >
-      <Txt bold style={{ color: c.accentText, fontSize: rem(FONT.body2) }}>
+      <Txt bold style={{ color: c.tint, fontSize: rem(FONT.body2) }}>
         {L.more}
       </Txt>
       <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
         <Path
           d="m9 6 6 6-6 6"
-          stroke={c.accentText}
+          stroke={c.tint}
           strokeWidth={2.4}
           strokeLinecap="round"
           strokeLinejoin="round"

@@ -334,14 +334,14 @@ function Body({
                   height: 18,
                   borderRadius: 4,
                   borderWidth: 1.5,
-                  borderColor: noMore ? c.accent : c.muted,
-                  backgroundColor: noMore ? c.accent : 'transparent',
+                  borderColor: noMore ? c.tint : c.muted,
+                  backgroundColor: noMore ? c.tint : 'transparent',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 {noMore ? (
-                  <Txt v="xs" bold style={{ color: c.accentInk, lineHeight: 14 }}>
+                  <Txt v="xs" bold style={{ color: c.onTint, lineHeight: 14 }}>
                     ✓
                   </Txt>
                 ) : null}

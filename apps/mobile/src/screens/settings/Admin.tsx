@@ -1,6 +1,6 @@
 // T-10-016 운영 도구(관리자 전용, 웹 Admin.svelte). 관리자 여부는 서버가 요청마다 다시 확인한다 — 여기서는 화면만 가린다.
 import { useEffect, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { fetchBoardViewer } from '@offside/app-core/api/boards';
 import { Card } from '../../ui/Card';
 import { Screen } from '../../ui/Screen';
@@ -65,14 +65,8 @@ export default function Admin() {
 
   return (
     <Screen>
-      <Topbar />
+      <Topbar title="운영 도구" />
       <Card gap={14}>
-        <View>
-          <Txt v="eyebrow">Admin</Txt>
-          <Txt v="h1" accessibilityRole="header">
-            운영 도구
-          </Txt>
-        </View>
         {admin === null ? (
           <Txt tone="muted" accessibilityLiveRegion="polite">
             확인하는 중…

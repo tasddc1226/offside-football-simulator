@@ -47,7 +47,7 @@
     height: 20px;
     margin-left: 4px;
     padding: 0;
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     border-radius: 50%;
     background: var(--surface-2);
     color: var(--muted);

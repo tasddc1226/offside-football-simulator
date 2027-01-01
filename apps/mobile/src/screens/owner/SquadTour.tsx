@@ -96,7 +96,7 @@ import { tourText as L } from '@offside/app-core/i18n/ko/tour';
 import { mix } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
-import { Btn, Opt, Press, Screen, Txt } from '../../ui';
+import { Btn, Ground, Opt, Press, Screen, ToolBtn, ToolGroup, Txt } from '../../ui';
 import type { TxtProps } from '../../ui/Txt';
 import { scrollTo, viewH } from '../../ui/scroll';
 import { prefs, sheetState } from '../../store';
@@ -694,7 +694,7 @@ export default function SquadTour() {
   const box = {
     borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: 'transparent',
     backgroundColor: c.surface,
   } as const;
   const band = {
@@ -715,7 +715,7 @@ export default function SquadTour() {
         paddingHorizontal: 10,
         borderRadius: RADIUS.pill,
         borderWidth: 1,
-        borderColor: c.line,
+        borderColor: 'transparent',
         backgroundColor: c.surface2,
       }}
     >
@@ -837,21 +837,30 @@ export default function SquadTour() {
   return (
     <NightCtx.Provider value={night}>
       <Screen scrollEnabled={!dragging} {...(night ? { background: nightColor } : {})}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
-          {!playing ? (
-            <Btn sm testID="tour-back" accessibilityLabel={L.back} onPress={back}>
-              ‹
-            </Btn>
-          ) : null}
-          <Tx v="h2" style={{ flex: 1 }} accessibilityRole="header" testID="squad-tour">
-            {header}
-          </Tx>
-          {playing ? (
-            <Btn sm testID="tour-skip" onPress={skip}>
-              {L.skip}
-            </Btn>
-          ) : null}
-        </View>
+        <Ground {...(night ? { sheet: nightColor } : {})}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+            {!playing ? (
+              <ToolGroup>
+                <ToolBtn icon="back" label={L.back} testID="tour-back" onPress={back} />
+              </ToolGroup>
+            ) : null}
+            <Txt
+              v="h2"
+              style={{ flex: 1, color: c.onPitch }}
+              accessibilityRole="header"
+              testID="squad-tour"
+            >
+              {header}
+            </Txt>
+            {playing ? (
+              <Btn sm testID="tour-skip" onPress={skip} style={{ backgroundColor: c.pitch2 }}>
+                <Txt bold style={{ color: c.onPitch }}>
+                  {L.skip}
+                </Txt>
+              </Btn>
+            ) : null}
+          </View>
+        </Ground>
 
         {failed ? (
           <>
@@ -905,7 +914,7 @@ export default function SquadTour() {
                   alignSelf: 'flex-start',
                   paddingHorizontal: 10,
                   paddingVertical: 6,
-                  borderRadius: 10,
+                  borderRadius: RADIUS.sm,
                   backgroundColor: 'rgba(0,0,0,0.25)',
                 }}
               >
@@ -932,9 +941,9 @@ export default function SquadTour() {
                     style={{
                       width: 44,
                       height: 44,
-                      borderRadius: 22,
+                      borderRadius: RADIUS.lg,
                       borderWidth: 2,
-                      borderColor: state === 'done' ? c.good : next ? c.accentText : c.line,
+                      borderColor: state === 'done' ? c.good : next ? c.tint : c.line,
                       backgroundColor: state === 'done' ? c.good : c.surface,
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -945,7 +954,7 @@ export default function SquadTour() {
                       style={{
                         fontFamily: DISPLAY[700],
                         fontSize: rem(1.2),
-                        color: state === 'done' ? c.surface : next ? c.accentText : c.muted,
+                        color: state === 'done' ? c.surface : next ? c.tint : c.muted,
                       }}
                     >
                       {state === 'done' ? '✓' : String(s.stage)}
@@ -986,7 +995,7 @@ export default function SquadTour() {
                             minWidth: 0,
                             gap: 6,
                             padding: 12,
-                            borderColor: next ? c.accentText : c.line,
+                            borderColor: next ? c.tint : c.line,
                             opacity: state === 'locked' ? 0.6 : 1,
                           },
                         ]}
@@ -1025,7 +1034,7 @@ export default function SquadTour() {
                         <Txt
                           v="xs"
                           bold={state !== 'done'}
-                          tone={state === 'done' ? 'muted' : 'accent'}
+                          tone={state === 'done' ? 'muted' : 'tint'}
                         >
                           {state === 'done' ? L.cleared : L.fee({ v: fmtValue(s.fee) })}
                         </Txt>
@@ -1046,7 +1055,7 @@ export default function SquadTour() {
                         ) : null}
                         {unlock ? (
                           <Rise delay={1000} dy={8} ms={400}>
-                            <Txt v="xs" bold tone="accent" testID="tour-unlocked">
+                            <Txt v="xs" bold tone="tint" testID="tour-unlocked">
                               {L.unlocked}
                             </Txt>
                           </Rise>
@@ -1313,7 +1322,7 @@ export default function SquadTour() {
                     <Tx
                       v="sm"
                       bold={e.side === 'away'}
-                      tone={e.side === 'away' ? 'accent' : 'ink'}
+                      tone={e.side === 'away' ? 'tint' : 'ink'}
                       style={{ flex: 1 }}
                     >
                       {goalText(e)}
@@ -1532,7 +1541,7 @@ export default function SquadTour() {
                         </Rise>
                         {nextStage ? (
                           <Rise delay={1400}>
-                            <Tx bold center tone="accent" testID="tour-next-open">
+                            <Tx bold center tone="tint" testID="tour-next-open">
                               {L.unlocked}
                             </Tx>
                           </Rise>

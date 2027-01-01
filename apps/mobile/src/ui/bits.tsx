@@ -3,7 +3,7 @@ import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { alpha } from '../theme/colors';
-import { useColors, useIsDark } from '../theme/useColors';
+import { useColors } from '../theme/useColors';
 import { rem } from '../theme/type';
 import { Press } from './Press';
 import { Txt } from './Txt';
@@ -56,9 +56,10 @@ export function Pill({ children, tone }: { children: ReactNode; tone?: Tone | un
         borderRadius: RADIUS.pill,
         paddingVertical: 2,
         paddingHorizontal: 9,
-        backgroundColor: c.surface2,
+        // 상태 칩은 그 색의 옅은 면(웹 .pill.good · .bad · .warn). warn은 12%에서 대비가 모자라 10%.
+        backgroundColor: tone ? alpha(fg, tone === 'warn' ? 0.1 : 0.12) : c.surface2,
         borderWidth: 1,
-        borderColor: tone ? alpha(fg, 0.4) : c.line,
+        borderColor: 'transparent',
       }}
     >
       {typeof children === 'string' ? (
@@ -119,8 +120,6 @@ export function Opt({
   accessibilityLabel?: string;
 }) {
   const c = useColors();
-  const dark = useIsDark();
-  const on = dark ? c.accent : c.pitch;
   return (
     <Press
       scale={0.985}
@@ -132,8 +131,8 @@ export function Opt({
       style={[
         {
           borderWidth: selected ? 2 : 1.5,
-          borderColor: selected ? on : c.line,
-          backgroundColor: selected ? alpha(c.pitch, 0.08) : c.surface,
+          borderColor: selected ? c.tint : 'transparent',
+          backgroundColor: selected ? c.tintFill : c.fill,
           borderRadius: RADIUS.md,
           paddingVertical: selected ? 9.5 : 10,
           paddingHorizontal: selected ? 11.5 : 12,

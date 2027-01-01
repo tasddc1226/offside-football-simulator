@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { AppState, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSnapshot } from 'valtio';
@@ -83,8 +84,8 @@ export function PlayerNudge({
           style={{
             padding: 20,
             paddingBottom: 20 + insets.bottom,
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
+            borderTopLeftRadius: RADIUS.xl,
+            borderTopRightRadius: RADIUS.xl,
             backgroundColor: c.surface,
             gap: 16,
           }}

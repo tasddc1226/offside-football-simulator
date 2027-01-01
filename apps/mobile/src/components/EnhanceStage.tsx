@@ -1,5 +1,6 @@
 // T-11-639 강화 창 윗부분(웹 team/EnhanceSheet.svelte의 .stage): 단계 · 게이지 · 결과 문구. 전체 화면 연출은 EnhanceFx가 맡는다.
 // 충전 중 숫자가 점점 세게 떨리고, 결과에 따라 창이 흔들리며 진동이 난다. 무한 반복은 없고 동작 줄이기면 결과만 보인다.
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -143,7 +144,7 @@ export function EnhanceStage({
         alignItems: 'center',
         gap: 4,
         padding: 12,
-        borderRadius: 12,
+        borderRadius: RADIUS.sm,
         backgroundColor: c.surface2,
         borderWidth: 2,
         borderColor: roll ? '#ffd35c' : 'transparent',

@@ -85,7 +85,6 @@ export function LeagueBanner({ data, spot }: { data: LeagueResponse; spot?: Leag
           </Pill>
         </View>
         <View style={{ gap: 2, minWidth: 0 }}>
-          <Txt v="eyebrow">Offside League</Txt>
           <Txt bold accessibilityRole="header" style={{ fontSize: rem(FONT.body1) }}>
             {L.seasonTitle({ season: data.league.season })}
           </Txt>
@@ -401,7 +400,7 @@ export default function League() {
   if (detail && data)
     return (
       <Screen>
-        <Topbar />
+        <Topbar title={L.title} back={() => setDetail(null)} />
         <LeagueMatchDetail
           season={data.league.season}
           matchId={detail.m.id}
@@ -414,13 +413,7 @@ export default function League() {
 
   return (
     <Screen>
-      <Topbar />
-      <View style={{ paddingHorizontal: 2, paddingTop: 4 }}>
-        <Txt v="eyebrow">Offside League</Txt>
-        <Txt v="h1" accessibilityRole="header" style={{ marginTop: 2 }}>
-          {data ? L.seasonTitle({ season: data.league.season }) : L.title}
-        </Txt>
-      </View>
+      <Topbar title={data ? L.seasonTitle({ season: data.league.season }) : L.title} />
       {!data ? (
         status === 'error' ? (
           <Card gap={10}>

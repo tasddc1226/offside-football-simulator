@@ -117,7 +117,7 @@ export const teamAch: Translation<TeamAchMsgs> = {
   lossTitle: (p) => `${p.n} lost`,
   formDot: (p) => `Recent match ${p.i}: ${p.label}`,
   teamsEmpty:
-    'No teams are ranked yet. Build a team from retired players on the Owner screen to appear here.',
+    'No teams are ranked yet. Build a team from retired players on the My club screen to appear here.',
   teamsFoot: 'Rating moves with team match results. The ranking updates every 5 minutes.',
   teamsFootRp: 'RP moves with ranked match results. The ranking updates every 5 minutes.',
   valueFoot:

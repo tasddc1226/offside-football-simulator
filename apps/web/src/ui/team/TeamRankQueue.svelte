@@ -211,7 +211,7 @@
   .rq-rp small {font-size: var(--fs-caption2);}
   .rq-gap {font-weight: 700; font-size: var(--fs-caption2); color: var(--muted); font-variant-numeric: tabular-nums;}
   .rq-opp-line {margin: 0;}
-  .rq-stakes {width: 100%; display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 4%, var(--surface));}
+  .rq-stakes {width: 100%; display: grid; gap: 6px; padding: 10px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--ink) 4%, var(--surface));}
   .rq-stake-row {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;}
   .rq-stake-row span {display: grid; line-height: 1.25;}
   .rq-stake-row small {font-size: var(--fs-caption2); color: var(--muted);}

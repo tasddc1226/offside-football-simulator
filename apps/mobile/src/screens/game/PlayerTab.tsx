@@ -181,7 +181,6 @@ function BoostCard({ s }: { s: GameState }) {
   return (
     <Card gap={0} testID="boost">
       {fx ? <BoostFx out={fx} onDone={() => setFx(null)} /> : null}
-      <Txt v="eyebrow">Potential</Txt>
       <View
         style={{
           flexDirection: 'row',
@@ -206,7 +205,7 @@ function BoostCard({ s }: { s: GameState }) {
                 height: 10,
                 borderRadius: RADIUS.xs,
                 borderWidth: 1.5,
-                borderColor: i < v.lv ? c.accent : c.line,
+                borderColor: i < v.lv ? c.tint : c.line,
                 backgroundColor: i < v.lv ? c.accent : 'transparent',
               }}
             />
@@ -353,7 +352,6 @@ function PrimeCard({ s }: { s: GameState }) {
   return (
     <Card gap={0} testID="prime">
       {fx ? <BoostFx out={fx} onDone={() => setFx(null)} /> : null}
-      <Txt v="eyebrow">Prime</Txt>
       <View
         style={{
           flexDirection: 'row',
@@ -378,7 +376,7 @@ function PrimeCard({ s }: { s: GameState }) {
                 height: 10,
                 borderRadius: RADIUS.xs,
                 borderWidth: 1.5,
-                borderColor: i < v.lv ? c.accent : c.line,
+                borderColor: i < v.lv ? c.tint : c.line,
                 backgroundColor: i < v.lv ? c.accent : 'transparent',
               }}
             />
@@ -454,7 +452,6 @@ function LegacyCard({ s }: { s: GameState }) {
   if (!v) return null;
   return (
     <Card gap={0} testID="legacy">
-      <Txt v="eyebrow">Legacy</Txt>
       <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 6 }}>
         {GL.title}
       </Txt>
@@ -498,7 +495,7 @@ function LegacyCard({ s }: { s: GameState }) {
               paddingVertical: 4,
               borderRadius: RADIUS.sm,
               borderWidth: 1,
-              borderColor: r.on ? c.accent : c.line,
+              borderColor: r.on ? c.tint : c.line,
             }}
           >
             <Txt style={{ fontWeight: '700', fontSize: rem(FONT.caption) }}>{r.name}</Txt>
@@ -533,7 +530,6 @@ function CareCard({ s }: { s: GameState }) {
   };
   return (
     <Card gap={0} testID="care">
-      <Txt v="eyebrow">Conditioning</Txt>
       <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 6 }}>
         {CL.title}
       </Txt>
@@ -662,7 +658,6 @@ export function PlayerTab({ s }: { s: GameState }) {
       <AttrCard s={s} />
 
       <Card gap={0}>
-        <Txt v="eyebrow">Profile</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
           <Txt v="h2" accessibilityRole="header" style={{ flexShrink: 1 }}>
             {L.profile}

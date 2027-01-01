@@ -10,9 +10,9 @@
   import { motionOK } from '../motion.js';
   import OwnerHall from './OwnerHall.svelte';
   import OwnerHallVisit from './OwnerHallVisit.svelte';
+  import Topbar from '../Topbar.svelte';
   import { go } from '../nav.js';
   import { goBack } from '../history.svelte.js';
-  import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
   import OwnerArchive from './OwnerArchive.svelte';
   import LockerArt from './LockerArt.svelte';
   import HonorEmblem from '../HonorEmblem.svelte';
@@ -85,7 +85,7 @@
 
 <div class="locker-page" data-owner-honors-screen>
   <div class="room-scene">
-  <header class="locker-heading"><div><h1>{L.hallTitle}</h1><p>{data?.owner.team?.name ?? L.roomTitle}</p></div>{#if visitTeam}<button class="btn btn-sm" data-act="owner-hall-visit-back" onclick={() => goBack(() => go('hof'))}>{shellMoreText.back}</button>{:else}<span class="locker-mark" aria-hidden="true">◈</span>{/if}</header>
+  <Topbar title={L.hallTitle} sub={data?.owner.team?.name ?? L.roomTitle} back={visitTeam ? () => goBack(() => go('hof')) : undefined} />
   <div class="locker-stage" class:still={!motionOK} class:grabbing role="group" aria-label={L.roomTitle} onpointerdown={start} onpointermove={move} onpointerup={end} onpointercancel={() => { grabbing = false; pointer = null; drag = 0; }}>
     <div class="room-ceiling" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="room-floor" aria-hidden="true"><div class="floor-crest"><span>◈</span></div></div>
@@ -130,9 +130,8 @@
 </div>
 
 <style>
-  .locker-page{--room-gold:#d5bd7d;width:min(100%,680px);margin:0 auto;display:flex;flex-direction:column;min-width:0;min-height:calc(100svh - 76px);background:#102219;color:#ede9d8;padding-bottom:20px;overflow:clip;isolation:isolate;}
+  .locker-page{--room-gold:#d5bd7d;width:min(100%,680px);margin:0 auto;display:flex;flex-direction:column;min-width:0;min-height:calc(100svh - 76px);background:#102219;color:#ede9d8;overflow:clip;isolation:isolate;}
   .room-scene{position:sticky;top:0;z-index:0;background:#102219;}
-  .locker-heading{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 8px;gap:12px;}.locker-heading h1{font-size:23px;margin:0 0 3px;}.locker-heading p{font-size:12px;color:#aebead;margin:0;}.locker-mark{color:var(--room-gold);font-size:30px;}
   .locker-stage{--wall-width:min(82vw,350px);--radius:calc(var(--wall-width)*.98);position:relative;height:clamp(290px,49svh,480px);perspective:850px;isolation:isolate;overflow:hidden;touch-action:pan-y;user-select:none;background:#14281e;}
   .room-camera{position:absolute;inset:6% 0 11%;transform-style:preserve-3d;transform:translateZ(calc(-1*var(--radius))) rotateY(var(--camera));transition:transform var(--motion) cubic-bezier(.22,.75,.22,1);}
   .room-wall{position:absolute;width:var(--wall-width);height:100%;left:calc(50% - var(--wall-width)/2);transform:rotateY(var(--wall-angle)) translateZ(var(--radius));backface-visibility:hidden;filter:brightness(.62);transition:filter .4s;}.room-wall.lit{filter:brightness(1.08);}
@@ -151,5 +150,5 @@
   .room-list{position:relative;z-index:1;margin:16px 12px 0;box-shadow:0 -16px 36px #06150d66;border-top:1px solid var(--line);color:var(--ink);background:var(--bg);border-radius:var(--radius-lg) var(--radius-lg) var(--radius-md) var(--radius-md);min-height:calc(100svh - 76px);padding-bottom:env(safe-area-inset-bottom);}
   .detail-body{padding:20px 16px max(28px,env(safe-area-inset-bottom));}.trophy-gallery{display:flex;flex-direction:column;gap:20px;}.trophy-gallery h2{font-size:18px;margin:0;}.trophy-gallery h2 span{font-size:14px;color:var(--muted);}.gallery-badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}.gallery-badge{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 6px;gap:6px;background:var(--surface);border-bottom:3px solid var(--line);border-radius:var(--radius-sm);}.gallery-badge>div{width:72px;height:80px;}.gallery-badge b{font-size:13px;}.gallery-badge small,.gallery-badge p{font-size:12px;color:var(--muted);margin:0;}
   @media(prefers-reduced-motion:reduce){.room-scene{position:relative;}.room-camera,.room-wall{transition:none;}}
-  @media(max-height:650px){.locker-heading{padding-top:12px;}.locker-stage{height:240px;}.room-controls{padding-top:0;}.room-caption h2{font-size:17px;}}
+  @media(max-height:650px){.locker-stage{height:240px;}.room-controls{padding-top:0;}.room-caption h2{font-size:17px;}}
 </style>

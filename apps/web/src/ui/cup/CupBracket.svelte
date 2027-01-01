@@ -36,8 +36,8 @@
 
 </script>
 <div class="bracket-controls">
-  <nav aria-label={L.secBracket}>
-    {#each tree.rounds as r, i (r)}<button class:chosen={active === i} aria-pressed={active === i} onclick={() => jump(i)}>{roundLabel(r)}</button>{/each}
+  <nav class="hof-sorts" aria-label={L.secBracket}>
+    {#each tree.rounds as r, i (r)}<button class="hof-sort" aria-pressed={active === i} onclick={() => jump(i)}>{roundLabel(r)}</button>{/each}
   </nav>
 </div>
 <div class="bracket-help">
@@ -73,12 +73,11 @@
 </div>
 <style>
   .bracket-controls {min-width:0;}
-  nav {display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin;}
-  nav button {flex:1 0 auto;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--radius-pill);background:transparent;color:var(--muted);font:inherit;font-size:var(--fs-label);white-space:nowrap;cursor:pointer;}
-  nav button.chosen {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent-text);font-weight:700;}
+  nav {flex-wrap:nowrap;overflow-x:auto;padding:2px 0;margin-block:0;scrollbar-width:none;}
+  nav button {flex:1 0 auto;white-space:nowrap;}
   .bracket-help {display:flex;align-items:center;gap:12px;}
   .bracket-help p {flex:1;min-width:0;margin:0;line-height:1.5;}
-  .mine-jump {flex:none;display:flex;align-items:center;gap:4px;min-height:44px;padding:6px 0;border:0;background:transparent;color:var(--accent-text);font:inherit;font-size:var(--fs-label);font-weight:600;cursor:pointer;}
+  .mine-jump {flex:none;display:flex;align-items:center;gap:4px;min-height:44px;padding:6px 0;border:0;background:transparent;color:var(--tint);font:inherit;font-size:var(--fs-label);font-weight:600;cursor:pointer;}
   .bracket-viewport {max-width:100%;height:640px;max-height:65vh;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;transition:height .4s ease;overscroll-behavior:contain;border: 1px solid transparent;border-radius:var(--radius-md);background:var(--bg);}
   .bracket-pan {position:relative;max-width:100%;transition:height .4s ease;}
   .bracket-canvas {position:relative;margin:12px;transition:transform .4s ease,height .4s ease;}
@@ -87,19 +86,19 @@
   .round-heading {position:absolute;top:0;margin:0;font-size:14px;}
   .bracket-match {position:absolute;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 10px;border: 1px solid transparent;border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:top .4s ease,height .4s ease;}
   .bracket-match:disabled {opacity:1;cursor:default;border-style:dashed;}
-  .bracket-match.mine {border:2px solid var(--accent);}
-  .bracket-match:hover:not(:disabled) {border-color:var(--accent);}
+  .bracket-match.mine {border:2px solid var(--tint);}
+  .bracket-match:hover:not(:disabled) {border-color:var(--tint);}
   .match-state {display:flex;justify-content:space-between;font-size:11px;color:white;background:#1d4ed8;border-radius:4px;padding:1px 4px;}
   .match-state.finished {background:var(--pitch);color:var(--on-pitch);}
   .match-state b {color:inherit;}
-  .own {color:var(--accent-text);}
+  .own {color:var(--tint);}
   .bracket-match:disabled .match-state {color:var(--muted);background:transparent;}
   .team-row {display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;}
   .team-name {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .winner {font-weight:700;}
-  small {font-size:10px;color:var(--muted);white-space:nowrap;}
+  small {font-size:11px;color:var(--muted);white-space:nowrap;}
   .compact .match-state,.compact small {display:none;}
   .compact {gap:2px;padding-block:4px;}
   @media (prefers-reduced-motion:reduce) { .bracket-viewport,.bracket-pan,.bracket-canvas,.bracket-match,path {transition:none;} }
-  button:focus-visible,.bracket-viewport:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  button:focus-visible,.bracket-viewport:focus-visible {outline:2px solid var(--tint);outline-offset:2px;}
 </style>

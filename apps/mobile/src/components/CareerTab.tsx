@@ -35,7 +35,6 @@ function LegendTrack({ s }: { s: GameState }) {
   return (
     <Card testID={`legend-track-${t.tier}`}>
       <View>
-        <Txt v="eyebrow">Card Grade</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.legendTrackTitle}
         </Txt>
@@ -88,7 +87,6 @@ export function CareerTab({ s, chart = true }: { s: LegendSource | GameState; ch
     <>
       <Card>
         <View>
-          <Txt v="eyebrow">Career</Txt>
           <Txt v="h2" accessibilityRole="header">
             {L.totalsTitle}
           </Txt>
@@ -141,7 +139,6 @@ export function CareerTab({ s, chart = true }: { s: LegendSource | GameState; ch
       {next.length ? (
         <Card>
           <View>
-            <Txt v="eyebrow">Next Goals</Txt>
             <Txt v="h2" accessibilityRole="header">
               {L.goalsTitle}
             </Txt>
@@ -211,8 +208,6 @@ export function CareerTab({ s, chart = true }: { s: LegendSource | GameState; ch
                             paddingVertical: 2,
                             paddingHorizontal: 6,
                             backgroundColor: alpha(c.accent, 0.22),
-                            borderWidth: 1,
-                            borderColor: alpha(c.accent, 0.55),
                           }}
                         >
                           <Txt
@@ -295,7 +290,6 @@ export function CareerTab({ s, chart = true }: { s: LegendSource | GameState; ch
         </Txt>
       </Card>
       <Card gap={0}>
-        <Txt v="eyebrow">Journey</Txt>
         <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 4 }}>
           {L.journeyTitle}
         </Txt>

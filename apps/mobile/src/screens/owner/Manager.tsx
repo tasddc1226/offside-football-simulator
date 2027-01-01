@@ -202,7 +202,8 @@ function Chip({ title, sub }: { title: string; sub?: string | undefined }) {
         paddingHorizontal: 10,
         borderRadius: RADIUS.sm,
         borderWidth: 1,
-        borderColor: c.line,
+        borderColor: 'transparent',
+        backgroundColor: c.surface2,
       }}
     >
       <Txt bold style={small}>
@@ -629,7 +630,7 @@ export default function Manager() {
                     bold={i === steps.active}
                     style={tiny}
                   >
-                    {i === steps.active ? <Txt style={{ color: c.accent }}>{'▸ '}</Txt> : null}
+                    {i === steps.active ? <Txt style={{ color: c.tint }}>{'▸ '}</Txt> : null}
                     {i < steps.active ? <Txt style={{ color: c.good }}>{'✓ '}</Txt> : null}
                     {t}
                   </Txt>
@@ -739,11 +740,12 @@ export default function Manager() {
                 padding: 12,
                 borderRadius: RADIUS.md,
                 borderWidth: 1,
-                borderColor: c.line,
+                borderColor: 'transparent',
+                backgroundColor: c.surface2,
               }}
             >
               <Pop delay={300} style={{ alignSelf: 'flex-start' }}>
-                <Txt bold tone="accent" style={{ fontSize: rem(FONT.title2) }}>
+                <Txt bold tone="tint" style={{ fontSize: rem(FONT.title2) }}>
                   {M.grade({ grade: result.grade })}
                 </Txt>
               </Pop>
@@ -1001,7 +1003,7 @@ export default function Manager() {
                     </Txt>
                     <Chips chips={seasonChips(lastSeason)} pop split />
                     {masteryUpLine(lastSeason) ? (
-                      <Txt bold tone="accent">
+                      <Txt bold tone="tint">
                         {masteryUpLine(lastSeason)}
                       </Txt>
                     ) : null}
@@ -1065,13 +1067,7 @@ export default function Manager() {
         ) : undefined
       }
     >
-      <Topbar />
-      <View style={{ gap: 2, paddingHorizontal: 4 }}>
-        <Txt v="eyebrow">{M.eyebrow}</Txt>
-        <Txt v="h1" accessibilityRole="header">
-          {M.title}
-        </Txt>
-      </View>
+      {data?.active?.engine === 3 ? null : <Topbar title={M.title} />}
 
       {loginNeeded ? (
         <Card gap={10}>
@@ -1161,7 +1157,8 @@ export default function Manager() {
                           padding: 12,
                           borderRadius: RADIUS.md,
                           borderWidth: 1,
-                          borderColor: c.line,
+                          borderColor: 'transparent',
+                          backgroundColor: c.surface2,
                         }}
                       >
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -1175,7 +1172,7 @@ export default function Manager() {
                             portrait
                           />
                           <Txt bold>{nameOf(m)}</Txt>
-                          <Txt bold tone="accent">
+                          <Txt bold tone="tint">
                             {M.grade({ grade: r.grade })}
                           </Txt>
                           {seated ? (

@@ -33,7 +33,6 @@
 
 <div class="auction-fx g{out.g}" class:done class:legend={done && out.g === 4} data-auction-fx={done ? `g${out.g}` : 'opening'} role="dialog" aria-modal="true" aria-label={L.title} transition:fade={{ duration: dur(180) }}>
   <div class="af-card" aria-live="polite">
-    <div class="eyebrow">Auction</div>
     <div class="af-stage" aria-hidden="true">
       {#if !done}
         <div class="af-box"><span class="af-lid"></span><span class="af-body"></span></div>

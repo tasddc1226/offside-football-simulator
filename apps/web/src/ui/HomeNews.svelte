@@ -26,7 +26,6 @@
 <section class="card" data-home-news>
   <div class="row" style="justify-content:space-between;align-items:baseline">
     <div>
-      <div class="eyebrow">News</div>
       <h2 style="margin-bottom:4px">{LS.navBoard}</h2>
     </div>
     {#if posts}

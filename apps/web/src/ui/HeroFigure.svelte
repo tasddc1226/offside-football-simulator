@@ -45,7 +45,8 @@
   const NAME_SIZE = 22;
 </script>
 
-<div class="hero-fig" class:anim={motionOK} aria-hidden="true">
+<div class="ground-fig" class:anim={motionOK} aria-hidden="true">
+  <PixelAvatar {spec} portrait />
   {#if sign}
     <div class="hero-sign" data-hero-sign={sign.mark.kind}>
       {#if ink}
@@ -65,25 +66,18 @@
       <span class="hero-stamp" style:--d="{ink ? 1500 : 950}ms"><b>SIGNED</b>{tn(sign.club)}</span>
     </div>
   {/if}
-  <PixelAvatar {spec} />
 </div>
 
 <style>
-  .hero-fig {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    display: flex;
-    gap: 6px;
-    align-items: flex-start;
-    pointer-events: none;
-  }
+  /* 사인은 그림 아래(유니폼 위)에 겹쳐 적는다. */
   .hero-sign {
-    position: relative;
-    width: 112px;
+    position: absolute;
+    right: 20px;
+    bottom: 12px;
+    width: 120px;
     height: 44px;
-    margin-top: 4px;
     color: var(--on-pitch);
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
   }
   .hero-sign svg {
     width: 100%;
@@ -104,10 +98,7 @@
     font-weight: 500;
   }
   .hero-stamp {
-    position: absolute;
-    right: -2px;
-    bottom: -12px;
-    display: flex;
+    display: none;
     gap: 4px;
     align-items: baseline;
     padding: 1px 6px;

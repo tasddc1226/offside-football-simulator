@@ -47,30 +47,30 @@
   .syn {padding:12px 14px;border-bottom:1px solid var(--line);display:grid;gap:8px;}
   header {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
   h3 {margin:0;font-size:15px;display:flex;gap:6px;align-items:baseline;}
-  h3 b {color:var(--accent-text);font-family:var(--display);}
+  h3 b {color:var(--tint);font-family:var(--display);}
   .note {font-size:12px;color:var(--muted);}
   .hint, .cap {margin:0;font-size:11px;}
-  .more {justify-self:center;display:flex;align-items:center;gap:5px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius-pill);background:transparent;color:var(--accent-text);font:inherit;font-size:12px;font-weight:600;cursor:pointer;}
+  .more {justify-self:center;display:flex;align-items:center;gap:5px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius-pill);background:transparent;color:var(--tint);font:inherit;font-size:12px;font-weight:600;cursor:pointer;}
   .more svg {width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;transition:transform .2s;}
   .more[aria-expanded='true'] svg {transform:rotate(180deg);}
   .rows {list-style:none;margin:0;padding:0;display:grid;gap:6px;}
   .row {width:100%;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:8px 10px;border-radius:var(--radius-sm);border: 1px solid transparent;background:var(--surface-2);color:inherit;font:inherit;}
   button.row {cursor:pointer;}
   .mark {width:16px;height:16px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);}
-  .mark svg {width:11px;height:11px;fill:none;stroke:var(--accent-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+  .mark svg {width:11px;height:11px;fill:none;stroke:var(--on-tint);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
   .text {display:grid;gap:1px;min-width:0;}
   .text b {font-size:13px;}
   .desc {font-size:11px;color:var(--muted);overflow-wrap:anywhere;}
   .side {display:grid;justify-items:end;gap:3px;}
   .side small {font-size:11px;color:var(--muted);white-space:nowrap;}
-  .state {font-style:normal;font-size:10px;font-weight:700;padding:1px 7px;border-radius:var(--radius-pill);border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
+  .state {font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:var(--radius-pill);border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
   /* 적용 중은 모두 같은 모습. 누른 줄은 고른 것처럼 보이지 않게 배경만 바꾸고 '보는 중'을 단다. */
-  .row[data-state='applied'] {border-color:color-mix(in srgb,var(--accent),transparent 55%);}
-  .row[data-state='applied'] .mark {background:var(--accent);border-color:var(--accent);}
-  .row[data-state='applied'] .side small {color:var(--accent-text);}
-  .row[data-state='applied'] .state {border-color:color-mix(in srgb,var(--accent),transparent 50%);color:var(--accent-text);}
-  .row[aria-pressed='true'] {background:color-mix(in srgb,var(--accent),var(--surface-2) 82%);}
-  .row[aria-pressed='true'] .state {border-color:var(--accent);background:var(--accent);color:var(--accent-ink);}
+  .row[data-state='applied'] {border-color:color-mix(in srgb,var(--tint),transparent 55%);}
+  .row[data-state='applied'] .mark {background:var(--tint);border-color:var(--tint);}
+  .row[data-state='applied'] .side small {color:var(--tint);}
+  .row[data-state='applied'] .state {border-color:color-mix(in srgb,var(--tint),transparent 50%);color:var(--tint);}
+  .row[aria-pressed='true'] {background: var(--tint-fill);}
+  .row[aria-pressed='true'] .state {border-color:var(--tint);background:var(--tint);color:var(--on-tint);}
   .row.dashed {border-style:dashed;}
   /* 미적용은 바탕 · 이름만 흐리게 — 줄 전체를 투명하게 하면 설명 글자 명도 대비가 모자란다. */
   .row[data-state='off'] {background:transparent;}

@@ -82,11 +82,7 @@
 </script>
 
 <div class="wrap">
-  <Topbar />
-  <header class="settings-head">
-    <div class="eyebrow">Settings</div>
-    <h1>{L.title}</h1>
-  </header>
+  <Topbar title={L.title} />
   <!-- T-11-567 계정(로그인 · 연동 · 로그아웃 · 탈퇴)과 운영 도구 입구는 내 구단 화면에서 설정 맨 위로 옮겼다. -->
   <section class="card settings-card" id="account-slot" aria-label={OL.accountSection}>
     <Account />
@@ -104,7 +100,6 @@
   <section class="card settings-card">
     <div class="settings-row">
       <div class="settings-label">
-        <small class="eyebrow">Display</small>
         <strong id="dark-label">{L.darkTitle}</strong>
         <span class="muted">{L.darkBodyWeb}</span>
       </div>
@@ -144,7 +139,6 @@
   <section class="card settings-card">
     <div class="settings-row">
       <div class="settings-label">
-        <small class="eyebrow">Sound</small>
         <strong id="sfx-label">{L.sfxTitle}</strong>
         <span class="muted">{L.sfxBody}</span>
       </div>
@@ -197,7 +191,6 @@
   <section class="card settings-card">
     <div class="settings-row">
       <div class="settings-label">
-        <small class="eyebrow">Privacy</small>
         <strong id="name-public-label">{L.namePublicTitle}</strong>
         <span class="muted">{L.namePublicBody}</span>
       </div>
@@ -214,7 +207,6 @@
   <AnalyticsConsent settings />
 
   <section class="settings-group" aria-labelledby="settings-help">
-    <div class="eyebrow">Help</div>
     <h2 id="settings-help">{L.help}</h2>
     <nav class="card settings-links" aria-label={L.help}>
       <button data-act="voice" bind:this={voiceBtn} onclick={() => (voiceOpen = true)}>{VT.entry} <span aria-hidden="true">›</span></button>
@@ -232,7 +224,6 @@
   </section>
 
   <section class="settings-group" aria-labelledby="settings-legal">
-    <div class="eyebrow">Legal</div>
     <h2 id="settings-legal">{L.legal}</h2>
     <nav class="card settings-links" aria-label={L.legal}>
       <a href="/legal/terms/">{L.terms} <span aria-hidden="true">›</span></a>

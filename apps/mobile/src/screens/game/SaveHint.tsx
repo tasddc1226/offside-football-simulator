@@ -5,12 +5,9 @@ import { View } from 'react-native';
 import { closeGuide, saveHintOpen } from '@offside/app-core/firstGuide';
 import { firstGuideText as L } from '@offside/app-core/i18n/ko/firstGuide';
 import { goBackup } from '../../game/nav';
-import { alpha } from '../../theme/colors';
-import { useColors } from '../../theme/useColors';
 import { Btn, Card, Txt } from '../../ui';
 
 export function SaveHint({ pastSeasons }: { pastSeasons: number }) {
-  const c = useColors();
   const [open, setOpen] = useState(() => saveHintOpen(pastSeasons));
   if (!open || pastSeasons > 0) return null;
   const close = () => {
@@ -18,11 +15,7 @@ export function SaveHint({ pastSeasons }: { pastSeasons: number }) {
     setOpen(false);
   };
   return (
-    <Card
-      testID="save-hint"
-      gap={12}
-      style={{ flexDirection: 'row', borderWidth: 1, borderColor: alpha(c.accent, 0.45) }}
-    >
+    <Card testID="save-hint" gap={12} style={{ flexDirection: 'row' }}>
       <View style={{ flex: 1, minWidth: 0, gap: 6, alignItems: 'flex-start' }}>
         <Txt bold>{L.saveTitleApp}</Txt>
         <Txt v="sm" tone="muted">

@@ -1,5 +1,5 @@
 // T-11-512 클럽 멤버십(웹 owner/Membership.svelte, 앱 screens/owner/Membership.tsx). 멤버십 화면 청크에서만 불러온다.
-// 입구 · 서포터 뱃지 · 출석 2배 표시는 구단주 화면 · 출석 카드도 쓴다.
+// 입구 · 서포터 뱃지 · 출석 2배 표시는 내 구단 화면 · 출석 카드도 쓴다.
 import { ns } from '../core';
 
 const ko = {
@@ -66,7 +66,7 @@ const ko = {
   entry: '클럽 멤버십',
   entrySub: '출석 2배 · 매일 잠재력 강화권 · 광고 제거 · 연속 구독 선물',
   entryActive: '이용 중',
-  back: '구단주 화면으로',
+  back: '내 구단 화면으로',
   adHint: '멤버십이면 광고 없이 받아요',
   adHintGo: '멤버십 보기',
 };

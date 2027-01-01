@@ -22,7 +22,7 @@
 
 {#if profile && profile !== 'error' && !isMember(profile)}
   <section class="card stack" data-share="login">
-    <div><div class="eyebrow">Account</div><h2>{team ? shellMoreText.keepLoginTeamTitle : shellMoreText.keepLoginTitle}</h2></div>
+    <div><h2>{team ? shellMoreText.keepLoginTeamTitle : shellMoreText.keepLoginTitle}</h2></div>
     <p class="muted fs-sm">
       {team ? shellMoreText.keepLoginTeamBody : shellMoreText.keepLoginBody}
     </p>

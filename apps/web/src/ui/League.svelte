@@ -157,17 +157,13 @@
 {#snippet leagueSkeleton()}<div class="stack"><Skeleton height={140} /><Skeleton height={120} /><Skeleton height={220} /></div>{/snippet}
 
 <div class="wrap">
-  <Topbar />
+  <Topbar title={data ? L.seasonTitle({ season: data.league.season }) : L.title} back={detail ? () => (detail = null) : undefined} />
   {#if detail && data}
     {#key detail.m.id}
-      <LeagueMatchDetail season={data.league.season} m={detail.m} table={detail.table} {mineId} onback={() => (detail = null)} />
+      <LeagueMatchDetail season={data.league.season} m={detail.m} table={detail.table} {mineId} />
     {/key}
   {/if}
   <div class="stack" hidden={!!detail}>
-  <header class="settings-head">
-    <div class="eyebrow">Offside League</div>
-    <h1>{data ? L.seasonTitle({ season: data.league.season }) : L.title}</h1>
-  </header>
   <LoadState {status} failText={L.loadFail} retry={load} skeleton={leagueSkeleton}>
     {#if data}
       <!-- T-11-913 순위표가 가장 먼저 보이게 리그 고르기와 순위표를 맨 위에 둔다(내 경기 · 라운드는 아래 그대로). -->
@@ -298,7 +294,7 @@
     color: var(--warn);
   }
   .readiness {border-inline-start:3px solid var(--good);padding:6px 10px;}
-  .readiness.league-warn {border-color:var(--accent);}
+  .readiness.league-warn {border-color:var(--tint);}
   .league-row {
     display: flex;
     align-items: center;

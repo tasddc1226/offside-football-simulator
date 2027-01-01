@@ -166,7 +166,6 @@
 
 <section class="card stack" style="gap:12px" data-friends>
   <div>
-    <div class="eyebrow">Friends</div>
     <h1>{L.title}</h1>
     {#if data}
       <p class="muted fs-sm">{teamScoreLabel(season, L, 'info')({ left: data.matchesLeft, per: data.matchesPerDay })}</p>
@@ -290,7 +289,7 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px;
-    border: 1.5px solid var(--accent-text);
+    border: 1.5px solid var(--tint);
     border-radius: var(--radius-md);
   }
   .fr-invite p {
@@ -303,7 +302,7 @@
     gap: 4px;
     padding: 12px;
     border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    background: var(--tint-fill);
   }
   .fr-event p {
     margin: 0;

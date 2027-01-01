@@ -16,7 +16,6 @@
 {#if honors.length}
   <section class="card stack" style="gap:10px" data-cup-honors>
     <div>
-      <div class="eyebrow">Offside Cup</div>
       <h2>{L.honorsTitle}</h2>
     </div>
     <ul class="ch-list">

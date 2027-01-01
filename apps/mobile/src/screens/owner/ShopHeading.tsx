@@ -1,3 +1,4 @@
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { View } from 'react-native';
 import type { StoreItem } from '@offside/contracts/cup';
 import { iapText as L } from '@offside/app-core/i18n/ko/iap';
@@ -36,11 +37,11 @@ export function ShopHeading({
             style={{
               paddingHorizontal: 8,
               paddingVertical: 3,
-              borderRadius: 10,
+              borderRadius: RADIUS.sm,
               backgroundColor: c.surface2,
             }}
           >
-            <Txt v="xs" bold center tone="accent">
+            <Txt v="xs" bold center tone="tint">
               {L.ownedTickets({ n: have })}
             </Txt>
           </View>

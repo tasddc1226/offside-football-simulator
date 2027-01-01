@@ -105,7 +105,7 @@ export function PlayerRelease({ season }: { season: number }) {
         style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}
       >
         <Txt>{M.dockSum({ n: selected.length })}</Txt>
-        <Txt style={{ fontFamily: DISPLAY[700], fontSize: rem(FONT.title1), color: c.accentText }}>
+        <Txt style={{ fontFamily: DISPLAY[700], fontSize: rem(FONT.title1), color: c.tint }}>
           {`+${fundsText(amount)}`}
         </Txt>
       </View>
@@ -196,7 +196,7 @@ export function PlayerRelease({ season }: { season: number }) {
                   gap: 8,
                   paddingHorizontal: 12,
                   borderWidth: 1,
-                  borderColor: c.line,
+                  borderColor: 'transparent',
                   borderRadius: RADIUS.md,
                   backgroundColor: c.surface,
                 }}
@@ -275,7 +275,7 @@ export function PlayerRelease({ season }: { season: number }) {
                       manager.setFilter({ pos: undefined, nation: undefined, q: undefined })
                     }
                   >
-                    <Txt tone="accent" style={small}>
+                    <Txt tone="tint" style={small}>
                       {L.filterReset}
                     </Txt>
                   </Press>
@@ -288,7 +288,7 @@ export function PlayerRelease({ season }: { season: number }) {
                   onPress={() => manager.selectAll()}
                   style={{ marginLeft: 'auto' }}
                 >
-                  <Txt tone="accent" bold style={small}>
+                  <Txt tone="tint" bold style={small}>
                     {state.selected.size ? M.pickNone : L.pickLimit}
                   </Txt>
                 </Press>
@@ -359,7 +359,7 @@ export function PlayerRelease({ season }: { season: number }) {
                           style={{
                             width: 38,
                             height: 38,
-                            borderRadius: 9,
+                            borderRadius: RADIUS.sm,
                             alignItems: 'center',
                             justifyContent: 'center',
                             backgroundColor: sw.base,
@@ -399,7 +399,7 @@ export function PlayerRelease({ season }: { season: number }) {
                             paddingVertical: 4,
                             borderRadius: RADIUS.pill,
                             borderWidth: 1,
-                            borderColor: c.line,
+                            borderColor: 'transparent',
                             backgroundColor: c.surface,
                           }}
                         >

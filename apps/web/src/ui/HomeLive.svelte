@@ -166,7 +166,6 @@
     <div class="live-head">
       <span class="live-dot" aria-hidden="true"></span>
       <div style="flex:1;min-width:0">
-        <div class="eyebrow">Live</div>
         <h2 id="live-title">{L.title}</h2>
       </div>
       {#if rolling}

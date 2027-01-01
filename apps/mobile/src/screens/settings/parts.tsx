@@ -45,26 +45,16 @@ export function SettingsCard({
 
 /** 눈썹 · 굵은 제목 · 흐린 설명(웹 .settings-label). */
 export function SettingsLabel({
-  eyebrow,
   title,
   muted,
   titleId,
 }: {
-  eyebrow?: string;
   title: string;
   muted?: string;
   titleId?: string;
 }) {
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 3 }} testID={titleId}>
-      {eyebrow ? (
-        <Txt
-          tone="accent"
-          style={{ fontSize: rem(FONT.caption2), lineHeight: rem(FONT.caption2) * 1.5 }}
-        >
-          {eyebrow.toUpperCase()}
-        </Txt>
-      ) : null}
       <Txt
         style={{
           fontSize: rem(FONT.title3),
@@ -142,7 +132,7 @@ export function SettingsTrigger({
         }}
       >
         <Txt
-          tone="accent"
+          tone="tint"
           accessible={false}
           style={{
             fontSize: rem(FONT.caption),
@@ -251,7 +241,7 @@ export function TextField({
       style={[
         {
           borderWidth: 1,
-          borderColor: c.line,
+          borderColor: 'transparent',
           backgroundColor: c.surface2,
           borderRadius: RADIUS.sm,
           paddingVertical: 11,
@@ -373,11 +363,9 @@ export function SelectField<V extends string | number>({
             justifyContent: 'space-between',
             gap: 8,
             minHeight: compact && Platform.OS === 'android' ? 48 : 44,
-            paddingHorizontal: 12,
-            borderWidth: 1,
-            borderColor: 'transparent',
-            borderRadius: RADIUS.sm,
-            backgroundColor: c.surface2,
+            paddingHorizontal: 16,
+            borderRadius: RADIUS.pill,
+            backgroundColor: c.fill,
           },
           style,
         ]}
@@ -414,8 +402,8 @@ export function SelectField<V extends string | number>({
             accessibilityLabel={label}
             style={{
               backgroundColor: c.surface,
-              borderTopLeftRadius: 18,
-              borderTopRightRadius: 18,
+              borderTopLeftRadius: RADIUS.xl,
+              borderTopRightRadius: RADIUS.xl,
               maxHeight: '70%',
               paddingTop: 12,
               paddingBottom: 12 + insets.bottom,

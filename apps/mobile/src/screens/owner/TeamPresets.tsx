@@ -337,7 +337,8 @@ export function TeamPresets({
               <View
                 style={{
                   borderWidth: 1,
-                  borderColor: c.line,
+                  borderColor: 'transparent',
+                  backgroundColor: c.surface2,
                   borderRadius: RADIUS.md,
                   padding: 12,
                 }}

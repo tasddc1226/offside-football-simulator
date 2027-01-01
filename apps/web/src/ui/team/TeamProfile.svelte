@@ -177,7 +177,6 @@
     <div class="tp-sections">
     <!-- T-11-290 머리 정리 — 순위는 한 번만, 포메이션은 정체성 줄로, 감독·구단주·칭호는 한 줄의 링크(줄 전체가 구단주 프로필). -->
     <section class="card stack tp-head" style="gap:10px" data-team-profile={team.id}>
-      <span class="eyebrow">Team profile</span>
       <div class="tp-title">
         <div class="tp-identity"><TeamLogo logo={team.logo} name={team.name} size={56} /><div class="tp-names">
           <h1>{team.name}</h1>
@@ -233,7 +232,6 @@
 
     <section class="card stack" style="gap:10px" data-team-history>
       <div>
-        <div class="eyebrow">Team history</div>
         <h2>{L.profHistoryTitle}</h2>
       </div>
       {#if team.badges.length}
@@ -300,15 +298,15 @@
     cursor: pointer;
   }
   .tp-people:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--tint);
     outline-offset: 2px;
   }
   @media (hover: hover) {
     .tp-people:hover {
-      border-color: var(--accent);
+      border-color: var(--tint);
     }
     .tp-people:hover .tp-people-go {
-      color: var(--accent-text);
+      color: var(--tint);
     }
   }
   .tp-people-text {

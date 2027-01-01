@@ -121,7 +121,7 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-lg) 20px 0 0;
     background: var(--surface);
     outline: none;
     animation: pp-up 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;

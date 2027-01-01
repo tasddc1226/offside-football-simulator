@@ -2,7 +2,6 @@ import type { Translation } from '../core';
 import type { FundsHistoryMsgs } from '../ko/fundsHistory';
 
 export const fundsHistory: Translation<FundsHistoryMsgs> = {
-  eyebrow: 'Club funds',
   title: 'クラブ資金の履歴',
   balance: '現在のクラブ資金',
   income: '入ってきた資金',

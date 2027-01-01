@@ -196,7 +196,7 @@
 
 <div class="contract">
   <button class="contract-x" aria-label={L.close} data-sign="close" disabled={sealed} onclick={v.onClose}>×</button>
-  <div class="eyebrow">{v.eyebrow}</div>
+  {#if v.eyebrow}<div class="eyebrow">{v.eyebrow}</div>{/if}
   <h2>{v.title}</h2>
   <p class="contract-text">{v.text}</p>
   <div class="contract-club">

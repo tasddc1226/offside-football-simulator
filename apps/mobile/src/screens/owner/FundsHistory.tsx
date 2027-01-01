@@ -97,18 +97,12 @@ export default function FundsHistory() {
   const days = useMemo(() => fundsHistoryDays(items, local), [items, local]);
   const totals = res ? fundsHistoryTotals(res.totals) : null;
   const badge = (kind: FundsHistoryEntry['kind']) =>
-    kind === 'sold' || kind === 'bonus' ? c.accentText : kind === 'released' ? c.bad : c.ink;
+    kind === 'sold' || kind === 'bonus' ? c.tint : kind === 'released' ? c.bad : c.ink;
   const small = { fontSize: rem(FONT.body2) } as const;
 
   return (
     <Screen>
-      <Topbar />
-      <View style={{ gap: 2, paddingHorizontal: 4 }}>
-        <Txt v="eyebrow">{H.eyebrow}</Txt>
-        <Txt v="h1" accessibilityRole="header">
-          {H.title}
-        </Txt>
-      </View>
+      <Topbar title={H.title} />
 
       {failed && !res ? (
         <Card gap={10}>
@@ -135,7 +129,7 @@ export default function FundsHistory() {
                 style={{
                   fontFamily: DISPLAY[700],
                   fontSize: rem(FONT.title1),
-                  color: c.accentText,
+                  color: c.tint,
                   fontVariant: ['tabular-nums'],
                 }}
               >

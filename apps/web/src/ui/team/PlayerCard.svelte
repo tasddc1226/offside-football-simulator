@@ -274,10 +274,11 @@
   /* T-11-868 작은 카드 배치: 왼쪽 줄(OVR · 자리 · 자리 OVR) | 오른쪽 위 한 줄(국기 · 등번호 · 자물쇠 · 강화) | 그 아래 그림 | 맨 아래 이름.
      그림은 왼쪽 줄 너비(--rail)만큼 비키고 위 줄(--tags-top + --tags-h) 아래에서 시작해 어떤 배지 · 글자와도 겹치지 않는다(card-layout.spec.ts).
      카드를 쓰는 화면은 --art-h(그림 높이) · --pad-t(위 여백)만 바꾼다. */
-  .compact { --pad-t:11px; --tags-top:14px; --tags-h:12px; --rail:30px; --art-h:44px; }
+  /* 카드 안 숫자(--ovr-fs · --no-fs)는 카드 크기에 맞춘 값이라 화면 글자 크기(--fs-*)를 따르지 않는다. */
+  .compact { --pad-t:11px; --tags-top:14px; --tags-h:12px; --rail:30px; --art-h:44px; --ovr-fs:1.625rem; --no-fs:1.125rem; }
   .compact .card-face { min-height:0; height:calc(100px + var(--ribbon-space, 0px)); padding:var(--pad-t) 4px 13px; }
   .compact .card-rating { top:var(--tags-top); left:6px; align-items:flex-start; }
-  .compact .card-rating > b { font-size:var(--fs-title1); }
+  .compact .card-rating > b { font-size:var(--ovr-fs); }
   .compact .card-rating > span { font-size:var(--fs-caption2); margin-top:2px; }
   /* 자리 OVR은 자리 글자 아래 줄에 둔다(옆에 두면 왼쪽 줄이 넓어져 그림이 작아진다). */
   .card-role { display:flex; flex-direction:column; align-items:flex-start; white-space:nowrap; }
@@ -285,7 +286,7 @@
   .card-tags { position:absolute; z-index:2; top:var(--tags-top); right:5px; height:var(--tags-h); display:flex; align-items:center; gap:2px; }
   .compact .card-nation { position:static; width:auto; font-size:11px; line-height:var(--tags-h); }
   .compact .card-art { height:var(--art-h); margin:calc(var(--tags-top) + var(--tags-h) + 1px - var(--pad-t)) 0 0 var(--rail); }
-  .compact .shirt-number { font-size:var(--fs-title3); }
+  .compact .shirt-number { font-size:var(--no-fs); }
   .compact .card-name { --name-fs:11px; height:calc(var(--name-fs) * 1.6); margin:2px 2px 0; font-size:clamp(8px,calc((var(--W) - 13px) / var(--name-units)),var(--name-fs)); line-height:calc(var(--name-fs) * 1.6); text-overflow:ellipsis; }
   .compact .name-track { display:inline; }
   /* 그림은 비율을 지킨 채 칸(왼쪽 줄 오른쪽 · 위 줄 아래)에 맞춘다. 늘려 찌그러뜨리지 않는다. */
@@ -295,15 +296,13 @@
   @container (max-width:59px) { .card-tags .portrait-number { display:none; } }
   .compact.deployed { --art-h:36px; }
   @media(max-width:440px) {
-    .compact { --pad-t:8px; --tags-top:11px; --tags-h:11px; --rail:23px; --art-h:32px; }
+    .compact { --pad-t:8px; --tags-top:11px; --tags-h:11px; --rail:23px; --art-h:32px; --ovr-fs:1.25rem; --no-fs:1rem; }
     .compact.deployed { --art-h:26px; }
     .compact .card-face { height:calc(88px + var(--ribbon-space, 0px)); padding:var(--pad-t) 3px 10px; }
     .compact .card-rating { left:4px; }
     .compact .card-rating > span { margin-top:1px; }
     .compact .card-season { top:2px; }
-    .compact .card-rating > b { font-size:var(--fs-title2); }
     .compact .card-nation { font-size:10px; }
-    .compact .shirt-number { font-size:var(--fs-body); }
   }
   /* T-11-870 좁은 카드(80px 미만)는 국기 줄을 왼쪽 줄의 자리 글자 아래로 내리고, 비운 위 줄까지 그림이 쓴다(얼굴이 약 1.6배).
      자리 OVR이 있으면 국기를 그 오른쪽에 붙이고 등번호는 뺀다. 이름 자리는 그대로다. */
@@ -311,7 +310,7 @@
     .compact { --rail:23px; --art-top:10px; }
     .compact .card-rating { top:11px; left:5px; }
     .compact .card-season { top:2px; }
-    .compact .card-rating > b { font-size:var(--fs-title2); line-height:17px; }
+    .compact .card-rating > b { font-size:1.25rem; line-height:17px; } /* design-ignore 카드 숫자 */
     .compact .card-rating > span { margin-top:0; font-size:10px; }
     .compact .card-dep { font-size:10px; }
     .compact .card-tags { top:38px; left:5px; right:auto; height:10px; gap:1px; }

@@ -74,7 +74,7 @@
   button.identity {cursor:pointer;}
   .who {display:grid;flex:1;min-width:0;overflow-wrap:anywhere;}
   .seen {color:var(--good);}
-  strong {color:var(--accent-text);font-size:var(--fs-title2);white-space:nowrap;}
+  strong {color:var(--tint);font-size:var(--fs-title2);white-space:nowrap;}
   small {font-size:var(--fs-caption);}
   .actions {margin-top:10px;flex-wrap:wrap;}
   .actions span {flex:1 1 120px;}

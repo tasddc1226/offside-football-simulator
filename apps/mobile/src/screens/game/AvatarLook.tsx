@@ -103,7 +103,8 @@ export function AvatarLook({ close }: { close: () => void }) {
             gap: 8,
             padding: 12,
             borderWidth: 1,
-            borderColor: c.line,
+            borderColor: 'transparent',
+            backgroundColor: c.surface2,
             borderRadius: RADIUS.md,
           }}
         >
@@ -142,7 +143,7 @@ export function AvatarLook({ close }: { close: () => void }) {
                     paddingHorizontal: o.swatch ? 4 : 10,
                     borderRadius: RADIUS.pill,
                     borderWidth: on ? 2 : 1,
-                    borderColor: on ? c.accent : c.line,
+                    borderColor: on ? c.tint : c.line,
                     alignItems: 'center',
                     justifyContent: 'center',
                     opacity: editable ? 1 : 0.6,
@@ -187,7 +188,8 @@ export function AvatarLook({ close }: { close: () => void }) {
           gap: 8,
           padding: 12,
           borderWidth: 1,
-          borderColor: c.line,
+          borderColor: 'transparent',
+          backgroundColor: c.surface2,
           borderRadius: RADIUS.md,
         }}
       >
@@ -213,7 +215,7 @@ export function AvatarLook({ close }: { close: () => void }) {
                   paddingHorizontal: 10,
                   borderRadius: RADIUS.md,
                   borderWidth: on ? 2 : 1,
-                  borderColor: on ? c.accent : c.line,
+                  borderColor: on ? c.tint : c.line,
                   opacity: x.open ? 1 : 0.7,
                 }}
               >
@@ -236,9 +238,7 @@ export function AvatarLook({ close }: { close: () => void }) {
                   </Txt>
                 </View>
                 {x.owned ? (
-                  <Txt
-                    style={{ fontSize: rem(FONT.label), fontWeight: '700', color: c.accentText }}
-                  >
+                  <Txt style={{ fontSize: rem(FONT.label), fontWeight: '700', color: c.tint }}>
                     {x.worn ? R.recOff : R.recWear}
                   </Txt>
                 ) : !x.open ? (

@@ -54,15 +54,15 @@
     <div class="heading"><strong>{context === 'retire' ? L.conversionRetireTitle : milestone ? L.conversionMilestone : L.conversionTitle}</strong>{#if context === 'home' || context === 'retire'}<button class="icon-btn" aria-label={L.conversionDismiss} onclick={dismiss}>×</button>{/if}</div>
     <p class="muted fs-sm">{L.conversionBenefit}</p>
     <div class="actions">
-      {#if target !== 'android'}<a class="btn btn-accent" data-act="app-store" href={appStoreUrl()} target="_blank" rel="noopener noreferrer" onclick={() => click('ios')}>{L.conversionStore}</a>{/if}
-      {#if target !== 'ios'}<a class="btn btn-accent" data-act="play-store" href={playUrl} target={opensInPlace(playUrl) ? undefined : '_blank'} rel="noopener noreferrer" onclick={() => click('android')}>{L.conversionPlay}</a>{/if}
+      {#if target !== 'android'}<a class="btn btn-tonal" data-act="app-store" href={appStoreUrl()} target="_blank" rel="noopener noreferrer" onclick={() => click('ios')}>{L.conversionStore}</a>{/if}
+      {#if target !== 'ios'}<a class="btn btn-tonal" data-act="play-store" href={playUrl} target={opensInPlace(playUrl) ? undefined : '_blank'} rel="noopener noreferrer" onclick={() => click('android')}>{L.conversionPlay}</a>{/if}
     </div>
     {#if context !== 'retire'}<p class="muted fs-sm transfer">{L.conversionTransfer}</p>{/if}
   </aside>
 {/if}
 
 <style>
-  .app-conversion { border-left: 3px solid var(--accent); margin-block: 12px; padding: 14px; }
+  .app-conversion { border-left: 0; margin-block: 12px; padding: 14px; }
   .heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .heading strong { min-width: 0; line-height: 1.4; }
   .heading button { flex-shrink: 0; min-width: 44px; min-height: 44px; font-size: 24px; }

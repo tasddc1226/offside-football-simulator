@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { API, ok } from './helpers.js';
+import { API, expectDesign, ok } from './helpers.js';
 
 // T-10-044: UI 구조 기준선 — 리팩터링(화면 분할·공용 컴포넌트 추출·내비게이션 정리)의 안전망.
 // 고정 세이브를 넣고 주요 화면의 접근성 트리를 스냅샷(structure.spec.ts-snapshots/*.aria.yml)으로 고정한다.
@@ -170,6 +170,7 @@ test('홈', async ({ page }) => {
   const requests = await setup(page);
   await expect(page.locator('[data-home-live] [data-live-stat]')).toHaveCount(4);
   await expect(page.locator('#app')).toMatchAriaSnapshot({ name: 'home.aria.yml' });
+  await expectDesign(page);
   await page.waitForLoadState('networkidle');
   expect(requests.toSorted()).toEqual(HOME_REQUESTS);
 });
@@ -181,6 +182,7 @@ test('게임 탭 4개', async ({ page }) => {
     await page.locator(`[data-tab="${tab}"]`).click();
     await expect(page.locator(`[data-tab="${tab}"]`)).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#app')).toMatchAriaSnapshot({ name: `game-${tab}.aria.yml` });
+    await expectDesign(page);
   }
   await page.waitForLoadState('networkidle');
   // 게임 화면·탭 전환은 새 요청을 보내지 않는다.
@@ -207,6 +209,7 @@ test('설정', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('#account-slot')).toContainText('로그인하지 않았어요');
   await expect(page.locator('#app')).toMatchAriaSnapshot({ name: 'settings.aria.yml' });
+  await expectDesign(page);
 });
 
 test('구단주', async ({ page }) => {
@@ -215,4 +218,5 @@ test('구단주', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('내 구단');
   await expect(page.locator('[data-owner-team-locked]')).toBeVisible();
   await expect(page.locator('#app')).toMatchAriaSnapshot({ name: 'owner.aria.yml' });
+  await expectDesign(page);
 });

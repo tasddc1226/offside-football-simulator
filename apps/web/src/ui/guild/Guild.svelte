@@ -4,12 +4,10 @@
   // 받는다. 길드가 없으면 찾기 · 만들기, 있으면 채팅 · 길드원 · 정보. 찾기 목록 · 길드원 카드 · 채팅은 그 탭을 열 때만 부른다.
   // 내 길드는 탭마다 화면 전체를 쓰는 같은 틀(위 머리 줄 + 탭, GuildHome)이라 이 화면의 머리 · 이전으로 바를 그리지 않는다.
   import { onMount } from 'svelte';
+  import Topbar from '../Topbar.svelte';
   import LoadState from '../LoadState.svelte';
   import LoginButtons from '../LoginButtons.svelte';
   import ResultState from '../ResultState.svelte';
-  import BackBar from '../BackBar.svelte';
-  import ActionBar from '../ActionBar.svelte';
-  import { go } from '../nav.js';
   import { fetchGuildMe, type GuildMeResponse } from '@offside/app-core/api/guild';
   import { guildText as L } from '@offside/app-core/i18n/ko/guild';
   import GuildFind from './GuildFind.svelte';
@@ -53,9 +51,7 @@
   <GuildHome {me} tab={homeTab} ontab={(t) => (homeTab = t)} onchange={load} onbrowse={() => setBrowse(true)} />
 {:else}
   <div class="wrap guild" data-guild>
-    <header class="settings-head">
-      <h1>{browsing ? L.browseTitle : L.title}</h1>
-    </header>
+    <Topbar title={browsing ? L.browseTitle : L.title} back={browsing ? () => setBrowse(false) : undefined} />
 
     <LoadState status={failed ? 'error' : me ? 'ready' : 'loading'} failText={L.loadFail} retry={() => void load()} rows={4}>
       {#if !me}
@@ -95,13 +91,6 @@
         {/if}
       {/if}
     </LoadState>
-    {#if browsing}
-      <ActionBar>
-        <button class="btn btn-block" data-act="guild-browse-back" onclick={() => setBrowse(false)}>{L.backToMine}</button>
-      </ActionBar>
-    {:else}
-      <BackBar act="guild-back" fallback={() => go('owner')} />
-    {/if}
   </div>
 {/if}
 

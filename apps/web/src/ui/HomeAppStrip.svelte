@@ -65,9 +65,9 @@
     min-height: 48px;
     margin-block: 8px;
     padding: 4px 0 4px 14px;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
-    border-radius: 12px;
+    border: 1px solid transparent;
+    border-left: 0;
+    border-radius: var(--radius-sm);
     background: var(--surface);
   }
   .app-strip-text {

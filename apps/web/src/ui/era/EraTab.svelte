@@ -8,7 +8,6 @@
 </script>
 
 <section class="card" data-era-tab>
-  <div class="eyebrow">Era Rival</div>
   <h2 style="margin-bottom:4px">{L.tabTitle}</h2>
   <p><span aria-hidden="true">{v.who.flag}</span> <b>{v.who.name}</b> <span class="muted fs-xs">{v.who.line}</span></p>
   <p class="muted fs-xs">{v.status}</p>

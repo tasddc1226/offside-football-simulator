@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DARK, LIGHT, tokensCss, type Colors } from './design-tokens';
+import { DARK, FONT, LIGHT, tokensCss, type Colors } from './design-tokens';
 
 // 웹 tokens.css는 이 스냅샷 파일이다. 토큰을 바꾸면 `vitest run design-tokens -u`로 다시 만든다.
 it('웹 tokens.css가 토큰과 같다', async () => {
@@ -23,20 +23,23 @@ describe.each([
   ['라이트', LIGHT],
   ['다크', DARK],
 ] as [string, Colors][])('%s 글자 대비 4.5:1 이상', (_, c) => {
-  const text = ['ink', 'muted', 'accentText', 'good', 'bad', 'up', 'down'] as const;
+  const text = ['ink', 'muted', 'accentText', 'tint', 'good', 'bad', 'warn', 'up', 'down'] as const;
   it.each(text)('%s — 카드 · 바탕 위', (k) => {
     expect(contrast(c[k], c.surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c[k], c.bg)).toBeGreaterThanOrEqual(4.5);
   });
-  // 주의 색은 칩 · 안내 글자로 카드 안에만 쓴다(라이트 바탕 위는 4.49:1이라 바탕에 바로 놓지 않는다).
-  it('warn — 카드 위', () => {
-    expect(contrast(c.warn, c.surface)).toBeGreaterThanOrEqual(4.5);
-  });
   it('accent 위 글자', () => {
     expect(contrast(c.accentInk, c.accent)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.onTint, c.tint)).toBeGreaterThanOrEqual(4.5);
   });
   it('그라운드 위 글자', () => {
     expect(contrast(c.onPitch, c.pitch)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.onPitch2, c.pitch)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.pitchAccent, c.pitch)).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+// T-11-1016 HIG 최소 글자 11pt. 웹 1rem = 16px, 앱 REM = 16.
+it('가장 작은 글자도 11px 이상', () => {
+  expect(Math.min(...Object.values(FONT)) * 16).toBeGreaterThanOrEqual(11);
 });
