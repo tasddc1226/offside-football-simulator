@@ -431,7 +431,6 @@ export function TeamFriends({
       {data ? (
         <>
           <Card gap={4}>
-            <Txt v="eyebrow">Friends</Txt>
             <Txt v="h1" accessibilityRole="header">
               {L.title}
             </Txt>

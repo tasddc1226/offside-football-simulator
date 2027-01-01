@@ -45,7 +45,6 @@ export function HomeGift() {
       style={{ borderWidth: 1, borderColor: alpha(c.accent, 0.45) }}
     >
       <View style={{ gap: 2 }} accessibilityLiveRegion="polite">
-        <Txt v="eyebrow">Gift</Txt>
         <Txt bold accessibilityRole="header">
           {L.doneTitle}
         </Txt>
@@ -102,7 +101,6 @@ export function HomeGift() {
         style={{ borderWidth: 1, borderColor: alpha(c.accent, 0.45), flexDirection: 'row' }}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Txt v="eyebrow">Gift</Txt>
           <Txt bold accessibilityRole="header">
             {copy.title}
           </Txt>

@@ -139,7 +139,7 @@
     overflow-wrap: anywhere;
     font-size: var(--fs-body2);
   }
-  .cm-team.own { color: var(--accent); }
+  .cm-team.own { color: var(--accent-text); }
   .cm-team.win {
     font-weight: 700;
   }

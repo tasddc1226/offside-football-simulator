@@ -54,7 +54,6 @@ export function TitleDex({ s }: { s: GameState }) {
         style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}
       >
         <View>
-          <Txt v="eyebrow">Titles</Txt>
           <Txt v="h2" accessibilityRole="header">
             {L.dexTitle}
           </Txt>

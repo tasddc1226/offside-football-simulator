@@ -190,7 +190,6 @@ export function HomeAttendance({ auto = false }: { auto?: boolean }) {
         >
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ gap: 2 }}>
-              <Txt v="eyebrow">Daily</Txt>
               <Txt v="h3" bold accessibilityRole="header">
                 {L.title}
               </Txt>

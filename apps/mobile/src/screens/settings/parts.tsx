@@ -45,26 +45,16 @@ export function SettingsCard({
 
 /** 눈썹 · 굵은 제목 · 흐린 설명(웹 .settings-label). */
 export function SettingsLabel({
-  eyebrow,
   title,
   muted,
   titleId,
 }: {
-  eyebrow?: string;
   title: string;
   muted?: string;
   titleId?: string;
 }) {
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 3 }} testID={titleId}>
-      {eyebrow ? (
-        <Txt
-          tone="accent"
-          style={{ fontSize: rem(FONT.caption2), lineHeight: rem(FONT.caption2) * 1.5 }}
-        >
-          {eyebrow.toUpperCase()}
-        </Txt>
-      ) : null}
       <Txt
         style={{
           fontSize: rem(FONT.title3),

@@ -514,7 +514,7 @@
     border-top: 1px solid var(--line);
   }
   .cup-entrants li.mine b {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .cup-entrant-no {
     width: 2ch;

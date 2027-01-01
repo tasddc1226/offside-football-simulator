@@ -181,7 +181,6 @@ function BoostCard({ s }: { s: GameState }) {
   return (
     <Card gap={0} testID="boost">
       {fx ? <BoostFx out={fx} onDone={() => setFx(null)} /> : null}
-      <Txt v="eyebrow">Potential</Txt>
       <View
         style={{
           flexDirection: 'row',
@@ -353,7 +352,6 @@ function PrimeCard({ s }: { s: GameState }) {
   return (
     <Card gap={0} testID="prime">
       {fx ? <BoostFx out={fx} onDone={() => setFx(null)} /> : null}
-      <Txt v="eyebrow">Prime</Txt>
       <View
         style={{
           flexDirection: 'row',
@@ -454,7 +452,6 @@ function LegacyCard({ s }: { s: GameState }) {
   if (!v) return null;
   return (
     <Card gap={0} testID="legacy">
-      <Txt v="eyebrow">Legacy</Txt>
       <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 6 }}>
         {GL.title}
       </Txt>
@@ -533,7 +530,6 @@ function CareCard({ s }: { s: GameState }) {
   };
   return (
     <Card gap={0} testID="care">
-      <Txt v="eyebrow">Conditioning</Txt>
       <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 6 }}>
         {CL.title}
       </Txt>
@@ -662,7 +658,6 @@ export function PlayerTab({ s }: { s: GameState }) {
       <AttrCard s={s} />
 
       <Card gap={0}>
-        <Txt v="eyebrow">Profile</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
           <Txt v="h2" accessibilityRole="header" style={{ flexShrink: 1 }}>
             {L.profile}

@@ -27,7 +27,7 @@ export function Market({ v }: { v: Extract<SheetView, { kind: 'market' }> }) {
   return (
     <>
       <View style={{ gap: 14 }}>
-        <Txt v="eyebrow">{s.eyebrow}</Txt>
+        {s.eyebrow ? <Txt v="eyebrow">{s.eyebrow}</Txt> : null}
         <Txt v="h2" accessibilityRole="header" style={{ paddingRight: 40 }}>
           {L.marketTitle}
         </Txt>

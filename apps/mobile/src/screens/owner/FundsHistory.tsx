@@ -102,13 +102,7 @@ export default function FundsHistory() {
 
   return (
     <Screen>
-      <Topbar />
-      <View style={{ gap: 2, paddingHorizontal: 4 }}>
-        <Txt v="eyebrow">{H.eyebrow}</Txt>
-        <Txt v="h1" accessibilityRole="header">
-          {H.title}
-        </Txt>
-      </View>
+      <Topbar title={H.title} />
 
       {failed && !res ? (
         <Card gap={10}>

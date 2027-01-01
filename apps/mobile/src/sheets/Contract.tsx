@@ -259,7 +259,7 @@ export function Contract({ v }: { v: ContractView }) {
 
   return (
     <View style={{ gap: 12 }}>
-      <Txt v="eyebrow">{s.eyebrow}</Txt>
+      {s.eyebrow ? <Txt v="eyebrow">{s.eyebrow}</Txt> : null}
       <Txt v="h2" accessibilityRole="header" style={{ paddingRight: 40 }}>
         {s.title}
       </Txt>

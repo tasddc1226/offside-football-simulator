@@ -26,7 +26,7 @@ export function SeasonResult({ v }: { v: Extract<SheetView, { kind: 'season' }> 
   const notes = visibleSeasonNotes(s.notes, s.rescoutEnd);
   return (
     <>
-      <Txt v="eyebrow">{s.eyebrow}</Txt>
+      {s.eyebrow ? <Txt v="eyebrow">{s.eyebrow}</Txt> : null}
       <Txt v="h2" accessibilityRole="header">
         {s.title}
       </Txt>
@@ -131,7 +131,6 @@ export function SeasonResult({ v }: { v: Extract<SheetView, { kind: 'season' }> 
               borderColor: alpha(c.accent, 0.55),
             }}
           >
-            <Txt v="eyebrow">Promotion</Txt>
             <Txt bold style={{ color: c.accentText }}>
               {L.promoTitle}
             </Txt>

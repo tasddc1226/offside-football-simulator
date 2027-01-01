@@ -227,7 +227,6 @@ export function HallOfFame({ full = false }: { full?: boolean }) {
       >
         {!full ? (
           <View style={{ flex: 1 }}>
-            <Txt v="eyebrow">Legends</Txt>
             <Txt v={full ? 'h1' : 'h2'} accessibilityRole="header" style={{ marginBottom: 8 }}>
               {L.title}
             </Txt>

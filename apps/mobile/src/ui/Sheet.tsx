@@ -2,6 +2,7 @@
 // Android 뒤로로 닫히지 않는다. 본문은 SheetBody가 뷰 종류별로 그리고, 버튼은 sheetState.buttons 그대로.
 import { useState } from 'react';
 import { PanResponder, Keyboard, Modal, Pressable, ScrollView, View } from 'react-native';
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSnapshot } from 'valtio';
 import { canDismissSheet, canTapOutsideSheet } from '@offside/app-core/sheet-controller';
@@ -94,8 +95,8 @@ export function Sheet() {
           accessibilityLabel={s.view ? sheetLabel(s.view as SheetView) : undefined}
           style={{
             backgroundColor: c.surface,
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
+            borderTopLeftRadius: RADIUS.xl,
+            borderTopRightRadius: RADIUS.xl,
             maxHeight: '90%',
           }}
         >
@@ -113,7 +114,7 @@ export function Sheet() {
               <View
                 style={{
                   alignSelf: 'center',
-                  width: 40,
+                  width: 36,
                   height: 5,
                   borderRadius: 3,
                   backgroundColor: c.line,

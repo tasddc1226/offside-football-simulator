@@ -115,7 +115,7 @@
   .daily-mark {
     margin: 0;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .daily-stats {
     display: grid;

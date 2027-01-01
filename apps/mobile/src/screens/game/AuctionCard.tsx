@@ -75,7 +75,6 @@ export function AuctionCard({ s }: { s: GameState }) {
   return (
     <Card gap={0} testID="auction">
       {fx ? <AuctionFx out={fx} onDone={() => setFx(null)} /> : null}
-      <Txt v="eyebrow">Auction</Txt>
       <View
         style={{
           flexDirection: 'row',

@@ -92,7 +92,6 @@ export function EraCard({ v }: { v: EraCardView }) {
           borderColor: alpha(c.accent, 0.5),
         }}
       >
-        <Txt v="eyebrow">Era Rival</Txt>
         <Txt bold style={{ color: c.accentText }}>
           {v.title}
         </Txt>
@@ -122,7 +121,6 @@ export function EraTabCard({ v }: { v: EraTabView }) {
   const [open, setOpen] = useState(false);
   return (
     <Card gap={4}>
-      <Txt v="eyebrow">Era Rival</Txt>
       <Txt v="h2" accessibilityRole="header">
         {L.tabTitle}
       </Txt>

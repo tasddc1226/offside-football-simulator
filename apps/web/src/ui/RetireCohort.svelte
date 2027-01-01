@@ -64,7 +64,7 @@
     font-variant-numeric: tabular-nums;
   }
   .c-top {
-    color: var(--accent);
+    color: var(--accent-text);
     font-variant-numeric: tabular-nums;
   }
   .cohort p {

@@ -46,7 +46,7 @@ function askUnlink() {
   showSheet(
     {
       kind: 'notice',
-      eyebrow: 'Account',
+      eyebrow: '',
       title: L.unlinkTitle,
       muted: true,
       text: apple ? L.unlinkBodyApple : L.unlinkBodyOnly,
@@ -69,7 +69,7 @@ function askLogout() {
   showSheet(
     {
       kind: 'notice',
-      eyebrow: 'Account',
+      eyebrow: '',
       title: L.logoutTitle,
       muted: true,
       text: L.logoutBodyApp,

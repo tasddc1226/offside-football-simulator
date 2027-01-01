@@ -1,10 +1,10 @@
-// T-11-895d 화면 안 탭 한 벌(밑줄 탭, 웹 ui/Tabs.svelte). 높이 44, 이름 body2, 고른 탭은 잉크 글자 + 2px tabOn 밑줄.
+// T-11-895d · T-11-1016 화면 안 탭 한 벌(세그먼트, 웹 ui/Tabs.svelte). 옅은 알약 안에서 고른 칸만 흰 알약, 이름 body2.
 // 누르는 높이는 안드로이드 48(기록실 RECORDS_TOUCH와 같다). 다섯 개까지는 칸을 나눠 채우고, 그보다 많으면 줄바꿈 없이 가로로 넘긴다. badge가 있으면 숫자 배지를 붙인다.
 // 넘기는 줄은 고른 탭이 보이게 맞춘다. 같은 데이터를 다르게 보는 전환은 세그먼트, 거르기 · 정렬은 칩(ChipGroup)으로 따로 둔다.
-import { FONT } from '@offside/app-core/design-tokens';
+import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useRef } from 'react';
 import { Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useColors } from '../theme/useColors';
+import { useColors, useIsDark } from '../theme/useColors';
 import { rem } from '../theme/type';
 import { Press } from './Press';
 import { Txt } from './Txt';
@@ -14,6 +14,8 @@ export type TabItem<K extends string> = {
   label: string;
   badge?: number;
   badgeLabel?: string;
+  /** 지금 할 일이 있는 탭을 알리는 짧은 안내(점 + 읽기 글자). */
+  hint?: string;
 };
 
 export function Tabs<K extends string>({
@@ -33,6 +35,7 @@ export function Tabs<K extends string>({
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useColors();
+  const dark = useIsDark();
   const scroll = tabs.length > 5;
   const ref = useRef<ScrollView>(null);
   const xs = useRef<Record<string, { x: number; w: number }>>({});
@@ -51,8 +54,15 @@ export function Tabs<K extends string>({
         testID={`${testIDPrefix}-${t.key}`}
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
-        accessibilityLabel={t.badge ? `${t.label}, ${t.badgeLabel ?? t.badge}` : t.label}
+        accessibilityLabel={
+          t.badge
+            ? `${t.label}, ${t.badgeLabel ?? t.badge}`
+            : t.hint
+              ? `${t.label}, ${t.hint}`
+              : t.label
+        }
         scale={1}
+        hitSlop={{ top: 3, bottom: 3 }}
         onPress={() => onPick(t.key)}
         onLayout={
           scroll
@@ -64,15 +74,24 @@ export function Tabs<K extends string>({
         }
         style={{
           flex: scroll ? undefined : 1,
-          minHeight: Platform.OS === 'android' ? 48 : 44,
+          minHeight: Platform.OS === 'android' ? 42 : 38,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: 4,
-          paddingVertical: 10,
+          paddingVertical: 8,
           paddingHorizontal: scroll ? 14 : 2,
-          borderBottomWidth: 2,
-          borderBottomColor: on ? c.tabOn : 'transparent',
+          borderRadius: RADIUS.pill,
+          backgroundColor: on ? c.segOn : 'transparent',
+          ...(on && !dark
+            ? {
+                shadowColor: '#14201a',
+                shadowOpacity: 0.14,
+                shadowRadius: 4,
+                shadowOffset: { width: 0, height: 2 },
+                elevation: 2,
+              }
+            : null),
         }}
       >
         <Txt
@@ -80,12 +99,15 @@ export function Tabs<K extends string>({
           numberOfLines={1}
           style={{
             fontSize: rem(FONT.body2),
-            fontWeight: on ? '700' : '500',
-            color: on ? c.ink : c.muted,
+            fontWeight: on ? '700' : '600',
+            color: c.ink,
           }}
         >
           {t.label}
         </Txt>
+        {t.hint && !t.badge ? (
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent }} />
+        ) : null}
         {t.badge ? (
           <View
             testID={`${testIDPrefix}-badge-${t.key}`}
@@ -107,7 +129,7 @@ export function Tabs<K extends string>({
       </Press>
     );
   });
-  const bar = { borderBottomWidth: 1, borderBottomColor: c.line };
+  const bar = { padding: 3, borderRadius: RADIUS.pill, backgroundColor: c.fill };
   return scroll ? (
     <ScrollView
       ref={ref}

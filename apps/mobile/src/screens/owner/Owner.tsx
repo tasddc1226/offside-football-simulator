@@ -386,12 +386,7 @@ export default function Owner() {
 
   return (
     <Screen>
-      <Topbar />
-      <View style={{ paddingHorizontal: 2, paddingTop: 4 }}>
-        <Txt v="h1" accessibilityRole="header" style={{ marginTop: 2 }}>
-          {L.hubTitle}
-        </Txt>
-      </View>
+      <Topbar title={L.hubTitle} />
 
       {linked || guest ? (
         // T-11-567 구단 가치 · 자금은 따로 카드를 두지 않고 프로필 카드 아래 줄에 둔다.

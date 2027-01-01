@@ -61,7 +61,6 @@ export function TeamOpponents({
   return (
     <Card gap={12}>
       <View style={{ gap: 4 }}>
-        <Txt v="eyebrow">Match</Txt>
         <Txt v="h1" accessibilityRole="header">
           {ladder ? L.matchTitle : L.oppTitle}
         </Txt>

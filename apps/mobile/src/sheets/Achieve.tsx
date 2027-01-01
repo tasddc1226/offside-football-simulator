@@ -17,7 +17,7 @@ export function Achieve({ v }: { v: Extract<SheetView, { kind: 'achieve' }> }) {
   const c = useColors();
   return (
     <>
-      <Txt v="eyebrow">{s.eyebrow}</Txt>
+      {s.eyebrow ? <Txt v="eyebrow">{s.eyebrow}</Txt> : null}
       <View
         testID="ach-sheet"
         style={{ alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 10 }}

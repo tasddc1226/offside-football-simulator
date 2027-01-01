@@ -44,7 +44,7 @@ export function EventChoice({ v }: { v: Extract<SheetView, { kind: 'event' }> })
           </Txt>
         </View>
       ) : null}
-      <Txt v="eyebrow">{s.eyebrow}</Txt>
+      {s.eyebrow ? <Txt v="eyebrow">{s.eyebrow}</Txt> : null}
       <Txt v="h2" accessibilityRole="header">
         {s.title}
       </Txt>

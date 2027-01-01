@@ -86,6 +86,7 @@ import { seasonAction } from './seasonAction.js';
 import { publicNameOf } from './namePublic.js';
 import { fmtValue, growthDirFor, seasonLabelOf } from './format.js';
 import { crossesBorder, flightHours, hubOf } from './flight.js';
+import { gameText } from './i18n/ko/game.js';
 import { gameActionsText as L } from './i18n/ko/gameActions';
 import { legendScore } from '@offside/game/legend';
 import { legendGain } from './legendGain.js';
@@ -503,7 +504,7 @@ export function createGameActions(host: GameHost) {
     sheet.showSheet(
       {
         kind: 'event',
-        eyebrow: `Event · ${s.year} ${PHASES[Math.max(0, s.phase - 1)]}`,
+        eyebrow: `${s.year} ${PHASES[Math.max(0, s.phase - 1)]}`,
         title: ev.title,
         text: ev.text(s),
         story: ev.story
@@ -644,7 +645,7 @@ export function createGameActions(host: GameHost) {
     sheet.showSheet(
       {
         kind: 'season',
-        eyebrow: `${seasonLabelOf(rec)} Season Review`,
+        eyebrow: gameText.seasonBar({ y: seasonLabelOf(rec) }),
         title: L.seasonTitle({ club: tn(rec.club), league: tn(rec.league), rank: rec.rank }),
         ch: (rec.ch || []).map(chLabel),
         stats: {
@@ -750,7 +751,7 @@ export function createGameActions(host: GameHost) {
       {
         kind: 'market',
         assessment: marketFeedback(G, m),
-        eyebrow: `${seasonLabel(G)} Transfer Window`,
+        eyebrow: gameText.seasonBar({ y: seasonLabel(G) }),
         note: m.note,
         options: m.options.map((o) => {
           if (o.kind === 'offer') {
@@ -813,10 +814,10 @@ export function createGameActions(host: GameHost) {
     const noTeam = !G.contract || G.contract.years <= 0;
     const view =
       o.kind === 'uni'
-        ? { eyebrow: 'University', title: L.pathUniTitle, text: L.pathUniText, cta: L.pathUniCta }
+        ? { eyebrow: '', title: L.pathUniTitle, text: L.pathUniText, cta: L.pathUniCta }
         : o.kind === 'sangmu'
           ? {
-              eyebrow: 'Military Service',
+              eyebrow: '',
               title: L.pathSangmuTitle,
               text: L.pathSangmuText({
                 pct: Math.round(sangmuChance(G) * 100),
@@ -826,7 +827,7 @@ export function createGameActions(host: GameHost) {
               cta: L.pathSangmuCta,
             }
           : {
-              eyebrow: 'Military Service',
+              eyebrow: '',
               title: L.pathArmyTitle,
               text: L.pathArmyText({ abroad }),
               cta: L.pathArmyCta,
@@ -858,13 +859,7 @@ export function createGameActions(host: GameHost) {
       void loadFlightMap().catch(() => {});
     sheet.showSheet({
       kind: 'contract',
-      eyebrow: extension
-        ? 'Extension Contract'
-        : rookie
-          ? 'Rookie Contract'
-          : loan
-            ? 'Loan Contract'
-            : 'Transfer Contract',
+      eyebrow: '',
       title: extension
         ? L.contractTitleExt
         : rookie
@@ -925,7 +920,7 @@ export function createGameActions(host: GameHost) {
       );
       if (map)
         await sheet.playFlight({
-          eyebrow: 'Transfer Flight',
+          eyebrow: '',
           title: L.flyingTo({ city: to.city }),
           sub: L.flightSub({
             country: to.country,
@@ -1074,7 +1069,7 @@ export function createGameActions(host: GameHost) {
     sheet.showSheet(
       {
         kind: 'notice',
-        eyebrow: 'New Life',
+        eyebrow: '',
         title: L.newTitle,
         muted: true,
         text: L.newText({ name: appState.G!.name }),
@@ -1155,7 +1150,7 @@ export function createGameActions(host: GameHost) {
     sheet.showSheet(
       {
         kind: 'notice',
-        eyebrow: 'Next',
+        eyebrow: '',
         title: RT.nextTitle,
         muted: true,
         text: RT.nextSameText({

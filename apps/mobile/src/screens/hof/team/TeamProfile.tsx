@@ -204,7 +204,6 @@ export default function TeamProfile({ id }: { id: string }) {
             {/* T-11-290 머리 정리(웹 TeamProfile.svelte) — 순위는 한 번만, 포메이션은 정체성 줄로, 감독·구단주·칭호는
                 한 줄의 링크(줄 전체가 구단주 프로필). */}
             <View testID={`team-profile-${team.id}`}>
-              <Txt v="eyebrow">Team profile</Txt>
             </View>
             <View
               style={{
@@ -482,7 +481,6 @@ export default function TeamProfile({ id }: { id: string }) {
 
           <Card gap={10}>
             <View testID="team-history">
-              <Txt v="eyebrow">Team history</Txt>
               <Txt v="h2" accessibilityRole="header">
                 {L.profHistoryTitle}
               </Txt>

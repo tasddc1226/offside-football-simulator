@@ -39,7 +39,7 @@
       <!-- 배경음악 스위치는 음악을 트는 화면에만(bgm.svelte.ts). -->
       {#if hasBgm(s)}<BgmToggle />{/if}
       {#if hasMainNav(s)}
-        {#if s !== 'board'}<button data-act="board" aria-label={L.navBoard} onclick={() => openBoard('notice')}><TabIcon name="bell" /></button>{/if}
+        {#if s !== 'board'}<button data-act="board" aria-label={L.navBoard} onclick={() => openBoard('notice')}><TabIcon name="news" /></button>{/if}
         {#if s !== 'settings'}<button data-act="settings" aria-label={L.navSettings} onclick={() => go('settings')}><TabIcon name="gear" /></button>{/if}
       {/if}
     </div>

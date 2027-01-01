@@ -317,19 +317,13 @@ export default function SeasonRecap({
       <Container>
         {!embedded ? (
           <>
-            <Topbar />
+            <Topbar title={res ? L.title({ season: shown }) : L.cardTitle} />
             <Card gap={8} testID="recap">
-              <View style={{ gap: 2 }}>
-                <Txt v="eyebrow">Season recap</Txt>
-                <Txt v="h1" accessibilityRole="header">
-                  {res ? L.title({ season: shown }) : L.cardTitle}
+              {recap ? (
+                <Txt tone="muted" style={muted}>
+                  {recapCutoffText(recap)}
                 </Txt>
-                {recap ? (
-                  <Txt tone="muted" style={muted}>
-                    {recapCutoffText(recap)}
-                  </Txt>
-                ) : null}
-              </View>
+              ) : null}
               {seasons && seasons.length > 1 ? (
                 <SelectField
                   label={L.pickSeason}

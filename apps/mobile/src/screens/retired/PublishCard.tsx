@@ -29,7 +29,6 @@ export function PublishCard({ h }: { h: HofEntry }) {
   return (
     <Card>
       <View>
-        <Txt v="eyebrow">Hall of Fame</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.publishTitle}
         </Txt>

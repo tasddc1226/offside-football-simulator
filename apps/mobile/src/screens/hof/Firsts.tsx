@@ -29,7 +29,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { Pill } from '../../ui/bits';
 import { Press } from '../../ui/Press';
 import { Screen } from '../../ui/Screen';
-import { Topbar } from '../../ui/Topbar';
+import { GroundFigure, Topbar } from '../../ui/Topbar';
 import { Txt } from '../../ui/Txt';
 import { SortChips } from '../board/parts';
 import { SelectField } from '../settings/parts';
@@ -173,36 +173,16 @@ export default function Firsts() {
 
   return (
     <Screen>
-      <Topbar />
+      <Topbar
+        title={L.title}
+        side={
+          data ? (
+            <GroundFigure label="" value={`${done}/${total}`} testID="firsts-count" />
+          ) : undefined
+        }
+      />
       <Card gap={0}>
         <View testID="firsts">
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'baseline',
-            }}
-          >
-            <View>
-              <Txt v="eyebrow">Server firsts</Txt>
-              <Txt v="h1" accessibilityRole="header" style={{ marginBottom: 4 }}>
-                {L.title}
-              </Txt>
-            </View>
-            {data ? (
-              <Txt
-                num
-                testID="firsts-count"
-                style={{
-                  fontSize: rem(FONT.title2),
-                  lineHeight: rem(FONT.title2) * 1.3,
-                  color: c.accentText,
-                }}
-              >
-                {`${done}/${total}`}
-              </Txt>
-            ) : null}
-          </View>
           <Txt tone="muted" style={{ fontSize: rem(FONT.label), marginBottom: 10 }}>
             {L.introRecords({ records: tab === 'records' })}
           </Txt>

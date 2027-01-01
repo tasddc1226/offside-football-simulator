@@ -23,7 +23,6 @@
   import { eventById } from '@offside/game/events-data';
   import type { GameState } from '@offside/game/types';
   import { save } from '../helpers.js';
-  import { seasonLabel } from '@offside/app-core/career';
   import { RANK_SEEN_RATIO, RESULT_TOUR, rankBeforeOf, TOUR_PICK_MS, TOUR_RANK_DELAY, TOUR_RANK_MS, type TourGate } from '@offside/app-core/resultTour';
   import { appState } from '../state.svelte.js';
   import { dur } from '../motion.js';
@@ -273,7 +272,7 @@
 </section>
 {:else}
 <section class="card stack" data-prep data-tour="prep">
-  <div><div class="eyebrow">Next · {label}</div><h2>{L.prepTitle}<TermHelp of="seasonPrep" /></h2></div>
+  <div><h2>{L.prepTitle}<TermHelp of="seasonPrep" /></h2></div>
   <div class="meters">
     <div class="meter"><span>{L.condition}</span><div class="bar"><i class={meterCls(s.cond, 40, 65)} style="width:{Math.round(s.cond)}%"></i></div><span class="v">{Math.round(s.cond)}</span></div>
     <div class="meter"><span>{L.morale}</span><div class="bar"><i class={meterCls(s.morale, 40, 60)} style="width:{Math.round(s.morale)}%"></i></div><span class="v">{Math.round(s.morale)}</span></div>

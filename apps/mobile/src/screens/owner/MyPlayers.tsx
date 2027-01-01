@@ -170,10 +170,6 @@ export function MyPlayers() {
 
   return (
     <Card gap={0}>
-      <Txt v="eyebrow">My players</Txt>
-      <Txt v="h1" accessibilityRole="header" style={{ marginBottom: 8 }}>
-        {L.title}
-      </Txt>
       {source === 'loading' ? (
         <Skeleton rows={5} />
       ) : (

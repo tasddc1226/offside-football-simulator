@@ -372,14 +372,8 @@ export default function Board() {
   return (
     <Screen>
       <Slide view={view} dir={view === 'list' ? -1 : 1}>
-        <Topbar />
-        <Card gap={14}>
-          <View testID={`board-${board}`}>
-            <Txt v="eyebrow">News</Txt>
-            <Txt v="h1" accessibilityRole="header">
-              {L.news}
-            </Txt>
-          </View>
+        <Topbar title={L.news} />
+        <Card gap={14} testID={`board-${board}`}>
           {!detail && !editing && !entering ? (
             <Seg cols={2} label={L.tabsLabel} style={{ marginBottom: 6 }}>
               {BOARD_KEYS.map((k) => (

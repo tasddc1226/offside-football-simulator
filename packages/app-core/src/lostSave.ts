@@ -42,7 +42,7 @@ export async function showLostSaveNotice(
   if (!id) return false;
   saveKey(SHOWN_KEY, id);
   sheet.showSheet(
-    { kind: 'notice', eyebrow: 'Save', title: L.title, text: lostSaveBody(platform) },
+    { kind: 'notice', eyebrow: '', title: L.title, text: lostSaveBody(platform) },
     [
       {
         label: L.backup,

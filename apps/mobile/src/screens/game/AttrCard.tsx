@@ -126,7 +126,6 @@ export function AttrCard({ s }: { s: GameState }) {
   const one = width <= 330;
   return (
     <Card gap={0}>
-      <Txt v="eyebrow">Attributes</Txt>
       <View
         style={{
           flexDirection: 'row',

@@ -551,7 +551,6 @@ function CupMatchDetail({
   return (
     <Card gap={14} testID="cup-match-detail">
       <View>
-        <Txt v="eyebrow">Full time</Txt>
         <Txt v="h1" accessibilityRole="header">
           {info ? L.detailRound({ round: roundLabel(info.round), group: info.group }) : L.title}
         </Txt>
@@ -1118,15 +1117,13 @@ export default function Cup() {
   const state = useCup(true, linked);
   return (
     <Screen>
-      <Topbar />
-      <View style={{ paddingHorizontal: 2, paddingTop: 4 }}>
-        <Txt v="eyebrow">Offside Cup</Txt>
-        <Txt v="h1" accessibilityRole="header" style={{ marginTop: 2 }}>
-          {state.cup
+      <Topbar
+        title={
+          state.cup
             ? L.fullTitle({ n: state.cup.cup.edition, d: divisionLabel(state.cup.cup.division) })
-            : L.title}
-        </Txt>
-      </View>
+            : L.title
+        }
+      />
       <DivisionTabs state={state} />
       <CupBody
         key={`${state.cup?.cup.id ?? 'loading'}:${linked ? acct.id : 'guest'}`}

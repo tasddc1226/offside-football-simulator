@@ -7,7 +7,7 @@ export { Card, PitchCard, useShadow } from './Card';
 export { Row, Pill, Opt } from './bits';
 export { Screen } from './Screen';
 export { ActionBar, BackBar } from './ActionBar';
-export { Topbar } from './Topbar';
+export { Topbar, GroundFigure, ToolBtn, ToolGroup } from './Topbar';
 export { ClubBadge, ClubMark } from './ClubBadge';
 export { scrollTo } from './scroll';
 export { MoreLink } from './MoreLink';

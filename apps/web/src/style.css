@@ -3294,7 +3294,7 @@ th.n {
 @keyframes bump {
   40% {
     transform: scale(1.25);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 }
 .ticker.live {
@@ -3353,7 +3353,7 @@ th.n {
 }
 .steps div.on::before {
   content: '▸ ';
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .steps div.done::before {
   content: '✓ ';
@@ -3824,7 +3824,7 @@ th.n {
   font-family: var(--display);
   font-size: var(--fs-body2);
   margin-left: 2px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .story-next {
   font-size: var(--fs-label);
@@ -3919,7 +3919,7 @@ th.n {
   border-color: var(--bad);
 }
 .bracket-row.next .bracket-result {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent);
 }
 @media (max-width: 359px) {
@@ -7542,7 +7542,7 @@ button.what {
   text-align: left;
 }
 .chat-lang-opt[aria-pressed='true'] {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 @media (hover: hover) {
   .chat-lang-opt:hover {
@@ -7849,6 +7849,15 @@ html:root[data-skin='sheet'] {
   --good: #188038;
   --bad: #d93025;
   --warn: #b06000;
+  --tint: #188038;
+  --on-tint: #ffffff;
+  --tab-on: #188038;
+  --on-pitch-2: #5f6368;
+  --fill: #f1f3f4;
+  --seg-on: #ffffff;
+  --glass: #ffffff;
+  --glass-edge: #dadce0;
+  --float: none;
   --shadow: none;
   --crest-halo: rgba(0, 0, 0, 0.12);
   --body: Arial, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -7882,18 +7891,12 @@ html:root[data-skin='sheet'] {
   text-shadow: none !important;
   box-shadow: none !important;
 }
-:root[data-skin='sheet'] .chalk {
-  display: none;
-}
-:root[data-skin='sheet'] :is(.card, .hero-home, .player) {
+:root[data-skin='sheet'] .card {
   border: 1px solid var(--sx-cell);
   background: var(--surface);
 }
 :root[data-skin='sheet'] .card {
   padding: 8px 10px;
-}
-:root[data-skin='sheet'] :is(.hero-home, .player) {
-  padding: 10px 12px;
 }
 :root[data-skin='sheet'] .hero-home h1 {
   font-size: var(--fs-title3);
@@ -7910,19 +7913,6 @@ html:root[data-skin='sheet'] {
 }
 :root[data-skin='sheet'] :is(.btn-primary, .btn-accent):hover {
   background: #ceead6;
-}
-/* 라운지 채팅 버튼은 오른쪽 아래 '탐색' 버튼 자리처럼. */
-:root[data-skin='sheet'] .chat-fab {
-  right: 16px;
-  bottom: calc(var(--sx-foot) + 12px);
-  z-index: 22;
-  padding: 7px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: #444746;
-  font-weight: 500;
-  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
 }
 :root[data-skin='sheet'] :is(h1, h2, h3) {
   font-size: var(--fs-title3);
@@ -7943,44 +7933,53 @@ html:root[data-skin='sheet'] {
   animation-duration: 0s !important;
   transition-duration: 0s !important;
 }
-/* 브랜드 머리글은 문서 제목이 대신한다. */
-:root[data-skin='sheet'] .topbar {
+/* 머리는 잔디 없이 시트의 제목 줄처럼. */
+:root[data-skin='sheet'] .ground {
+  margin: 0;
+  padding: 4px 2px 8px;
+  background: none;
+}
+:root[data-skin='sheet'] :is(.ground::before, .ground::after, .ground-fig) {
   display: none;
 }
-/* 하단 메뉴·게임 탭 → 아래쪽 시트 탭. 아이콘은 숨기고 이름만, 지금 화면은 흰 바탕 초록 글자. */
+:root[data-skin='sheet'] .hero-ovr {
+  font-size: var(--fs-display);
+}
+/* 하단 메뉴 → 아래쪽 시트 탭. 아이콘은 숨기고 이름만, 지금 화면은 흰 바탕 초록 글자. 라운지 채팅도 탭 한 칸이다. */
 :root[data-skin='sheet'] .tabs {
   z-index: 21;
   left: 92px;
   right: 0;
-  max-width: none;
-  margin: 0;
   height: var(--sx-foot);
   padding: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  display: flex;
-  align-items: stretch;
+  justify-content: flex-start;
   gap: 2px;
 }
-:root[data-skin='sheet'] .tabs::after {
+:root[data-skin='sheet'] .tabs::before {
   content: none;
 }
-:root[data-skin='sheet'] .tabs button {
+:root[data-skin='sheet'] .tabs > :is(.tabs-main, .chat-fab) {
   flex: none;
-  flex-direction: row;
-  min-height: 0;
+  height: auto;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-skin='sheet'] .tabs-main {
+  display: flex;
+  gap: 2px;
+  padding: 0;
+}
+:root[data-skin='sheet'] .tabs-main button {
   padding: 0 18px;
-  border-radius: 0;
   font-size: var(--fs-body2);
   font-weight: 500;
   color: #444746;
 }
-:root[data-skin='sheet'] .tabs button .tab-ic {
+:root[data-skin='sheet'] .tabs-main button .tab-ic {
   display: none;
 }
-:root[data-skin='sheet'] .tabs button:is([aria-selected='true'], [aria-current='page']) {
+:root[data-skin='sheet'] .tabs-main button[aria-current='page'] {
   color: #188038;
   background: #e1f1e5;
   font-weight: 600;
@@ -8001,6 +8000,9 @@ html:root[data-skin='sheet'] {
   border: 1px solid var(--sx-cell);
   border-bottom: 0;
   padding: 6px 8px;
+}
+:root[data-skin='sheet'] .action-bar::before {
+  content: none;
 }
 :root[data-skin='sheet'] .action-bar.at-bottom {
   padding-bottom: 6px;

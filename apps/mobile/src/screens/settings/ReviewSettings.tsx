@@ -9,7 +9,7 @@ export function ReviewSettings() {
   const [error, setError] = useState('');
   return (
     <SettingsCard gap={12}>
-      <SettingsLabel eyebrow="Feedback" title={L.reviewTitle} muted={L.reviewBody} />
+      <SettingsLabel title={L.reviewTitle} muted={L.reviewBody} />
       <Btn
         block
         disabled={busy}

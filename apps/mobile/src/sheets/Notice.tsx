@@ -18,7 +18,7 @@ export function Notice({ v }: { v: Extract<SheetView, { kind: 'notice' }> }) {
   const [checked, setChecked] = useState(false);
   return (
     <>
-      <Txt v="eyebrow">{s.eyebrow}</Txt>
+      {s.eyebrow ? <Txt v="eyebrow">{s.eyebrow}</Txt> : null}
       {s.scorer ? (
         <View
           style={{

@@ -37,7 +37,6 @@ import {
 } from '@offside/game/engine';
 import { eventById } from '@offside/game/events-data';
 import type { GameState } from '@offside/game/types';
-import { seasonLabel } from '@offside/app-core/career';
 import { PositionGuide } from './PositionGuide';
 import { TrainRadar } from './TrainRadar';
 import { focusOf } from '@offside/game/player';
@@ -715,7 +714,6 @@ export function SeasonTab({ s }: { s: GameState }) {
       <Spotlight reg={reg('status')} on={spot === 'status'}>
         <Card gap={14}>
           <View>
-            <Txt v="eyebrow">{`${seasonLabel(s, ended ? s.year - 1 : s.year)} Season`}</Txt>
             <Txt v="h2" accessibilityRole="header">
               {label}
             </Txt>
@@ -793,7 +791,6 @@ export function SeasonTab({ s }: { s: GameState }) {
       {ended ? (
         <Card gap={10} testID="prep-wait">
           <View>
-            <Txt v="eyebrow">Next</Txt>
             <Txt v="h2" accessibilityRole="header">
               {L.nextSeasonTitle}
             </Txt>
@@ -806,7 +803,6 @@ export function SeasonTab({ s }: { s: GameState }) {
         <Spotlight reg={reg('prep')} on={spot === 'prep'}>
           <Card gap={10}>
             <View>
-              <Txt v="eyebrow">{`Next · ${label}`}</Txt>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Txt v="h2" accessibilityRole="header" style={{ flexShrink: 1 }}>
                   {L.prepTitle}
@@ -895,7 +891,6 @@ export function SeasonTab({ s }: { s: GameState }) {
               }}
             >
               <View style={{ flex: 1 }}>
-                <Txt v="eyebrow">Invest</Txt>
                 <Txt v="h2" accessibilityRole="header">
                   {L.investTitle}
                 </Txt>
@@ -1006,7 +1001,6 @@ export function SeasonTab({ s }: { s: GameState }) {
       {activeStories.length ? (
         <Spotlight reg={reg('stories')} on={spot === 'stories'}>
           <Card gap={0}>
-            <Txt v="eyebrow">Storylines</Txt>
             <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 6 }}>
               {L.storiesTitle}
             </Txt>
@@ -1038,7 +1032,6 @@ export function SeasonTab({ s }: { s: GameState }) {
       {feed.length ? (
         <Spotlight reg={reg('feed')} on={spot === 'feed'}>
           <Card gap={0}>
-            <Txt v="eyebrow">Timeline</Txt>
             <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 6 }}>
               {L.feedTitle}
             </Txt>

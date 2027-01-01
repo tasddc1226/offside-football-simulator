@@ -48,7 +48,6 @@ export function HomeNews() {
           style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
         >
           <View style={{ flex: 1 }}>
-            <Txt v="eyebrow">News</Txt>
             <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 4 }}>
               {LS.navBoard}
             </Txt>

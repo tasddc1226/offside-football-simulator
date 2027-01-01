@@ -72,7 +72,7 @@ export function ServerStatus() {
         label={L.title}
         onPress={toggle}
       >
-        <SettingsLabel eyebrow="Status" title={L.title} muted={L.intro} />
+        <SettingsLabel title={L.title} muted={L.intro} />
       </SettingsTrigger>
       {open ? (
         <View style={{ gap: 12, marginTop: 12 }}>

@@ -8,7 +8,7 @@
   let { v }: { v: Extract<SheetView, { kind: 'achieve' }> } = $props();
 </script>
 
-<div class="eyebrow">{v.eyebrow}</div>
+{#if v.eyebrow}<div class="eyebrow">{v.eyebrow}</div>{/if}
 <div class="ach-up" class:grade={!!v.from} data-ach-sheet>
   <span class="ach-up-emblem"><GradeEmblem id={v.grade.id} size={v.from ? 96 : 64} /></span>
   <h2>{v.title}</h2>

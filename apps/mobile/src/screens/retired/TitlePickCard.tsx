@@ -49,7 +49,6 @@ export function TitlePickCard({ h }: { h: HofEntry }) {
   return (
     <Card>
       <View testID="legend-titles">
-        <Txt v="eyebrow">Titles</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.mainTitle}
         </Txt>

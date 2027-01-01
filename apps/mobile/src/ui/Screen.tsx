@@ -12,6 +12,8 @@ import {
 import Reanimated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GAP } from '@offside/app-core/design-tokens';
+import { useSnapshot } from 'valtio';
+import { ground } from './ground';
 import { useColors } from '../theme/useColors';
 import { dropScrollBack, noteContentH, noteScrollY, noteViewH, revealFocusedInput } from './scroll';
 import { BarBelow, noteBarScroll, showBar, useBarFollow, useBarInset } from './navBar';
@@ -47,6 +49,8 @@ export function Screen({
   const barBelow = useContext(BarBelow);
   const barInset = useBarInset();
   const [footerH, setFooterH] = useState(0);
+  // 머리(Topbar)가 있으면 상태 막대 자리도 잔디색이다.
+  const top = useSnapshot(ground).n > 0 ? c.pitch : (background ?? c.bg);
   const overlayH = barInset + (footer ? footerH : 0);
   const size = useRef({ view: 0, content: 0 });
   useEffect(() => {
@@ -85,11 +89,12 @@ export function Screen({
     <View
       style={{
         flex: 1,
-        backgroundColor: background ?? c.bg,
+        backgroundColor: top,
         paddingTop: Platform.OS === 'ios' ? insets.top : 0,
       }}
     >
       <ScrollView
+        style={{ backgroundColor: background ?? c.bg }}
         ref={keyboardScroll.ref}
         scrollEnabled={scrollEnabled}
         onScroll={(e) => {
@@ -127,7 +132,7 @@ export function Screen({
             left: 0,
             right: 0,
             height: insets.top,
-            backgroundColor: background ?? c.bg,
+            backgroundColor: top,
           }}
         />
       ) : null}
@@ -135,7 +140,7 @@ export function Screen({
         <Reanimated.View
           onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
           style={[
-            { position: 'absolute', left: 0, right: 0, bottom: barInset, backgroundColor: c.bg },
+            { position: 'absolute', left: 0, right: 0, bottom: barInset },
             footerSlide,
           ]}
         >

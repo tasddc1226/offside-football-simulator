@@ -796,7 +796,7 @@
   }
   :global(.mg-steps li.on::before) {
     content: '▸ ';
-    color: var(--accent);
+    color: var(--accent-text);
   }
   :global(.mg-steps li.done::before) {
     content: '✓ ';

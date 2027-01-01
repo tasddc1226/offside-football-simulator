@@ -159,7 +159,7 @@ export function CustomNamesSettings() {
         label={T.title}
         onPress={() => setOpen(!open)}
       >
-        <SettingsLabel eyebrow="Name settings" title={T.title} />
+        <SettingsLabel title={T.title} />
       </SettingsTrigger>
       {open ? (
         <View

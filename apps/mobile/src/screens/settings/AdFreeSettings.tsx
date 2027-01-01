@@ -16,7 +16,7 @@ export function AdFreeSettings() {
   if (!SUPPORTED) return null;
   return (
     <SettingsCard gap={12}>
-      <SettingsLabel eyebrow="Ads" title={L.title} muted={L.body} />
+      <SettingsLabel title={L.title} muted={L.body} />
       {s.owned ? (
         <Txt testID="ad-free-owned">{L.owned}</Txt>
       ) : s.account ? (

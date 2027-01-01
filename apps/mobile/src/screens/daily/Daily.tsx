@@ -10,10 +10,9 @@ import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChalleng
 import { LoadState, type LoadStatus } from '../../components/LoadState';
 import { trackFunnel } from '../../analytics';
 import { openDailyBoard, playDaily } from '../../game/daily';
-import { goHome } from '../../game/nav';
 import { appState } from '../../store';
 import { useColors } from '../../theme/useColors';
-import { BackBar, Btn, Card, Screen, Topbar, Txt } from '../../ui';
+import { Btn, Card, Screen, Topbar, Txt } from '../../ui';
 
 export default function Daily() {
   const c = useColors();
@@ -49,16 +48,13 @@ export default function Daily() {
   }
 
   return (
-    <Screen footer={<BackBar fallback={goHome} testID="daily-back" />}>
-      <Topbar />
+    <Screen>
+      <Topbar title={L.title} />
       <Card>
         <LoadState status={status} failText={L.loadFailed} retry={() => void load()} rows={4}>
           {t ? (
             <View style={{ gap: 10 }} testID="daily">
               <Txt v="eyebrow">{L.eyebrow({ date: dailyDateLabel(t.day) })}</Txt>
-              <Txt v="h2" accessibilityRole="header">
-                {L.title}
-              </Txt>
               {!t.open ? (
                 <Txt tone="muted">{L.closed}</Txt>
               ) : !player ? (

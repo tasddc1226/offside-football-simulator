@@ -94,7 +94,7 @@ import { toast } from '../../game/host';
 import { useColors } from '../../theme/useColors';
 
 import { DISPLAY, rem } from '../../theme/type';
-import { ActionBar, Btn, Press, Screen, Tabs, Topbar, Txt } from '../../ui';
+import { ActionBar, Btn, Press, Screen, Tabs, GroundFigure, Topbar, Txt } from '../../ui';
 import { useOnPull } from '../../ui/refresh';
 import { PlayerCard } from '../../components/PlayerCard';
 import { LoginButtons } from './LoginButtons';
@@ -375,53 +375,12 @@ export default function Market() {
           </>
         }
       >
-        <Topbar />
-
-        {/* 초록 머리 — 구단 자금 · 자금 만들기 · 요약 셋 */}
-        <View
-          testID="market-funds"
-          style={{ gap: 12, padding: 16, borderRadius: RADIUS.lg, backgroundColor: c.pitch }}
+        {/* 머리 — 오른쪽에 구단 자금, 아래에 요약 셋 · 자금 만들기 */}
+        <Topbar
+          title={L.title}
+          side={<GroundFigure label={L.funds} value={me ? fundsText(me.balance) : '–'} />}
         >
-          <View>
-            <Txt v="eyebrow" style={{ color: c.onPitch, opacity: 0.75 }}>
-              Transfer market
-            </Txt>
-            <Txt v="h1" accessibilityRole="header" style={{ color: c.onPitch, marginTop: 2 }}>
-              {L.title}
-            </Txt>
-          </View>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
-              gap: 12,
-              paddingVertical: 12,
-              paddingHorizontal: 14,
-              borderRadius: RADIUS.md,
-              borderWidth: 1,
-              borderColor: 'rgba(255,255,255,0.16)',
-              backgroundColor: 'rgba(255,255,255,0.08)',
-            }}
-          >
-            <View accessible style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Txt style={{ ...tiny, color: c.onPitch, opacity: 0.8 }}>{L.funds}</Txt>
-              <Txt style={{ fontFamily: DISPLAY[700], fontSize: rem(1.875), color: c.pitchAccent }}>
-                {me ? fundsText(me.balance) : '–'}
-              </Txt>
-            </View>
-            {/* T-11-895b 초록 머리 위라 금색은 pitchAccent, 모양은 작은 금색 버튼(웹 .btn-accent.btn-sm) 그대로. */}
-            <Btn
-              testID="market-open-release"
-              kind="accent"
-              sm
-              accessibilityState={{ selected: view === 'release' }}
-              onPress={() => open('release')}
-              style={{ backgroundColor: c.pitchAccent, borderColor: c.pitchAccent }}
-            >
-              {L.makeFunds}
-            </Btn>
-          </View>
+          <View testID="market-funds" style={{ gap: 10, marginTop: 12 }}>
           {me ? (
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {[
@@ -468,7 +427,19 @@ export default function Market() {
               {meFailed}
             </Txt>
           ) : null}
-        </View>
+            <Btn
+              testID="market-open-release"
+              sm
+              accessibilityState={{ selected: view === 'release' }}
+              onPress={() => open('release')}
+              style={{ alignSelf: 'flex-start', backgroundColor: c.pitch2 }}
+            >
+              <Txt bold style={{ fontSize: rem(FONT.body2), color: c.onPitch }}>
+                {L.makeFunds}
+              </Txt>
+            </Btn>
+          </View>
+        </Topbar>
 
         {view === 'release' ? (
           <View testID="market-release-pane" style={{ gap: 10 }}>

@@ -10,7 +10,7 @@
 
 <section class="card settings-card" data-settings="app-move">
   <div class="settings-label">
-    <small class="eyebrow">App</small>
+    
     <strong>{move.title}</strong>
   </div>
   <ol class="notice-steps app-move-steps">

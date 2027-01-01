@@ -70,7 +70,7 @@ export function PushSettings() {
   return (
     <SettingsCard gap={12}>
       <SettingsRow>
-        <SettingsLabel eyebrow="Notifications" title={L.title} muted={L.body} />
+        <SettingsLabel title={L.title} muted={L.body} />
         <Switch
           value={state.enabled}
           busy={state.busy}

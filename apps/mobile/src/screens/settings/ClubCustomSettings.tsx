@@ -331,7 +331,7 @@ export function ClubCustomSettings() {
         label={T.title}
         onPress={() => setClubsOpen(!clubsOpen)}
       >
-        <SettingsLabel eyebrow="Team settings" title={T.title} />
+        <SettingsLabel title={T.title} />
       </SettingsTrigger>
       {clubsOpen ? (
         <View

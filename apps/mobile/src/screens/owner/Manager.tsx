@@ -1065,13 +1065,7 @@ export default function Manager() {
         ) : undefined
       }
     >
-      <Topbar />
-      <View style={{ gap: 2, paddingHorizontal: 4 }}>
-        <Txt v="eyebrow">{M.eyebrow}</Txt>
-        <Txt v="h1" accessibilityRole="header">
-          {M.title}
-        </Txt>
-      </View>
+      <Topbar title={M.title} />
 
       {loginNeeded ? (
         <Card gap={10}>

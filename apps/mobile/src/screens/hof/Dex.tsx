@@ -206,17 +206,11 @@ export default function Dex() {
 
   return (
     <Screen>
-      <Topbar />
+      <Topbar title={L.title} />
       <Card gap={14}>
-        <View>
-          <Txt v="eyebrow">Odds</Txt>
-          <Txt v="h1" accessibilityRole="header">
-            {L.title}
-          </Txt>
-          <Txt tone="muted" style={{ fontSize: rem(FONT.label), marginTop: 6 }}>
-            {L.intro}
-          </Txt>
-        </View>
+        <Txt v="sm" tone="muted">
+          {L.intro}
+        </Txt>
 
         <PitchCard gap={6}>
           <Txt bold tone="onPitch">

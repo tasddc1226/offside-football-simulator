@@ -138,7 +138,6 @@ export default function Best11() {
     <Card testID="best11" gap={12}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <Txt v="eyebrow">Best XI</Txt>
           <Txt v="h3">
             {L.title({ season: meta ? seasonLabel(meta.id, meta.name) : String(season) })}
           </Txt>

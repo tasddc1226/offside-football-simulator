@@ -1160,7 +1160,6 @@ export function LeagueMatchDetail({
   return (
     <Card gap={14} testID="league-match-detail">
       <View>
-        <Txt v="eyebrow">Full time</Txt>
         <Txt v="h1" accessibilityRole="header">
           {info
             ? L.detailTitle({ tier: info.tier, league: info.league, round: info.round })

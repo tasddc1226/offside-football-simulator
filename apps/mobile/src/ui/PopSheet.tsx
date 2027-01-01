@@ -14,6 +14,7 @@ import {
   ScrollView,
   View,
 } from 'react-native';
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { shellMoreText } from '@offside/app-core/i18n/ko/shellMore';
@@ -91,8 +92,8 @@ export function PopSheet({
           testID={testID}
           style={{
             backgroundColor: c.surface,
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
+            borderTopLeftRadius: RADIUS.xl,
+            borderTopRightRadius: RADIUS.xl,
             maxHeight: '90%',
           }}
         >
@@ -115,7 +116,7 @@ export function PopSheet({
               <View
                 style={{
                   alignSelf: 'center',
-                  width: 40,
+                  width: 36,
                   height: 5,
                   borderRadius: 3,
                   backgroundColor: c.line,

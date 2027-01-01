@@ -152,7 +152,6 @@ export function ShareImageCard({ v }: { v: LegendView }) {
             setShot(null);
           }}
         />
-        <Txt v="eyebrow">Share</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.imageTitle}
         </Txt>

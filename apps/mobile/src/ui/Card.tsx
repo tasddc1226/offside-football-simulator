@@ -35,7 +35,7 @@ export function Card({
     <View
       testID={testID}
       style={[
-        { backgroundColor: c.surface, borderRadius: RADIUS.lg, padding: 20, gap },
+        { backgroundColor: c.surface, borderRadius: RADIUS.lg, paddingVertical: 18, paddingHorizontal: 16, gap },
         shadow,
         style,
       ]}
