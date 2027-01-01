@@ -78,6 +78,44 @@ describe('T-11-488 밸런스 개막 예약', () => {
     expect(after.scheduled).toBeNull();
   });
 
+  it('시즌 3 첫 실행에서 커리어와 집중 훈련 규칙을 한 번에 바꾼다', async () => {
+    const opening = '2026-12-31T15:00:00.000Z';
+    at('2026-12-29T03:00:00.000Z');
+    await saveSeasonSchedule(env.DB, closeSeasonSchedule(2, opening, true));
+    const { cookie } = await issueAdminCookie(ctx);
+    const current = await draft(cookie, { guildWelcome: 2 });
+    const activate = await call(
+      'POST',
+      `/v1/admin/balance/${current.version}/activate?override=season`,
+      { cookie },
+    );
+    expect(activate.status).toBe(200);
+    const values = {
+      guildWelcome: 2,
+      bigMoments: 1,
+      releaseTalk: 1,
+      veteranRenewAge: 38,
+      focusTraining: 1,
+      rookieEnhanceScale: 0.6,
+      eventWeight: { 'rehab-1': 5 },
+    };
+    const next = await draft(cookie, values);
+    const scheduled = await call('POST', `/v1/admin/balance/${next.version}/schedule`, { cookie });
+    expect(await data(scheduled)).toMatchObject({ season: 3, version: next.version });
+    const balance = async () => data(await call('GET', '/v1/balance'));
+    const before = '2026-12-31T14:59:59.999Z';
+    at(before);
+    expect(await tick(before)).toBeNull();
+    expect(await balance()).toMatchObject({
+      version: current.version,
+      values: { guildWelcome: 2 },
+    });
+    at(opening);
+    expect(await tick(opening)).toEqual({ season: 3, version: next.version, activated: true });
+    expect(await balance()).toMatchObject({ version: next.version, values });
+    expect(await tick('2026-12-31T15:05:00.000Z')).toBeNull();
+  });
+
   it('취소하면 개막에도 켜지 않고, 지운 초안 예약은 버린다', async () => {
     const admin = await issueAdminCookie(ctx);
     const v = await draft(admin.cookie, { potMean: 77 });
