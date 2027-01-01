@@ -9,6 +9,20 @@ import { rem } from '../theme/type';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
+/** 위에 붙은 탭(PinnedTabs)이 차지하는 높이. 그 아래에 멈춰야 하는 스크롤이 뺀다. */
+export const PINNED_H = (Platform.OS === 'android' ? 48 : 44) + 16;
+
+/** T-11-1019 길게 내려도 위에 붙어 있는 메뉴 탭(커리어 · 내 팀, 웹 .hof-tabs.pinned). Screen의 pinned에 자리 번호를 함께 준다.
+ *  안드로이드는 스크롤 창이 상태 막대 밑까지 올라가므로 그만큼 위를 비워 둔다. */
+export function PinnedTabs<K extends string>(props: Parameters<typeof Tabs<K>>[0]) {
+  const c = useColors();
+  return (
+    <View style={{ padding: 8, borderRadius: RADIUS.pill, backgroundColor: c.bg }}>
+      <Tabs {...props} />
+    </View>
+  );
+}
+
 export type TabItem<K extends string> = {
   key: K;
   label: string;

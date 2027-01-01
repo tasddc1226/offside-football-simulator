@@ -177,7 +177,7 @@
   </Topbar>
   <!-- T-11-865 오늘의 커리어 판이면 맨 위에 띠와 남은 시간(1분마다 다시 그린다). -->
   {#if s.daily}<div class="daily-band" data-daily-band role="status">{dailyBand(s.daily.day, now, s.career.length)}</div>{/if}
-  <Tabs tabs={tabs()} value={appState.tab} label={T.menuLabel} onpick={switchTab} />
+  <Tabs tabs={tabs()} value={appState.tab} label={T.menuLabel} onpick={switchTab} cls="pinned" />
   <!-- T-11-437 첫 시즌에 한 번 · 기록 저장 위치와 백업 코드 자리. 오늘의 커리어는 백업 코드로 옮길 수 없어 띄우지 않는다. -->
   {#if appState.tab === 'season' && !s.daily}<SaveHint pastSeasons={s.career.length} />{/if}
   <!-- 탭 전환 모션(T-10-003 goal 3): appState.tab을 key로 써서 탭이 바뀔 때만 새로 마운트해

@@ -60,6 +60,7 @@ import { DISPLAY, rem } from '../../theme/type';
 import { Card } from '../../ui/Card';
 import { Opt, Pill } from '../../ui/bits';
 import { measureShown, onScrolled, scrollTo, scrollY, viewH } from '../../ui/scroll';
+import { PINNED_H } from '../../ui/Tabs';
 import { Press } from '../../ui/Press';
 import { Txt } from '../../ui/Txt';
 import { Chevron } from '../../ui/Chevron';
@@ -284,7 +285,8 @@ function useResultTour(report: PhaseReportData | null) {
       if (i)
         views.current[k]?.measureInWindow((_x, y, _w, h) => {
           if (!alive) return;
-          let to = scrollY() + y - insets.top - 12;
+          // 위에 붙은 메뉴 탭(T-11-1019) 바로 아래에 멈춘다.
+          let to = scrollY() + y - insets.top - 12 - PINNED_H;
           // 고르기를 기다리는 카드가 화면보다 길면 선택지·설명이 있는 아래쪽이 보이게 바닥에 맞춘다.
           if (gate) to = Math.max(to, scrollY() + y + h - (viewH() - 12));
           scrollTo(Math.max(0, to), true);

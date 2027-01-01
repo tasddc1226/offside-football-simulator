@@ -305,6 +305,9 @@ test('팀을 만들고(자동 배치) 다른 구단주와 경기한다', async (
   // T-11-842 팀이 없으면 닉네임으로 팀 이름을 미리 넣고 가진 선수를 자동 배치해 둔다.
   await expect(page.locator('.card h1')).toHaveText('구단주 FC');
   await expect(page.locator('[data-team-prefilled]')).toContainText('가진 선수로 선발을 채우고');
+  // T-11-1019 길게 내려도 편성 · 경기 … 탭이 위에 붙어 있다.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('[data-team-tab="opponents"]')).toBeInViewport({ ratio: 1 });
   // 저장 전에는 경기할 수 없다 — 하단 '경기' 탭은 상대 대신 이유를 보인다.
   await page.locator('[data-team-tab="opponents"]').click();
   await expect(page.locator('[data-match-hint]')).toContainText('저장');

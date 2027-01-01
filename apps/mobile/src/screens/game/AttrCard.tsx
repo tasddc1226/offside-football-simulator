@@ -47,13 +47,14 @@ function Group({ g }: { g: Data['groups'][number] }) {
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'baseline',
+          gap: 8,
           paddingBottom: 4,
           marginBottom: 4,
           borderBottomWidth: 1,
           borderBottomColor: c.line,
         }}
       >
-        <Txt style={{ fontSize: rem(FONT.body2), fontWeight: '700' }}>
+        <Txt style={{ flexShrink: 1, fontSize: rem(FONT.body2), fontWeight: '700' }}>
           <Txt
             tone="muted"
             style={{
@@ -65,7 +66,8 @@ function Group({ g }: { g: Data['groups'][number] }) {
           {g.labelKr}
           {g.ovrPct ? (
             <Txt tone="muted" style={{ fontSize: rem(FONT.caption2), fontWeight: '400' }}>
-              {`  ${L.shareLabel({ pct: g.ovrPct })}`}
+              {/* 좁으면 이 글만 통째로 다음 줄로 내려간다(숫자와 %가 떨어지지 않게). */}
+              {`  ${L.shareLabel({ pct: g.ovrPct }).replaceAll(' ', '\u00a0')}`}
             </Txt>
           ) : null}
         </Txt>

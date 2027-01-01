@@ -32,6 +32,7 @@ import { useColors } from '../../theme/useColors';
 import { prefs } from '../../store';
 import { Btn, Card, Press, Txt } from '../../ui';
 import { scrollTo, scrollY, viewH } from '../../ui/scroll';
+import { PINNED_H } from '../../ui/Tabs';
 import { TextField } from '../settings/parts';
 import { RecordsChips as SortChips } from '../hof/RecordsControls';
 import { DEFAULT_NATION, NATION_BY_CODE } from '@offside/contracts/nations';
@@ -148,7 +149,10 @@ export function TeamLineup({
   useEffect(() => {
     if (!editable || !takeLockerFocus()) return;
     const t = setTimeout(
-      () => locker.current?.measureInWindow((_x, y) => scrollTo(Math.max(0, scrollY() + y - 60))),
+      () =>
+        locker.current?.measureInWindow((_x, y) =>
+          scrollTo(Math.max(0, scrollY() + y - 60 - PINNED_H)),
+        ),
       300,
     );
     return () => clearTimeout(t);
@@ -159,7 +163,7 @@ export function TeamLineup({
     jumpRef.current = () => {
       Keyboard.dismiss();
       pitch.current?.measureInWindow((_x, y) =>
-        scrollTo(Math.max(0, scrollY() + y - 60), prefs.motionOK),
+        scrollTo(Math.max(0, scrollY() + y - 60 - PINNED_H), prefs.motionOK),
       );
     };
     return () => {
