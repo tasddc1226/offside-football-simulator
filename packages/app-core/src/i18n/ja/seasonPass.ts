@@ -27,7 +27,7 @@ export const seasonPass: Translation<SeasonPassMsgs> = {
   nowTiers: (p) => `開いている${p.tier}段階分の報酬の合計です。`,
   buyBusy: '決済中…',
   owned: 'パスを持っています',
-  bought: 'パスを開きました',
+  bought: 'パスを開き、今受け取れる報酬を追加しました',
   claim: '開いた段階の報酬を受け取る',
   claimBusy: '受け取り中…',
   got: (p) => `受け取ったアイテム: ${p.reward}`,

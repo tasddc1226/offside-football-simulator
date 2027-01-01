@@ -396,7 +396,7 @@ const ko = {
   retire: '은퇴하기',
   retireConfirm: '감독 커리어를 여기서 마칠까요? 감독 카드가 만들어지고 되돌릴 수 없어요.',
   retireMinNote: (p: { n: number }) => `${p.n}시즌을 마치면 은퇴할 수 있어요.`,
-  forcedEnd: '20시즌 또는 65세가 되면 커리어가 끝나요.',
+  forcedEnd: '25시즌 또는 70세가 되면 커리어가 끝나요. 성장 점수는 20시즌까지 받아요.',
   // 감독 카드
   cardHeading: '감독 카드',
   cardSeasons: (p: { n: number }) => `${p.n}시즌`,

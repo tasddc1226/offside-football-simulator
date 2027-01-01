@@ -19,6 +19,8 @@ export const gamePrime: Translation<GamePrimeMsgs> = {
   adCost: 'Ad',
   adNote: (p) => `Short on money? Watch an ad to try (${p.left} left this career).`,
   adNoteFree: (p) => `With ad-free you can try without money (${p.left} left this career).`,
+  adMore: (p) => `Watch an ad to try again this season (${p.left} left this career).`,
+  adMoreFree: (p) => `With ad-free you can try again this season (${p.left} left this career).`,
   adWatch: 'Watch the whole ad to try.',
   note: (p) =>
     `Starting the season before your peak age, try once per season, up to ${p.max} levels. Each failure adds ${p.pct}%p to the next try.`,

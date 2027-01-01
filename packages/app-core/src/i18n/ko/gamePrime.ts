@@ -24,6 +24,10 @@ const ko = {
     `자금이 모자라면 광고를 보고 도전할 수 있어요(커리어에서 ${p.left}번 남음).`,
   adNoteFree: (p: { left: number }) =>
     `광고 제거로 자금 없이 도전할 수 있어요(커리어에서 ${p.left}번 남음).`,
+  adMore: (p: { left: number }) =>
+    `광고를 보고 이번 시즌에 더 도전할 수 있어요(커리어에서 ${p.left}번 남음).`,
+  adMoreFree: (p: { left: number }) =>
+    `광고 제거로 이번 시즌에 더 도전할 수 있어요(커리어에서 ${p.left}번 남음).`,
   adWatch: '광고를 끝까지 보면 도전할 수 있어요.',
   note: (p: { max: number; pct: number }) =>
     `정점 나이 1년 전 시즌부터 시즌마다 한 번, 최대 ${p.max}단계까지 도전해요. 실패할 때마다 다음 확률이 ${p.pct}%p 올라요.`,

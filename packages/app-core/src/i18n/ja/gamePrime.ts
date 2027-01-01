@@ -20,6 +20,8 @@ export const gamePrime: Translation<GamePrimeMsgs> = {
   adCost: '広告',
   adNote: (p) => `資金が足りなければ広告を見て挑戦できます（キャリアで残り${p.left}回）。`,
   adNoteFree: (p) => `広告削除で資金なしに挑戦できます（キャリアで残り${p.left}回）。`,
+  adMore: (p) => `広告を見ると今シーズンもう一度挑戦できます（キャリアで残り${p.left}回）。`,
+  adMoreFree: (p) => `広告削除で今シーズンもう一度挑戦できます（キャリアで残り${p.left}回）。`,
   adWatch: '広告を最後まで見ると挑戦できます。',
   note: (p) =>
     `ピーク年齢の1年前のシーズンから、シーズンごとに1回、最大${p.max}段階まで挑戦できます。失敗するたびに次の確率が${p.pct}%p上がります。`,

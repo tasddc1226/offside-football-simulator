@@ -17,6 +17,8 @@ export const gamePrime: Translation<GamePrimeMsgs> = {
   adCost: '廣告',
   adNote: (p) => `資金不足時可以看廣告挑戰（本段生涯還剩${p.left}次）。`,
   adNoteFree: (p) => `已移除廣告，可以不花資金挑戰（本段生涯還剩${p.left}次）。`,
+  adMore: (p) => `看廣告就能在本賽季再挑戰（本段生涯還剩${p.left}次）。`,
+  adMoreFree: (p) => `已移除廣告，本賽季可以再挑戰（本段生涯還剩${p.left}次）。`,
   adWatch: '看完廣告就能挑戰。',
   note: (p) =>
     `從巔峰年齡前一年的賽季開始，每個賽季可挑戰一次，最多${p.max}階。每失敗一次，下次機率提高${p.pct}%p。`,

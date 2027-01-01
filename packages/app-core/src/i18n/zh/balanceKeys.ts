@@ -51,6 +51,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   agRelease: '亞運海外俱樂部放人許可',
   olyRelease: '奧運海外俱樂部放人許可',
   sangmuBase: '尚武基本錄取率',
+  sangmuSureOvr: '保證錄取尚武的OVR',
   marketReleaseRate: '解約支付率',
   marketRetireBonusRate: '退役獎勵金比例',
   marketFeeRate: '交易手續費率',

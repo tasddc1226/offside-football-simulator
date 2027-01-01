@@ -351,6 +351,13 @@ export const BALANCE_SPEC = {
     step: 0.01,
     unit: 'pct',
   },
+  /** T-11-1018 이 OVR부터 상무에 반드시 합격한다. 99보다 크면 끈 것과 같다. */
+  sangmuSureOvr: {
+    def: 85,
+    min: 70,
+    max: 100,
+    step: 1,
+  },
   marketReleaseRate: {
     def: 1,
     min: 0,

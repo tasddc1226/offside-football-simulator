@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import './index.js';
+import { syncFace } from './attributes.js';
 import { CLUBS } from './data.js';
 import { newGame, newSeason } from './engine.js';
 import {
@@ -13,12 +14,14 @@ import {
   milEnlistMarket,
   milSeasonEnd,
   milStatusText,
+  sangmuChance,
 } from './military.js';
 import { natSeasonEnd } from './national.js';
 import { acceptOption, endSeason, market } from './season.js';
 import { createRng, setActiveRng } from './rng.js';
 import { loadSave } from './save.js';
 import { checkTitles } from './titles.js';
+import type { GameState } from './types.js';
 
 const player = (seed = 1, year = 2028, skill = 88, age = 22) => {
   setActiveRng(createRng(seed));
@@ -254,5 +257,24 @@ describe('T-11-062 체육요원 특례', () => {
       return;
     }
     throw new Error('미출전 메달 표본 없음');
+  });
+});
+
+describe('T-11-1018 상무 확정 합격', () => {
+  const at = (o: number, daily = false): GameState => {
+    const s = player();
+    for (const k of Object.keys(s.sub)) s.sub[k] = o;
+    syncFace(s);
+    s.age = 27;
+    if (daily) s.daily = { day: '2027-01-02', seed: 1 };
+    return s;
+  };
+  it('OVR 85부터 나이 · 리그와 상관없이 반드시 합격하고, 그 아래는 예전처럼 80%까지다', () => {
+    expect(sangmuChance(at(85))).toBe(1);
+    expect(sangmuChance(at(98))).toBe(1);
+    expect(sangmuChance(at(84))).toBeLessThanOrEqual(0.8);
+  });
+  it('데일리 판은 서버 재현이 같도록 예전 확률 그대로다', () => {
+    expect(sangmuChance(at(98, true))).toBeLessThanOrEqual(0.8);
   });
 });

@@ -59,6 +59,7 @@ export const gTraining: Translation<GTrainingMsgs> = {
   investSaveMoney: 'Save your money',
   investMedicalInjury: (p) => `Injury layoff −${p.games} ${p.games === 1 ? 'match' : 'matches'}`,
   investShort: 'Not enough funds',
+  investTiny: 'Barely grows',
   helpInvestNone: 'You spend nothing this period.',
   helpInvestMedical: (p) =>
     `A dedicated medical team looks after your body. Condition rises, and if you are injured you return ${p.games} ${p.games === 1 ? 'match' : 'matches'} sooner.`,
@@ -70,5 +71,7 @@ export const gTraining: Translation<GTrainingMsgs> = {
     `On top of your training, it adds about ${p.pct}% of the gain from one attribute session.`,
   helpInvestLopsided: (p) =>
     `It is too far ahead of your other attributes, so growth is down ${p.pct}%.`,
+  helpInvestTiny:
+    'Right now one session adds only about 0.1. Funds go further on a potential boost or body care.',
   helpInvestSkip: 'If funds run short, the investment is skipped and set to “No investment”.',
 };
