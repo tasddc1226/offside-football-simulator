@@ -56,8 +56,10 @@ const CLAMP = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const POT_MAX = 96;
 
 export type PotDraw = { mean: number; sd: number };
-export const potDraw = (dpos?: DetailPos | null): PotDraw =>
-  dpos ? { mean: BAL.potMean, sd: BAL.potSd } : PRESEASON_POT;
+export const potDraw = (
+  dpos?: DetailPos | null,
+  bal: Pick<typeof BAL, 'potMean' | 'potSd'> = BAL,
+): PotDraw => (dpos ? { mean: bal.potMean, sd: bal.potSd } : PRESEASON_POT);
 
 // T-11-196 프리미엄 후보의 잠재력 식은 premiumScout.ts에 있다. 첫 화면 번들에 넣지 않으려고 떼어 두고, 후보 선택 화면이
 // premiumScout.ts를 불러올 때 여기에 등록한다.

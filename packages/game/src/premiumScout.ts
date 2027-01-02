@@ -73,10 +73,14 @@ export interface ScoutOdds {
   rest: Record<ScoutGrade, number>;
 }
 
-/** T-11-196 확률 공개표 — 지금 밸런스 설정(시즌 개막 전이면 개막 전 분포)으로 계산한 후보 한 명의 등급 확률(0~1). */
-export function scoutOdds(dpos?: DetailPos | null): ScoutOdds {
-  const normal = normalOdds(potDraw(dpos));
-  const pS = Math.min(1, BAL.premiumSMult * normal.S);
+/** T-11-196 확률 공개표 — 밸런스 설정(시즌 개막 전이면 개막 전 분포)으로 계산한 후보 한 명의 등급 확률(0~1). 후보는 뽑을 때
+ * 최신 설정을 쓰므로 화면은 bal에 latestBalance() 값을 넣는다(T-11-1014). */
+export function scoutOdds(
+  dpos?: DetailPos | null,
+  bal: Pick<typeof BAL, 'potMean' | 'potSd' | 'premiumSMult'> = BAL,
+): ScoutOdds {
+  const normal = normalOdds(potDraw(dpos, bal));
+  const pS = Math.min(1, bal.premiumSMult * normal.S);
   const keep = normal.S < 1 ? (1 - pS) / (1 - normal.S) : 0;
   return {
     normal,
