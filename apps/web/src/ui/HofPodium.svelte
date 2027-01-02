@@ -78,7 +78,7 @@
     cursor: pointer;
   }
   .hof-podium-player:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--tint);
     outline-offset: 3px;
     border-radius: var(--radius-sm);
   }

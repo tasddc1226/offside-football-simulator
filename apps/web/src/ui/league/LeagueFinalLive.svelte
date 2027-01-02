@@ -93,12 +93,12 @@
   .fl-matches, .fl-table { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   .fl-matches li { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--line); font-size: var(--fs-body2); }
   .fl-matches li.mine .fl-side { font-weight: 700; }
-  .fl-matches li.goal .fl-mid { color: var(--accent-text); }
+  .fl-matches li.goal .fl-mid { color: var(--tint); }
   .fl-side { min-width: 0; overflow-wrap: anywhere; }
   .fl-side.away { text-align: right; }
   .fl-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: var(--display); font-variant-numeric: tabular-nums; }
   .fl-table li { display: grid; grid-template-columns: 1.6em 1fr auto 2.2em; align-items: center; gap: 6px; min-height: 36px; border-top: 1px solid var(--line); font-size: var(--fs-body2); font-variant-numeric: tabular-nums; }
-  .fl-table li.mine .nm { font-weight: 700; color: var(--accent-text); }
+  .fl-table li.mine .nm { font-weight: 700; color: var(--tint); }
   .fl-table .rk { color: var(--muted); }
   .fl-table .nm { min-width: 0; overflow-wrap: anywhere; }
   .fl-table b { text-align: right; }

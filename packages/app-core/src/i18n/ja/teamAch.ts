@@ -115,7 +115,7 @@ export const teamAch: Translation<TeamAchMsgs> = {
   lossTitle: (p) => `${p.n}敗`,
   formDot: (p) => `${p.i}試合前: ${p.label}`,
   teamsEmpty:
-    'まだランキングに載ったチームはありません。オーナー画面で引退した選手でチームを組むと、ここに載ります。',
+    'まだランキングに載ったチームはありません。マイクラブ画面で引退した選手でチームを組むと、ここに載ります。',
   teamsFoot: 'レーティングはチームの試合結果で上下します。ランキングは5分ごとに更新されます。',
   teamsFootRp: 'RPはランク戦の結果で上下します。ランキングは5分ごとに更新されます。',
   valueFoot:

@@ -69,13 +69,9 @@
 {/snippet}
 
 <div class="wrap">
-  <Topbar />
+  <Topbar title={L.title} />
   <section class="card" data-firsts>
     <div class="row" style="justify-content:space-between;align-items:baseline">
-      <div>
-        <div class="eyebrow">Server firsts</div>
-        <h1 style="margin-bottom:4px">{L.title}</h1>
-      </div>
       {#if data}<span class="first-count num" data-firsts-count>{done}/{total}</span>{/if}
     </div>
     <p class="muted fs-sm" style="margin:0 0 10px">

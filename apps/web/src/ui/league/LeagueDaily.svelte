@@ -130,7 +130,7 @@
         {#if open}
           <div class="ld-picks" role="group" aria-label={N.bigTitle}>
             {#each ['home', 'draw', 'away'] as const as p (p)}
-              <button class="btn btn-sm" class:btn-primary={myPick === p} type="button" data-act="league-pick" data-pick={p} aria-pressed={myPick === p} disabled={busy} onclick={() => void pick(p)}>{pickLabel(p)}</button>
+              <button class="btn btn-sm" class:btn-tonal={myPick === p} type="button" data-act="league-pick" data-pick={p} aria-pressed={myPick === p} disabled={busy} onclick={() => void pick(p)}>{pickLabel(p)}</button>
             {/each}
           </div>
         {/if}
@@ -161,9 +161,9 @@
   .ld-tag { font-size: 11px; }
   .ld-tag.hot { background: var(--warn); color: var(--surface); border-color: transparent; }
   .ld-acts { display: flex; gap: 16px; flex-wrap: wrap; margin-top: -4px; }
-  .ld-link { min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: var(--fs-body2); font-weight: 600; cursor: pointer; }
+  .ld-link { min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--tint); font: inherit; font-size: var(--fs-body2); font-weight: 600; cursor: pointer; }
   .ld-link:disabled { opacity: 0.5; cursor: default; }
-  .ld-big { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); }
+  .ld-big { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid transparent; border-radius: var(--radius-md); background: var(--surface-2); }
   .ld-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
   .ld-team { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
   .ld-team.away { align-items: flex-end; text-align: right; }

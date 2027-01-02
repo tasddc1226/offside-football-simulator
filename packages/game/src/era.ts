@@ -7,7 +7,7 @@ import { BAL, leagueOpen } from './balance.js';
 import { BALLON_BAR, BALLON_POS, POTY, TOP_A, TOP_G, TOP_SCORER } from './comps.js';
 import { leagueOf, clubsIn } from './engine.js';
 import { RIVAL_COUNTRY, poolRivalName, rivalCountryOf } from './rival-names.js';
-import type { GameState } from './types.js';
+import type { CareerRecord, GameState } from './types.js';
 
 export interface EraSeason {
   year: number;
@@ -155,7 +155,7 @@ function playSeason(
   s: GameState,
   v: EraRival,
   r: R,
-  mine: { awards: string[]; ballon: number | null },
+  mine: { awards: string[]; ballon: number | null; rec?: CareerRecord | undefined },
 ): EraSeason {
   let club = CLUBS.find((c) => c.id === v.clubId);
   const str = (c: Club | undefined) =>
@@ -194,28 +194,52 @@ function playSeason(
     Math.max(1, table.length),
   );
   const sameLeague = v.leagueId === s.leagueId;
+  const back = v.pos === 'DF' || v.pos === 'GK';
   const honors: string[] = [];
   const mineHas = (x: string | undefined) => !!x && sameLeague && mine.awards.includes(x);
+  // T-11-1018 내 기록(골 · 도움 · 평점 · 리그)이 더 좋은 시즌엔 라이벌이 나보다 높은 발롱도르 순위나 같은 리그의 단독 상을
+  // 받지 않는다. 라이벌은 따로 굴려서 내가 53골, 라이벌이 20골이어도 라이벌이 상을 받는 일이 있었다(건의함).
+  const atk = BALLON_POS[v.pos].atk;
+  const form = (g: number, a: number, c: number, rt: number, tier: number) =>
+    (g * 0.45 + a * 0.28) * atk + (back ? c * 0.3 : 0) + rt * 5 + tier * 1.2;
+  // 데일리 판은 서버가 옛 저널을 다시 돌리므로 예전 그대로다(엔진 판을 올릴 때 함께 켠다).
+  const me = s.daily ? undefined : mine.rec;
+  const outdone =
+    !!me &&
+    me.apps >= m * 0.45 &&
+    form(me.goals, me.assists, me.cs, me.rating, leagueOf(s.leagueId).tier) >=
+      form(goals, assists, cs, rating, L.tier);
   // 한 명만 받는 상은 내가 같은 리그에서 받았으면 라이벌은 못 받는다. 기준은 seasonAwards와 같은 결이다.
   const only = (x: string | undefined, ok: boolean) => {
     if (x && ok && !mineHas(x)) honors.push(x);
   };
-  const enough = apps >= m * 0.55,
-    back = v.pos === 'DF' || v.pos === 'GK';
+  const enough = apps >= m * 0.55;
   const topG = m * TOP_G + gauss(r) * 3;
-  only(TOP_SCORER[L.id], goals >= Math.max(topG, 6));
-  only(`${L.name} 도움왕`, assists >= Math.max(m * TOP_A + gauss(r) * 2, 5)); // i18n-ignore 저장값
-  only(POTY[L.id], enough && rating >= 7.55 && (rank <= 3 || goals >= topG) && r() < 0.5);
+  const topped = (mineN: number | undefined, n: number) => sameLeague && (mineN ?? 0) >= n;
+  only(TOP_SCORER[L.id], goals >= Math.max(topG, 6) && !topped(me?.goals, goals));
+  const topAssist = `${L.name} 도움왕`; // i18n-ignore 저장값
+  only(
+    topAssist,
+    assists >= Math.max(m * TOP_A + gauss(r) * 2, 5) && !topped(me?.assists, assists),
+  );
+  const beaten = sameLeague && outdone;
+  only(
+    POTY[L.id],
+    enough && rating >= 7.55 && (rank <= 3 || goals >= topG) && r() < 0.5 && !beaten,
+  );
   if (enough && rating >= (back ? 7.2 : 7.3) && r() < 0.75)
     honors.push(L.tier >= 4 ? `${L.name} 올해의 팀` : `${L.name} 베스트 11`); // i18n-ignore 저장값
   if (v.pos === 'DF')
     only(
       `${L.name} 올해의 수비수`, // i18n-ignore 저장값
-      L.tier >= 5 && enough && rating >= 7.15 && rank <= 3 && r() < 0.45,
+      L.tier >= 5 && enough && rating >= 7.15 && rank <= 3 && r() < 0.45 && !beaten,
     );
   const posAward = v.pos === 'GK' ? '골키퍼' : v.dpos && v.pos === 'MF' ? '미드필더' : null; // i18n-ignore 저장값
   if (posAward)
-    only(`${L.name} 올해의 ${posAward}`, enough && rating >= 7.1 && rank <= 4 && r() < 0.45); // i18n-ignore 저장값
+    only(
+      `${L.name} 올해의 ${posAward}`, // i18n-ignore 저장값
+      enough && rating >= 7.1 && rank <= 4 && r() < 0.45 && !beaten,
+    );
   let ballon: number | undefined;
   if (L.tier >= 4 && enough) {
     const bp = BALLON_POS[v.pos];
@@ -231,6 +255,7 @@ function playSeason(
     let br = clamp(Math.round(1 + (BALLON_BAR - score) / 0.8), 1, 99);
     const p = mine.ballon;
     if (p != null && br === p) br = p === 1 || r() < 0.5 ? p + 1 : p - 1;
+    if (p != null && outdone && br < p) br = p + 1;
     if (br <= 30) {
       ballon = br;
       if (br === 1) honors.push('발롱도르'); // i18n-ignore 저장값
@@ -277,7 +302,9 @@ export function eraSeasonEnd(s: GameState, o: number, awards: string[]): EraNote
   if (BAL.eraRival < 1) return null;
   const L = leagueOf(s.leagueId);
   const r = eraRng(s, s.year);
-  const mine = { awards, ballon: myBallon(s) };
+  // 내 이번 시즌 기록(endSeason이 결산 전에 남긴다).
+  const last = s.career.at(-1);
+  const mine = { awards, ballon: myBallon(s), rec: last?.year === s.year ? last : undefined };
   let kind: EraNote['kind'] = 'season';
   let prev: string | undefined;
   let v = s.era?.cur;

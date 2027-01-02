@@ -28,7 +28,7 @@
   });
 </script>
 
-<div class="eyebrow">{v.eyebrow}</div>
+{#if v.eyebrow}<div class="eyebrow">{v.eyebrow}</div>{/if}
 <h2>{v.title}</h2>
 <p class="muted fs-sm flight-sub">{v.sub}</p>
 <div class="flight-map" role="img" aria-label={L.flightA11y({ from: v.from.city, to: v.to.city })}>

@@ -51,6 +51,7 @@ const ko = {
   agRelease: '아시안게임 해외 구단 차출 허락',
   olyRelease: '올림픽 해외 구단 차출 허락',
   sangmuBase: '상무 기본 합격률',
+  sangmuSureOvr: '상무 확정 합격 OVR',
   marketReleaseRate: '방출 지급률',
   marketRetireBonusRate: '은퇴 장려금 비율',
   marketFeeRate: '거래 수수료율',

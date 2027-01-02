@@ -9,6 +9,8 @@ export const shell: Translation<ShellMsgs> = {
   navHof: 'Records',
   navBoard: 'News',
   navHome: 'Home',
+  navCareer: 'Career',
+  navBack: 'Back',
   navOwner: 'My club',
   navSettings: 'Settings',
   achNew: (p) => `${plural(p.n, 'new achievement')}`,

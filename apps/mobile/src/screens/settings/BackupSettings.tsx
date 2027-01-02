@@ -128,7 +128,7 @@ export function BackupSettings() {
 
   return (
     <SettingsCard>
-      <SettingsLabel eyebrow="Backup" title={L.title} muted={L.bodyApp} />
+      <SettingsLabel title={L.title} muted={L.bodyApp} />
       {G ? (
         <View
           testID="backup-export-box"

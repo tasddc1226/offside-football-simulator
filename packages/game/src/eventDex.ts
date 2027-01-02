@@ -200,6 +200,111 @@ const FACTORS: { readonly label: string; bump: Bump }[] = [
   },
 ];
 
+// ───────── 확률의 실제 최저 · 최고 ─────────
+// T-11-1014 표본만 보면 드문 상태(명성 100인 스타 등)의 확률이 도감 범위를 벗어났다. 표본에서 가장 낮은(높은) 상태를 골라 값을
+// 하나씩 게임의 한계까지 밀어 본다. 그 이벤트가 뜨는 조건(cond)을 벗어나는 상태는 쓰지 않는다.
+const setStat =
+  (k: 'trust' | 'morale' | 'fame' | 'cond' | 'age' | 'injury', to: number): Bump =>
+  (s) => {
+    const v = s[k];
+    s[k] = to;
+    return () => (s[k] = v);
+  };
+/** [값, 한계 둘]. 확률이 같으면 뒤의 것이 남는다 — 신뢰는 낮아야 '주전이 아닐 때' 조건에서 OVR을 더 올려 볼 수 있다.
+ * 인기는 상한 없이 쌓여 확률 식의 위 한계에 닿고도 남는 값을 쓴다. */
+const LIMITS = [
+  ['trust', 6, -6],
+  ['morale', 0, 100],
+  ['fame', 0, 400],
+  ['cond', 0, 100],
+  ['age', 18, 45],
+  ['injury', 0, 18],
+] as const;
+/** 능력치의 아래 · 위 한계(가장 약한 고교 선수 · 만점). */
+const ATTR_LIMITS = [30, 99] as const;
+/** 같은 단계(아마추어 · 프로) 리그의 가장 약한 · 강한 구단으로 옮긴다. */
+const leaguePushes = (): Bump[] =>
+  LEAGUES.flatMap((to) => {
+    const clubs = CLUBS.filter((c) => c.leagueId === to.id).sort((a, b) => a.str - b.str);
+    return [clubs[0], clubs.at(-1)].flatMap<Bump>((club) =>
+      club
+        ? (s) => {
+            if (!!to.amateur !== !!leagueOf(s.leagueId).amateur) return null;
+            const { leagueId, club: was } = s;
+            s.leagueId = to.id;
+            s.club = { ...club };
+            return () => {
+              s.leagueId = leagueId;
+              s.club = was;
+            };
+          }
+        : [],
+    );
+  });
+const pushes = (): Bump[] => [
+  ...LIMITS.flatMap(([k, a, b]) => [setStat(k, a), setStat(k, b)]),
+  ...ATTR_KEYS.flatMap((k) =>
+    ATTR_LIMITS.map<Bump>((to) => (s) => attrBump(k, to - s.attrs[k])(s)),
+  ),
+  // 조건이 OVR을 막는 이벤트(주전이 아닐 때만 등)는 한계까지 못 가므로 조금씩도 민다.
+  ...[10, 5, 2, 1].flatMap((d) => [attrBump(null, d), attrBump(null, -d)]),
+  ...leaguePushes(),
+  ...TRAITS.map<Bump>((t) => (s) => {
+    const v = s.trait;
+    s.trait = t.id;
+    return () => (s.trait = v);
+  }),
+  ...[1, 5].map<Bump>((years) => (s) => {
+    const c = s.contract;
+    if (!c) return null;
+    s.contract = { ...c, years };
+    return () => (s.contract = c);
+  }),
+  // 이번 시즌 평점(5.5 · 8.5).
+  ...[5.5, 8.5].map<Bump>((avg) => (s) => {
+    const was = s.season;
+    s.season = { ...was, apps: 10, ratingSum: avg * 10 };
+    return () => (s.season = was);
+  }),
+];
+
+/** 이벤트가 뜰 수 있는 상태에서 확률의 [최저, 최고]. 계산되는 상태가 없으면 null. */
+function rangeOf(
+  ev: EventDef,
+  p: (s: GameState) => number,
+  states: GameState[],
+  tries: Bump[],
+): [number, number] | null {
+  const can = (s: GameState) => {
+    try {
+      return ev.cond(s);
+    } catch {
+      return false;
+    }
+  };
+  const usable = states.filter((s) => !Number.isNaN(p(s)));
+  const met = usable.filter(can);
+  const pool = met.length ? met : usable;
+  if (!pool.length) return null;
+  const extreme = (dir: 1 | -1) => {
+    const s = pool.reduce((a, b) => (dir * (p(b) - p(a)) > 0 ? b : a));
+    let best = p(s);
+    const undos: (() => void)[] = [];
+    for (const push of tries) {
+      const undo = push(s);
+      if (!undo) continue;
+      const v = p(s);
+      if (dir * (v - best) >= 0 && (!met.length || can(s))) {
+        best = v;
+        undos.push(undo);
+      } else undo();
+    }
+    for (const undo of undos.reverse()) undo();
+    return best;
+  };
+  return [extreme(-1), extreme(1)];
+}
+
 function effect(p: (s: GameState) => number, states: GameState[], bump: Bump): number {
   let sum = 0;
   let n = 0;
@@ -283,21 +388,22 @@ function analyzeChoice(
   shown: Choice,
   idx: number,
   states: GameState[],
+  tries: Bump[],
 ): DexChoice {
   const label = labelOf(shown, states[0]!);
   if (!c.p)
     return { label, kind: isSafe(ev, c) ? 'safe' : 'sure', min: 100, max: 100, factors: [] };
   const raw = c.p;
   const p = safely((s: GameState) => choiceOdds(raw(s), ev.id, idx));
-  const values = states.map(p).filter((v) => !Number.isNaN(v));
-  if (!values.length) return { label, kind: 'odds', min: null, max: null, factors: [] };
+  const range = rangeOf(ev, p, states, tries);
+  if (!range) return { label, kind: 'odds', min: null, max: null, factors: [] };
   const pct = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 100);
   return {
     label,
     kind: 'odds',
     ...(c.mg && { mg: c.mg.kind }),
-    min: pct(Math.min(...values)),
-    max: pct(Math.max(...values)),
+    min: pct(range[0]),
+    max: pct(range[1]),
     factors: factorsOf(p, states.slice(0, FACTOR_SAMPLES)),
   };
 }
@@ -347,6 +453,7 @@ export function eventDex(): DexEntry[] {
     for (const ev of EVENTS) byTitle.set(ev.title, [...(byTitle.get(ev.title) ?? []), ev]);
     // 앞 단계가 없는 이벤트는 포지션별 상태를 함께 쓰고, 스토리 후속 단계는 따로 만든다(앞 단계가 상태를 바꾼다).
     const shared = new Map<string, GameState[]>();
+    const tries = pushes();
     return [...byTitle.values()].map((evs, i) => {
       const ev = evs.reduce((a, b) => (b.choices.length > a.choices.length ? b : a));
       const pos = posOf(ev);
@@ -374,7 +481,9 @@ export function eventDex(): DexEntry[] {
         pos,
         story,
         dependsOnPast,
-        choices: ev.choices.map((c, i) => analyzeChoice(ev, c, shown.choices[i] ?? c, i, states)),
+        choices: ev.choices.map((c, i) =>
+          analyzeChoice(ev, c, shown.choices[i] ?? c, i, states, tries),
+        ),
       };
     });
   });

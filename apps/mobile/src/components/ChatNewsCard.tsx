@@ -40,7 +40,7 @@ export function ChatNewsCard({
         padding: 10,
         borderWidth: 1,
         borderTopWidth: 3,
-        borderColor: c.line,
+        borderColor: 'transparent',
         borderTopColor: c.ink,
         borderRadius: RADIUS.md,
         backgroundColor: c.surface,
@@ -61,7 +61,7 @@ export function ChatNewsCard({
         </Txt>
         {side(news.away, true)}
       </View>
-      <Txt tone="accent" style={{ fontSize: 12 }}>{`${N.chatOpen} ›`}</Txt>
+      <Txt tone="tint" style={{ fontSize: 12 }}>{`${N.chatOpen} ›`}</Txt>
     </Press>
   );
 }

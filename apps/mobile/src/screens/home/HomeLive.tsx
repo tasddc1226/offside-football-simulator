@@ -158,8 +158,7 @@ export function HomeLive() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <LiveDot motionOK={motionOK} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="eyebrow">Live</Txt>
-              <Txt v="h2" accessibilityRole="header" style={{ fontSize: rem(FONT.title3) }}>
+              <Txt v="h2" accessibilityRole="header">
                 {L.title}
               </Txt>
             </View>

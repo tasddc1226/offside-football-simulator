@@ -45,7 +45,7 @@ export const shellInstall: Translation<ShellInstallMsgs> = {
   promoMoveTitleAny: 'Move to the app',
   promoMoveStep1: (p) => `Get OFFSIDE on ${p.stores.map(storeName).join(' or ')}.`,
   promoMoveStep2:
-    'Sign in with the same Google account on the app’s Owner screen to carry over your Hall of Fame and club records.',
+    'Sign in with the same Google account on the app’s My club screen to carry over your Hall of Fame and club records.',
   promoMoveStep3:
     'For a career in progress, copy the backup code below and paste it into Backup in the app’s Settings.',
 };

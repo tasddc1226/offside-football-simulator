@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BODY_LIMITS, bodyError, type Body } from '@offside/contracts/body';
 import { DETAIL_GROUP, SELECTABLE_DETAIL_POSITIONS } from '@offside/contracts/positions';
-import { ATTR_KEYS, LAST_PHASE, TRAITS, TYPES, type Pos } from './data.js';
+import { clubById } from './clubs.js';
+import { ATTR_KEYS, isJpSchool, LAST_PHASE, TRAITS, TYPES, type Pos } from './data.js';
 import { mainRole, ovr, ovrRole, roleChoices } from './attributes.js';
 import { newGame, resolveChoice } from './engine.js';
 import { nationOf } from './nation.js';
 import { eventById } from './events-data.js';
-import { endSeason } from './season.js';
+import { acceptOption, endSeason } from './season.js';
 import { playPhase } from './turn.js';
 import { createRng, getActiveRng, pick, ri, setActiveRng } from './rng.js';
 import {
@@ -426,5 +427,30 @@ describe('첫 시즌 국적 바꾸기 (T-11-918)', () => {
     expect(saved.nation).toBe('JP');
     expect(saved.flags.nationEdited).toBe(true);
     expect(nationBlock(saved)).toBe('used');
+  });
+});
+
+describe('T-11-1018 일본 고교', () => {
+  const B: Body = { h: 180, w: 74 };
+  it('일본 국적은 일본 고교에서 시작하고 상대도 일본 학교다. 능력치 · 전력 · 난수는 한국 학교와 같다', () => {
+    const o = setupOf(4, lcg(4));
+    const kr = make(o, B);
+    const seedKr = getActiveRng().getState();
+    const jp = make(o, B, '오른발', undefined, 'JP');
+    expect(getActiveRng().getState()).toEqual(seedKr);
+    expect(isJpSchool(jp.club.id)).toBe(true);
+    expect(isJpSchool(kr.club.id)).toBe(false);
+    expect(jp.club.str).toBe(kr.club.str);
+    expect(jp.attrs).toEqual(kr.attrs);
+    expect(jp.season.rivals).toEqual(kr.season.rivals);
+    expect(jp.season.opp!.every(isJpSchool)).toBe(true);
+    expect(jp.log.at(-1)!.text).not.toContain('유학');
+    expect(clubById(jp.club.id)?.name).toBe(jp.club.name);
+  });
+  it('진학하면 일본 대학으로 간다', () => {
+    const s = make(setupOf(4, lcg(4)), B, '오른발', undefined, 'JP');
+    acceptOption(s, { kind: 'uni', name: '', desc: '' });
+    expect(s.leagueId).toBe('uni');
+    expect(isJpSchool(s.club.id)).toBe(true);
   });
 });

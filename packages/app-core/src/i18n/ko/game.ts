@@ -4,11 +4,11 @@ import { ns } from '../core';
 const ko = {
   formerAway: '친정팀 첫 원정',
   menuLabel: '게임 메뉴',
+  seasonBar: (p: { y: string }) => `${p.y} 시즌`,
   tabSeason: '시즌',
   tabPlayer: '선수',
-  tabCareer: '커리어',
+  tabCareer: '기록',
   tabTrophy: '트로피',
-  tabHome: '홈',
   age: (p: { n: number }) => `${p.n}세`,
   salary: (p: { v: string }) => `연봉 ${p.v}`,
   amateur: '아마추어',

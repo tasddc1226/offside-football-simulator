@@ -2,6 +2,8 @@ import { RADIUS } from '@offside/app-core/design-tokens';
 import { LoginButtons } from './LoginButtons';
 import CupBracket from './CupBracket';
 import { scrollToView } from '../../ui/scroll';
+import { Chip } from '../../ui/ChipGroup';
+import { Tabs } from '../../ui/Tabs';
 import CupMatchStatus from './CupMatchStatus';
 import { TeamLive } from './TeamLive';
 import { cupLiveMatch, firstLive } from '@offside/app-core/teamLive';
@@ -75,9 +77,9 @@ function DivisionTabs({ state }: { state: CupState }) {
               paddingVertical: 8,
               paddingHorizontal: 10,
               borderRadius: RADIUS.md,
-              borderWidth: on ? 2 : 1,
-              borderColor: on ? c.accent : c.line,
-              backgroundColor: c.surface,
+              borderWidth: 1.5,
+              borderColor: on ? c.tint : 'transparent',
+              backgroundColor: on ? c.tintFill : c.surface,
             }}
           >
             <Txt bold numberOfLines={1}>
@@ -119,39 +121,6 @@ function Kv({ k, v }: { k: string; v: string }) {
         {v}
       </Txt>
     </View>
-  );
-}
-
-function ScheduleTab({
-  label,
-  active,
-  onPress,
-  chip = false,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-  chip?: boolean;
-}) {
-  const c = useColors();
-  return (
-    <Press
-      onPress={onPress}
-      accessibilityState={{ selected: active }}
-      style={{
-        minHeight: 48,
-        justifyContent: 'center',
-        paddingHorizontal: chip ? 10 : 0,
-        borderBottomWidth: chip ? 1 : 3,
-        borderWidth: chip ? 1 : 0,
-        borderColor: active ? c.accent : chip ? c.line : 'transparent',
-        borderRadius: chip ? 10 : 0,
-      }}
-    >
-      <Txt v="sm" bold={active} tone={active ? 'accent' : 'muted'}>
-        {label}
-      </Txt>
-    </Press>
   );
 }
 
@@ -281,7 +250,7 @@ function Standings({
                   >
                     <TeamLogo logo={team?.logo} name={team?.name ?? L.tbd} size={24} decorative />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Txt v="sm" bold={mine} tone={mine ? 'accent' : 'ink'}>
+                      <Txt v="sm" bold={mine} tone={mine ? 'tint' : 'ink'}>
                         {team?.name ?? L.tbd}
                       </Txt>
                       <Txt v="xs" tone="muted">
@@ -335,7 +304,7 @@ function MatchLine({
         v="sm"
         numberOfLines={1}
         bold={m.winnerTeamId === id && !!id}
-        tone={id && id === mineId ? 'accent' : 'ink'}
+        tone={id && id === mineId ? 'tint' : 'ink'}
         style={{ flexShrink: 1, textAlign: right ? 'right' : 'left' }}
       >
         {t?.name ?? L.tbd}
@@ -551,7 +520,6 @@ function CupMatchDetail({
   return (
     <Card gap={14} testID="cup-match-detail">
       <View>
-        <Txt v="eyebrow">Full time</Txt>
         <Txt v="h1" accessibilityRole="header">
           {info ? L.detailRound({ round: roundLabel(info.round), group: info.group }) : L.title}
         </Txt>
@@ -683,7 +651,7 @@ function Entrants({
             </Txt>
             <TeamLogo logo={t.logo} name={t.name} size={28} decorative />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="sm" bold tone={mine ? 'accent' : 'ink'} numberOfLines={1}>
+              <Txt v="sm" bold tone={mine ? 'tint' : 'ink'} numberOfLines={1}>
                 {t.name}
               </Txt>
               <Txt v="xs" tone="muted" numberOfLines={1}>
@@ -708,7 +676,6 @@ function CupBody({
   linked: boolean;
   accountId: string | null;
 }) {
-  const c = useColors();
   const { cup: data, me } = state;
   const {
     state: predictions,
@@ -899,21 +866,16 @@ function CupBody({
           <Txt v="xs" tone="muted">
             {L.matchOddsPending}
           </Txt>
-          <View style={{ flexDirection: 'row', gap: 16 }}>
-            {(
-              [
-                ['groups', L.secGroups],
-                ['knockout', L.secBracket],
-              ] as const
-            ).map(([tab, label]) => (
-              <ScheduleTab
-                key={tab}
-                label={label}
-                active={scheduleTab === tab}
-                onPress={() => setScheduleChoice(tab)}
-              />
-            ))}
-          </View>
+          <Tabs
+            tabs={[
+              { key: 'groups', label: L.secGroups },
+              { key: 'knockout', label: L.secBracket },
+            ]}
+            value={scheduleTab}
+            label={L.scheduleMatches}
+            onPick={setScheduleChoice}
+            testIDPrefix="cup-schedule"
+          />
           <View
             style={scheduleTab !== 'groups' ? { display: 'none' } : undefined}
             testID="cup-groups"
@@ -921,14 +883,13 @@ function CupBody({
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 6, paddingBottom: 8 }}
+              contentContainerStyle={{ gap: 6, paddingVertical: 8 }}
             >
               {groups.map((g) => (
-                <ScheduleTab
+                <Chip
                   key={g.no}
-                  chip
+                  on={selectedGroup === g.no}
                   label={`${L.groupName({ no: g.no })}${g.no === mineGroup ? ` · ${L.myGroup}` : ''}`}
-                  active={selectedGroup === g.no}
                   onPress={() => setGroupChoice(g.no)}
                 />
               ))}
@@ -997,41 +958,17 @@ function CupBody({
             testID="cup-bracket"
           >
             {koRounds.length ? (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  gap: 4,
-                  padding: 4,
-                  borderWidth: 1,
-                  borderColor: c.line,
-                  borderRadius: RADIUS.md,
-                  backgroundColor: c.bg,
-                  marginBottom: 10,
-                }}
-              >
-                {[false, true].map((list) => (
-                  <Press
-                    key={String(list)}
-                    onPress={() => setBracketList(list)}
-                    accessibilityState={{ selected: bracketList === list }}
-                    style={{
-                      flex: 1,
-                      minHeight: 44,
-                      padding: 8,
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      borderRadius: RADIUS.sm,
-                      borderWidth: 1,
-                      borderColor: bracketList === list ? c.line : 'transparent',
-                      backgroundColor: bracketList === list ? c.surface : 'transparent',
-                    }}
-                  >
-                    <Txt v="sm" bold tone={bracketList === list ? 'ink' : 'muted'}>
-                      {list ? L.bracketList : L.bracketView}
-                    </Txt>
-                  </Press>
-                ))}
-              </View>
+              <Tabs
+                tabs={[
+                  { key: 'tree', label: L.bracketView },
+                  { key: 'list', label: L.bracketList },
+                ]}
+                value={bracketList ? 'list' : 'tree'}
+                label={L.secBracket}
+                onPick={(k) => setBracketList(k === 'list')}
+                testIDPrefix="cup-bracket"
+                style={{ marginBottom: 10 }}
+              />
             ) : null}
             {koRounds.length ? (
               <View style={bracketList ? { display: 'none' } : undefined}>
@@ -1118,15 +1055,13 @@ export default function Cup() {
   const state = useCup(true, linked);
   return (
     <Screen>
-      <Topbar />
-      <View style={{ paddingHorizontal: 2, paddingTop: 4 }}>
-        <Txt v="eyebrow">Offside Cup</Txt>
-        <Txt v="h1" accessibilityRole="header" style={{ marginTop: 2 }}>
-          {state.cup
+      <Topbar
+        title={
+          state.cup
             ? L.fullTitle({ n: state.cup.cup.edition, d: divisionLabel(state.cup.cup.division) })
-            : L.title}
-        </Txt>
-      </View>
+            : L.title
+        }
+      />
       <DivisionTabs state={state} />
       <CupBody
         key={`${state.cup?.cup.id ?? 'loading'}:${linked ? acct.id : 'guest'}`}

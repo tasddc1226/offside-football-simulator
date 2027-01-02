@@ -55,8 +55,13 @@ test('배경음악: 게임 탭과 하단 메뉴를 오가도 이어서 틀고, �
   await page.locator('[data-tab="player"]').click();
   await page.locator('[data-act="home"]').click();
   const nav = page.getByRole('navigation', { name: '메인 메뉴' });
-  for (const menu of ['소식', '내 구단', '설정']) {
-    await nav.getByRole('button', { name: menu }).click();
+  const ground = page.locator('.ground');
+  for (const [where, menu] of [
+    [ground, '소식'],
+    [nav, '내 구단'],
+    [ground, '설정'],
+  ] as const) {
+    await where.getByRole('button', { name: menu }).click();
     await expect(page.locator('[data-act="bgm"]')).toHaveAttribute('aria-checked', 'true');
     expect(await audio(page)).toEqual(playing);
   }
@@ -70,7 +75,7 @@ test('배경음악: 게임 탭과 하단 메뉴를 오가도 이어서 틀고, �
   await expect.poll(() => audio(page)).toEqual({ main: 'playing', records: 'paused' });
 
   // 설정의 스위치도 같은 값이다.
-  await nav.getByRole('button', { name: '설정' }).click();
+  await ground.getByRole('button', { name: '설정' }).click();
   const setting = page.locator('[data-setting="bgm"]');
   await expect(setting).toHaveAttribute('aria-checked', 'true');
   // 음량 슬라이더는 틀고 있는 음악에 바로 반영된다(기본 70% → 0.35, 40% → 0.2).
@@ -105,7 +110,7 @@ test('배경음악: 음량을 페이지에서 못 바꾸는 기기(아이폰)는
   const nav = page.getByRole('navigation', { name: '메인 메뉴' });
   await nav.getByRole('button', { name: '기록실' }).click();
   expect(await audio(page)).toEqual({ main: 'paused', records: 'playing' });
-  await nav.getByRole('button', { name: '설정' }).click();
+  await page.locator('.ground').getByRole('button', { name: '설정' }).click();
   await expect(page.locator('[data-setting="bgm-volume"]')).toHaveCount(0);
   await expect(page.locator('[data-setting="bgm-volume-note"]')).toHaveText(
     '이 기기에서는 배경음악 음량을 기기 음량 버튼으로 조절해요.',

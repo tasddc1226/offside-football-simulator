@@ -2,7 +2,6 @@
 import { ns } from '../core';
 
 const ko = {
-  eyebrow: 'Club funds',
   title: '구단 자금 내역',
   balance: '지금 구단 자금',
   income: '들어온 자금',

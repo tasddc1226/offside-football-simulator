@@ -5,6 +5,8 @@
 // 몸 관리는 "이번 시즌 하락 폭을 확실히 줄임", 전성기 연장은 "하락 시작을 확률로 늦춤"이라 같이 쓸 수 있다.
 // 판정은 게임 RNG를 행동할 때 한 번만 쓴다 — 시도하지 않은 커리어는 결과가 예전과 같다(golden.test.ts).
 // 자금이 모자란 시즌엔 앱에서 보상형 광고를 끝까지 보면 자금 없이 한 번 시도한다(커리어 합계 BAL.primeAdTotal번, 확률 규칙은 같다).
+// T-11-1018 이번 시즌의 한 번을 쓴 뒤에도 같은 횟수 안에서 광고(광고 제거 구매자는 바로)로 더 시도한다. 전엔 자금이 넉넉한
+// 선수는 광고 기회를 한 번도 쓸 수 없었다(건의함). 커리어 합계는 그대로다.
 import { BAL } from './balance.js';
 import { peakEndAge } from './care.js';
 import { rnd } from './rng.js';
@@ -69,9 +71,10 @@ export function primeStatus(s: GameState): PrimeStatus {
   return 'ready';
 }
 
-/** 광고로 지금 시도할 수 있는 남은 횟수 — 자금이 모자란 시즌에만, 아니면 0. */
+/** 광고로 지금 시도할 수 있는 남은 횟수 — 자금이 모자라거나 이번 시즌의 한 번을 쓴 뒤에만, 아니면 0. */
 export function primeAdLeft(s: GameState): number {
-  if (primeStatus(s) !== 'short') return 0;
+  const st = primeStatus(s);
+  if (st !== 'short' && st !== 'done') return 0;
   const used = primeState(s).log.filter((x) => x.ad).length;
   return Math.max(0, BAL.primeAdTotal - used);
 }
@@ -88,7 +91,7 @@ export interface PrimeResult {
   peak: number;
 }
 
-/** 시도한다. 시도할 수 없으면 null(상태를 바꾸지 않는다). pay 'ad'는 자금이 모자란 시즌에 광고로 한 번(primeAdLeft). */
+/** 시도한다. 시도할 수 없으면 null(상태를 바꾸지 않는다). pay 'ad'는 자금이 모자라거나 이번 시즌을 쓴 뒤 광고로(primeAdLeft). */
 export function tryPrime(s: GameState, pay: 'money' | 'ad' = 'money'): PrimeResult | null {
   const ad = pay === 'ad';
   if (ad ? primeAdLeft(s) <= 0 : primeStatus(s) !== 'ready') return null;

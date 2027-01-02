@@ -36,7 +36,7 @@ import { saveKey } from '@offside/game/storage';
 
 {#if earned.length > 1 || earned.some((x) => x.d.id === WALL_OF_HONOR_TITLE_ID)}
   <section class="card stack" data-legend-titles>
-    <div><div class="eyebrow">Titles</div><h2>{L.mainTitle}</h2></div>
+    <div><h2>{L.mainTitle}</h2></div>
     <p class="title-main">
       {#if current}<TitleTag name={current.name} rarity={current.rarity} />{:else}<span class="muted">{L.none}</span>{/if}
     </p>

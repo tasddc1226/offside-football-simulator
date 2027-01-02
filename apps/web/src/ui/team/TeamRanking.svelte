@@ -305,8 +305,8 @@
   }
   /* T-11-441 내 팀 줄 */
   .team-standings-list > li.mine {
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-    border-radius: 8px;
+    background: var(--tint-fill);
+    border-radius: var(--radius-sm);
   }
   .rank-jump {
     margin: 0 0 12px;

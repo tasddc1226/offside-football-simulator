@@ -1,3 +1,4 @@
+import { RADIUS } from '@offside/app-core/design-tokens';
 import forward from '../../assets/images/forward.png';
 import pixel from '../../assets/images/forward-pixel.png';
 import { useState, useEffect } from 'react';
@@ -21,7 +22,7 @@ export function PortraitExample({ onPress }: { onPress: () => void }) {
         backgroundColor: '#143727',
         borderColor: '#39765f',
         borderWidth: 1,
-        borderRadius: 14,
+        borderRadius: RADIUS.md,
         padding: 12,
         flexDirection: 'row',
         flexWrap: 'wrap',
@@ -30,9 +31,9 @@ export function PortraitExample({ onPress }: { onPress: () => void }) {
       }}
     >
       <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-        <Image source={forward} style={{ width: 46, height: 46, borderRadius: 10 }} />
+        <Image source={forward} style={{ width: 46, height: 46, borderRadius: RADIUS.sm }} />
         <Txt style={{ color: '#ffd477' }}>→</Txt>
-        <Image source={pixel} style={{ width: 46, height: 46, borderRadius: 10 }} />
+        <Image source={pixel} style={{ width: 46, height: 46, borderRadius: RADIUS.sm }} />
       </View>
       <View style={{ flexGrow: 1, flexBasis: 132, gap: 4 }}>
         <Txt bold style={{ color: '#f4fff9' }}>

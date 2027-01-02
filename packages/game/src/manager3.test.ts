@@ -6,6 +6,7 @@ import {
   M3_ATTRS,
   M3_BLOCKS,
   M3_LICENSE_CAP,
+  M3_MAX_AGE,
   M3_MAX_SEASONS,
   acceptOffer,
   answerEvent,
@@ -224,11 +225,11 @@ describe('감독 커리어 3 진행', () => {
     expect(specials3(with_({ atk: 60, youth: 50 }, { '4-3-3': 60 }, 8))).toEqual(['wing', 'youth']);
   });
 
-  it('은퇴를 고르지 않으면 20시즌 · 65세에 끝난다', () => {
+  it('은퇴를 고르지 않으면 25시즌 · 70세에 끝난다', () => {
     const s = run(fresh(3), 999);
     expect(s.phase).toBe('done');
     expect(s.season <= M3_MAX_SEASONS).toBe(true);
-    expect(s.season === M3_MAX_SEASONS || s.age >= 65).toBe(true);
+    expect(s.season === M3_MAX_SEASONS || s.age >= M3_MAX_AGE).toBe(true);
   });
 
   it('같은 시드 · 같은 선택이면 결과가 같다', () => {

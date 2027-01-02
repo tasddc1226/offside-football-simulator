@@ -84,7 +84,6 @@
 <section class="card settings-card">
   <button class="settings-row settings-trigger" aria-expanded={open} aria-controls="settings-names" data-settings-open="names" onclick={() => (open = !open)}>
     <span class="settings-label">
-      <small class="eyebrow">Name settings</small>
       <strong>{T.title}</strong>
     </span>
     <i class="settings-chev" aria-hidden="true">▼</i>
@@ -151,7 +150,7 @@
   .name-tab {
     min-height: 40px;
     padding: 0 14px;
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background: var(--surface-2);
     color: var(--ink);
@@ -159,9 +158,9 @@
     font-weight: 600;
   }
   .name-tab[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-ink);
+    border-color: var(--tint);
+    background: var(--tint);
+    color: var(--on-tint);
   }
   .name-search {
     width: 100%;

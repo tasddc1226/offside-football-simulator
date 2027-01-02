@@ -105,7 +105,7 @@ export function MarketFind({
         numberOfLines={1}
         style={{
           flexShrink: 1,
-          color: on || strong ? c.accentText : c.ink,
+          color: on || strong ? c.tint : c.ink,
           fontWeight: on || strong ? '700' : '400',
         }}
       >
@@ -118,7 +118,7 @@ export function MarketFind({
           marginLeft: 'auto',
           fontFamily: DISPLAY[600],
           fontSize: rem(FONT.label),
-          color: on || strong ? c.accentText : c.muted,
+          color: on || strong ? c.tint : c.muted,
         }}
       >
         {fmt(x.n)}
@@ -137,7 +137,7 @@ export function MarketFind({
           hitSlop={8}
           onPress={() => pick(clear.next)}
         >
-          <Txt tone="accent" style={small}>
+          <Txt tone="tint" style={small}>
             {clear.label}
           </Txt>
         </Press>
@@ -173,8 +173,8 @@ export function MarketFind({
           accessibilityLabel={L.findTitle}
           style={{
             height: '88%',
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
+            borderTopLeftRadius: RADIUS.xl,
+            borderTopRightRadius: RADIUS.xl,
             overflow: 'hidden',
             backgroundColor: c.surface,
             paddingTop: 12,
@@ -240,7 +240,7 @@ export function MarketFind({
               paddingHorizontal: 14,
               borderRadius: RADIUS.md,
               borderWidth: 1,
-              borderColor: c.line,
+              borderColor: 'transparent',
               backgroundColor: c.bg,
             }}
           >
@@ -350,14 +350,14 @@ export function MarketFind({
                           paddingHorizontal: 12,
                           borderRadius: RADIUS.pill,
                           borderWidth: 1,
-                          borderColor: on ? c.ink : c.line,
-                          backgroundColor: on ? c.ink : c.bg,
+                          borderColor: on ? c.tint : 'transparent',
+                          backgroundColor: on ? c.tint : c.fill,
                         }}
                       >
                         <Txt
                           style={{
                             fontSize: rem(FONT.label),
-                            color: on ? c.surface : c.ink,
+                            color: on ? c.onTint : c.ink,
                             fontWeight: on ? '600' : '400',
                           }}
                         >
@@ -368,7 +368,7 @@ export function MarketFind({
                           style={{
                             fontFamily: DISPLAY[600],
                             fontSize: rem(FONT.label),
-                            color: on ? c.surface : c.muted,
+                            color: on ? c.onTint : c.muted,
                           }}
                         >
                           {fmt(x.n)}

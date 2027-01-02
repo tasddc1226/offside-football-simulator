@@ -182,7 +182,8 @@ const ko = {
   fastBtn: '빠른 진행',
   fastLead:
     '이야기 · 이적시장 · 시즌 결산이 나올 때까지 지금 지시로 이어서 치러요. 결과는 직접 진행할 때와 같아요.',
-  fastLocked: '빠른 진행은 클럽 멤버십 혜택이에요. 구단주 화면의 클럽 멤버십에서 가입할 수 있어요.',
+  fastLocked:
+    '빠른 진행은 클럽 멤버십 혜택이에요. 내 구단 화면의 클럽 멤버십에서 가입할 수 있어요.',
   fastDone: (p: { n: number; w: number; d: number; l: number }) =>
     `${p.n}구간을 치렀어요. ${p.w}승 ${p.d}무 ${p.l}패예요.`,
   fastStop_event: '선택지 이야기가 나와서 멈췄어요.',
@@ -395,7 +396,7 @@ const ko = {
   retire: '은퇴하기',
   retireConfirm: '감독 커리어를 여기서 마칠까요? 감독 카드가 만들어지고 되돌릴 수 없어요.',
   retireMinNote: (p: { n: number }) => `${p.n}시즌을 마치면 은퇴할 수 있어요.`,
-  forcedEnd: '20시즌 또는 65세가 되면 커리어가 끝나요.',
+  forcedEnd: '25시즌 또는 70세가 되면 커리어가 끝나요. 성장 점수는 20시즌까지 받아요.',
   // 감독 카드
   cardHeading: '감독 카드',
   cardSeasons: (p: { n: number }) => `${p.n}시즌`,

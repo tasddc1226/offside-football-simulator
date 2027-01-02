@@ -81,7 +81,7 @@
             {#if owner.tier}<span class="op-crest" title={tierTitle(owner.tier)} data-owner-crest={owner.tier.tier}><GradeEmblem id={owner.tier.tier} size={30} /></span>{/if}
           </span>
           <div class="op-who">
-            <span class="eyebrow op-eyebrow">{['Owner profile', owner.tier ? tierTitle(owner.tier) : null, mine ? L.mine : null].filter(Boolean).join(' · ')}</span>
+            <span class="eyebrow op-eyebrow">{[owner.tier ? tierTitle(owner.tier) : null, mine ? L.mine : null].filter(Boolean).join(' · ')}</span>
             <h1>{owner.nickname ?? L.noNickname}</h1>
             {#if owner.title}<TitleBadge title={owner.title} />{/if}
             <SupporterBadge tier={owner.supporter} data-owner-supporter />
@@ -128,14 +128,12 @@
         <CupHonors honors={owner.cupHonors} />
       {:else}
         <section class="card stack" style="gap:6px">
-          <div class="eyebrow">Offside Cup</div>
           <p class="empty">{L.trophiesEmpty}</p>
         </section>
       {/if}
 
       <section class="card stack" style="gap:10px" data-owner-seasons>
         <div>
-          <div class="eyebrow">Seasons</div>
           <h2>{L.seasons}</h2>
         </div>
         {#if owner.seasons.length}
@@ -182,7 +180,7 @@
   .op-row {display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:10px 14px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer;}
   .op-row + .op-row {border-top:1px solid var(--line);}
   .op-row:hover {background:color-mix(in srgb, currentColor 6%, transparent);}
-  .op-row:focus-visible {outline:2px solid var(--accent); outline-offset:-2px;}
+  .op-row:focus-visible {outline:2px solid var(--tint); outline-offset:-2px;}
   .op-row-text {display:flex; flex-direction:column; min-width:0; flex:1;}
   .op-row-text b {overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .op-go {color:var(--muted); font-size:20px; line-height:1;}
@@ -191,5 +189,5 @@
   .op-table td {padding:8px 4px; border-top:1px solid var(--line);}
   .op-table .num {text-align:right; font-variant-numeric:tabular-nums;}
   .op-team-cell {max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .op-live {margin-left:6px; font-size:10px;}
+  .op-live {margin-left:6px; font-size:11px;}
 </style>

@@ -136,7 +136,7 @@
 </div>
 <style>
 .book{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;scroll-margin-top:110px;overflow-wrap:anywhere;font-size:var(--fs-body2)}
-button,select{min-height:44px}select{background:var(--surface-2);border:1px solid var(--line);font:inherit;color:inherit;border-radius:12px;padding:8px;max-width:100%}
+button,select{min-height:44px}select{background:var(--surface-2);border:1px solid transparent;font:inherit;color:inherit;border-radius: var(--radius-sm);padding:8px;max-width:100%}
 p,h3{margin:0;line-height:1.5}
 .entry,.pages{display:flex;align-items:center;gap:10px}
 .entry{width:100%;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}
@@ -145,21 +145,21 @@ small{display:block;color:var(--muted);margin-top:3px}.pages{justify-content:spa
 
 label.split select{width:55%}.split,.feature,.grid>span{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .split>b:last-child{flex-shrink:0;font-variant-numeric:tabular-nums}
-.hero{padding:16px;border-radius:16px;display:grid;gap:14px;background:radial-gradient(circle at 84% 53%,#25765780,transparent 40%),repeating-linear-gradient(115deg,#ffffff04 0 18px,transparent 18px 38px),linear-gradient(135deg,#114735,#08211b);color:#fff;border:1px solid #bd994e}
+.hero{padding:16px;border-radius: var(--radius-md);display:grid;gap:14px;background:radial-gradient(circle at 84% 53%,#25765780,transparent 40%),repeating-linear-gradient(115deg,#ffffff04 0 18px,transparent 18px 38px),linear-gradient(135deg,#114735,#08211b);color:#fff;border:1px solid #bd994e}
 .hero>.split:first-child{color:#ffdb82;font-size:13px}.hero>.split:first-child b:first-child{letter-spacing:2px;font-style:italic}
 .hero strong{font:700 48px var(--display);color:#ffdc78}
 .feature h3{font-size:18px}.feature :global(svg){flex-shrink:0;width:35%;height:auto;max-width:116px}
 .title{color:#ffdc78;font-weight:700}.foot{border-top:1px solid #ffffff38;padding-top:11px;font-size:12px}
 .awards{display:grid;gap:10px;padding-block:8px 16px;border-bottom:1px solid var(--line)}
 .badges{display:flex;flex-wrap:wrap;gap:6px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:6px}
-.badges span,.grid>span,.season{background:var(--surface-2);padding:8px;border-radius:8px;font-size:var(--fs-caption)}
+.badges span,.grid>span,.season{background:var(--surface-2);padding:8px;border-radius: var(--radius-sm);font-size:var(--fs-caption)}
 .grid>span span{flex:1}.grid>span>*{min-width:0}.grid>span b{flex-shrink:0}
 span.earned{background:#154634;color:#ffdf91}.season{font-weight:bold;margin-top:12px}
 span.next{box-shadow:inset 0 0 0 1px #b5893b}
 .rn-progress{height:7px;background:var(--line);border-radius:5px;overflow:hidden}
 .rn-progress div{background:linear-gradient(90deg,#cb8933,#ffda75);height:100%;border-radius:5px}
 .rank{width:32px;height:32px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
-.owner{padding:10px 8px}.owner.podium{border:1px solid color-mix(in srgb,var(--medal) 44%,var(--line));background:linear-gradient(110deg,color-mix(in srgb,var(--medal) 13%,var(--surface)),var(--surface));border-radius:12px;margin-bottom:7px}
+.owner{padding:10px 8px}.owner.podium{border:1px solid color-mix(in srgb,var(--medal) 44%,var(--line));background:linear-gradient(110deg,color-mix(in srgb,var(--medal) 13%,var(--surface)),var(--surface));border-radius: var(--radius-sm);margin-bottom:7px}
 .podium .rank{border-radius:50%;background:var(--medal);color:#312315;box-shadow:inset 0 0 0 2px #0002,inset 0 0 0 4px #fff5}
 .score{text-align:right;max-width:32%}.score b{font:700 22px var(--display)}.score small{margin:0}
 .empty-cup{text-align:center;order:-1}

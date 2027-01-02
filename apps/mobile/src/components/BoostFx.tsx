@@ -103,7 +103,7 @@ export function BoostFx({ out, onDone }: { out: BoostOutcome; onDone: () => void
             transform: [{ translateX: shake }],
           }}
         >
-          <Txt v="eyebrow">{out.eyebrow ?? 'Potential'}</Txt>
+          {out.eyebrow ? <Txt v="eyebrow">{out.eyebrow}</Txt> : null}
           <View style={{ flexDirection: 'row', gap: 10 }} accessible={false}>
             {Array.from({ length: out.max }, (_, i) => {
               const on = i < lit;

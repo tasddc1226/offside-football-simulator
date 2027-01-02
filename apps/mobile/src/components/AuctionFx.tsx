@@ -91,7 +91,6 @@ export function AuctionFx({ out, onDone }: { out: AuctionOutcome; onDone: () => 
             gap: 10,
           }}
         >
-          <Txt v="eyebrow">Auction</Txt>
           <View style={{ height: 104, alignItems: 'center', justifyContent: 'center' }}>
             {!done ? (
               <Animated.View style={{ width: 72, gap: 3, transform: [{ rotate }] }}>

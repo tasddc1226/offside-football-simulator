@@ -50,6 +50,7 @@ export const gTraining: Translation<GTrainingMsgs> = {
   investSaveMoney: '節省資金',
   investMedicalInjury: (p) => `傷停缺陣 −${p.games}場`,
   investShort: '資金不足',
+  investTiny: '幾乎不成長',
   helpInvestNone: '這段期間不花費資金。',
   helpInvestMedical: (p) => `專屬醫療團隊管理身體。狀態提升，若在傷停中，可提早${p.games}場復出。`,
   helpInvestMental: '與運動心理專家諮詢。士氣越高，比賽表現與成長越好。',
@@ -57,5 +58,6 @@ export const gTraining: Translation<GTrainingMsgs> = {
   helpInvestBest: (p) => `進一步磨練最高的核心能力值（${p.attr}）。`,
   helpInvestGain: (p) => `與訓練分開計算，約提升一次能力值訓練的${p.pct}%。`,
   helpInvestLopsided: (p) => `比其他能力值領先太多，成長減少${p.pct}%。`,
+  helpInvestTiny: '目前特訓一次只提升 0.1 左右。資金用在潛力強化或身體管理會更有效。',
   helpInvestSkip: '資金不足時會跳過投資，改為「不投資」。',
 };

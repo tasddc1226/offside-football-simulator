@@ -3,7 +3,7 @@
 exports[`게임 특성화 (T-11-044) > endSeason — 시즌 정산(seasonAwards·natSeasonEnd·milSeasonEnd 포함) 1`] = `
 {
   "대표팀": {
-    "hash": "2d1ef4f38f8ffb46",
+    "hash": "68993273bf633b30",
     "n": 178,
   },
   "병역": {
@@ -34,7 +34,7 @@ exports[`게임 특성화 (T-11-044) > market·acceptOption — 시장 선택지
       "n": 178,
     },
     "options": {
-      "hash": "4c1ed3d156921fe5",
+      "hash": "71f0e4adee97fb8c",
       "n": 178,
     },
   },
@@ -44,7 +44,7 @@ exports[`게임 특성화 (T-11-044) > market·acceptOption — 시장 선택지
       "n": 178,
     },
     "options": {
-      "hash": "6e56c30bae965954",
+      "hash": "cb0ca3c9ecc06771",
       "n": 178,
     },
   },

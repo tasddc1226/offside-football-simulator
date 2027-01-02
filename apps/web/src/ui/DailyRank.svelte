@@ -61,7 +61,6 @@
 
 <section class="card stack" style="gap:12px" data-daily-rank>
   <div>
-    <div class="eyebrow">Daily</div>
     <h2>{L.dailyTitle}</h2>
   </div>
   <p class="muted fs-sm dr-p">{L.dailyLead}</p>

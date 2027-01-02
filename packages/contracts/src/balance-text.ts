@@ -127,7 +127,7 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'growth',
     label: '커리어당 광고 연장 횟수', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
     // i18n-ignore 운영 도구 설명
-    desc: '자금이 모자란 시즌에 광고로 전성기 연장을 시도하는 횟수(커리어 전체). 0이면 없다',
+    desc: '자금이 모자라거나 이번 시즌 도전을 쓴 뒤 광고로 전성기 연장을 시도하는 횟수(커리어 전체). 0이면 없다',
   },
   auctionCost: {
     group: 'growth',
@@ -280,6 +280,11 @@ export const BALANCE_TEXT: Record<BalanceKey, BalanceKnobText> = {
     group: 'military',
     label: '상무 기본 합격률',
     desc: 'OVR 63 · 명성 30 기준 상무 합격률(리그·나이 보정 전)',
+  },
+  sangmuSureOvr: {
+    group: 'military',
+    label: '상무 확정 합격 OVR', // i18n-ignore 운영 도구 이름(ko balanceKeys와 같아야 한다)
+    desc: 'OVR이 이 값 이상이면 상무에 반드시 합격한다. 100이면 끈다', // i18n-ignore 운영 도구 설명
   },
   marketReleaseRate: {
     group: 'market',

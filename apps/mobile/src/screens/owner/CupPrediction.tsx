@@ -139,7 +139,7 @@ export function CupPrediction({
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {choices.map((k) => {
               const selected = mine?.pick === k;
-              const ink = selected ? c.accentInk : c.ink;
+              const ink = selected ? c.onTint : c.ink;
               return (
                 <Press
                   key={k}
@@ -157,9 +157,9 @@ export function CupPrediction({
                     gap: 10,
                     padding: 10,
                     borderWidth: 1,
-                    borderColor: selected ? c.accent : c.line,
+                    borderColor: selected ? c.tint : c.line,
                     borderRadius: RADIUS.md,
-                    backgroundColor: selected ? c.accent : c.surface2,
+                    backgroundColor: selected ? c.tint : c.surface2,
                   }}
                 >
                   <View
@@ -187,7 +187,7 @@ export function CupPrediction({
                       }}
                     >
                       {selected ? (
-                        <Txt style={{ fontSize: 10, lineHeight: 12, color: c.accent }}>✓</Txt>
+                        <Txt style={{ fontSize: 10, lineHeight: 12, color: c.tint }}>✓</Txt>
                       ) : null}
                     </View>
                   </View>

@@ -141,3 +141,41 @@ export const closeDaily = (page: Page): Promise<unknown> =>
       }),
     ),
   );
+
+/**
+ * T-11-1016 새 화면의 디자인 점검(docs/operations/design-system.md). 화면이 다 뜬 뒤 부른다.
+ * 320 · 1180px에서 가로로 넘치지 않고, 화면 이름(h1)은 하나, 금색 큰 버튼은 하나 이하, 버튼의 누르는 높이는 44px 이상(칩 · 탭은 그린 높이 36)인지 본다.
+ */
+export async function expectDesign(page: Page): Promise<void> {
+  const size = page.viewportSize();
+  for (const width of [320, 1180]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth), {
+        message: `${width}px에서 가로로 넘친다`,
+      })
+      .toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 360, height: 780 });
+  const found = await page.evaluate(() => {
+    const shown = (sel: string) =>
+      [...document.querySelectorAll<HTMLElement>(sel)].filter((el) => el.checkVisibility());
+    const name = (el: HTMLElement) =>
+      `${el.className || el.tagName} "${(el.innerText || el.ariaLabel || '').trim().slice(0, 20)}"`;
+    return {
+      h1: shown('main h1').length,
+      gold: shown('main :is(.btn-primary, .btn-accent):not(.btn-sm)').map(name),
+      small: shown('main :is(.btn, .opt, .glass-group button, .lr)')
+        .filter((el) => el.getBoundingClientRect().height < 43.5)
+        .map((el) => `${name(el)} ${Math.round(el.getBoundingClientRect().height)}`),
+      // 칩은 36, 탭은 38로 그리고 ::after가 누르는 자리를 44로 넓힌다.
+      chips: shown('main :is(.hof-sort, .hof-tabs button)')
+        .filter((el) => el.getBoundingClientRect().height < 35.5)
+        .map(name),
+    };
+  });
+  if (size) await page.setViewportSize(size);
+  expect(found.h1, '화면 이름(h1)은 하나').toBe(1);
+  expect(found.gold.length, `금색 큰 버튼은 하나: ${found.gold.join(', ')}`).toBeLessThanOrEqual(1);
+  expect([...found.small, ...found.chips], '누르는 자리가 작은 버튼').toEqual([]);
+}

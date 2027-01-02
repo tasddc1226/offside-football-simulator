@@ -17,7 +17,7 @@
 </script>
 
 <section class="card stack">
-  <div><div class="eyebrow">Hall of Fame</div><h2>{L.publishTitle}</h2></div>
+  <div><h2>{L.publishTitle}</h2></div>
   <p class="muted fs-sm">
     {L.publishBefore} <b>{on ? L.publishNamed({ name: h.name }) : L.publishAnon}</b> {L.publishAfter}
     {#if !on && !blocked}{L.publishHint}{/if}

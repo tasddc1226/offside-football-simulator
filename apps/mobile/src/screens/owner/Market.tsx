@@ -94,7 +94,7 @@ import { toast } from '../../game/host';
 import { useColors } from '../../theme/useColors';
 
 import { DISPLAY, rem } from '../../theme/type';
-import { ActionBar, Btn, Press, Screen, Tabs, Topbar, Txt } from '../../ui';
+import { ActionBar, Btn, Press, Screen, Tabs, GroundFigure, Topbar, Txt } from '../../ui';
 import { useOnPull } from '../../ui/refresh';
 import { PlayerCard } from '../../components/PlayerCard';
 import { LoginButtons } from './LoginButtons';
@@ -293,7 +293,7 @@ export default function Market() {
       onPress={() => void run(() => setCardLock(p.careerId, false), MARKET_TOAST.unlocked)}
       style={{ minHeight: 32, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Txt style={{ fontSize: rem(FONT.caption), fontWeight: '600', color: c.accentText }}>
+      <Txt style={{ fontSize: rem(FONT.caption), fontWeight: '600', color: c.tint }}>
         {L.playerUnlock}
       </Txt>
     </Press>
@@ -349,7 +349,7 @@ export default function Market() {
                       style={{
                         fontFamily: DISPLAY[700],
                         fontSize: rem(FONT.title1),
-                        color: c.accentText,
+                        color: c.tint,
                       }}
                     >
                       {`+${fundsText(pickedAmount)}`}
@@ -375,100 +375,71 @@ export default function Market() {
           </>
         }
       >
-        <Topbar />
-
-        {/* 초록 머리 — 구단 자금 · 자금 만들기 · 요약 셋 */}
-        <View
-          testID="market-funds"
-          style={{ gap: 12, padding: 16, borderRadius: RADIUS.lg, backgroundColor: c.pitch }}
+        {/* 머리 — 오른쪽에 구단 자금, 아래에 요약 셋 · 자금 만들기 */}
+        <Topbar
+          title={L.title}
+          side={<GroundFigure label={L.funds} value={me ? fundsText(me.balance) : '–'} />}
         >
-          <View>
-            <Txt v="eyebrow" style={{ color: c.onPitch, opacity: 0.75 }}>
-              Transfer market
-            </Txt>
-            <Txt v="h1" accessibilityRole="header" style={{ color: c.onPitch, marginTop: 2 }}>
-              {L.title}
-            </Txt>
-          </View>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
-              gap: 12,
-              paddingVertical: 12,
-              paddingHorizontal: 14,
-              borderRadius: RADIUS.md,
-              borderWidth: 1,
-              borderColor: 'rgba(255,255,255,0.16)',
-              backgroundColor: 'rgba(255,255,255,0.08)',
-            }}
-          >
-            <View accessible style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Txt style={{ ...tiny, color: c.onPitch, opacity: 0.8 }}>{L.funds}</Txt>
-              <Txt style={{ fontFamily: DISPLAY[700], fontSize: rem(1.875), color: c.pitchAccent }}>
-                {me ? fundsText(me.balance) : '–'}
+          <View testID="market-funds" style={{ gap: 10, marginTop: 12 }}>
+            {me ? (
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {[
+                  [L.statClubValue, fmtValue(me.clubValue)],
+                  [L.statBuysToday, String(me.boughtToday)],
+                  [L.statListed, String(me.listings.length)],
+                ].map(([k, v]) => (
+                  <View
+                    key={k}
+                    accessible
+                    accessibilityLabel={`${k} ${v}`}
+                    style={{
+                      ...glass,
+                      flex: 1,
+                      minWidth: 0,
+                      paddingVertical: 8,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Txt style={{ fontSize: rem(FONT.caption2), color: c.onPitch, opacity: 0.8 }}>
+                      {k}
+                    </Txt>
+                    <Txt
+                      style={{
+                        fontFamily: DISPLAY[700],
+                        fontSize: rem(FONT.title3),
+                        color: c.onPitch,
+                      }}
+                    >
+                      {v}
+                    </Txt>
+                  </View>
+                ))}
+              </View>
+            ) : guest ? (
+              <Txt
+                testID="market-guest-note"
+                style={{ fontSize: rem(FONT.label), color: c.onPitch, opacity: 0.85 }}
+              >
+                {L.guestHero}
               </Txt>
-            </View>
-            {/* T-11-895b 초록 머리 위라 금색은 pitchAccent, 모양은 작은 금색 버튼(웹 .btn-accent.btn-sm) 그대로. */}
+            ) : meFailed ? (
+              <Txt style={{ fontSize: rem(FONT.label), color: c.onPitch, opacity: 0.85 }}>
+                {meFailed}
+              </Txt>
+            ) : null}
             <Btn
               testID="market-open-release"
-              kind="accent"
               sm
               accessibilityState={{ selected: view === 'release' }}
               onPress={() => open('release')}
-              style={{ backgroundColor: c.pitchAccent, borderColor: c.pitchAccent }}
+              style={{ alignSelf: 'flex-start', backgroundColor: c.pitch2 }}
             >
-              {L.makeFunds}
+              <Txt bold style={{ fontSize: rem(FONT.body2), color: c.onPitch }}>
+                {L.makeFunds}
+              </Txt>
             </Btn>
           </View>
-          {me ? (
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              {[
-                [L.statClubValue, fmtValue(me.clubValue)],
-                [L.statBuysToday, String(me.boughtToday)],
-                [L.statListed, String(me.listings.length)],
-              ].map(([k, v]) => (
-                <View
-                  key={k}
-                  accessible
-                  accessibilityLabel={`${k} ${v}`}
-                  style={{
-                    ...glass,
-                    flex: 1,
-                    minWidth: 0,
-                    paddingVertical: 8,
-                    alignItems: 'center',
-                  }}
-                >
-                  <Txt style={{ fontSize: rem(FONT.caption2), color: c.onPitch, opacity: 0.8 }}>
-                    {k}
-                  </Txt>
-                  <Txt
-                    style={{
-                      fontFamily: DISPLAY[700],
-                      fontSize: rem(FONT.title3),
-                      color: c.onPitch,
-                    }}
-                  >
-                    {v}
-                  </Txt>
-                </View>
-              ))}
-            </View>
-          ) : guest ? (
-            <Txt
-              testID="market-guest-note"
-              style={{ fontSize: rem(FONT.label), color: c.onPitch, opacity: 0.85 }}
-            >
-              {L.guestHero}
-            </Txt>
-          ) : meFailed ? (
-            <Txt style={{ fontSize: rem(FONT.label), color: c.onPitch, opacity: 0.85 }}>
-              {meFailed}
-            </Txt>
-          ) : null}
-        </View>
+        </Topbar>
 
         {view === 'release' ? (
           <View testID="market-release-pane" style={{ gap: 10 }}>
@@ -484,9 +455,7 @@ export default function Market() {
                 {L.releasePane}
               </Txt>
               <Press onPress={() => open('market')} accessibilityRole="button" hitSlop={8}>
-                <Txt style={{ ...small, fontWeight: '600', color: c.accentText }}>
-                  {L.backToMarket}
-                </Txt>
+                <Txt style={{ ...small, fontWeight: '600', color: c.tint }}>{L.backToMarket}</Txt>
               </Press>
             </View>
             <Txt tone="muted" style={small}>
@@ -515,7 +484,7 @@ export default function Market() {
                   hitSlop={8}
                   onPress={() => setPicked(pickAllIds(releasable, picked))}
                 >
-                  <Txt style={{ ...small, fontWeight: '600', color: c.accentText }}>
+                  <Txt style={{ ...small, fontWeight: '600', color: c.tint }}>
                     {pickAllLabel(releasable.length, allPicked)}
                   </Txt>
                 </Press>
@@ -587,18 +556,13 @@ export default function Market() {
           </View>
         ) : (
           <>
-            {/* 밑줄 탭(공용 Tabs, T-11-895d) — 흰 카드 머리 자리 */}
+            {/* 공용 탭 */}
             <Tabs
               tabs={marketTabs().map(([key, label]) => ({ key, label }))}
               value={view}
               label={L.menu}
               onPick={(k) => open(k)}
               testIDPrefix="market-tab"
-              style={{
-                borderTopLeftRadius: 14,
-                borderTopRightRadius: 14,
-                backgroundColor: c.surface,
-              }}
             />
 
             {view === 'market' ? (
@@ -776,8 +740,9 @@ export default function Market() {
                         style={{
                           gap: 12,
                           padding: 16,
-                          borderRadius: 12,
-                          borderColor: c.line,
+                          borderRadius: RADIUS.sm,
+                          borderColor: 'transparent',
+                          backgroundColor: c.surface2,
                           borderWidth: 1,
                         }}
                       >
@@ -855,8 +820,8 @@ export default function Market() {
                                 paddingHorizontal: 4,
                                 borderRadius: RADIUS.md,
                                 borderWidth: on ? 2 : 1,
-                                borderColor: on ? c.accent : c.line,
-                                backgroundColor: on ? c.surface2 : c.surface,
+                                borderColor: on ? c.tint : c.line,
+                                backgroundColor: on ? c.tintFill : c.surface,
                               }}
                             >
                               <MiniCard c={p} name={nameOfPlayer(p)} dim={off} />
@@ -867,7 +832,7 @@ export default function Market() {
                                 style={{
                                   fontSize: rem(FONT.caption2),
                                   fontWeight: '600',
-                                  color: on ? c.accentText : c.muted,
+                                  color: on ? c.tint : c.muted,
                                 }}
                               >
                                 {on ? L.sellSelected : sellNote(p)}
@@ -919,8 +884,8 @@ export default function Market() {
                             gap: 2,
                             borderRadius: RADIUS.md,
                             borderWidth: on ? 2 : 1,
-                            borderColor: on ? c.accent : c.line,
-                            backgroundColor: on ? c.surface2 : c.surface,
+                            borderColor: on ? c.tint : c.line,
+                            backgroundColor: on ? c.tintFill : c.surface,
                           }}
                         >
                           <Txt tone="muted" style={tiny}>

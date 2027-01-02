@@ -45,11 +45,7 @@
 </script>
 
 <div class="wrap" data-shop>
-  <Topbar />
-  <header class="settings-head">
-    <div class="eyebrow">Shop</div>
-    <h1>{L.shopTitle}</h1>
-  </header>
+  <Topbar title={L.shopTitle} />
 
   {#if linked}
     <button class="card shop-funds" data-act="shop-funds" aria-label={F.openAria} onclick={() => go('funds')}>
@@ -92,7 +88,7 @@
   .catalog :global([data-act="reroll-shop"]),.catalog :global([data-act="scout-funds"]),.catalog :global([data-act="scout-odds"]) {width:100%;min-height:44px;white-space:normal}
   .catalog :global([data-act="reroll-shop"]),.catalog :global([data-act="scout-funds"]) {background:transparent;border:1px solid var(--line);color:var(--ink)}
   .terms {display:grid;gap:8px;font-size:var(--fs-body2);color:var(--muted);overflow-wrap:anywhere}
-  .terms h2 {font-size:var(--fs-body1);color:var(--ink)}
+  .terms h2 {font-size:var(--fs-body);color:var(--ink)}
   .shop-funds {position:relative;overflow:hidden;background:linear-gradient(105deg,#154b37,#14342a);color:#fff}
   .shop-funds::before {content:'';position:absolute;right:-36px;width:116px;height:116px;border:2px solid #ffffff29;border-radius:50%}
   .shop-funds span,.shop-funds i {color:#d0e7d8}

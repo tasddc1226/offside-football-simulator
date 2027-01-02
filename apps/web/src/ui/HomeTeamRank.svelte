@@ -54,7 +54,7 @@
     flex: 1;
     min-width: 0;
     text-align: right;
-    color: var(--accent-text);
+    color: var(--tint);
     font-weight: 700;
     overflow: hidden;
     text-overflow: ellipsis;

@@ -82,7 +82,6 @@
 
 <section class="card stack" style="gap:12px" data-team-stats>
   <div>
-    <div class="eyebrow">Stats</div>
     {#if embedded}<h2>{L.statsTitle}</h2>{:else}<h1>{L.statsTitle}</h1>{/if}
     {#if seasonName}<p class="muted fs-sm" style="margin:0">{seasonName}</p>{/if}
   </div>

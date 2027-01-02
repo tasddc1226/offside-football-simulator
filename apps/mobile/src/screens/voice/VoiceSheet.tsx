@@ -124,7 +124,7 @@ export function VoiceSheet({ screen, close }: { screen: VoiceScreen; close: () =
           </View>
           <View style={{ gap: 4 }}>
             {kind === 'bug' ? (
-              <Txt v="sm" tone="accent">
+              <Txt v="sm" tone="tint">
                 {VT.bugExample}
               </Txt>
             ) : null}

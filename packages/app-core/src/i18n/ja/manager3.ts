@@ -173,7 +173,7 @@ export const manager3: Translation<Manager3Msgs> = {
   fastLead:
     'ストーリー・移籍市場・シーズン総括が出るまで、今の指示で続けて進めます。結果は手で進めた場合と同じです。',
   fastLocked:
-    '早送りはクラブメンバーシップの特典です。オーナー画面のクラブメンバーシップから加入できます。',
+    '早送りはクラブメンバーシップの特典です。マイクラブ画面のクラブメンバーシップから加入できます。',
   fastDone: (p) => `${p.n}区間を戦いました。${p.w}勝${p.d}分${p.l}敗です。`,
   fastStop_event: '選択肢のあるストーリーが出たので止まりました。',
   fastStop_window: '冬の移籍市場が開いたので止まりました。',
@@ -371,7 +371,8 @@ export const manager3: Translation<Manager3Msgs> = {
   retire: '引退する',
   retireConfirm: '監督キャリアをここで終えますか？監督カードが作られ、元に戻せません。',
   retireMinNote: (p) => `${p.n}シーズンを終えると引退できます。`,
-  forcedEnd: '20シーズン、または65歳でキャリアが終わります。',
+  forcedEnd:
+    '25シーズン、または70歳でキャリアが終わります。成長ポイントは20シーズンまでもらえます。',
   // 監督カード
   cardHeading: '監督カード',
   cardSeasons: (p) => `${p.n}シーズン`,

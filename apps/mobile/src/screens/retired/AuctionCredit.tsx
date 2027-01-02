@@ -1,4 +1,5 @@
 // T-11-735 은퇴 리포트 · 명예의 전당의 '대표 소장품' 장면(웹 auction/AuctionCredit.svelte) — 높은 등급 순 3개.
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { View } from 'react-native';
 import { auctionCredit } from '@offside/app-core/auction-view';
 import { gameAuctionText as L } from '@offside/app-core/i18n/ko/gameAuction';
@@ -31,7 +32,7 @@ export function AuctionCredit({ items }: { items: { k: AuctionKind; g: number }[
                   style={{
                     width: 56,
                     height: 56,
-                    borderRadius: 28,
+                    borderRadius: RADIUS.lg,
                     borderWidth: 1.5,
                     borderColor: color,
                     alignItems: 'center',

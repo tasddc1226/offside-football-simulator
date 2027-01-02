@@ -7,6 +7,7 @@ import {
   YOUTH_OVR,
   type PosGroup,
 } from '@offside/contracts/owner-team';
+import { BALANCE_SPEC } from '@offside/contracts/balance';
 import { describe, expect, it } from 'vitest';
 import {
   buildLineup,
@@ -494,5 +495,22 @@ describe('T-11-1009 전력 차 보정', () => {
     expect(gapBoost(line(83.1), line(80), 1)).toBeCloseTo(0.01, 10);
     expect(gapBoost(line(90), line(80), 1)).toBeCloseTo(0.7, 10);
     expect(gapBoost(line(80), line(90), 1)).toBeCloseTo(-0.7, 10);
+  });
+
+  // T-11-1014 공개 가이드 · 글(publicGuidePage · publicArticles)에 적은 수치다. 바뀌면 네 언어 글도 함께 고친다.
+  it('공개 글에 적은 컵 승률이 지금 계산과 맞는다', () => {
+    const line = (v: number) => ({ atk: v, mid: v, def: v, gk: v });
+    const odds = (ahead: number, gapK: number) => {
+      const [h, a] = [line(70 + ahead), line(70)];
+      const b = gapBoost(h, a, gapK);
+      const o = oddsOfXg(
+        expectedGoals(h, a, false, undefined, BALANCE_SPEC.cupAtkK.def, b),
+        expectedGoals(a, h, false, undefined, BALANCE_SPEC.cupAtkK.def, -b),
+      );
+      return [o.win, o.draw, o.loss].map((v) => Math.round(v * 100));
+    };
+    expect(odds(5, 1)).toEqual([67, 20, 13]);
+    expect(odds(10, 1)[0]).toBe(97);
+    expect(odds(10, 0)[0]).toBe(71);
   });
 });

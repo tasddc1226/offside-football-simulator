@@ -80,7 +80,6 @@ export default function DailyRank() {
   return (
     <Card gap={12} testID="daily-rank">
       <View style={{ gap: 2 }}>
-        <Txt v="eyebrow">Daily</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.dailyTitle}
         </Txt>

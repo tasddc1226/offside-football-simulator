@@ -2,8 +2,6 @@ import type { Translation } from '../core';
 import type { ShellMoreMsgs } from '../ko/shellMore';
 
 export const shellMore: Translation<ShellMoreMsgs> = {
-  navIntroGame: '這是遊戲選單。點中間的首頁按鈕即可返回。',
-  navIntroTeam: '這是我的球隊選單。點中間的老闆按鈕即可返回。',
   back: '← 返回',
   close: '關閉',
   retry: '重試',

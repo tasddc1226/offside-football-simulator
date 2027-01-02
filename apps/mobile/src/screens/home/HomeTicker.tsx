@@ -215,7 +215,7 @@ export function HomeTicker() {
           <View
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14 }}
           >
-            <TickTag label="Transfer" />
+            <TickTag label={L.tagTransfer} />
             <Txt numberOfLines={1} style={[tk, { color: c.muted, flexShrink: 1 }]}>
               {L.tickerIdle}
             </Txt>

@@ -282,32 +282,23 @@
 {/snippet}
 
 <div class="wrap market">
-  <Topbar />
-
-  <section class="mk-hero" aria-label={L.funds} data-market-funds>
-    <div class="mk-hero-head">
-      <div class="eyebrow">Transfer market</div>
-      <h1>{L.title}</h1>
-    </div>
-    <div class="mk-wallet">
-      <div class="mk-wallet-sum">
-        <span>{L.funds}</span>
-        <b>{me ? fundsText(me.balance) : '–'}</b>
-      </div>
-      <button class="btn btn-accent btn-sm mk-make" data-act="open-release" aria-pressed={view === 'release'} onclick={() => open('release')}>{L.makeFunds}</button>
-    </div>
-    {#if me}
-      <dl class="mk-hero-stats">
-        <div><dt>{L.statClubValue}</dt><dd>{fmtValue(me.clubValue)}</dd></div>
-        <div><dt>{L.statBuysToday}</dt><dd>{me.boughtToday}</dd></div>
-        <div><dt>{L.statListed}</dt><dd>{me.listings.length}</dd></div>
-      </dl>
-    {:else if guest}
-      <p class="mk-hero-note" data-market-guest-note>{L.guestHero}</p>
-    {:else if meFailed}
-      <p class="mk-hero-note">{meFailed}</p>
-    {/if}
-  </section>
+  <Topbar title={L.title} back={view === 'release' ? () => open('market') : undefined}>
+    {#snippet side()}<span>{L.funds}</span><b data-market-funds>{me ? fundsText(me.balance) : '–'}</b>{/snippet}
+    <section class="mk-hero">
+      {#if me}
+        <dl class="mk-hero-stats">
+          <div><dt>{L.statClubValue}</dt><dd>{fmtValue(me.clubValue)}</dd></div>
+          <div><dt>{L.statBuysToday}</dt><dd>{me.boughtToday}</dd></div>
+          <div><dt>{L.statListed}</dt><dd>{me.listings.length}</dd></div>
+        </dl>
+      {:else if guest}
+        <p class="mk-hero-note" data-market-guest-note>{L.guestHero}</p>
+      {:else if meFailed}
+        <p class="mk-hero-note">{meFailed}</p>
+      {/if}
+      <button class="btn btn-sm mk-make" data-act="open-release" aria-pressed={view === 'release'} onclick={() => open('release')}>{L.makeFunds}</button>
+    </section>
+  </Topbar>
 
   {#if view === 'release'}
     <section class="mk-pane" aria-label={L.releasePane}>
@@ -670,59 +661,17 @@
   .market-empty {text-align:center;padding:20px 12px;border:1px dashed var(--line);border-radius:var(--radius-md);}
   .mk-guest {display:flex;flex-direction:column;gap:10px;}
   .mk-guest p {margin:0;}
-  /* 초록 머리 — 구단 자금 · 자금 만들기 · 요약 셋 */
+  /* 머리 안 — 요약 셋 · 자금 만들기 */
   .mk-hero {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 16px;
-    border-radius: var(--radius-lg);
-    background: var(--pitch);
-    color: var(--on-pitch);
+    gap: 10px;
+    margin-top: 12px;
   }
-  .mk-hero-head h1 {
-    margin: 0;
-    font-size: var(--fs-title2);
-  }
-  .mk-hero-head .eyebrow {
-    color: var(--on-pitch);
-    opacity: 0.75;
-  }
-  .mk-wallet {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 14px;
-    border-radius: var(--radius-md);
-    background: rgb(255 255 255 / 0.08);
-    border: 1px solid rgb(255 255 255 / 0.16);
-  }
-  .mk-wallet-sum {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .mk-wallet-sum span {
-    font-size: var(--fs-caption);
-    opacity: 0.8;
-  }
-  .mk-wallet-sum b {
-    font-family: var(--display);
-    font-size: 1.875rem;
-    line-height: 1;
-    color: var(--pitch-accent);
-    overflow-wrap: anywhere;
-  }
-  /* 초록 머리 위라 금색은 pitch-accent(두 테마 대비 보장). 모양은 .btn-accent.btn-sm 그대로. */
   .mk-make {
-    flex: none;
-    background: var(--pitch-accent);
-    border-color: var(--pitch-accent);
-  }
-  .mk-make:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--pitch-accent) 88%, var(--ink));
+    align-self: flex-start;
+    background: var(--pitch-2);
+    color: var(--on-pitch);
   }
   .mk-hero-stats {
     display: grid;
@@ -754,13 +703,6 @@
     opacity: 0.85;
   }
 
-  /* 밑줄 탭 — 공용 Tabs(T-11-895d), 여기서는 흰 카드 머리 자리만. */
-  :global(.hof-tabs.mk-tabs) {
-    position: static;
-    margin: 12px 0 0;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    background: var(--surface);
-  }
   .mk-pane {
     display: flex;
     flex-direction: column;
@@ -902,8 +844,6 @@
     gap: 6px;
   }
   .mk-find-open {
-    border-color: var(--accent);
-    color: var(--accent-text);
     font-weight: 600;
   }
   .mk-from {
@@ -950,9 +890,9 @@
     white-space: nowrap;
   }
   .mk-chip-sm[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 18%, var(--surface));
-    color: var(--accent-text);
+    border-color: var(--tint);
+    background: var(--tint-fill);
+    color: var(--ink);
   }
   .mk-reset {
     border: 0;
@@ -981,10 +921,11 @@
   .mk-sort select {
     font: inherit;
     color: var(--ink);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    padding: 4px 6px;
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--fill);
+    padding: 4px 12px;
   }
 
   /* 목록·고르기 카드 — 진짜 PlayerCard의 compact·mini판(OVR·자리·시즌·국기·등번호). 판 폭은 pitch 슬롯과 같은 64px */
@@ -1053,7 +994,7 @@
     font-size: var(--fs-body2);
   }
   .mk-attr-hi {
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .mk-attr-lo {
     color: var(--muted);
@@ -1295,8 +1236,8 @@
     min-width: 0;
   }
   .mk-pick[aria-pressed='true'] {
-    border: 2px solid var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    border: 2px solid var(--tint);
+    background: var(--tint-fill);
   }
   .mk-pick:disabled {
     cursor: default;
@@ -1315,7 +1256,7 @@
     color: var(--muted);
   }
   .mk-pick[aria-pressed='true'] small {
-    color: var(--accent-text);
+    color: var(--ink);
   }
   .mk-price-box {
     display: flex;
@@ -1346,8 +1287,8 @@
     cursor: pointer;
   }
   .mk-presets button[aria-pressed='true'] {
-    border: 2px solid var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    border: 2px solid var(--tint);
+    background: var(--tint-fill);
   }
   .mk-presets span {
     font-size: var(--fs-caption);
@@ -1375,7 +1316,7 @@
     width: 100%;
     height: 28px;
     margin: 0;
-    accent-color: var(--accent);
+    accent-color: var(--tint);
   }
   .mk-slider-ends {
     display: flex;
@@ -1491,7 +1432,7 @@
   .mk-dock-sum b {
     font-family: var(--display);
     font-size: var(--fs-title1);
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .mk-warn {
     margin: 0;

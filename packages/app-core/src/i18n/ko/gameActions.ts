@@ -97,6 +97,8 @@ const ko = {
     `${p.league} · 팀 전력 ${p.str} (리그 평균 ${p.avg})`,
   feeAbout: (p: { fee: string }) => `이적료 약 ${p.fee}`,
   freeAgent: '자유계약(FA)',
+  /** 잔류 · 재계약 카드: 이 구단에서 이어서 뛴 시즌 수. */
+  clubTenure: (p: { n: number }) => `이 구단 ${p.n}년차`,
   contractYears: (p: { years: number }) => `${p.years}년 계약`,
   renewExtension: (p: { ext: number; total: number; desc: string }) =>
     `1년 남음 · ${p.ext}년 연장 · 총 ${p.total}년. ${p.desc}`,

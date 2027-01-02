@@ -1,5 +1,5 @@
 // T-11-052: 웹·앱 공용 표시 모델. 공개된 기록만 읽고 상태·RNG·밸런스를 바꾸지 않는다.
-import { ATTR_KEYS, COND_LOW_INJURY } from '@offside/game/data';
+import { ATTR_KEYS, COND_LOW_INJURY, clubRef, sameClub, type Club } from '@offside/game/data';
 import { mainRole, ovr, ovrRole } from '@offside/game/attributes';
 import { labelOf, leagueOf } from '@offside/game/player';
 import { balanceFactor } from '@offside/game/training';
@@ -13,6 +13,18 @@ import { gameCareerText as L } from './i18n/ko/gameCareer';
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)}`;
 /** 안내 문구 — 언어가 정해진 뒤에 읽도록 함수로 둔다. */
 export const goalsNote = (): string => L.goalsNote;
+
+/** T-11-1020 이 구단 몇 년차인지(지금까지 이어서 뛴 시즌 수). 임대 · 군 복무 시즌은 건너뛰고, 다른 구단에서 뛴 시즌을 만나면 멈춘다. */
+export function clubTenure(s: GameState, club: Club): number {
+  let n = 0;
+  for (let i = s.career.length - 1; i >= 0; i--) {
+    const r = s.career[i]!;
+    if (r.loan || r.mil) continue;
+    if (!sameClub(r, clubRef(club))) break;
+    n++;
+  }
+  return n;
+}
 
 /** 한 시즌의 실제 변화와 관리할 항목. 성장 계수·잠재력·예상 최대 OVR은 읽지 않는다. */
 export function coachFeedback(s: GameState): { summary: string; notes: string[] } {

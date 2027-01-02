@@ -85,7 +85,7 @@
 <section class="card settings-card">
   <button class="settings-row settings-trigger" aria-expanded={clubsOpen} aria-controls="settings-clubs" data-settings-open="clubs" onclick={() => (clubsOpen = !clubsOpen)}>
     <span class="settings-label">
-      <small class="eyebrow">Team settings</small>
+      
       <strong>{T.title}</strong>
     </span>
     <i class="settings-chev" aria-hidden="true">▼</i>

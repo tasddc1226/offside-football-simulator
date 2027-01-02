@@ -11,7 +11,7 @@ import { compOfTrophy, medalOfTrophy } from './compEmblem';
 import { measureOperation } from './measurement.js';
 import { keyMomentsOn } from './keyMomentPref.js';
 import type { Progress } from './player-metrics.js';
-import { marketFeedback, offerFeedback } from './career-feedback.js';
+import { clubTenure, marketFeedback, offerFeedback } from './career-feedback.js';
 import { dailyRetired, dailyStepOf, isDailyRun } from './dailyHook.js';
 import { dailyChallengeText as DL } from './i18n/ko/dailyChallenge.js';
 // ───────── 게임 진행 액션 (웹·앱 공용, T-11-002) ─────────
@@ -86,6 +86,7 @@ import { seasonAction } from './seasonAction.js';
 import { publicNameOf } from './namePublic.js';
 import { fmtValue, growthDirFor, seasonLabelOf } from './format.js';
 import { crossesBorder, flightHours, hubOf } from './flight.js';
+import { gameText } from './i18n/ko/game.js';
 import { gameActionsText as L } from './i18n/ko/gameActions';
 import { legendScore } from '@offside/game/legend';
 import { legendGain } from './legendGain.js';
@@ -503,7 +504,7 @@ export function createGameActions(host: GameHost) {
     sheet.showSheet(
       {
         kind: 'event',
-        eyebrow: `Event · ${s.year} ${PHASES[Math.max(0, s.phase - 1)]}`,
+        eyebrow: `${s.year} ${PHASES[Math.max(0, s.phase - 1)]}`,
         title: ev.title,
         text: ev.text(s),
         story: ev.story
@@ -644,7 +645,7 @@ export function createGameActions(host: GameHost) {
     sheet.showSheet(
       {
         kind: 'season',
-        eyebrow: `${seasonLabelOf(rec)} Season Review`,
+        eyebrow: gameText.seasonBar({ y: seasonLabelOf(rec) }),
         title: L.seasonTitle({ club: tn(rec.club), league: tn(rec.league), rank: rec.rank }),
         ch: (rec.ch || []).map(chLabel),
         stats: {
@@ -745,12 +746,22 @@ export function createGameActions(host: GameHost) {
       return L.strLine({ league: tn(leagueOf(leagueId).name), str, avg });
     };
     // 지금 구단(잔류·재계약·연장)도 제의처럼 팀 전력을 보여 줘야 비교할 수 있다.
-    const own = () => ({ clubId: G.club.id, lg: strLine(G.leagueId, G.club.str) });
+    // T-11-1020 임대를 마치고 돌아가는 카드는 지금 뛰는 임대 구단이 아니라 원소속 구단을 보여 준다.
+    const own = (o: { loanBack?: true | undefined }) => {
+      const at = (o.loanBack && G.loan) || G;
+      return { clubId: at.club.id, lg: strLine(at.leagueId, at.club.str) };
+    };
+    // T-11-1020 잔류 · 재계약 카드 앞에 그 구단 몇 년차인지 붙인다(대학 잔류는 학년이 이미 있다).
+    const withTenure = (o: { loanBack?: true | undefined }, sub: string) => {
+      const at = (o.loanBack && G.loan) || G;
+      const n = leagueOf(at.leagueId).amateur ? 0 : clubTenure(G, at.club);
+      return n ? `${L.clubTenure({ n })} · ${sub}` : sub;
+    };
     sheet.showSheet(
       {
         kind: 'market',
         assessment: marketFeedback(G, m),
-        eyebrow: `${seasonLabel(G)} Transfer Window`,
+        eyebrow: gameText.seasonBar({ y: seasonLabel(G) }),
         note: m.note,
         options: m.options.map((o) => {
           if (o.kind === 'offer') {
@@ -769,14 +780,18 @@ export function createGameActions(host: GameHost) {
           }
           if (o.kind === 'renew')
             return {
-              ...own(),
+              ...own(o),
               name: o.name,
               salary: fmtMoney(o.salary),
-              sub: o.extension
-                ? L.renewExtension({ ext: o.extension.years, total: o.years, desc: o.desc })
-                : `${L.contractYears({ years: o.years })}${o.desc ? ` · ${o.desc}` : ''}`,
+              sub: withTenure(
+                o,
+                o.extension
+                  ? L.renewExtension({ ext: o.extension.years, total: o.years, desc: o.desc })
+                  : `${L.contractYears({ years: o.years })}${o.desc ? ` · ${o.desc}` : ''}`,
+              ),
             };
-          if (o.kind === 'stay') return { ...own(), name: o.name, salary: null, sub: o.desc };
+          if (o.kind === 'stay')
+            return { ...own(o), name: o.name, salary: null, sub: withTenure(o, o.desc) };
           return { name: o.name, lg: o.desc ?? '', salary: null, sub: null };
         }),
       },
@@ -813,10 +828,10 @@ export function createGameActions(host: GameHost) {
     const noTeam = !G.contract || G.contract.years <= 0;
     const view =
       o.kind === 'uni'
-        ? { eyebrow: 'University', title: L.pathUniTitle, text: L.pathUniText, cta: L.pathUniCta }
+        ? { eyebrow: '', title: L.pathUniTitle, text: L.pathUniText, cta: L.pathUniCta }
         : o.kind === 'sangmu'
           ? {
-              eyebrow: 'Military Service',
+              eyebrow: '',
               title: L.pathSangmuTitle,
               text: L.pathSangmuText({
                 pct: Math.round(sangmuChance(G) * 100),
@@ -826,7 +841,7 @@ export function createGameActions(host: GameHost) {
               cta: L.pathSangmuCta,
             }
           : {
-              eyebrow: 'Military Service',
+              eyebrow: '',
               title: L.pathArmyTitle,
               text: L.pathArmyText({ abroad }),
               cta: L.pathArmyCta,
@@ -858,13 +873,7 @@ export function createGameActions(host: GameHost) {
       void loadFlightMap().catch(() => {});
     sheet.showSheet({
       kind: 'contract',
-      eyebrow: extension
-        ? 'Extension Contract'
-        : rookie
-          ? 'Rookie Contract'
-          : loan
-            ? 'Loan Contract'
-            : 'Transfer Contract',
+      eyebrow: '',
       title: extension
         ? L.contractTitleExt
         : rookie
@@ -925,7 +934,7 @@ export function createGameActions(host: GameHost) {
       );
       if (map)
         await sheet.playFlight({
-          eyebrow: 'Transfer Flight',
+          eyebrow: '',
           title: L.flyingTo({ city: to.city }),
           sub: L.flightSub({
             country: to.country,
@@ -1074,7 +1083,7 @@ export function createGameActions(host: GameHost) {
     sheet.showSheet(
       {
         kind: 'notice',
-        eyebrow: 'New Life',
+        eyebrow: '',
         title: L.newTitle,
         muted: true,
         text: L.newText({ name: appState.G!.name }),
@@ -1155,7 +1164,7 @@ export function createGameActions(host: GameHost) {
     sheet.showSheet(
       {
         kind: 'notice',
-        eyebrow: 'Next',
+        eyebrow: '',
         title: RT.nextTitle,
         muted: true,
         text: RT.nextSameText({

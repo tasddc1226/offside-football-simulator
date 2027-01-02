@@ -9,7 +9,6 @@
 
 <button class="card home-voice" data-act="home-voice" bind:this={btn} onclick={() => (open = true)}>
   <span class="hv-text">
-    <span class="eyebrow" aria-hidden="true">Feedback</span>
     <b>{VT.homeTitle}</b>
     <span class="muted fs-sm">{VT.homeSub}</span>
   </span>

@@ -4,11 +4,12 @@ import {
   applyInvest,
   investCard,
   investCost,
+  investHelp,
   investTarget,
   investDef,
   INVESTS,
 } from './engine.js';
-import { createRng, rnd, setActiveRng } from './rng.js';
+import { createRng, getActiveRng, rnd, setActiveRng } from './rng.js';
 import type { GameState } from './types.js';
 
 // T-11-012: 자기 투자 — 비용·효과·자금 부족·기존 저장 호환.
@@ -92,5 +93,20 @@ describe('자기 투자 (T-11-012)', () => {
     expect(s.log[0]!.text).toContain('자금이 부족');
     expect(investCard(s, inv('medical'))).toMatchObject({ affordable: false, tag: '자금 부족' });
     expect(investCard(s, inv('none')).affordable).toBe(true);
+  });
+});
+
+describe('T-11-1018 거의 오르지 않는 특훈', () => {
+  it('0.1 안팎만 오르면 카드와 설명에서 미리 알리고, 잘 오를 때는 알리지 않는다', () => {
+    const s = fw();
+    expect(investCard(s, inv('weak')).tag).not.toContain('거의 안 올라요');
+    const before = getActiveRng().getState();
+    s.age = 34;
+    s.pot = 60;
+    s.bloom = 0;
+    expect(investCard(s, inv('weak')).tag).toContain('거의 안 올라요');
+    expect(investHelp(s, inv('weak'))).toContain('0.1 안팎');
+    // 안내를 그리는 것만으로 게임 난수를 쓰지 않는다.
+    expect(getActiveRng().getState()).toEqual(before);
   });
 });

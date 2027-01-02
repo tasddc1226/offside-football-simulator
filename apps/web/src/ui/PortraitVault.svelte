@@ -107,10 +107,10 @@
 .bin-item time{font-weight:700;font-variant-numeric:tabular-nums}
 
 .vault,.actions,.confirm{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
-.vault{padding:12px;border:1px solid var(--line);border-radius:14px;text-align:left;overflow-wrap:anywhere}
+.vault{padding:12px;border:1px solid var(--line);border-radius: var(--radius-md);text-align:left;overflow-wrap:anywhere}
 .vault small{line-height:1.55}
 .vault button{min-height:44px;white-space:normal}
 .entry{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center}
-img{width:64px;height:64px;object-fit:cover;border-radius:12px}
+img{width:64px;height:64px;object-fit:cover;border-radius: var(--radius-sm)}
 .confirm img{width:104px;height:104px;justify-self:center}
 </style>

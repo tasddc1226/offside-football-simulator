@@ -30,7 +30,7 @@ export const seasonPass: Translation<SeasonPassMsgs> = {
     p.tier === 1 ? 'Tier 1 reward.' : `Tiers 1–${p.tier} combined (all unlocked so far).`,
   buyBusy: 'Paying…',
   owned: 'You have this pass',
-  bought: 'Pass unlocked',
+  bought: 'Pass unlocked. Open rewards have been added',
   claim: 'Claim unlocked rewards',
   claimBusy: 'Claiming…',
   got: (p) => `You got: ${p.reward}`,
@@ -54,5 +54,5 @@ export const seasonPass: Translation<SeasonPassMsgs> = {
   entryOwned: (p) => `Tier ${p.tier}/${p.total}`,
   entryClaim: 'Rewards ready to claim',
   entryNew: 'Reward tiers for this season',
-  back: 'Back to owner',
+  back: 'Back to My club',
 };

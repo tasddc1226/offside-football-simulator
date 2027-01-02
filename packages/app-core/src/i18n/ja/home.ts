@@ -4,7 +4,7 @@ import type { HomeMsgs } from '../ko/home';
 export const home: Translation<HomeMsgs> = {
   currentSub: '進行中のキャリア',
   currentLine: (p) => `${p.club} · ${p.age}歳 · ${p.pos}`,
-  currentMeta: (p) => `${p.year}シーズン ${p.phase} · OVR ${p.ovr}`,
+  currentMeta: (p) => `${p.year}シーズン ${p.phase}`,
   newCareer: '新しいキャリアを始める',
   continueCareer: (p) => `${p.name}で続ける →`,
   continueBtn: '続きから →',

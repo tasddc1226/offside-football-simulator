@@ -39,7 +39,6 @@
 <section class="card stack" style="gap:12px" data-club-achievements>
   <div class="tm-title">
     <div>
-      <div class="eyebrow">Season achievements</div>
       <h1>{L.achTitle}</h1>
     </div>
     {#if ach && ach.seasons.length > 1}
@@ -202,7 +201,7 @@
   }
   .tm-ach-perks li::marker,
   .tm-ach-perks .tm-ach-reward {
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .tm-ach-head {
     display: flex;
@@ -262,11 +261,11 @@
     color: var(--muted);
   }
   .tm-ach-cats button[aria-selected='true'] {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    border-color: var(--tint);
+    background: var(--tint-fill);
   }
   .tm-ach-cats button[aria-selected='true'] small {
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .tm-ach-txt {
     display: flex;
@@ -297,7 +296,7 @@
     font-size: var(--fs-caption2);
   }
   .tm-ach-txt .tm-ach-reward {
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .tm-pts {
     flex: none;
@@ -309,13 +308,13 @@
   }
   .tm-pts.got,
   .tm-near .tm-pts {
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .tm-ach-total b {
     font-family: var(--display);
     font-size: 2rem;
     line-height: 1;
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .tm-bar {
     display: block;
@@ -383,7 +382,7 @@
     font-size: var(--fs-caption2);
     font-weight: 700;
     background: var(--surface-2);
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .tm-ach summary b {
     flex: 1;
@@ -393,7 +392,7 @@
     flex: none;
     font-family: var(--display);
     font-weight: 700;
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .tm-ach ul {
     list-style: none;
@@ -413,7 +412,7 @@
     background: var(--surface-2);
   }
   .tm-ach li.done .tm-ach-txt small {
-    color: var(--accent-text);
+    color: var(--tint);
     font-weight: 700;
   }
   .tm-ach-locked {

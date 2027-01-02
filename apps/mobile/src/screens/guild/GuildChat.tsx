@@ -156,11 +156,11 @@ export function GuildChat({
         style={{
           flex: 1,
           minHeight: 0,
-          paddingTop: insets.top,
           paddingBottom: keyboardUp ? 0 : insets.bottom,
         }}
       >
         <GuildTop
+          sheet={c.surface}
           name={name}
           emblem={emblem}
           subTestID="guild-chat-status"
@@ -168,13 +168,13 @@ export function GuildChat({
             view.status === 'open' ? (
               <>
                 <OnlineDot />
-                <Txt v="xs" tone="muted">
+                <Txt v="xs" style={{ color: c.onPitch2 }}>
                   {L.online({ n: view.online })}
                 </Txt>
               </>
             ) : closed ? null : (
               // 닫히면 본문에만 알린다(머리 줄에 같은 문구를 두 번 쓰지 않는다).
-              <Txt v="xs" tone="muted">
+              <Txt v="xs" style={{ color: c.onPitch2 }}>
                 {view.status === 'retrying' ? L.retrying : L.connecting}
               </Txt>
             )

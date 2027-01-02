@@ -190,7 +190,6 @@ export function HomeAttendance({ auto = false }: { auto?: boolean }) {
         >
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ gap: 2 }}>
-              <Txt v="eyebrow">Daily</Txt>
               <Txt v="h3" bold accessibilityRole="header">
                 {L.title}
               </Txt>
@@ -237,7 +236,7 @@ export function HomeAttendance({ auto = false }: { auto?: boolean }) {
                   >
                     <Txt
                       num
-                      style={{ fontSize: 10, lineHeight: 12, color: cell.on ? c.accentInk : c.ink }}
+                      style={{ fontSize: 11, lineHeight: 12, color: cell.on ? c.accentInk : c.ink }}
                     >
                       {String(cell.n)}
                     </Txt>

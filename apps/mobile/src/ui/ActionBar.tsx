@@ -1,4 +1,5 @@
 // 화면 아래 고정 버튼 줄(웹 ActionBar.svelte). 탭바가 아래 있으면 그 위에, 없으면 안전 영역까지 채운다.
+import { LinearGradient } from 'expo-linear-gradient';
 import { useContext, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,17 +29,23 @@ export function ActionBar({
         inline
           ? { gap: 8 }
           : {
-              backgroundColor: alpha(c.bg, 0.97),
-              borderTopWidth: 1,
-              borderTopColor: c.line,
-              paddingTop: 10,
+              paddingTop: 8,
               paddingHorizontal: GAP.gutter,
-              paddingBottom: 10 + (barBelow ? 0 : insets.bottom),
+              paddingBottom: 8 + (barBelow ? 0 : insets.bottom),
               gap: 8,
               flexDirection: row ? 'row' : 'column',
             }
       }
     >
+      {/* 스크롤하는 글이 버튼 아래로 갈수록 바탕색에 묻힌다(웹 .action-bar::before). */}
+      {inline ? null : (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[alpha(c.bg, 0), alpha(c.bg, 0.92), c.bg]}
+          locations={[0, 0.42, 1]}
+          style={{ position: 'absolute', top: -18, left: 0, right: 0, bottom: 0 }}
+        />
+      )}
       {children}
     </View>
   );

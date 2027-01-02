@@ -89,13 +89,13 @@ test('새 소식 배너: 선수 만들기에서는 숨겨 단계를 고를 수 �
   await expect(banner).toContainText(RELEASE.title);
 
   // 다른 허용 화면(설정 · 구단주)에서도 남아 있다.
-  await page.locator('.main-nav [data-act="settings"]').click();
+  await page.locator('.ground [data-act="settings"]').click();
   await expect(banner).toBeVisible();
   await page.locator('.main-nav [data-act="owner"]').click();
   await expect(banner).toBeVisible();
 
   // 소식 화면에서는 기존처럼 띄우지 않고, 홈으로 오면 다시 보인다.
-  await page.locator('.main-nav [data-act="board"]').click();
+  await page.locator('.ground [data-act="board"]').click();
   await expect(page.locator('[data-board]')).toBeVisible();
   await expect(banner).toHaveCount(0);
   await page.locator('.main-nav [data-act="home"]').click();

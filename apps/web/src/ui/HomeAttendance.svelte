@@ -93,7 +93,6 @@
     <div class="home-att" data-attendance-sheet={card.kind} data-checked={att?.checkedIn ? '1' : '0'}>
       <div class="ha-head">
         <div class="ha-title">
-          <small class="eyebrow">Daily</small>
           <h2>{L.title}</h2>
         </div>
         {#if att && att.streak > 0}<span class="ha-streak num" data-attendance-streak={att.streak}>🔥 {L.streak({ n: att.streak })}</span>{/if}

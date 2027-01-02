@@ -138,7 +138,6 @@ export function TrophyTab({ s }: { s: LegendSource & { era?: EraState | undefine
   return (
     <>
       <Card gap={4}>
-        <Txt v="eyebrow">Team Honours</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.honours}
         </Txt>
@@ -151,7 +150,6 @@ export function TrophyTab({ s }: { s: LegendSource & { era?: EraState | undefine
       </Card>
 
       <Card gap={4}>
-        <Txt v="eyebrow">Individual</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.individual}
         </Txt>
@@ -160,7 +158,6 @@ export function TrophyTab({ s }: { s: LegendSource & { era?: EraState | undefine
 
       {ballon.length ? (
         <Card gap={4}>
-          <Txt v="eyebrow">Ballon d&apos;Or</Txt>
           <Txt v="h2" accessibilityRole="header">
             {L.ballon}
           </Txt>
@@ -182,7 +179,6 @@ export function TrophyTab({ s }: { s: LegendSource & { era?: EraState | undefine
       {era ? <EraTabCard v={era} /> : null}
 
       <Card gap={4}>
-        <Txt v="eyebrow">Story Album</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.stories}
         </Txt>

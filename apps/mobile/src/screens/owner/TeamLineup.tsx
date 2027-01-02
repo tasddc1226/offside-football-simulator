@@ -32,6 +32,7 @@ import { useColors } from '../../theme/useColors';
 import { prefs } from '../../store';
 import { Btn, Card, Press, Txt } from '../../ui';
 import { scrollTo, scrollY, viewH } from '../../ui/scroll';
+import { PINNED_H } from '../../ui/Tabs';
 import { TextField } from '../settings/parts';
 import { RecordsChips as SortChips } from '../hof/RecordsControls';
 import { DEFAULT_NATION, NATION_BY_CODE } from '@offside/contracts/nations';
@@ -148,7 +149,10 @@ export function TeamLineup({
   useEffect(() => {
     if (!editable || !takeLockerFocus()) return;
     const t = setTimeout(
-      () => locker.current?.measureInWindow((_x, y) => scrollTo(Math.max(0, scrollY() + y - 60))),
+      () =>
+        locker.current?.measureInWindow((_x, y) =>
+          scrollTo(Math.max(0, scrollY() + y - 60 - PINNED_H)),
+        ),
       300,
     );
     return () => clearTimeout(t);
@@ -159,7 +163,7 @@ export function TeamLineup({
     jumpRef.current = () => {
       Keyboard.dismiss();
       pitch.current?.measureInWindow((_x, y) =>
-        scrollTo(Math.max(0, scrollY() + y - 60), prefs.motionOK),
+        scrollTo(Math.max(0, scrollY() + y - 60 - PINNED_H), prefs.motionOK),
       );
     };
     return () => {
@@ -395,7 +399,7 @@ export function TeamLineup({
                 onPress={onAch}
                 style={{ minHeight: 44, justifyContent: 'center' }}
               >
-                <Txt v="sm" bold style={{ color: c.accentText }}>
+                <Txt v="sm" bold style={{ color: c.tint }}>
                   {`${seasonRaisedText(players, season)} · ${L.seasonRaisedAch} ›`}
                 </Txt>
               </Press>
@@ -477,7 +481,7 @@ export function TeamLineup({
                         style={{
                           borderRadius: RADIUS.md,
                           borderWidth: selected === p.careerId ? 2 : 0,
-                          borderColor: c.accent,
+                          borderColor: c.tint,
                         }}
                       >
                         <PlayerCard
@@ -591,7 +595,7 @@ export function TeamLineup({
                             paddingHorizontal: 8,
                             borderRadius: RADIUS.pill,
                             borderWidth: 1,
-                            borderColor: p.locked ? c.accent : c.line,
+                            borderColor: p.locked ? c.tint : c.line,
                             justifyContent: 'center',
                             opacity: lockToggleable(p) ? 1 : 0.6,
                           }}
@@ -599,7 +603,7 @@ export function TeamLineup({
                           <Txt
                             v="xs"
                             style={{
-                              color: p.locked ? c.accentText : c.muted,
+                              color: p.locked ? c.tint : c.muted,
                               fontWeight: p.locked ? '600' : '400',
                             }}
                           >
@@ -623,11 +627,12 @@ export function TeamLineup({
                             paddingHorizontal: 8,
                             borderRadius: RADIUS.pill,
                             borderWidth: 1,
-                            borderColor: c.line,
+                            borderColor: 'transparent',
+                            backgroundColor: c.surface2,
                             justifyContent: 'center',
                           }}
                         >
-                          <Txt v="xs" style={{ color: c.accentText, fontWeight: '600' }}>
+                          <Txt v="xs" style={{ color: c.tint, fontWeight: '600' }}>
                             {enhanceButtonText(p.enhance)}
                           </Txt>
                         </Press>

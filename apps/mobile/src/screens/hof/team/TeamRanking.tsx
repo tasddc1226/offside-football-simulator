@@ -33,7 +33,6 @@ import { accountCache, appState, prefs } from '../../../store';
 import { isMember } from '@offside/app-core/account';
 import { canJumpToMyRank, myRankJump } from '@offside/app-core/myRank';
 import { toast } from '../../../game/host';
-import { alpha } from '../../../theme/colors';
 import OwnerProfile from '../owner/OwnerProfile';
 import { rem } from '../../../theme/type';
 import { useColors } from '../../../theme/useColors';
@@ -363,7 +362,7 @@ export default function TeamRanking() {
                 borderBottomColor: c.line,
                 gap: 6,
                 ...(t.teamId === myTeam
-                  ? { backgroundColor: alpha(c.accent, 0.12), borderRadius: RADIUS.sm }
+                  ? { backgroundColor: c.tintFill, borderRadius: RADIUS.sm }
                   : null),
               }}
             >

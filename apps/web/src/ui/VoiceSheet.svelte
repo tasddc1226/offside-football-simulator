@@ -195,7 +195,7 @@
     color: inherit;
     text-decoration: underline;
   }
-  .bug-example {color:var(--accent-text);padding:6px 0;line-height:1.5;}
+  .bug-example {color:var(--tint);padding:6px 0;line-height:1.5;}
   .vs-head,.vs-actions {position:sticky;z-index:1;background:var(--surface);padding:6px 0;}
   .vs-head {top:0;}
   .vs-actions {bottom:0;display:grid;gap:6px;}

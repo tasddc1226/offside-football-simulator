@@ -139,7 +139,7 @@
   }
   .cg-table tr.mine .nm {
     font-weight: 700;
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .cg-matches {
     display: flex;

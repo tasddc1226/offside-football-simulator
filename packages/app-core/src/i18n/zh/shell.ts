@@ -8,6 +8,8 @@ export const shell: Translation<ShellMsgs> = {
   navHof: '紀錄室',
   navBoard: '消息',
   navHome: '首頁',
+  navCareer: '生涯',
+  navBack: '返回',
   navOwner: '我的球隊',
   navSettings: '設定',
   achNew: (p) => `新成就 ${p.n} 項`,

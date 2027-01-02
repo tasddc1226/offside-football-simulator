@@ -271,7 +271,7 @@
   .lg-sec { display: flex; flex-direction: column; gap: 10px; }
   .lg-sec h2 { margin: 0; }
   .lg-links { display: flex; justify-content: center; gap: 16px; margin-top: -6px; }
-  .lg-link { min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: var(--fs-body2); font-weight: 600; cursor: pointer; }
+  .lg-link { min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--tint); font: inherit; font-size: var(--fs-body2); font-weight: 600; cursor: pointer; }
   .lg-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; }
   .lg-arrow { min-height: 52px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
   .lg-arrow:disabled { opacity: 0.3; cursor: default; }
@@ -295,8 +295,8 @@
   .lg-fx ol { list-style: none; margin: 0; padding: 0; }
   .lg-fx li + li { border-top: 1px solid var(--line); }
   .lg-fx-row { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 8px; border: 0; background: transparent; color: inherit; font: inherit; font-size: var(--fs-body2); text-align: left; cursor: pointer; }
-  .lg-fx-row.now { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
-  .lg-fx-row.on b:first-child { color: var(--accent-text); }
+  .lg-fx-row.now { background: var(--tint-fill); box-shadow: inset 3px 0 0 var(--tint); }
+  .lg-fx-row.on b:first-child { color: var(--tint); }
   .lg-fx-when, .lg-fx-vs { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
   .lg-fx-when small, .lg-fx-vs small, .lg-fx-state { font-size: 11px; }
   .lg-fx-state { grid-column: 2 / -1; text-align: right; }
@@ -312,7 +312,7 @@
   .lg-table tbody tr { border-top: 1px solid var(--line); }
   .lg-table tr.up { background: color-mix(in srgb, var(--good) 12%, transparent); box-shadow: inset 3px 0 0 var(--good); }
   .lg-table tr.down { background: color-mix(in srgb, var(--warn) 10%, transparent); box-shadow: inset 3px 0 0 var(--warn); }
-  .lg-table tr.mine b { color: var(--accent-text); }
+  .lg-table tr.mine b { color: var(--tint); }
   .lg-who { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius-xs); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .lg-who:disabled { cursor: default; }
   .lg-who:not(:disabled):hover b { text-decoration: underline; }
@@ -340,5 +340,5 @@
   .lg-runs div { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
   .lg-runs dt { color: var(--muted); }
   .lg-runs dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
-  .lg-open { min-height: 44px; min-width: 64px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+  .lg-open { min-height: 44px; min-width: 64px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: transparent; color: inherit; cursor: pointer; }
 </style>

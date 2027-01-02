@@ -26,6 +26,7 @@ import { recoverMembership } from '../platform/membership';
 import { useColors, useIsDark } from '../theme/useColors';
 import { useSnapshot } from 'valtio';
 import { prefs } from '../store';
+import { ground } from '../ui/ground';
 import { RevealEdgeHost } from '../components/RevealFx';
 import { PushPicker } from '../components/PushPicker';
 import { countTouch } from '../platform/playSignals';
@@ -35,6 +36,8 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const c = useColors();
   const dark = useIsDark();
+  // 머리가 잔디색인 화면은 라이트에서도 상태 막대 글자가 희다(T-11-1016).
+  const onPitch = useSnapshot(ground).n > 0;
   // T-11-102 언어를 바꾸면 화면 전체를 다시 그린다(문구는 그릴 때 읽는다).
   const { lang } = useSnapshot(prefs);
   const [fonts] = useFonts({
@@ -68,7 +71,7 @@ export default function RootLayout() {
   if (!show) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }} onTouchStart={countTouch}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      <StatusBar style={dark || onPitch ? 'light' : 'dark'} />
       <Stack
         key={lang}
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}

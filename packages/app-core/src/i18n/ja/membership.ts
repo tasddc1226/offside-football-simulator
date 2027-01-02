@@ -65,7 +65,7 @@ export const membership: Translation<MembershipMsgs> = {
   entry: 'クラブメンバーシップ',
   entrySub: '出席2倍 · 毎日潜在能力強化券 · 広告なし · 連続加入ギフト',
   entryActive: '利用中',
-  back: 'オーナー画面へ',
+  back: 'マイクラブ画面へ',
   adHint: 'メンバーシップなら広告なしで受け取れます',
   adHintGo: 'メンバーシップを見る',
 };

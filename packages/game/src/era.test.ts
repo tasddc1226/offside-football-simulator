@@ -72,3 +72,24 @@ describe('시대의 라이벌 (T-11-475)', () => {
     }
   });
 });
+
+describe('T-11-1018 기록이 더 좋은 시즌의 시상', () => {
+  it('골 · 도움 · 평점이 모두 앞선 시즌엔 라이벌이 나보다 높은 발롱도르 순위나 같은 리그의 시즌 MVP를 받지 않는다', () => {
+    let seen = 0;
+    for (let i = 0; i < 60; i++) {
+      const s = playCareer(i);
+      if (!s.era || (s.pos !== 'FW' && s.pos !== 'MF')) continue;
+      for (const v of [...(s.era.past ?? []), s.era.cur])
+        for (const x of v.seasons) {
+          const me = s.career.find((r) => r.year === x.year && !r.mil);
+          if (!me || me.league !== x.league || me.apps < x.apps * 0.9) continue;
+          if (me.goals < x.goals || me.assists < x.assists || me.rating < x.rating) continue;
+          seen++;
+          const mine = s.ballon?.find((b) => b.year === x.year)?.rank;
+          if (mine && x.ballon) expect(x.ballon).toBeGreaterThan(mine);
+          for (const t of x.honors) expect(Object.values(POTY)).not.toContain(t);
+        }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});

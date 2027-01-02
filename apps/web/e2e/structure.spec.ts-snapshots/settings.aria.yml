@@ -1,49 +1,128 @@
 - main:
-    - text: '풀타임: 휘슬이 울릴 때까지 오프사이드'
-    - switch "배경음악"
-    - text: Settings
-    - heading "환경설정" [level=1]
-    - text: Display
-    - strong: 다크 모드
-    - text: 어두운 화면으로 바꿔요. 이 기기에 저장돼요.
-    - switch "다크 모드"
-    - text: Sound
-    - strong: 효과음
-    - text: 버튼 클릭음과 강화 · 보상 · 경기 결과 소리를 내요.
-    - switch "효과음" [checked]
-    - button "Team settings 구단 이름·엠블럼 변경":
-        - text: ''
-        - strong: 구단 이름·엠블럼 변경
-    - region "도움말":
-        - text: Help
-        - heading "도움말" [level=2]
-        - navigation "도움말":
-            - button "의견 보내기"
-            - button "홈 화면에 추가하기"
-            - link "게임 가이드":
-                - /url: /guide/
-            - link "자주 묻는 질문":
-                - /url: /faq/
-            - button "확률과 공정성"
-    - region "서비스 정책":
-        - text: Legal
-        - heading "서비스 정책" [level=2]
-        - navigation "서비스 정책":
-            - link "이용약관":
-                - /url: /legal/terms/
-            - link "개인정보 처리방침":
-                - /url: /legal/privacy/
-    - paragraph:
-        - text: 문의
-        - link "contact@offside-lab.com":
-            - /url: mailto:contact@offside-lab.com
-    - paragraph:
-        - text: Instagram
-        - link "@offside.lab.kr":
-            - /url: https://www.instagram.com/offside.lab.kr/
+  - button "이전으로"
+  - switch "배경음악"
+  - button "소식"
+  - heading "환경설정" [level=1]
+  - region "계정":
+    - text: 로그인하지 않았어요 게임 진행은 이 기기에만 저장돼요. 로그인하면 은퇴한 선수로 팀을 꾸리고, 선수 기록과 구단 이름을 다른 기기에서도 볼 수 있어요.
+    - button "구글로 로그인"
+    - button "Apple로 로그인"
+  - strong: 다크 모드
+  - text: 어두운 화면으로 바꿔요. 이 기기에 저장돼요.
+  - switch "다크 모드"
+  - strong: 언어
+  - text: 게임 화면과 이벤트 문구의 언어를 바꿔요. 이 기기에 저장돼요.
+  - combobox "언어":
+    - option "한국어" [selected]
+    - option "English"
+    - option "日本語"
+    - option "繁體中文"
+  - strong: 글자 크기
+  - text: 선택하면 바로 적용돼요. 이 기기에 저장돼요.
+  - combobox "글자 크기":
+    - option "작게"
+    - option "보통" [selected]
+    - option "크게"
+    - option "아주 크게"
+  - strong: 효과음
+  - text: 버튼 클릭음과 강화 · 보상 · 경기 결과 소리를 내요.
+  - switch "효과음" [checked]
+  - strong: 연출 짧게
+  - text: 선수 후보 · 잠재력 결과를 공개할 때 연출 없이 결과만 짧게 보여요. 결과는 같아요.
+  - switch "연출 짧게"
+  - strong: 결정적 장면
+  - text: 커리어 경기 중계 중 내 선수의 찬스 · 위기에서 멈추고 직접 고르게 해요. 끄면 늘 감독에게 맡겨요.
+  - switch "결정적 장면" [checked]
+  - strong: 배경음악
+  - text: 기록실·선수 상세에서는 다른 곡이 나와요. 화면 위 스피커 버튼으로도 켜고 꺼요.
+  - switch "배경음악"
+  - text: 배경음악 음량
+  - slider "배경음악 음량": /\d+/
+  - status: /\d+%/
+  - paragraph:
+    - text: "음악: Happy Wheels —"
+    - link "LudoLoon Studio":
+      - /url: https://ludoloonstudio.itch.io/happy-wheels-free-music
+    - text: · Deep House Lounge —
+    - link "Tunetank":
+      - /url: https://pixabay.com/users/tunetank-50201703/
+  - strong: 선수 이름 공개
+  - text: 홈 라이브 현황·명예의 전당·서버 최초 업적에 선수 이름이 보여요. 끄면 '익명의 공격수'처럼 표시되고, 다음 시즌 기록부터 반영돼요. 실명은 쓰지 않는 게 좋아요.
+  - switch "선수 이름 공개" [checked]
+  - strong: 앱으로 옮기기
+  - list:
+    - listitem: App Store나 Google Play에서 오프사이드를 받아요.
+    - listitem: 앱의 내 구단 화면에서 같은 구글 계정으로 로그인하면 명예의 전당 · 구단 기록이 이어져요.
+    - listitem: 진행 중인 커리어는 아래 백업 코드를 복사해 앱 설정의 백업에 붙여 넣어요.
+  - button "App Store에서 받기"
+  - button "Google Play에서 받기"
+  - strong: 진행 중 커리어 백업
+  - text: 기기를 바꾸거나 카톡 등 앱 안 브라우저에서 옮길 때 쓰세요. 백업 코드는 다른 사람에게 보내지 마세요.
+  - button "코드 복사"
+  - button "파일로 저장"
+  - text: 백업 불러오기
+  - textbox "백업 불러오기":
+    - /placeholder: 백업 코드를 여기에 붙여넣어요
+  - button "불러오기" [disabled]
+  - button "파일에서 불러오기"
+  - button "구단 이름·엠블럼 변경":
+    - strong: 구단 이름·엠블럼 변경
+  - button "대회·수상 이름 · 로고 바꾸기":
+    - strong: 대회·수상 이름 · 로고 바꾸기
+  - region "도움말":
+    - heading "도움말" [level=2]
+    - navigation "도움말":
+      - button "의견 보내기"
+      - button "홈 화면에 추가하기"
+      - link "게임 가이드":
+        - /url: /guide/
+      - link "자주 묻는 질문":
+        - /url: /faq/
+      - button "확률과 공정성"
+      - button "선수 유형 도감"
+      - button "용어 사전"
+      - button "튜토리얼 다시 보기"
+    - group: 서버 상태
+  - region "서비스 정책":
+    - heading "서비스 정책" [level=2]
+    - navigation "서비스 정책":
+      - link "이용약관":
+        - /url: /legal/terms/
+      - link "개인정보 처리방침":
+        - /url: /legal/privacy/
+  - navigation:
+    - link "게임 가이드":
+      - /url: /guide/
+    - link "자주 묻는 질문":
+      - /url: /faq/
+    - link "확률과 공정성":
+      - /url: /fairness/
+    - link "소식":
+      - /url: /news/
+    - link "명예의 전당":
+      - /url: /legends/
+    - link "소개":
+      - /url: /about/
+  - paragraph:
+    - text: 문의
+    - link "contact@offside-lab.com":
+      - /url: mailto:contact@offside-lab.com
+  - paragraph:
+    - text: Instagram
+    - link "@offside.lab.kr":
+      - /url: https://www.instagram.com/offside.lab.kr/
+    - text: · Threads
+    - link "@offside.lab.kr":
+      - /url: https://www.threads.com/@offside.lab.kr
+  - paragraph:
+    - text: 커뮤니티
+    - link "디시 오프사이드 마이너 갤러리":
+      - /url: https://gall.dcinside.com/mgallery/board/lists?id=offsidegame
+  - paragraph: Football data provided by the Football-Data.org API
 - navigation "메인 메뉴":
-    - button "기록실"
-    - button "소식"
-    - button "홈"
-    - button "내 구단"
-    - button "설정"
+  - button "홈"
+  - button "커리어"
+  - button "내 구단"
+  - button "기록실"
+  - button "채팅":
+    - status

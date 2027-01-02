@@ -24,7 +24,7 @@
 {/if}
 
 <style>
-  .items-hint { display: flex; align-items: flex-start; gap: 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .items-hint { display: flex; align-items: flex-start; gap: 12px; border: 0; }
   .ih-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .ih-text p { margin: 0; overflow-wrap: anywhere; }
   .icon-btn { flex: none; }

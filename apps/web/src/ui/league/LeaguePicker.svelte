@@ -76,14 +76,14 @@
   .lp-trophy span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
   .lp-trophy b { font-size: var(--fs-body2); }
   .lp-trophy small { font-size: var(--fs-caption); }
-  .lp-link { align-self: center; min-height: 44px; margin: -4px 0; padding: 0 8px; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: var(--fs-body2); font-weight: 600; cursor: pointer; }
+  .lp-link { align-self: center; min-height: 44px; margin: -4px 0; padding: 0 8px; border: 0; background: transparent; color: var(--tint); font: inherit; font-size: var(--fs-body2); font-weight: 600; cursor: pointer; }
   .lp-sheet { display: flex; flex-direction: column; gap: 16px; }
   .lp-sheet h2, .lp-sheet h3 { margin: 0; }
   .lp-sheet h3 { margin-bottom: 8px; font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
   .lp-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .lp-names.one { grid-template-columns: minmax(0, 1fr); }
-  .lp-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: inherit; font: inherit; font-size: var(--fs-body2); text-align: left; cursor: pointer; }
+  .lp-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--surface-2); color: inherit; font: inherit; font-size: var(--fs-body2); text-align: left; cursor: pointer; }
   .lp-name span { display: flex; flex-direction: column; flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
-  .lp-name small { font-size: 11px; font-weight: 700; color: var(--accent-text); }
-  .lp-name.on { border: 2px solid var(--accent); font-weight: 700; }
+  .lp-name small { font-size: 11px; font-weight: 700; color: var(--tint); }
+  .lp-name.on { border: 2px solid var(--tint); font-weight: 700; }
 </style>

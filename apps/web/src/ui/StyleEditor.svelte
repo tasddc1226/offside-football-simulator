@@ -172,8 +172,8 @@
     font-weight: 600;
   }
   .row button[aria-pressed='true'] {
-    border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent);
+    border-color: var(--tint);
+    background: var(--tint-fill);
   }
   .row button:disabled {
     opacity: 0.65;
@@ -199,6 +199,6 @@
   input[type='range'] {
     width: 100%;
     min-height: 44px;
-    accent-color: var(--accent);
+    accent-color: var(--tint);
   }
 </style>

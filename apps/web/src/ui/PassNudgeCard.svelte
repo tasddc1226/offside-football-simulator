@@ -34,7 +34,7 @@
 
 {#if shown}
   <section class="card stack" data-pass-nudge>
-    <div><div class="eyebrow">Season pass</div><h2>{L.passNudgeTitle}</h2></div>
+    <div><h2>{L.passNudgeTitle}</h2></div>
     <p class="muted fs-sm">{L.passNudgeBody}</p>
     <div class="row" style="gap:8px">
       <button class="btn btn-primary" onclick={go} data-act="pass-nudge-go">{L.passNudgeGo}</button>

@@ -25,13 +25,13 @@
 {/if}
 <style>
  .offer,.sample,.faces{display:flex;align-items:center;gap:10px;min-width:0}
- .offer{justify-content:space-between;width:100%;border:1px solid #39765f;background:linear-gradient(110deg,#113829,#183028);border-radius:14px;text-align:start;color:#f4fff9;padding:12px;cursor:pointer}
+ .offer{justify-content:space-between;width:100%;border:1px solid #39765f;background:linear-gradient(110deg,#113829,#183028);border-radius: var(--radius-md);text-align:start;color:#f4fff9;padding:12px;cursor:pointer}
  .sample{flex-wrap:wrap}
  .copy{display:grid;gap:4px;flex:1 0 132px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
  strong{font-size:.92rem}
  small{font-size:.78rem;color:var(--muted)}
  .offer small{color:#bfe8d4}
  .faces{gap:3px;font-weight:800;color:#f8bd44}
- img{border-radius:10px;box-shadow:0 0 0 1px #ffffff38}
+ img{border-radius: var(--radius-sm);box-shadow:0 0 0 1px #ffffff38}
  .offer>span:last-child{font-size:1.45rem;color:#ffd477}
 </style>

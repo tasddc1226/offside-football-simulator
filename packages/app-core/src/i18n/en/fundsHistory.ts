@@ -4,7 +4,6 @@ import type { FundsHistoryMsgs } from '../ko/fundsHistory';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const fundsHistory: Translation<FundsHistoryMsgs> = {
-  eyebrow: 'Club funds',
   title: 'Club funds history',
   balance: 'Club funds now',
   income: 'Money in',

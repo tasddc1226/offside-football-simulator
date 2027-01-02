@@ -63,7 +63,7 @@
 <style>
   .groups > details { border-top:1px solid var(--line); }
   .groups > details:last-child { border-bottom:1px solid var(--line); }
-  summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  summary:focus-visible { outline:2px solid var(--tint); outline-offset:2px; }
   summary .label { flex:none; }
   summary .peek { flex:1; min-width:0; text-align:right; color:var(--muted); font-weight:600; font-size:var(--fs-caption); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   summary .disc-chev { margin-left:4px; }
@@ -71,9 +71,9 @@
   .calendar,.calendar ul,.scoring { list-style:none; margin:0; padding:0; }
   .calendar { margin-top:10px; display:grid; gap:12px; }
   .calendar > li { display:grid; grid-template-columns:72px minmax(0,1fr); gap:10px; padding-left:10px; border-left:2px solid var(--line); }
-  .calendar > li.current { border-color:var(--accent); }
+  .calendar > li.current { border-color:var(--tint); }
   .calendar .year { font-weight:700; font-size:var(--fs-caption); color:var(--muted); padding-top:2px; }
-  .calendar > li.current .year { color:var(--accent); }
+  .calendar > li.current .year { color:var(--tint); }
   .calendar ul { display:grid; gap:10px; }
   .calendar ul li { display:grid; gap:3px; justify-items:start; }
   .rank-tabs { margin-top:10px; }
@@ -83,8 +83,8 @@
   .scoring li { display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:8px; padding:10px 6px; border-bottom:1px solid var(--line); align-items:center; overflow-wrap:anywhere; }
   .scoring li:last-child { border-bottom:0; }
   .scoring .rank { color:var(--muted); font-size:var(--fs-caption); font-weight:700; }
-  .scoring li.mine { border-radius:var(--radius-sm); background:color-mix(in srgb, var(--accent) 12%, var(--surface)); font-weight:700; border-bottom-color:transparent; }
-  .scoring li.mine .rank, .scoring li.mine small { color:var(--accent); }
+  .scoring li.mine { border-radius:var(--radius-sm); background: var(--tint-fill); font-weight:700; border-bottom-color:transparent; }
+  .scoring li.mine .rank, .scoring li.mine small { color:var(--tint); }
   .scoring .me-tag { margin-left:6px; font-weight:600; }
   .scoring li.gap { display:block; text-align:center; color:var(--muted); padding:2px 0; border-bottom:0; }
   @media (max-width: 360px) { .calendar > li { grid-template-columns:1fr; gap:6px; } }

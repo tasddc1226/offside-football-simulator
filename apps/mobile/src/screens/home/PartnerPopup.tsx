@@ -2,6 +2,7 @@
 // 띄운다(규칙은 app-core partnerPopup.ts). 출석 · 컵 우승 창 다음 차례로 띄우고(T-11-423c), 이용 분석 동의 창이 떠
 // 있으면 띄우지 않는다(iOS는 창 두 개를 함께 띄우지 못한다). 그림을 다 받은 뒤에만 띄워 빈 시트가 보이지 않게 한다.
 // 그림을 누르면 기기에 맞는 아마축구 스토어를 연다.
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useState } from 'react';
 import { Image, Linking, Modal, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -103,8 +104,8 @@ function Body({
             width: '100%',
             maxWidth: 440,
             overflow: 'hidden',
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
+            borderTopLeftRadius: RADIUS.xl,
+            borderTopRightRadius: RADIUS.xl,
             backgroundColor: c.surface,
           }}
         >

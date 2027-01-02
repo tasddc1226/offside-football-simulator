@@ -29,9 +29,9 @@ const preview = {
   ],
 };
 for (const [lang, open, career] of [
-  ['ko', '영구결번 도전', '커리어'],
-  ['en', 'Retire your number', 'Career'],
-  ['ja', '永久欠番への挑戦', 'キャリア'],
+  ['ko', '영구결번 도전', '기록'],
+  ['en', 'Retire your number', 'Stats'],
+  ['ja', '永久欠番への挑戦', '記録'],
 ] as const) {
   test(`retirement guide ${lang}: explicit loading, cached revisit and narrow layout`, async ({
     page,
@@ -90,7 +90,7 @@ test('retirement guide recovers from a failed request without reporting an open 
   );
   await page.goto('/');
   await page.locator('[data-act="continue"]').click();
-  await page.getByRole('tab', { name: '커리어', exact: true }).click();
+  await page.getByRole('tab', { name: '기록', exact: true }).click();
   await page.getByRole('button', { name: '영구결번 도전' }).click();
   await expect(page.locator('[data-rn-club]')).toHaveCount(0);
   await page.getByRole('button', { name: '다시 확인', exact: true }).click();
@@ -120,7 +120,7 @@ for (const openDuringSync of [true, false]) {
     });
     await page.goto('/');
     await page.locator('[data-act="continue"]').click();
-    await page.getByRole('tab', { name: '커리어', exact: true }).click();
+    await page.getByRole('tab', { name: '기록', exact: true }).click();
     const toggle = page.locator('[data-rn-guide] button').first();
     await toggle.click();
     await expect(page.locator('[data-rn-club]')).toHaveCount(11);

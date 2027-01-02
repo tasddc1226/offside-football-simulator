@@ -9,14 +9,21 @@ import { NOTIFICATION_RETENTION_MS } from '../notificationRetention.js';
  * 두 조건 모두 인덱스(notifications_created_idx · notifications_expires_idx)로 찾는다(SQLite OR 최적화가 두 인덱스를 합친다).
  * 한 문장에 CHUNK행, 한 번(5분 cron 한 번)에 PER_STEP 문장 · STEP_MS까지, 하루 PER_DAY행까지만 지운다. 한국 시간 19~24시
  * (피크)에는 쓰지 않고 그날 몫을 넘긴다. 지운 자리는 D1 파일 안의 빈 페이지로 남아 이후 쓰기가 다시 쓴다.
+ *
+ * T-11-1012 문장 사이에 PAUSE_MS를 쉬고, 한 문장이 SLOW_MS를 넘으면 그 틱은 멈춘다. 2,000개씩 쉬지 않고 지우다가 2027-01-01
+ * 05:55 KST에 1분 동안 1.7만 행을 쓰며 다른 요청을 막았다(D1은 한 번에 한 문장만 돈다).
  */
 export const NOTIFICATIONS_TRIM_KEY = 'cron:notifications:trim';
 export const NOTIFICATIONS_TRIM = {
   /** 한 문장에 지울 알림 수(발송 기록 CASCADE까지 D1 문장 시간 한도 안쪽). */
-  chunk: 2_000,
-  /** 한 번에 돌릴 최대 문장 수와 시간. */
-  perStep: 5,
+  chunk: 500,
+  /** 한 번에 돌릴 최대 문장 수와 시간(쉬는 시간 포함). */
+  perStep: 10,
   stepMs: 8_000,
+  /** 문장 사이에 쉬는 시간. 그동안 밀린 사용자 요청이 먼저 돈다. */
+  pauseMs: 300,
+  /** 한 문장이 이보다 오래 걸리면 DB가 바쁜 것으로 보고 남은 몫은 다음 틱에 지운다. */
+  slowMs: 1_000,
   /** 하루에 지울 최대 알림 수(밀린 첫 며칠 쓰기 비용을 나눈다). */
   perDay: 60_000,
 } as const;
@@ -71,7 +78,11 @@ export async function trimNotifications(
   let drained = false;
   for (let i = 0; i < L.perStep; i++) {
     if (today + deleted >= L.perDay) break;
-    if (i > 0 && now() - started > L.stepMs) break;
+    if (i > 0) {
+      await new Promise((resolve) => setTimeout(resolve, L.pauseMs));
+      if (now() - started > L.stepMs) break;
+    }
+    const at = now();
     // D1의 meta.changes는 CASCADE로 함께 지운 발송 기록까지 세므로 지운 알림 수는 RETURNING 줄 수로 센다.
     const n = (await stmt.all()).results.length;
     deleted += n;
@@ -79,6 +90,7 @@ export async function trimNotifications(
       drained = true;
       break;
     }
+    if (now() - at > L.slowMs) break;
   }
   const total = today + deleted;
   await record(db, started, { deleted, today: total });

@@ -2,12 +2,10 @@ import type { Translation } from '../core';
 import type { ManagerMsgs } from '../ko/manager';
 
 export const manager: Translation<ManagerMsgs> = {
-  eyebrow: 'Manager career',
   title: '監督キャリア',
   entryTitle: '監督キャリア',
   entrySub: '引退した選手で監督人生を続けます',
   entryAria: '監督キャリアを開く',
-  resumeEyebrow: 'Manager career',
   resumeTitle: '監督キャリアを続ける',
   resumeLine: (p) => `${p.club} · ${p.n}/${p.total}シーズン`,
   resumeOffers: (p) => `クラブのオファーを選んでいます · ${p.n}/${p.total}シーズン`,

@@ -34,6 +34,6 @@
   .shapes,.colors,.patterns {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
   button {display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid transparent;border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;}
   .shapes button {min-height:56px;}
-  button.chosen {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700;}
+  button.chosen {border-color:var(--tint);box-shadow:inset 0 0 0 1px var(--tint);font-weight:700;}
   .colors span {display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-family:var(--display);font-weight:700;font-size:13px;}
 </style>

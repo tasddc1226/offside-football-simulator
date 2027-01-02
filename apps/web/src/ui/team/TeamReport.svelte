@@ -122,8 +122,8 @@
     background: var(--bad);
   }
   .tm-report-fix {
-    border-color: var(--accent);
-    color: var(--accent-text);
+    border-color: var(--tint);
+    color: var(--tint);
     background: transparent;
   }
 </style>

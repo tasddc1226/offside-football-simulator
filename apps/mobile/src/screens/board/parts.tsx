@@ -179,9 +179,7 @@ export function SortChips({
                 paddingVertical: 6,
                 paddingHorizontal: 12,
                 borderRadius: RADIUS.pill,
-                backgroundColor: on ? c.ink : c.surface2,
-                borderWidth: 1,
-                borderColor: on ? c.ink : c.line,
+                backgroundColor: on ? c.tint : c.fill,
               }}
             >
               <Txt
@@ -189,7 +187,7 @@ export function SortChips({
                   fontSize: rem(FONT.label),
                   lineHeight: rem(FONT.label) * 1.4,
                   fontWeight: '600',
-                  color: on ? c.surface : c.ink,
+                  color: on ? c.onTint : c.ink,
                 }}
               >
                 {it.label}
