@@ -283,7 +283,7 @@ export function LeagueTable({ s, play }: { s: GameState; play?: RankPlay | null 
 /** 카드 안 작은 묶음 제목(웹 .sub-title). */
 export function SubTitle({ children }: { children: string }) {
   return (
-    <Txt accessibilityRole="header" style={{ fontSize: rem(FONT.body1), fontWeight: '700' }}>
+    <Txt accessibilityRole="header" style={{ fontSize: rem(FONT.body2), fontWeight: '700' }}>
       {children}
     </Txt>
   );

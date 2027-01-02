@@ -234,7 +234,7 @@
   .tl-locker {display:grid;gap:12px;padding:16px;border-radius:var(--radius-lg);background:var(--surface);}
   .tl-locker.drop-active {outline:2px dashed var(--tint);outline-offset:4px;}
   .tl-locker-head {display:flex;align-items:flex-end;justify-content:space-between;gap:12px;}
-  .tl-locker-head h2 {margin:0;font-size:var(--fs-title2);}
+  .tl-locker-head h2 {margin:0;font-size:var(--fs-body);}
   .tl-filters .hof-sort {position:relative;}
   .tl-filters .hof-sort::after {content:'';position:absolute;inset:-6px 0;}
   .tl-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:16px 12px;align-items:start;}

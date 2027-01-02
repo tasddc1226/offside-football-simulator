@@ -77,6 +77,7 @@ export const gameActions: Translation<GameActionsMsgs> = {
   strLine: (p) => `${p.league} · Team strength ${p.str} (league average ${p.avg})`,
   feeAbout: (p) => `Fee: about ${p.fee}`,
   freeAgent: 'Free agent',
+  clubTenure: (p) => `${plural(p.n, 'season')} at this club`,
   contractYears: (p) => `${p.years}-year contract`,
   renewExtension: (p) =>
     `1 year left · ${p.ext}-year extension · ${plural(p.total, 'year')} in total. ${p.desc}`,

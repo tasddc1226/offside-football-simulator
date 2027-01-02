@@ -286,7 +286,7 @@
 <style>
   .ground-panel {padding:0;background:var(--surface);border: 1px solid transparent;border-radius:var(--radius-lg);overflow:hidden;}
   .ground-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding:14px;}
-  .ground-head h2 {font-size:18px;line-height:1.3;}
+  .ground-head h2 {font-size:var(--fs-body);line-height:1.3;}
   .ground-head p {font-size:12px;margin-top:2px;}
   .ground-head > div:first-child {min-width:0;}
   .ground-actions {display:flex;align-items:center;gap:6px;margin-left:auto;}
@@ -306,7 +306,7 @@
   .ground-strength {padding:4px 8px;border-bottom:1px solid var(--line);}
   .ground-panel :global(.pitch-frame) {border-radius:0;border-left:0;border-right:0;}
   .locker-head {display:flex;align-items:center;justify-content:space-between;gap:12px;}
-  h2 {margin:0;font-size:var(--fs-title2);} p {margin:4px 0 0;}
+  h2 {margin:0;font-size:var(--fs-body);} p {margin:4px 0 0;}
   .placement-bar {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:48px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.5;}
   .placement-bar p {margin:0;font-size:12px;}
   .rating-guide {font-size:12px;line-height:1.7;border-top:1px solid var(--line);padding:0 14px;}

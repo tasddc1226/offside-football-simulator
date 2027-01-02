@@ -282,7 +282,7 @@
   .fr-member {margin-left:6px;vertical-align:middle;}
   .fr-h {
     margin: 6px 0 0;
-    font-size: var(--fs-body1);
+    font-size: var(--fs-body);
   }
   .fr-invite {
     display: flex;

@@ -41,7 +41,7 @@ export function Tile({
       ]}
     >
       <View style={{ gap: 2 }}>
-        <Txt bold style={{ fontSize: rem(FONT.body1) }}>
+        <Txt bold style={{ fontSize: rem(FONT.body) }}>
           {title}
         </Txt>
         <Txt v="sm" tone="muted" {...(subNum ? { num: true } : {})}>

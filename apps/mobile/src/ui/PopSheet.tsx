@@ -23,6 +23,7 @@ import { prefs } from '../store';
 import { useColors } from '../theme/useColors';
 import { countTouch } from '../platform/playSignals';
 import { Press } from './Press';
+import { InCard } from './Txt';
 import { useSideInsets } from './sideInsets';
 
 export function PopSheet({
@@ -154,7 +155,8 @@ export function PopSheet({
                 </Press>
               ) : null}
             </View>
-            {children}
+            {/* 카드 안에서 연 팝업도 팝업 제목은 22px이다(T-11-1020). */}
+            <InCard value={false}>{children}</InCard>
           </ScrollView>
           {footer ? (
             <View

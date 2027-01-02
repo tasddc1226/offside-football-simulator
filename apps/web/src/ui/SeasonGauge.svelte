@@ -104,7 +104,7 @@
   .sg-info-sheet p {margin:0;font-size:var(--fs-label);color:var(--muted);line-height:1.55;}
   .sg-head {display:flex;align-items:center;gap:6px;}
   .sg-pct {font-family:var(--display);font-size:var(--fs-title1);line-height:1;color:var(--accent-text);}
-  .sg-title {margin:0;font-size:var(--fs-title3);}
+  .sg-title {margin:0;font-size:var(--fs-body);}
   .locked .sg-title {color:var(--accent-text);}
   .sg-date {margin:0;font-size:var(--fs-caption);color:var(--muted);}
   .sg-bar {position:relative;height:8px;border-radius:var(--radius-pill);background:var(--surface-2);overflow:hidden;}

@@ -66,7 +66,8 @@ export const T = {
     fontWeight: '700',
     letterSpacing: -0.4,
   },
-  h3: { fontSize: rem(FONT.title3), lineHeight: rem(FONT.title3) * 1.4, fontWeight: '700' },
+  /** 카드 제목(T-11-1020). 카드 안의 h2도 Txt가 이 모양으로 그린다. */
+  h3: { fontSize: rem(FONT.body), lineHeight: rem(FONT.body) * 1.4, fontWeight: '700' },
   sm: { fontSize: rem(FONT.label), lineHeight: rem(FONT.label) * 1.5 },
   xs: { fontSize: rem(FONT.caption), lineHeight: rem(FONT.caption) * 1.5 },
   /** 제목 위 작은 보조 글자(날짜 · 시즌). 영문 장식으로 쓰지 않는다. */

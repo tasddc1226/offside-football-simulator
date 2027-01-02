@@ -86,7 +86,7 @@
   .guild-reward {display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:var(--radius-sm);background:color-mix(in srgb, var(--good) 12%, var(--surface));border:1px solid color-mix(in srgb, var(--good) 35%, transparent);}
   .guild-reward-body {gap:2px;flex:1;min-width:0;}
   .guild-mission-head {display:flex;gap:8px;align-items:center;justify-content:space-between;}
-  .guild-mission-title {margin:0;font-size:var(--fs-body1);font-weight:700;}
+  .guild-mission-title {margin:0;font-size:var(--fs-body);font-weight:700;}
   .guild-mission-meter {display:flex;gap:10px;align-items:flex-start;}
   .guild-mission-track {flex:1;min-width:0;display:grid;gap:4px;}
   .guild-mission-bar {position:relative;height:10px;background:var(--line);border-radius:5px;overflow:hidden;}

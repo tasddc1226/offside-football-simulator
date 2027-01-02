@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { RADIUS } from '@offside/app-core/design-tokens';
 import { useColors, useIsDark } from '../theme/useColors';
+import { InCard } from './Txt';
 
 export function useShadow(): ViewStyle {
   const dark = useIsDark();
@@ -46,7 +47,7 @@ export function Card({
         style,
       ]}
     >
-      {children}
+      <InCard value={true}>{children}</InCard>
     </View>
   );
 }

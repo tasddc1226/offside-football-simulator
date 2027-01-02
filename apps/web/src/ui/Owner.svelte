@@ -535,7 +535,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-  .owner-tiles h3 {grid-column:1/-1;margin:10px 0 0;font-size:var(--fs-body1);color:var(--ink);}
+  .owner-tiles h3 {grid-column:1/-1;margin:10px 0 0;font-size:var(--fs-body);color:var(--ink);}
   .owner-tiles [data-owner-shop] {grid-column:1/-1;}
   .owner-tile {
     position: relative;

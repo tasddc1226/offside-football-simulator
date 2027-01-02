@@ -211,6 +211,39 @@ describe('웹·앱 공용 조기 연장 진행', () => {
       expect(JSON.stringify(h.s)).toBe(after);
     }
   });
+  it('T-11-1020 잔류 · 재계약 카드에 그 구단 몇 년차인지 나온다(임대 · 군 복무는 건너뛴다)', () => {
+    const h = harness();
+    const club = h.s.club;
+    const host = g.CLUBS.find((c) => c.leagueId === 'k3' && c.id !== club.id)!;
+    const rec = (c: g.Club, more = {}) =>
+      ({ club: c.name, clubId: c.id, league: 'K3', year: 1, age: 20, rating: 7, ...more }) as never;
+    h.s.career = [rec(club), rec(host), rec(club), rec(host, { loan: true }), rec(club)];
+    h.actions.nextPending();
+    const subs = () => {
+      const v = h.sheet.state.view;
+      if (v?.kind !== 'market') throw new Error('market');
+      return v.options.filter((o) => o.clubId === club.id).map((o) => o.sub);
+    };
+    expect(subs()).toHaveLength(2);
+    for (const sub of subs()) expect(sub).toMatch(/^이 구단 2년차 · /);
+
+    // 임대를 마친 시장에서는 임대 구단이 아니라 돌아갈 원소속 구단이 기준이다.
+    h.s.loan = { club, leagueId: 'k3', year: 1 };
+    h.s.club = { ...host };
+    h.s.career = [rec(club), rec(club), rec(club), rec(host, { loan: true })];
+    h.s.contract = { years: 2, salary: 1000 };
+    h.s.pending = { type: 'market', res: null, m: null };
+    h.actions.nextPending();
+    expect(subs()).toHaveLength(1);
+    expect(subs()[0]).toMatch(/^이 구단 3년차 · /);
+
+    // 첫 시즌 기록이 없으면 붙이지 않는다.
+    h.s.career = [];
+    h.s.pending = { type: 'market', res: null, m: null };
+    h.actions.nextPending();
+    expect(subs()[0]).not.toMatch(/년차/);
+  });
+
   it('T-11-090 이벤트 결과를 확인하면 시즌 탭 맨 위로 돌아간다', () => {
     const h = harness();
     h.s.pending = null; // 결과 시트의 '확인'은 남은 일이 없을 때 nextPending으로 시트를 닫는다.
