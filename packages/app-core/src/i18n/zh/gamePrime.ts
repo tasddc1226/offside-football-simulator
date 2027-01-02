@@ -22,6 +22,7 @@ export const gamePrime: Translation<GamePrimeMsgs> = {
   adWatch: '看完廣告就能挑戰。',
   note: (p) =>
     `從巔峰年齡前一年的賽季開始，每個賽季可挑戰一次，最多${p.max}階。每失敗一次，下次機率提高${p.pct}%p。`,
+  noteGrowth: '延長只會延後能力值開始下降的時間，不會讓成長再次變快。',
   noteGreat: (p) => `成功中有${p.pct}%是一次延長兩年的大成功。`,
   historyOk: (p) => `${p.y}年 +${p.lv}階 成功（${p.pct}% · ${p.cost}）`,
   historyGreat: (p) => `${p.y}年 +${p.lv}階 大成功（${p.pct}% · ${p.cost}）`,

@@ -67,7 +67,10 @@ export const gTraining: Translation<GTrainingMsgs> = {
   helpInvestBest: (p) => `最も高い主要能力値（${p.attr}）をさらに磨きます。`,
   helpInvestGain: (p) => `トレーニングとは別に、能力値トレーニング1回分の${p.pct}%ほど上がります。`,
   helpInvestLopsided: (p) => `他の能力値より突出しすぎているため、成長が${p.pct}%落ちています。`,
-  helpInvestTiny:
-    '今は特訓1回で0.1前後しか伸びません。資金はポテンシャル強化や体調管理に使うほうが効果的です。',
+  helpInvestTiny: '今は特訓1回で0.1前後しか伸びません。',
+  helpInvestMaybe: '今はほとんど伸びません。特訓をしても0.1も伸びないことがあります。',
+  helpInvestStuck: '今は特訓をしても能力値が伸びない可能性が高いです。',
+  helpInvestInstead: (p) =>
+    `資金は${p.boost && p.care ? 'ポテンシャル強化やコンディション管理' : p.boost ? 'ポテンシャル強化' : 'コンディション管理'}に使うほうが効果的です。`,
   helpInvestSkip: '資金が足りないと投資をスキップし、「投資しない」に切り替わります。',
 };

@@ -28,6 +28,7 @@ describe('T-11-733 전성기 연장 카드', () => {
     const v = primeView(s)!;
     expect(v.status).toBe('ready');
     expect(v.button).toBeTruthy();
+    expect(v.note).toContain('성장이 다시 빨라지지는 않아요');
     expect(v.adButton).toBeUndefined();
     const out = doPrime(s)!;
     expect(out.head).toBeTruthy();

@@ -44,7 +44,7 @@ export interface PrimeView {
 
 /** 안내 문구 — 이 커리어에 적용된 대성공 비율로 적는다(0이면 문장을 뺀다). */
 export const primeNote = (): string => {
-  const note = L.note({ max: PRIME_MAX, pct: PRIME_PITY_PCT });
+  const note = `${L.noteGrowth} ${L.note({ max: PRIME_MAX, pct: PRIME_PITY_PCT })}`;
   const great = BAL.primeGreat * 100;
   return great > 0 ? `${note} ${L.noteGreat({ pct: great })}` : note;
 };

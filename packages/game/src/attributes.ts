@@ -292,13 +292,15 @@ export function notePeakProfile(s: GameState, o: number) {
   const total = (p: PeakProfile) => ATTR_KEYS.reduce((t, k) => t + p.attrs[k], 0);
   if (o > s.peak || !s.peakProfile || total(next) > total(s.peakProfile)) s.peakProfile = next;
 }
+/** 세부 능력치를 비중대로 더한 대표 능력치(소수 첫째 자리). */
+function faceValue(face: Record<string, number>, sub: Record<string, number>): number {
+  let t = 0;
+  for (const [k, v] of Object.entries(face)) t += (sub[k] ?? 0) * v;
+  return Math.round(t * 10) / 10;
+}
 export function syncFace(s: GameState) {
   const F = faceOf(s);
-  for (const g of ATTR_KEYS) {
-    let t = 0;
-    for (const [k, v] of Object.entries(F[g]!)) t += (s.sub[k] ?? 0) * v;
-    s.attrs[g] = Math.round(t * 10) / 10;
-  }
+  for (const g of ATTR_KEYS) s.attrs[g] = faceValue(F[g]!, s.sub);
 }
 
 /** 능력치 성장을 세부 능력치에 나누는 몫(spreadAttr) — 포지션 가중치가 큰 세부 능력치일수록 많이 받는다. */
@@ -322,11 +324,29 @@ export function maxedShare(s: GameState, k: AttrKey): number {
   return norm ? lost / norm : 0;
 }
 
-export function spreadAttr(s: GameState, k: AttrKey, v: number) {
+/** 성장 v를 나눠 받은 뒤의 세부 능력치(0.1 단위로 반올림). */
+function spreadSubs(s: GameState, k: AttrKey, v: number): Record<string, number> {
   const { F, sh, norm } = spreadShares(s, k, v > 0);
-  for (const i in F)
-    s.sub[i] = clamp(Math.round((s.sub[i]! + (v * sh[i]!) / norm) * 10) / 10, 1, 99);
+  const out: Record<string, number> = {};
+  for (const i in F) out[i] = clamp(Math.round((s.sub[i]! + (v * sh[i]!) / norm) * 10) / 10, 1, 99);
+  return out;
+}
+export function spreadAttr(s: GameState, k: AttrKey, v: number) {
+  Object.assign(s.sub, spreadSubs(s, k, v));
   syncFace(s);
+}
+/** T-11-1022 성장 v를 더하면 무엇이 오르는지(상태를 바꾸지 않는다). 너무 작으면 0.1 단위 반올림에서 모두 사라진다.
+ * any: 세부 능력치가 하나라도 오름, face: 대표 능력치까지 0.1 이상 오름. */
+export function spreadPreview(
+  s: GameState,
+  k: AttrKey,
+  v: number,
+): { any: boolean; face: boolean } {
+  const next = spreadSubs(s, k, v);
+  return {
+    any: Object.keys(next).some((i) => next[i]! > s.sub[i]!),
+    face: faceValue(faceOf(s)[k]!, next) > faceValue(faceOf(s)[k]!, s.sub),
+  };
 }
 
 /**

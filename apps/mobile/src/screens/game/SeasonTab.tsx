@@ -26,7 +26,6 @@ import {
   INVESTS,
   investCard,
   investCost,
-  investHelp,
   investName,
   investNote,
   plannedSpend,
@@ -35,6 +34,7 @@ import {
   STORIES,
   turnNo,
 } from '@offside/game/engine';
+import { investHelpText } from '@offside/app-core/invest-view';
 import { eventById } from '@offside/game/events-data';
 import type { GameState } from '@offside/game/types';
 import { PositionGuide } from './PositionGuide';
@@ -952,17 +952,34 @@ export function SeasonTab({ s }: { s: GameState }) {
                           ) : null}
                         </View>
                         {cost ? (
-                          <Txt
+                          // T-11-1022 좁으면 알림(거의 안 올라요 · 최고치 도달)이 비용 아래 줄로 내려간다.
+                          <View
                             style={{
-                              fontFamily: DISPLAY[700],
-                              fontSize: rem(FONT.label),
-                              color: c.tint,
+                              flexDirection: 'row',
+                              flexWrap: 'wrap',
+                              alignItems: 'baseline',
+                              columnGap: 8,
                             }}
                           >
-                            {cd.affordable
-                              ? appFormatText.won({ v: fmtMoney(cost) })
-                              : cd.tag.split(' · ')[0]}
-                          </Txt>
+                            <Txt
+                              style={{
+                                fontFamily: DISPLAY[700],
+                                fontSize: rem(FONT.label),
+                                color: c.tint,
+                              }}
+                            >
+                              {cd.affordable ? appFormatText.won({ v: fmtMoney(cost) }) : cd.tag}
+                            </Txt>
+                            {cd.note ? (
+                              <Txt
+                                tone="muted"
+                                testID={`invest-note-${d.id}`}
+                                style={{ fontSize: rem(FONT.caption), fontWeight: '600' }}
+                              >
+                                {cd.note}
+                              </Txt>
+                            ) : null}
+                          </View>
                         ) : null}
                       </Opt>
                     </PickPop>
@@ -974,7 +991,7 @@ export function SeasonTab({ s }: { s: GameState }) {
               testID="invest-help"
               title={investName(s, invest)}
               effect={investCards.get(invest.id)!.effect}
-              body={investHelp(s, invest)}
+              body={investHelpText(s, invest)}
               action={
                 invest.id !== 'none' || wait === 'invest' ? (
                   <Press
