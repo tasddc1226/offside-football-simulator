@@ -499,7 +499,7 @@ export default function Owner() {
       {/* T-11-338 진행 중인 감독 커리어가 있으면 맨 위에서 이어 한다. */}
       {linked ? <ManagerResume /> : null}
       {linked || guest ? (
-        <Txt v="h2" accessibilityRole="header">
+        <Txt v="h3" accessibilityRole="header">
           {L.teamsHeading}
         </Txt>
       ) : null}
