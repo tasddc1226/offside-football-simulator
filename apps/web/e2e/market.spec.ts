@@ -794,3 +794,114 @@ test('T-11-1001 집중 훈련이 켜졌으면 판매 등록에 집중력과 횟�
   await page.locator(`[data-sell-pick="${RAISED}"]`).click();
   await expect(page.locator('[data-sell-focus]')).toContainText('팔리면 집중력');
 });
+
+/** T-11-1013 '내 거래'에 매물 셋을 두고, 내리기 응답(차례대로)과 내 거래 다시 받기를 테스트가 정한다. */
+async function stubMyListings(page: Page, answers: ('ok' | 'sold' | 'offline')[]) {
+  await stub(page);
+  const ids = ['1', '2', '3'].map((n) => `${LISTING.slice(0, -1)}${n}`);
+  const s = {
+    ids,
+    sent: [] as string[],
+    meCalls: 0,
+    listCalls: 0,
+    hold: null as Promise<void> | null,
+  };
+  let open = ids;
+  await page.route(`${API}/v1/market/me`, async (r) => {
+    s.meCalls++;
+    const body = {
+      season: 0,
+      balance: 0,
+      clubValue: 300_000,
+      listings: open.map((id) => ({ ...listing, id, card: { ...card, careerId: id } })),
+      trades: [],
+      spends: [],
+      boughtToday: 0,
+      rules: RULES,
+    };
+    await s.hold;
+    return r.fulfill(ok(body));
+  });
+  await page.route(
+    (u) => u.href.startsWith(API) && u.pathname === '/v1/market',
+    (r) => {
+      s.listCalls++;
+      return r.fulfill(ok({ season: 0, items: [], hasMore: false, rules: RULES }));
+    },
+  );
+  await page.route(`${API}/v1/market/listings/*`, (r) => {
+    const id = r.request().url().split('/').pop()!.split('?')[0]!;
+    s.sent.push(id);
+    const answer = answers.shift() ?? 'sold';
+    if (answer === 'offline') return r.abort();
+    open = open.filter((x) => x !== id);
+    if (answer === 'ok') return r.fulfill({ status: 204 });
+    return r.fulfill({
+      status: 409,
+      json: {
+        error: {
+          code: 'CONFLICT',
+          message: '이미 팔렸거나 내린 선수예요.',
+          retryable: false,
+          details: { reason: 'LISTING_GONE' },
+        },
+        meta: { requestId: 'req_e2e' },
+      },
+    });
+  });
+  await page.goto('/');
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="market"]').click();
+  await page.locator('[data-market-tab="trades"]').click();
+  await expect(page.locator('[data-act="cancel-listing"]')).toHaveCount(3);
+  return s;
+}
+
+test('판매 내리기는 새 목록이 오기 전에 다시 눌러도 매물마다 한 번만 보낸다(T-11-1013)', async ({
+  page,
+}) => {
+  const s = await stubMyListings(page, ['ok', 'ok']);
+  const unlist = page.locator('[data-act="cancel-listing"]');
+  const before = s.meCalls;
+  let release!: () => void;
+  s.hold = new Promise((done) => (release = done));
+
+  await unlist.nth(0).click();
+  await expect(page.locator('#toast')).toHaveText('판매를 내렸어요.');
+  // 목록을 아직 못 받아 옛 줄이 남아 있다. 그 줄은 눌러도 보내지 않고, 다음 매물은 바로 내릴 수 있다.
+  await expect(unlist).toHaveCount(3);
+  await expect(unlist.nth(1)).toBeEnabled();
+  await unlist.nth(0).dispatchEvent('click');
+  await expect(unlist.nth(1)).toBeEnabled();
+  await unlist.nth(1).click();
+  await expect.poll(() => s.sent.at(-1)).toBe(s.ids[1]);
+  await expect(unlist.nth(2)).toBeEnabled();
+  await unlist.nth(1).dispatchEvent('click');
+  expect(s.sent).toEqual([s.ids[0], s.ids[1]]);
+  release();
+  await expect(unlist).toHaveCount(1);
+  await expect(unlist).toBeEnabled();
+  expect(s.sent).toHaveLength(2);
+  // 성공 한 번에 내 거래를 한 번만 다시 받는다.
+  expect(s.meCalls - before).toBe(2);
+});
+
+test('팔린 매물은 안내를 보이고 줄을 치우며, 연결 오류 뒤에는 다시 내릴 수 있다(T-11-1013)', async ({
+  page,
+}) => {
+  const s = await stubMyListings(page, ['sold', 'offline', 'ok']);
+  const unlist = page.locator('[data-act="cancel-listing"]');
+  const lists = s.listCalls;
+  await unlist.nth(0).click();
+  await expect(page.locator('#toast')).toHaveText('이미 팔렸거나 내린 선수예요.');
+  await expect(unlist).toHaveCount(2);
+  expect(s.listCalls).toBe(lists);
+
+  await unlist.nth(0).click();
+  await expect(page.locator('#toast')).toHaveText('서버에 연결하지 못했어요.');
+  await expect(unlist).toHaveCount(2);
+  await unlist.nth(0).click();
+  await expect(page.locator('#toast')).toHaveText('판매를 내렸어요.');
+  await expect(unlist).toHaveCount(1);
+  expect(s.sent).toEqual([s.ids[0], s.ids[1], s.ids[1]]);
+});

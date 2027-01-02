@@ -10,7 +10,7 @@
 
 <script lang="ts">
   import { createMarketData } from './createMarketData.svelte.js';
-  import { runMarketMutation, type MarketMutationResult } from '@offside/app-core/marketMutation';
+  import { runMarketMutation, unlistOnce, type MarketMutationResult } from '@offside/app-core/marketMutation';
   import SeasonSelect from './SeasonSelect.svelte';
   import { tick as flush } from 'svelte';
   import Skeleton from './Skeleton.svelte';
@@ -22,7 +22,6 @@
   // 카드 모양 목록, 카드 상세 영입 시트, 카드 고르기 + 슬라이더 판매, 방출 화면. 각 화면은 처음 열 때만 불러온다.
   import {
     buyListing,
-    cancelListing,
     fetchListing,
   fetchSaleCeiling,
     createListing,
@@ -228,10 +227,12 @@
     error = null;
   }
   function run<T>(send: () => Promise<MarketMutationResult<T>>, done: string) {
+    // '내 거래' 목록에는 오류 칸이 없어 토스트로 알린다(T-11-1013).
+    const inTrades = view === 'trades' && !buying;
     return runMarketMutation(send, done, {
       sent: buying,
       setBusy: (next) => (busy = next),
-      setError: (next) => (error = next),
+      setError: (next) => (inTrades && next ? toast(next) : (error = next)),
       settleStale,
       clearAfterSuccess: () => {
         closeSheets();
@@ -243,10 +244,18 @@
     });
   }
 
+  // T-11-1013 내리기를 보낸 매물. 새 목록이 오기 전의 옛 줄에서 다시 보내지 않게 버튼을 잠근다(busy가 바뀔 때 다시 읽는다).
+  const unlisted = new Set<string>();
+  const unlist = (id: string) => unlistOnce(unlisted, id, (send) => run(send, MARKET_TOAST.unlisted));
+
   async function settleStale(sent: MarketListing | null, e: { message: string; reason?: string | undefined }) {
+    // 시트 밖(내 거래 탭의 판매 내리기)이면 알리고 내 거래를 다시 받아 그 줄을 치운다.
+    if (!sent) {
+      toast(e.message);
+      return void (await refresh());
+    }
     const fresh = await loadList(0);
-    // 시트 밖(내 거래 탭의 판매 내리기)이면 오류만 보인다. 그 사이 시트를 닫았거나 다른 매물을 열었으면 시트는 건드리지 않는다.
-    if (!sent) return void (error = e.message);
+    // 그 사이 시트를 닫았거나 다른 매물을 열었으면 시트는 건드리지 않는다.
     if (buying?.id !== sent.id) return;
     const next = staleListingNext(sent, e.reason, fresh);
     if ('listing' in next) {
@@ -573,7 +582,7 @@
                   <small>{@render styleTag(l.card)}{L.listedAgo({ price: fmtValue(l.price), ago: agoKo(Date.now() - Date.parse(l.createdAt)) })}</small>
                 </span>
                 <button class="icon-btn" data-act="listing-lounge-share" aria-label={LC.sharePlayerAria({ name: marketName(l.card, local) })} title={LC.sharePlayerAct} onclick={() => void shareToLounge({ kind: 'player', careerId: l.card.careerId })}><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
-                <button class="icon-btn" disabled={busy} data-act="cancel-listing" onclick={() => run(() => cancelListing(l.id), MARKET_TOAST.unlisted)}>{L.unlistBtn}</button>
+                <button class="icon-btn" disabled={busy || unlisted.has(l.id)} data-act="cancel-listing" onclick={() => unlist(l.id)}>{L.unlistBtn}</button>
               </li>
             {:else}
               <li class="muted">{L.noListed}</li>
@@ -625,7 +634,7 @@
           <LoginButtons act="market-login" back={{ market: true }} place="market" />
         {:else if own}
           <button class="btn" data-act="listing-lounge-share" onclick={() => void shareToLounge({ kind: 'player', careerId: buying!.card.careerId })}>{LC.sharePlayerAct}</button>
-          <button class="btn" disabled={busy} onclick={() => run(() => cancelListing(buying!.id), MARKET_TOAST.unlisted)}>{L.unlist}</button>
+          <button class="btn" disabled={busy || unlisted.has(buying.id)} onclick={() => unlist(buying!.id)}>{L.unlist}</button>
         {:else}
           <button class="btn btn-accent" data-act="buy" disabled={busy || !!block} onclick={() => run(() => buyListing(buying!.id, buying!.price), MARKET_TOAST.bought)}>
             {L.buyFor({ price: fmtValue(buying.price) })}

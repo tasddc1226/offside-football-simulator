@@ -29,8 +29,12 @@ export function useMarketData(
   const [meFailed, setMeFailed] = useState<string | null>(null);
   // 로그인 전(세션 없음 · 구글/애플 연결 전) — 매물을 누르면 영입 대신 로그인을 권한다.
   const [guest, setGuest] = useState(false);
+  // T-11-1013 매물을 연달아 내리면 늦게 온 앞 응답이 이미 내린 줄을 되살리므로, 마지막에 부른 응답만 쓴다.
+  const meReq = useRef(0);
   const loadMe = useCallback(async () => {
+    const req = ++meReq.current;
     const r = await fetchMarketMe();
+    if (req !== meReq.current) return;
     setGuest(!r.ok && needsOwnerLogin(r.error));
     if (r.ok) {
       setMe(r.data);
