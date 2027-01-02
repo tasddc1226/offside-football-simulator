@@ -1,53 +1,61 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BALANCE_SPEC, resolveBalance } from '@offside/contracts/balance';
-import { retireArm } from './retireExperiment.js';
+import { retireTeamBridge } from './retireTeamBridge.js';
 import {
   createRetireNextMetrics,
   NEXT_RUN_EXP_ID,
+  NEXT_RUN_ARM,
   NEXT_RUN_EXP_KEY,
-  nextRunArm,
-  nextRunExpShare,
+  nextRunEligible,
+  nextRunOn,
+  retireOrder,
   sameDraftOf,
 } from './retireNext.js';
 import { setStartVia, takeStartVia } from './startVia.js';
 
-describe('nextRunArm (T-11-856 고정 배정)', () => {
-  it('기본값은 꺼짐(0)이고 운영 범위는 0~0.5다', () => {
+describe('다음 선수 버튼 규칙 (T-11-996)', () => {
+  const on = { values: resolveBalance({ nextRunExpShare: 0.5 }) };
+
+  it('밸런스 키 기본값 · 범위는 그대로다(0이면 끔, 0보다 크면 켬)', () => {
     expect(BALANCE_SPEC[NEXT_RUN_EXP_KEY]).toMatchObject({ def: 0, min: 0, max: 0.5 });
-    expect(nextRunExpShare({ values: resolveBalance() })).toBe(0);
-    expect(nextRunExpShare({ values: resolveBalance({ nextRunExpShare: 0.5 }) })).toBe(0.5);
-    expect(nextRunExpShare({ values: {} })).toBe(0);
+    expect(nextRunOn(on)).toBe(true);
+    expect(nextRunOn({ values: { nextRunExpShare: 0.05 } })).toBe(true);
   });
 
-  it('ID가 없거나 비율이 0이면 실험 밖이다', () => {
-    expect(nextRunArm(null, 0.5)).toBeNull();
-    expect(nextRunArm('p', 0)).toBeNull();
-    expect(nextRunArm('p', Number.NaN)).toBeNull();
+  it('첫 은퇴는 버튼이 없고 두 번째 은퇴부터 모두에게 있다', () => {
+    expect(retireOrder(1)).toBe('first');
+    expect(retireOrder(2)).toBe('repeat');
+    expect(nextRunEligible(on, 1)).toBe(false);
+    for (const n of [2, 3, 4, 30]) expect(nextRunEligible(on, n)).toBe(true);
   });
 
-  it('비율 0.5면 전원 참여하고 군은 대략 반반, 같은 ID는 늘 같은 군이다', () => {
-    const ids = Array.from({ length: 2000 }, (_, i) => `p-${i}`);
-    const arms = ids.map((id) => nextRunArm(id, 0.5));
-    expect(arms.every((a) => a !== null)).toBe(true);
-    const t = arms.filter((a) => a === 'treatment').length;
-    expect(t).toBeGreaterThan(900);
-    expect(t).toBeLessThan(1100);
-    expect(ids.map((id) => nextRunArm(id, 0.5))).toEqual(arms);
+  it('스위치 0이면 모두 끈다', () => {
+    const off = { values: resolveBalance({ nextRunExpShare: 0 }) };
+    expect(nextRunEligible(off, 2)).toBe(false);
+    expect(nextRunOn(off)).toBe(false);
   });
 
-  it('T-11-669 실험과 배정이 따로 섞이고, 옛 실험의 배정은 그대로다', () => {
-    // expArm을 더해도 옛 실험(T-11-669)의 배정은 바뀌지 않아야 한다(옛 e2e ID의 군).
-    expect(retireArm('e2e-profile-1', 0.5)).toBe('treatment');
-    expect(retireArm('e2e-profile-0', 0.5)).toBe('control');
-    const ids = Array.from({ length: 400 }, (_, i) => `q-${i}`);
-    const same = ids.filter((id) => nextRunArm(id, 0.5) === retireArm(id, 0.5)).length;
-    expect(same).toBeGreaterThan(120);
-    expect(same).toBeLessThan(280);
+  it('값이 없거나 아직 못 불러왔으면 끈다', () => {
+    for (const latest of [
+      { values: {} },
+      { values: resolveBalance() },
+      { values: { nextRunExpShare: Number.NaN } },
+    ])
+      expect(nextRunEligible(latest, 5)).toBe(false);
   });
 
-  it('e2e(retire-next.spec.ts)가 쓰는 ID의 군', () => {
-    expect(nextRunArm('e2e-next-0', 0.5)).toBe('treatment');
-    expect(nextRunArm('e2e-next-7', 0.5)).toBe('control');
+  it('은퇴 1~3회이고 팀이 없으면 팀 카드가 먼저다(고정 줄 버튼은 숨고 두 번째부터 카드 안 버튼)', () => {
+    for (const retires of [1, 2, 3, 4]) {
+      const card = retireTeamBridge({
+        on: true,
+        account: 'member',
+        team: 'none',
+        upload: 'done',
+        retires,
+      });
+      expect(!!card?.first).toBe(retires <= 3);
+      expect(nextRunEligible(on, retires)).toBe(retires >= 2);
+    }
   });
 });
 
@@ -93,37 +101,39 @@ describe('createRetireNextMetrics', () => {
     return { io, m };
   };
 
-  it('노출은 커리어마다 한 번, 실험 이름 · 군 · 은퇴 순서만 보낸다', () => {
+  it('노출은 커리어마다 한 번, 계측 이름 · arm · 은퇴 순서만 보낸다', () => {
     const { io, m } = setup();
-    m.view({ arm: 'treatment', cid: 'c1', order: 'first' });
-    m.view({ arm: 'treatment', cid: 'c1', order: 'first' });
+    m.view({ cid: 'c1', order: 'first' });
+    m.view({ cid: 'c1', order: 'first' });
     expect(io.sent).toEqual([
       [
         'retire_next_view',
-        { exp_id: NEXT_RUN_EXP_ID, arm: 'treatment', goal_kind: 'none', retire_order: 'first' },
+        { exp_id: NEXT_RUN_EXP_ID, arm: NEXT_RUN_ARM, goal_kind: 'none', retire_order: 'first' },
       ],
     ]);
     expect(JSON.stringify(io.sent)).not.toContain('c1');
+    // 실험(retire_next_v1 · treatment/control) 집계와 섞이지 않는다.
+    expect(io.sent[0]![1]).toMatchObject({ exp_id: 'retire_next_repeat', arm: 'rollout' });
   });
 
   it('보낼 수 없으면 들고 있다가 ready()에서 보내고, 그 전 클릭은 버린다', () => {
     const { io, m } = setup(false);
-    m.view({ arm: 'control', cid: 'c2', order: 'repeat' });
-    m.click('control', 'next');
+    m.view({ cid: 'c2', order: 'repeat' });
+    m.click('next');
     expect(io.sent).toEqual([]);
     io.ok = true;
     m.ready();
-    m.click('control', 'next');
+    m.click('next');
     expect(io.sent.map((e) => e[0])).toEqual(['retire_next_view', 'retire_next_click']);
-    expect(io.sent[1]![1]).toEqual({ exp_id: NEXT_RUN_EXP_ID, arm: 'control', cta: 'next' });
+    expect(io.sent[1]![1]).toEqual({ exp_id: NEXT_RUN_EXP_ID, arm: NEXT_RUN_ARM, cta: 'next' });
     // 같은 노출에서 같은 버튼은 한 번만.
-    m.click('control', 'next');
+    m.click('next');
     expect(io.sent).toHaveLength(2);
   });
 
   it('떠나면 보내지 못한 노출을 버린다', () => {
     const { io, m } = setup(false);
-    m.view({ arm: 'treatment', cid: 'c3', order: 'first' });
+    m.view({ cid: 'c3', order: 'first' });
     m.end();
     io.ok = true;
     m.ready();
@@ -137,7 +147,7 @@ describe('createRetireNextMetrics', () => {
         throw new Error('x');
       }),
     });
-    expect(() => m.view({ arm: 'treatment', cid: 'c4', order: 'first' })).not.toThrow();
-    expect(() => m.click('treatment', 'same')).not.toThrow();
+    expect(() => m.view({ cid: 'c4', order: 'first' })).not.toThrow();
+    expect(() => m.click('same')).not.toThrow();
   });
 });

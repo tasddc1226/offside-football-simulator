@@ -846,7 +846,8 @@ export const BALANCE_SPEC = {
     step: 0.05,
     unit: 'pct',
   },
-  // T-11-856 은퇴 화면 '다음 판' 실험 비율. 게임 엔진은 읽지 않는다(은퇴 화면이 latestBalance를 바로 읽는다).
+  // T-11-856 은퇴 화면 '다음 선수'. T-11-996부터 끄는 스위치(0이면 끔, 0보다 크면 켬). 옛 앱만 실험 비율로 읽는다.
+  // 게임 엔진은 읽지 않는다(은퇴 화면이 latestBalance를 바로 읽는다).
   nextRunExpShare: {
     def: 0,
     min: 0,

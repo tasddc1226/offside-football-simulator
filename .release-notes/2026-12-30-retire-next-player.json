@@ -1,0 +1,26 @@
+{
+  "id": "t-11-996-retire-next-player",
+  "title": "은퇴 화면의 '다음 선수'",
+  "items": [
+    "두 번째 은퇴부터 은퇴 화면의 '다음 선수'를 눌러 같은 포지션 · 주력으로 바로 후보를 볼 수 있어요."
+  ],
+  "en": {
+    "title": "Next player on the retirement screen",
+    "items": [
+      "From your second retirement, tap Next player on the retirement screen to see candidates with the same position and focus right away."
+    ]
+  },
+  "ja": {
+    "title": "引退画面の「次の選手」",
+    "items": [
+      "2回目の引退から、引退画面の「次の選手」で、同じポジション・重点能力の候補をすぐに見られます。"
+    ]
+  },
+  "zh": {
+    "title": "退休畫面的「下一位球員」",
+    "items": [
+      "從第二次退休開始，點退休畫面的「下一位球員」，就能直接查看相同位置和主力能力的候選球員。"
+    ]
+  },
+  "availability": "web-app"
+}
