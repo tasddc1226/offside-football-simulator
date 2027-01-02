@@ -17,6 +17,7 @@ import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
 import { prefs } from '../store';
 import { useColors } from '../theme/useColors';
 import { Btn, Txt } from '../ui';
+import { InCard } from '../ui/Txt';
 import { useSideInsets } from '../ui/sideInsets';
 /** 모달이 닫히는 움직임보다 조금 길게 — 닫히는 중에 다음 모달을 열면 iOS가 띄우지 못한다. */
 export const DISMISS_MS = 450;
@@ -63,9 +64,11 @@ export function TeamDialog({
         gap: 12,
       }}
     >
-      <Txt v="h2" style={{ flex: 1 }}>
-        {title}
-      </Txt>
+      <InCard value={false}>
+        <Txt v="h2" style={{ flex: 1 }}>
+          {title}
+        </Txt>
+      </InCard>
       <Btn sm onPress={close}>
         {L.close}
       </Btn>

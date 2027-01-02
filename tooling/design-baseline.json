@@ -111,7 +111,7 @@
   "apps/web/src/ui/team/TeamDivision.svelte": 3,
   "apps/web/src/ui/team/TeamHead.svelte": 11,
   "apps/web/src/ui/team/TeamLines.svelte": 3,
-  "apps/web/src/ui/team/TeamLineup.svelte": 16,
+  "apps/web/src/ui/team/TeamLineup.svelte": 15,
   "apps/web/src/ui/team/TeamLive.svelte": 7,
   "apps/web/src/ui/team/TeamLogoEditor.svelte": 6,
   "apps/web/src/ui/team/TeamPitch.svelte": 4,

@@ -57,8 +57,8 @@ export function SettingsLabel({
     <View style={{ flex: 1, minWidth: 0, gap: 3 }} testID={titleId}>
       <Txt
         style={{
-          fontSize: rem(FONT.title3),
-          lineHeight: rem(FONT.title3) * 1.4,
+          fontSize: rem(FONT.body),
+          lineHeight: rem(FONT.body) * 1.4,
           fontWeight: '700',
         }}
       >

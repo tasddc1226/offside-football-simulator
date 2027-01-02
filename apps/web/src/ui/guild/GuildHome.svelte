@@ -371,7 +371,7 @@
   .guild-pill {margin-left:2px;}
   .guild-intro {margin:0;overflow-wrap:anywhere;}
   .guild-more {flex:none;width:44px;padding:0;display:grid;place-items:center;}
-  .guild-h {margin:0;font-size:var(--fs-body1);font-weight:700;}
+  .guild-h {margin:0;font-size:var(--fs-body);font-weight:700;}
   .guild-tidy {padding:8px 10px;border-radius:var(--radius-md);background:var(--surface-2);}
   .guild-tidy-list {list-style:none;margin:0;padding:0;max-height:50vh;overflow-y:auto;}
   .guild-tidy-list li {padding:6px 0;border-top:1px solid var(--line);}

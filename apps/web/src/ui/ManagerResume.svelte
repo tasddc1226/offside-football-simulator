@@ -49,7 +49,7 @@
     gap: 2px;
   }
   .mg-resume-title {
-    font-size: var(--fs-title3);
+    font-size: var(--fs-body);
   }
   .mg-resume-name {
     color: var(--ink);

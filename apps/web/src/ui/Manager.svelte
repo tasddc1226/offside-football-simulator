@@ -830,6 +830,10 @@
   :global(.mg-col h2) {
     font-size: var(--fs-title3);
   }
+  /* 화면의 카드 제목은 17px, 팝업 안 제목은 위 크기(T-11-1020). */
+  :global(.card.mg-col h2) {
+    font-size: var(--fs-body);
+  }
   :global(.mg-col h3) {
     font-size: var(--fs-label);
     color: var(--muted);

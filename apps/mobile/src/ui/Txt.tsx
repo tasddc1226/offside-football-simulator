@@ -1,5 +1,5 @@
 // 글자 한 벌(웹 body·h1·h2·.muted·.num·.eyebrow 자리). 색은 테마를 따르고, style로 덮어쓸 수 있다.
-import { Children, type ReactNode } from 'react';
+import { Children, createContext, useContext, type ReactNode } from 'react';
 import { Platform, Text, type TextProps, type TextStyle } from 'react-native';
 import { useTextStyle } from '../theme/useTextSize';
 import { useColors } from '../theme/useColors';
@@ -22,6 +22,9 @@ const TONE: Record<Tone, keyof Colors> = {
   onPitch: 'onPitch',
   pitchAccent: 'pitchAccent',
 };
+
+/** T-11-1020 카드 안인가(ui/Card). 카드 제목은 h2로 적어도 17px 한 크기다(웹 `.card h2`). 팝업 틀은 다시 false로 둔다. */
+export const InCard = createContext(false);
 
 export interface TxtProps extends TextProps {
   v?: Variant;
@@ -52,7 +55,12 @@ const ANDROID = Platform.OS === 'android';
 export function Txt({ v = 'body', tone, num, bold, center, style, children, ...rest }: TxtProps) {
   const c = useColors();
   const textStyle = useTextStyle();
-  const base: TextStyle[] = [T[v], { color: c[TONE[tone ?? (v === 'eyebrow' ? 'muted' : 'ink')]] }];
+  const inCard = useContext(InCard);
+  const shape = T[v === 'h2' && inCard && !num ? 'h3' : v];
+  const base: TextStyle[] = [
+    shape,
+    { color: c[TONE[tone ?? (v === 'eyebrow' ? 'muted' : 'ink')]] },
+  ];
   if (num) base.push(numStyle(num === true ? 700 : num));
   if (bold) base.push({ fontWeight: '700' });
   if (center) base.push({ textAlign: 'center' });

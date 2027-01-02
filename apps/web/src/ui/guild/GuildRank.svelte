@@ -51,7 +51,7 @@
 </section>
 
 <style>
-  .guild-h {margin:0;font-size:var(--fs-body1);font-weight:700;}
+  .guild-h {margin:0;font-size:var(--fs-body);font-weight:700;}
   .guild-rank-desc {margin:0;}
   .guild-grow {flex:1;min-width:0;}
   .guild-rank-list {list-style:none;margin:0;padding:0;}

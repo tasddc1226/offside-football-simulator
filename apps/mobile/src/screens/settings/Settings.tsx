@@ -86,7 +86,7 @@ function LinkList({ label, items }: { label: string; items: LinkItem[] }) {
               borderTopColor: c.line,
             }}
           >
-            <Txt style={{ fontSize: rem(FONT.body1), fontWeight: '600' }}>{it.text}</Txt>
+            <Txt style={{ fontSize: rem(FONT.body), fontWeight: '600' }}>{it.text}</Txt>
             <Txt tone="tint" accessible={false}>
               ›
             </Txt>
@@ -100,7 +100,7 @@ function LinkList({ label, items }: { label: string; items: LinkItem[] }) {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: 2, marginTop: 6 }}>
-      <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 8, paddingHorizontal: 2 }}>
+      <Txt v="h3" accessibilityRole="header" style={{ marginBottom: 8, paddingHorizontal: 2 }}>
         {title}
       </Txt>
       {children}

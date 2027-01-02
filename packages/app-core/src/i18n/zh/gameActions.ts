@@ -70,6 +70,7 @@ export const gameActions: Translation<GameActionsMsgs> = {
   strLine: (p) => `${p.league} · 球隊戰力 ${p.str}（聯賽平均 ${p.avg}）`,
   feeAbout: (p) => `轉會費 約${p.fee}`,
   freeAgent: '自由球員（FA）',
+  clubTenure: (p) => `效力本隊第 ${p.n} 年`,
   contractYears: (p) => `${p.years}年合約`,
   renewExtension: (p) => `剩餘1年 · 延長${p.ext}年 · 共${p.total}年。${p.desc}`,
   retireAgeLimit: (p) => `${p.age}歲起才能退役。`,

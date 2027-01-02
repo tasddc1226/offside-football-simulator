@@ -28,6 +28,10 @@ describe.each([
     expect(contrast(c[k], c.surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c[k], c.bg)).toBeGreaterThanOrEqual(4.5);
   });
+  // 고른 칸(.opt · 내 줄) 안에도 보조 글자와 상태 글자가 들어간다.
+  it.each(text)('%s — 고른 칸 위', (k) => {
+    expect(contrast(c[k], c.tintFill)).toBeGreaterThanOrEqual(4.5);
+  });
   it('accent 위 글자', () => {
     expect(contrast(c.accentInk, c.accent)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.onTint, c.tint)).toBeGreaterThanOrEqual(4.5);
