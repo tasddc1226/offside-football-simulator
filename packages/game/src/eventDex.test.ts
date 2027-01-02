@@ -44,6 +44,25 @@ describe('확률 도감', () => {
     expect(tough.factors).toEqual([{ label: "특성 '강철 체력'", up: true }]);
   });
 
+  // T-11-1014 표본에 드물게 나오는 상태(인기 많은 스타 · 주전이 아닌 고 OVR 등)의 확률이 도감 범위를 벗어났다.
+  it('범위는 이벤트가 뜰 수 있는 상태의 실제 최저 · 최고다', () => {
+    const range = (id: string, i: number) => {
+      const c = eventDex().find((e) => e.ids.includes(id))!.choices[i]!;
+      return [c.min, c.max];
+    };
+    expect(range('legend-critic', 0)).toEqual([10, 80]);
+    expect(range('pk-save', 0)).toEqual([12, 70]);
+    expect(range('df-lastman', 1)).toEqual([15, 90]);
+    expect(range('trainer', 0)).toEqual([40, 85]);
+    // 인기는 100을 넘어 쌓인다.
+    expect(range('scandal-2', 1)).toEqual([20, 80]);
+    // 주전이 아닐 때만 뜬다: 신뢰 −6이면 OVR이 팀 전력보다 6 높아도 주전이 아니다.
+    const [lo, hi] = range('gk-no1', 0);
+    expect(lo).toBe(10);
+    expect(hi).toBeGreaterThanOrEqual(59);
+    expect(hi).toBeLessThan(80);
+  });
+
   it('게임 RNG 흐름을 건드리지 않는다', () => {
     const prev = getActiveRng();
     setActiveRng(createRng(7));

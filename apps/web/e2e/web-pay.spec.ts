@@ -85,6 +85,31 @@ test('웹 결제가 꺼져 있으면 묶음 없이 앱 안내를 그대로 둔�
   expect(calls()).toBe(1);
 });
 
+test('커리어 없이 연 상점도 스카우트 확률을 뽑을 때 쓰는 최신 밸런스로 보인다(T-11-1014)', async ({
+  page,
+}) => {
+  await setup(page, { enabled: false });
+  await page.route(`${API}/v1/balance`, (r) =>
+    r.fulfill(
+      ok({
+        version: 22,
+        values: { potMean: 77, premiumSMult: 3 },
+        activatedAt: '2026-12-31T15:00:00.000Z',
+      }),
+    ),
+  );
+  const balance = page.waitForResponse(`${API}/v1/balance`);
+  await page.goto('/');
+  await balance;
+  await page.locator('[data-act="owner"]').click();
+  await page.locator('[data-act="shop"]').click();
+  const shop = page.locator('[data-scout-shop]');
+  await expect(shop).toContainText('3배');
+  await shop.locator('[data-act="scout-odds"]').click();
+  await expect(shop.locator('[data-scout-odds]')).toContainText('5.58%');
+  await expect(shop.locator('[data-scout-odds]')).not.toContainText('1.57%');
+});
+
 test('상점 화면: 아이템마다 앱과 같은 가격의 묶음을 보이고, 설정은 한 번만 묻는다', async ({
   page,
 }) => {
