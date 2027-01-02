@@ -118,3 +118,41 @@ for (const width of [360, 390])
     );
     expect(tall).toEqual([]);
   });
+
+test('OVR이 바뀔 때 뜨는 배지와 커지는 숫자가 화면 밖으로 잘리지 않는다(T-11-1021)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  // 1.6초만 보이므로 프레임마다 배지와 숫자가 가장 멀리 나간 자리를 적어 둔다.
+  await page.addInitScript(() => {
+    const seen = { badge: 0, left: Infinity, right: -Infinity };
+    Object.assign(window, { __ovrDelta: seen });
+    const tick = () => {
+      const badge = document.querySelector('.ovr-delta');
+      if (badge) {
+        seen.badge++;
+        for (const el of [badge, document.querySelector('.ovr .n')!]) {
+          const r = el.getBoundingClientRect();
+          seen.left = Math.min(seen.left, r.left);
+          seen.right = Math.max(seen.right, r.right);
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await startCareer(page);
+  const seen = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { __ovrDelta: { badge: number; left: number; right: number } })
+          .__ovrDelta,
+    );
+  for (let i = 0; i < 300 && !(await seen()).badge; i++)
+    if (!(await clickWhateverIsNext(page))) await page.waitForTimeout(100);
+  await expect.poll(async () => (await seen()).badge).toBeGreaterThan(3);
+  await expect(page.locator('.ovr-delta')).toHaveCount(0);
+  const r = await seen();
+  expect(r.left).toBeGreaterThanOrEqual(0);
+  expect(r.right).toBeLessThanOrEqual(360);
+});
