@@ -125,7 +125,7 @@ test('받은 칭호와 기록 배지를 읽기 전용으로 보고, 뒤로 가�
   await expect(page.locator('[data-league-trophy="4-3"]')).toBeVisible();
   await expect(page.locator('[data-trophy-gallery]')).toContainText('100위로 마감');
 
-  await page.locator('[data-act="owner-hall-visit-back"]').tap();
+  await page.locator('.ground [data-act="back"]').tap();
   await expect(page.locator('[data-owner-profile]')).toBeVisible();
 
   // 다시 열어도 메모에서 읽는다.

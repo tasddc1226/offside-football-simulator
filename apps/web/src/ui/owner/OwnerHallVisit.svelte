@@ -35,9 +35,9 @@
   h3{margin:0;font-size:15px;display:flex;gap:6px;align-items:baseline;}
   h3 span{color:var(--muted);font-size:13px;font-weight:500;}
   .visit-item{border:1px solid var(--line);border-radius:var(--radius-md);padding:12px;display:flex;flex-direction:column;gap:6px;}
-  .visit-item.using{border-color:var(--accent);}
+  .visit-item.using{border-color:var(--tint);}
   .visit-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;}
   .visit-head small{font-size:12px;}
-  .visit-using{color:var(--accent-text);}
+  .visit-using{color:var(--tint);}
   p{margin:0;}
 </style>

@@ -38,11 +38,9 @@
 </script>
 
 <div class="wrap">
-  <Topbar />
+  <Topbar title={L.title} />
   <section class="card stack" style="gap:14px">
     <div>
-      <div class="eyebrow">Odds</div>
-      <h1>{L.title}</h1>
       <p class="muted fs-sm" style="margin:6px 0 0">
         {L.intro}
       </p>

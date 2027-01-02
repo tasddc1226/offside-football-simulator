@@ -36,8 +36,6 @@ test.describe('처음 온 기기', () => {
     await expect(page.locator('[data-coach="start"]')).toBeEnabled();
     await page.locator('[data-coach="start"]').click();
     await expect(bubble).toHaveAttribute('data-coach-step', 'go');
-    await expect(page.locator('[data-nav-intro="game"]')).toBeAttached();
-    await expect(page.locator('[data-nav-intro="game"]')).toBeHidden();
     await expect(page.locator('#toast')).not.toHaveText('고교 마지막 시즌이 시작돼요');
     await expect(page.locator('[data-act="advance"]')).toBeInViewport();
   });

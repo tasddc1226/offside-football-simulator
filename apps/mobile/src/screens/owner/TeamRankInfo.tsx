@@ -1,6 +1,6 @@
 // T-11-603 랭크 매칭 첫 화면의 내 팀 정보(웹 team/TeamRankInfo.svelte): 디비전 · RP · 시즌 전적 · 승률 · 오늘 남은 경기(그 아래 action으로
 // 매칭 찾기) · 최근 랭크 전적 5경기.
-import { FONT } from '@offside/app-core/design-tokens';
+import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { fetchTeamMatches, type OwnerTeam, type TeamMatch } from '@offside/app-core/api/team';
@@ -103,7 +103,7 @@ export function TeamRankInfo({
         </View>
         <View style={{ alignItems: 'center' }}>
           <Txt
-            tone="accent"
+            tone="tint"
             testID="rank-rp"
             style={{
               fontFamily: DISPLAY[700],
@@ -128,7 +128,7 @@ export function TeamRankInfo({
               paddingVertical: 8,
               paddingHorizontal: 10,
               gap: 2,
-              borderRadius: 10,
+              borderRadius: RADIUS.sm,
               backgroundColor: c.surface2,
             }}
           >
@@ -180,7 +180,7 @@ export function TeamRankInfo({
                 ))}
               </View>
               {streak ? (
-                <Txt bold tone="accent" v="xs" testID="rank-streak">
+                <Txt bold tone="tint" v="xs" testID="rank-streak">
                   {streak}
                 </Txt>
               ) : null}

@@ -102,7 +102,7 @@ export function Flight({ v }: { v: Extract<SheetView, { kind: 'flight' }> }) {
 
   return (
     <>
-      <Txt v="eyebrow">{s.eyebrow}</Txt>
+      {s.eyebrow ? <Txt v="eyebrow">{s.eyebrow}</Txt> : null}
       <Txt v="h2" accessibilityRole="header">
         {s.title}
       </Txt>

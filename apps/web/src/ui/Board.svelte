@@ -36,6 +36,7 @@
   import { boardText as L } from '@offside/app-core/i18n/ko/board';
   import { boardLabelText } from '@offside/app-core/i18n/ko/boardLabel';
   import type { CommentReportReason } from '@offside/contracts/board-limits';
+  import Tabs from './Tabs.svelte';
   import Topbar from './Topbar.svelte';
   import NicknameForm from './NicknameForm.svelte';
   import LoadState, { type LoadStatus } from './LoadState.svelte';
@@ -253,18 +254,10 @@
 <!-- T-10-119 글을 열면 화면 전체가 오른쪽에서, 목록으로 돌아오면 왼쪽에서 들어온다. -->
 {#key view}
   <div class="wrap" in:screenIn={{ dir: uaSwiped() ? 0 : view === 'list' ? -1 : 1 }}>
-    <Topbar />
+    <Topbar title={L.news} />
     <section class="card stack" style="gap:14px" data-board={board}>
-      <div>
-        <div class="eyebrow">News</div>
-        <h1>{L.news}</h1>
-      </div>
       {#if !detail && !editing && !entering}
-        <div class="seg board-tabs">
-          {#each BOARD_KEYS as k (k)}
-            <button class="opt" aria-pressed={board === k} data-board-tab={k} onclick={() => board !== k && openBoard(k)}>{BOARD_LABEL[k]}</button>
-          {/each}
-        </div>
+        <Tabs tabs={BOARD_KEYS.map((key) => ({ key, label: BOARD_LABEL[key] }))} value={board} label={L.news} data="board-tab" onpick={(k) => board !== k && openBoard(k)} />
       {/if}
 
       {#if editing}

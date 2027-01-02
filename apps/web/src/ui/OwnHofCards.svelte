@@ -23,7 +23,7 @@
   <KeepLoginCard id={h.id!} />
 {:else}
   <section class="card stack" data-share="short">
-    <div><div class="eyebrow">Hall of Fame</div><h2>{L.shortTitle}</h2></div>
+    <div><h2>{L.shortTitle}</h2></div>
     <p class="muted fs-sm">
       {SHORT_CAREER_NOTE}
     </p>

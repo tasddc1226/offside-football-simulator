@@ -8,7 +8,6 @@ import { retiredText as L } from '@offside/app-core/i18n/ko/retired';
 import { startAppleLogin, startGoogleLogin } from '../../platform/auth';
 import { rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
-import { alpha } from '../../theme/colors';
 import { AppleLoginButton, useAppleLogin } from '../../ui/AppleLoginButton';
 import { Btn } from '../../ui/Btn';
 import { Card } from '../../ui/Card';
@@ -29,10 +28,7 @@ export function RetireTeamBridge({
   const c = useColors();
   const apple = useAppleLogin();
   return (
-    <Card
-      testID={`retire-bridge-${view.kind}`}
-      style={{ marginBottom: 16, borderWidth: 1, borderColor: alpha(c.accent, 0.45) }}
-    >
+    <Card testID={`retire-bridge-${view.kind}`} style={{ marginBottom: 16 }}>
       <View>
         <Txt v="eyebrow">{L.bridgeEyebrow}</Txt>
         <Txt v="h2" accessibilityRole="header">
@@ -81,7 +77,7 @@ export function RetireTeamBridge({
             paddingHorizontal: 6,
           }}
         >
-          <Txt bold style={{ color: c.accentText, fontSize: rem(FONT.body2) }}>
+          <Txt bold style={{ color: c.tint, fontSize: rem(FONT.body2) }}>
             {L.bridgeLater}
           </Txt>
         </Press>

@@ -161,7 +161,6 @@ export function TeamComments({ teamId }: { teamId: string }) {
   return (
     <Card gap={10} testID={`team-comments-${teamId}`}>
       <View>
-        <Txt v="eyebrow">Squad talk</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <Txt v="h2" accessibilityRole="header">
             {L.profCommentsTitle}

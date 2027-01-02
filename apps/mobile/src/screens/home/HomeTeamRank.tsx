@@ -45,7 +45,7 @@ export function HomeTeamRank() {
             v="sm"
             bold
             num
-            tone="accent"
+            tone="tint"
             numberOfLines={1}
             style={{ flex: 1, textAlign: 'right' }}
           >

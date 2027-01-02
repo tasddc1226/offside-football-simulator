@@ -119,7 +119,6 @@ export function SeasonGauge() {
               accessibilityRole="header"
               style={{
                 flexShrink: 1,
-                fontSize: rem(FONT.title3),
                 ...(locked ? { color: c.accentText } : null),
               }}
             >

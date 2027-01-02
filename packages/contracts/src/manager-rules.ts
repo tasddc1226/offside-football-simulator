@@ -41,7 +41,7 @@ export const MANAGER_SEASONS_MAX = 10;
 /** T-11-648 감독 커리어 3: 엔진 번호 · 최대 시즌 · 감독 능력치 · 지도자 자격. */
 export const MANAGER_ENGINES = [2, 3] as const;
 export type ManagerEngine = (typeof MANAGER_ENGINES)[number];
-export const MANAGER3_SEASONS_MAX = 20;
+export const MANAGER3_SEASONS_MAX = 25;
 export const MANAGER3_ATTRS = [
   'atk',
   'def',

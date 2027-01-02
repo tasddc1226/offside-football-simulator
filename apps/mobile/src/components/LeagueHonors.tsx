@@ -17,7 +17,6 @@ export function LeagueHonors({ honors }: { honors: readonly LeagueHonor[] }) {
   return (
     <Card gap={10} testID="league-honors">
       <View>
-        <Txt v="eyebrow">Offside League</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.honorsTitle}
         </Txt>

@@ -177,7 +177,6 @@ export function TeamStats({
   return (
     <Card gap={12} testID="team-stats-screen">
       <View>
-        <Txt v="eyebrow">Stats</Txt>
         <Txt v={embedded ? 'h2' : 'h1'} accessibilityRole="header">
           {L.statsTitle}
         </Txt>

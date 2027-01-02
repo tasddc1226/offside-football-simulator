@@ -64,7 +64,12 @@ export function RetireExp({
               <View
                 key={s.kind}
                 testID={`retire-scene-${s.kind}`}
-                style={{ borderWidth: 1, borderColor: c.line, borderRadius: RADIUS.md }}
+                style={{
+                  borderWidth: 1,
+                  borderColor: 'transparent',
+                  backgroundColor: c.surface2,
+                  borderRadius: RADIUS.md,
+                }}
               >
                 <Press
                   testID="retire-scene"

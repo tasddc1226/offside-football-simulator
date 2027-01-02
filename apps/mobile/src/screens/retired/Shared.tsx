@@ -54,7 +54,6 @@ export default function Shared() {
       ) : typeof v === 'string' ? (
         <Card>
           <View testID="shared-unavailable">
-            <Txt v="eyebrow">Shared Career</Txt>
             <Txt v="h2" accessibilityRole="header">
               {v === 'missing' ? L.missingTitle : L.errorTitle}
             </Txt>
@@ -96,7 +95,6 @@ export default function Shared() {
             end={
               <Card>
                 <View>
-                  <Txt v="eyebrow">Your Turn</Txt>
                   <Txt v="h2" accessibilityRole="header">
                     {L.turnTitle}
                   </Txt>

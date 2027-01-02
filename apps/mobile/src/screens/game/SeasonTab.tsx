@@ -37,7 +37,6 @@ import {
 } from '@offside/game/engine';
 import { eventById } from '@offside/game/events-data';
 import type { GameState } from '@offside/game/types';
-import { seasonLabel } from '@offside/app-core/career';
 import { PositionGuide } from './PositionGuide';
 import { TrainRadar } from './TrainRadar';
 import { focusOf } from '@offside/game/player';
@@ -56,12 +55,12 @@ import type { PhaseReport as PhaseReportData } from '@offside/app-core/sheets';
 import { save } from '../../game/host';
 import { useTween } from '../../sheets/useTween';
 import { appState, prefs, sheetState } from '../../store';
-import { alpha } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
 import { Card } from '../../ui/Card';
 import { Opt, Pill } from '../../ui/bits';
 import { measureShown, onScrolled, scrollTo, scrollY, viewH } from '../../ui/scroll';
+import { PINNED_H } from '../../ui/Tabs';
 import { Press } from '../../ui/Press';
 import { Txt } from '../../ui/Txt';
 import { Chevron } from '../../ui/Chevron';
@@ -286,7 +285,8 @@ function useResultTour(report: PhaseReportData | null) {
       if (i)
         views.current[k]?.measureInWindow((_x, y, _w, h) => {
           if (!alive) return;
-          let to = scrollY() + y - insets.top - 12;
+          // 위에 붙은 메뉴 탭(T-11-1019) 바로 아래에 멈춘다.
+          let to = scrollY() + y - insets.top - 12 - PINNED_H;
           // 고르기를 기다리는 카드가 화면보다 길면 선택지·설명이 있는 아래쪽이 보이게 바닥에 맞춘다.
           if (gate) to = Math.max(to, scrollY() + y + h - (viewH() - 12));
           scrollTo(Math.max(0, to), true);
@@ -365,7 +365,7 @@ function Spotlight({
         padding: 3,
         borderWidth: 2,
         borderRadius: RADIUS.lg,
-        borderColor: on ? c.accent : 'transparent',
+        borderColor: on ? c.tint : 'transparent',
       }}
     >
       {children}
@@ -383,12 +383,10 @@ function TourHint({ children }: { children: string }) {
         paddingVertical: 6,
         paddingHorizontal: 10,
         borderRadius: RADIUS.sm,
-        backgroundColor: alpha(c.accent, 0.14),
+        backgroundColor: c.tintFill,
       }}
     >
-      <Txt style={{ fontSize: rem(FONT.label), fontWeight: '700', color: c.accentText }}>
-        {children}
-      </Txt>
+      <Txt style={{ fontSize: rem(FONT.label), fontWeight: '700', color: c.tint }}>{children}</Txt>
     </View>
   );
 }
@@ -452,7 +450,7 @@ function ChoiceGrid({
             >
               <Txt style={{ fontSize: rem(FONT.body2), fontWeight: '700' }}>
                 {it.label}
-                {it.star ? <Txt style={{ color: c.accentText }}>{' ★'}</Txt> : null}
+                {it.star ? <Txt style={{ color: c.tint }}>{' ★'}</Txt> : null}
               </Txt>
               {it.effect ? (
                 <Txt
@@ -468,7 +466,7 @@ function ChoiceGrid({
                     fontSize: rem(FONT.caption),
                     lineHeight: rem(FONT.caption) * 1.35,
                     fontWeight: '600',
-                    color: c.accentText,
+                    color: c.tint,
                   }}
                 >
                   {it.tag}
@@ -512,7 +510,7 @@ function TrainViewToggle({
     >
       {(['buttons', 'radar'] as const).map((v) => {
         const on = view === v;
-        const color = on ? c.accentText : c.muted;
+        const color = on ? c.tint : c.muted;
         return (
           <Press
             key={v}
@@ -528,9 +526,7 @@ function TrainViewToggle({
               borderRadius: RADIUS.sm,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: on ? c.surface : 'transparent',
-              borderWidth: on ? 1 : 0,
-              borderColor: c.accent,
+              backgroundColor: on ? c.segOn : 'transparent',
             }}
           >
             <Svg width={18} height={18} viewBox="0 0 18 18">
@@ -715,7 +711,6 @@ export function SeasonTab({ s }: { s: GameState }) {
       <Spotlight reg={reg('status')} on={spot === 'status'}>
         <Card gap={14}>
           <View>
-            <Txt v="eyebrow">{`${seasonLabel(s, ended ? s.year - 1 : s.year)} Season`}</Txt>
             <Txt v="h2" accessibilityRole="header">
               {label}
             </Txt>
@@ -793,7 +788,6 @@ export function SeasonTab({ s }: { s: GameState }) {
       {ended ? (
         <Card gap={10} testID="prep-wait">
           <View>
-            <Txt v="eyebrow">Next</Txt>
             <Txt v="h2" accessibilityRole="header">
               {L.nextSeasonTitle}
             </Txt>
@@ -806,7 +800,6 @@ export function SeasonTab({ s }: { s: GameState }) {
         <Spotlight reg={reg('prep')} on={spot === 'prep'}>
           <Card gap={10}>
             <View>
-              <Txt v="eyebrow">{`Next · ${label}`}</Txt>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Txt v="h2" accessibilityRole="header" style={{ flexShrink: 1 }}>
                   {L.prepTitle}
@@ -895,7 +888,6 @@ export function SeasonTab({ s }: { s: GameState }) {
               }}
             >
               <View style={{ flex: 1 }}>
-                <Txt v="eyebrow">Invest</Txt>
                 <Txt v="h2" accessibilityRole="header">
                   {L.investTitle}
                 </Txt>
@@ -964,7 +956,7 @@ export function SeasonTab({ s }: { s: GameState }) {
                             style={{
                               fontFamily: DISPLAY[700],
                               fontSize: rem(FONT.label),
-                              color: c.accentText,
+                              color: c.tint,
                             }}
                           >
                             {cd.affordable
@@ -992,7 +984,7 @@ export function SeasonTab({ s }: { s: GameState }) {
                     hitSlop={{ top: 6, bottom: 6 }}
                     style={{ minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 }}
                   >
-                    <Txt bold style={{ fontSize: rem(FONT.label), color: c.accentText }}>
+                    <Txt bold style={{ fontSize: rem(FONT.label), color: c.tint }}>
                       {invest.id !== 'none' ? L.investClear : investName(s, invest)}
                     </Txt>
                   </Press>
@@ -1006,7 +998,6 @@ export function SeasonTab({ s }: { s: GameState }) {
       {activeStories.length ? (
         <Spotlight reg={reg('stories')} on={spot === 'stories'}>
           <Card gap={0}>
-            <Txt v="eyebrow">Storylines</Txt>
             <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 6 }}>
               {L.storiesTitle}
             </Txt>
@@ -1038,7 +1029,6 @@ export function SeasonTab({ s }: { s: GameState }) {
       {feed.length ? (
         <Spotlight reg={reg('feed')} on={spot === 'feed'}>
           <Card gap={0}>
-            <Txt v="eyebrow">Timeline</Txt>
             <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 6 }}>
               {L.feedTitle}
             </Txt>

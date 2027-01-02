@@ -22,7 +22,7 @@ import {
   roleChoices,
   syncFace,
 } from './attributes.js';
-import { posLabel } from './data.js';
+import { CLUBS, isJpSchool, JP_SCHOOLS, posLabel, schoolIdFor, type Club } from './data.js';
 import { gTurnText as M } from './i18n/ko/gTurn.js';
 import { tnBase as tn } from './i18n/names.js';
 import { NATION_BY_CODE } from '@offside/contracts/nations';
@@ -132,20 +132,38 @@ function moveBody(
 }
 
 /** 커리어 첫 소식(gameStart '… {이름}, 등번호 N번으로 축구 커리어를 시작합니다.')이 옛 이름 · 국적 그대로면 새 값으로 다시 쓴다. */
-function startLine(s: GameState, name: string, nation: string | undefined): string {
+function startLine(
+  s: GameState,
+  name: string,
+  nation: string | undefined,
+  club: Pick<Club, 'id' | 'name'>,
+): string {
   return M.gameStart({
-    nation: nation ? tn(nationOf({ nation }).ko) : '',
-    club: tn(s.club.name),
+    nation: nation && !isJpSchool(club.id) ? tn(nationOf({ nation }).ko) : '',
+    club: tn(club.name),
     pos: posLabel(s),
     name,
     number: s.number,
   });
 }
-function rewriteStartLog(s: GameState, prev: { name: string; nation: string | undefined }) {
+function rewriteStartLog(
+  s: GameState,
+  prev: { name: string; nation: string | undefined; club: Club },
+) {
   // 소식은 새것이 앞이라 첫 소식은 맨 끝이다. 만들 때와 언어 · 구단이 달라 문장이 다르면 건드리지 않는다.
   const first = s.log[s.log.length - 1];
-  if (first && first.text === startLine(s, prev.name, prev.nation))
-    first.text = startLine(s, s.name, s.nation);
+  if (first && first.text === startLine(s, prev.name, prev.nation, prev.club))
+    first.text = startLine(s, s.name, s.nation, s.club);
+}
+
+/** T-11-1018 고교 선수는 국적에 맞는 학교로 옮긴다 — 같은 전력 순서의 학교라 능력치 · 순위 · 난수는 그대로고 이름만 바뀐다. */
+function moveSchool(s: GameState) {
+  if (s.daily || s.leagueId !== 'hs') return;
+  const jp = s.nation === 'JP';
+  const to = [...CLUBS, ...JP_SCHOOLS].find((c) => c.id === schoolIdFor(s.club.id, jp));
+  if (!to || to.id === s.club.id) return;
+  s.club = { ...to, str: s.club.str };
+  if (s.season.opp) s.season.opp = s.season.opp.map((id) => schoolIdFor(id, jp));
 }
 
 /**
@@ -154,7 +172,7 @@ function rewriteStartLog(s: GameState, prev: { name: string; nation: string | un
 export function editPlayerInfo(s: GameState, e: PlayerEdit): boolean {
   if (playerEditError(s, e)) return false;
   let changed = false;
-  const prev = { name: s.name, nation: s.nation };
+  const prev = { name: s.name, nation: s.nation, club: s.club };
   if (e.name !== undefined && e.name.trim() !== s.name) {
     s.name = e.name.trim();
     changed = true;
@@ -165,6 +183,7 @@ export function editPlayerInfo(s: GameState, e: PlayerEdit): boolean {
     else s.nation = e.nation;
     // 2026 월드컵 본선 진출은 만들 때 나라 전력으로 정한다(RNG 없음). 아직 그 해면 새 나라 기준으로 다시 정한다.
     if (s.year <= 2026) s.nat.qual[2026] = nationOf(s).str >= 70;
+    moveSchool(s);
     s.flags.nationEdited = true;
     changed = true;
   }

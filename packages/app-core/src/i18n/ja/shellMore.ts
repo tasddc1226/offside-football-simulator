@@ -2,8 +2,6 @@ import type { Translation } from '../core';
 import type { ShellMoreMsgs } from '../ko/shellMore';
 
 export const shellMore: Translation<ShellMoreMsgs> = {
-  navIntroGame: 'ゲームメニューです。中央のホームボタンで戻ります。',
-  navIntroTeam: 'マイチームメニューです。中央のオーナーボタンで戻ります。',
   back: '← 戻る',
   close: '閉じる',
   retry: '再試行',

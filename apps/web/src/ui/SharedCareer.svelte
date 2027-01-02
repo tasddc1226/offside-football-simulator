@@ -82,7 +82,7 @@
     <section class="card"><Skeleton rows={4} /></section>
   {:else if typeof v === 'string'}
     <section class="card stack" data-shared="unavailable">
-      <div><div class="eyebrow">Shared Career</div><h2>{v === 'missing' ? L.missingTitle : L.errorTitle}</h2></div>
+      <div><h2>{v === 'missing' ? L.missingTitle : L.errorTitle}</h2></div>
       <p class="muted fs-sm">
         {v === 'missing' ? L.missingBody : L.errorBody}
       </p>
@@ -95,7 +95,7 @@
     <LegendReport {v}>
       {#snippet end()}
         <section class="card stack">
-          <div><div class="eyebrow">Your Turn</div><h2>{L.turnTitle}</h2></div>
+          <div><h2>{L.turnTitle}</h2></div>
           <p class="muted fs-sm">{L.turnBodyWeb}</p>
           <button class="btn btn-primary btn-block" data-act="shared-start" onclick={leave}>{cta}</button>
           {#if storeHref}

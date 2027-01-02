@@ -51,6 +51,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   agRelease: 'アジア大会での海外クラブの招集許可',
   olyRelease: 'オリンピックでの海外クラブの招集許可',
   sangmuBase: '尚武の基本合格率',
+  sangmuSureOvr: '尚武に必ず合格するOVR',
   marketReleaseRate: '放出時の支給率',
   marketRetireBonusRate: '引退奨励金の割合',
   marketFeeRate: '取引手数料率',

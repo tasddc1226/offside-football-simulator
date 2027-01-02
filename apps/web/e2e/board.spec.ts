@@ -373,18 +373,18 @@ test('홈 하단 메뉴: 소식 → 릴리즈 노트로 바꾸기 → 기록실 
   const nav = page.getByRole('navigation', { name: '메인 메뉴' });
   await expect(nav.locator('[aria-current="page"]')).toHaveText('홈');
 
-  await nav.getByRole('button', { name: '소식' }).click();
+  const ground = page.locator('.ground');
+  await ground.getByRole('button', { name: '소식' }).click();
   await expect(page.locator('[data-board]')).toHaveAttribute('data-board', 'notice');
-  await expect(nav.locator('[aria-current="page"]')).toHaveText('소식');
   await page.locator('[data-board-tab="release"]').click();
   await expect(page.locator('[data-board]')).toHaveAttribute('data-board', 'release');
-  await expect(page.locator('[data-board-tab="release"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-board-tab="release"]')).toHaveAttribute('aria-selected', 'true');
 
   await nav.getByRole('button', { name: '기록실' }).click();
-  await expect(page.locator('h1')).toHaveText('명예의 전당');
+  await expect(page.locator('h1')).toHaveText('기록실');
   await nav.getByRole('button', { name: '내 구단' }).click();
   await expect(page.locator('h1')).toHaveText('내 구단');
-  await nav.getByRole('button', { name: '설정' }).click();
+  await ground.getByRole('button', { name: '설정' }).click();
   await expect(page.locator('h1')).toHaveText('환경설정');
   await nav.getByRole('button', { name: '홈' }).click();
   await expect(page.locator('[data-act="new"]')).toBeVisible();
@@ -414,8 +414,8 @@ test('소식: 조회수는 기기마다 한 번, 좋아요를 누르고 거둔�
   await expect(like).toHaveAccessibleName('좋아요 3');
 
   // 같은 기기에서 다시 열면 조회수를 보내지 않는다.
-  // T-10-113 글 상세에서 목록으로는 하단 '소식'을 다시 눌러 간다('← 목록' 버튼은 없앴다).
-  await page.locator('.main-nav [data-act="board"]').click();
+  // T-11-1016 글 상세에서 목록으로는 머리의 뒤로 버튼으로 간다('← 목록' 버튼은 없앴다).
+  await page.locator('.ground [data-act="back"]').click();
   await page.locator(`[data-post-row="${NOTICE.id}"]`).click();
   await expect(post).toBeVisible();
   expect(sent.views).toHaveLength(1);

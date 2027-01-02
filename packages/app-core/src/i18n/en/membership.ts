@@ -68,7 +68,7 @@ export const membership: Translation<MembershipMsgs> = {
   entry: 'Club membership',
   entrySub: 'Double check-in · Daily potential boost ticket · No ads · Streak gifts',
   entryActive: 'Active',
-  back: 'Back to owner',
+  back: 'Back to My club',
   adHint: 'Members get this without ads',
   adHintGo: 'See membership',
 };

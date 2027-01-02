@@ -23,7 +23,6 @@
   import { eventById } from '@offside/game/events-data';
   import type { GameState } from '@offside/game/types';
   import { save } from '../helpers.js';
-  import { seasonLabel } from '@offside/app-core/career';
   import { RANK_SEEN_RATIO, RESULT_TOUR, rankBeforeOf, TOUR_PICK_MS, TOUR_RANK_DELAY, TOUR_RANK_MS, type TourGate } from '@offside/app-core/resultTour';
   import { appState } from '../state.svelte.js';
   import { dur } from '../motion.js';
@@ -151,12 +150,13 @@
       // T-11-036 마지막 단계(go)는 화면 아래 고정 진행 버튼이라 내려가지 않고 초점만 옮긴다.
       if (k === 'go') el.focus({ preventScroll: true });
       else if (i) {
-        const head = document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0;
         const box = el.getBoundingClientRect();
-        let y = box.top + scrollY - head - 12;
+        // 위에 붙은 메뉴 탭(T-11-1019) 바로 아래에 멈춘다.
+        const pin = document.querySelector<HTMLElement>('.hof-tabs.pinned');
+        let y = box.top + scrollY - 12 - (pin ? pin.offsetHeight + 8 : 0);
         // 고르기를 기다리는 카드가 화면보다 길면 선택지·설명이 있는 아래쪽이 보이게, 아래 고정 진행 바 바로 위에 바닥을 맞춘다.
         if (typeof wait !== 'number') {
-          const floor = document.querySelector('.season-bar, .tabs')?.getBoundingClientRect().top ?? innerHeight;
+          const floor = document.querySelector('.season-bar, .tabs-main')?.getBoundingClientRect().top ?? innerHeight;
           y = Math.max(y, box.bottom + scrollY - (floor - 12));
         }
         scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
@@ -222,7 +222,6 @@
 
 <section class="card stack" data-season-status data-tour="status">
   <div>
-    <div class="eyebrow">{seasonLabel(s, ended ? s.year - 1 : s.year)} Season</div>
     <h2>{label}</h2>
     <div class="track">
       {#each [0, 1, 2] as i (i)}
@@ -270,12 +269,12 @@
 
 {#if ended}
 <section class="card stack" data-prep-wait>
-  <div><div class="eyebrow">Next</div><h2>{L.nextSeasonTitle}</h2></div>
+  <div><h2>{L.nextSeasonTitle}</h2></div>
   <p class="muted fs-sm">{L.nextSeasonWait}</p>
 </section>
 {:else}
 <section class="card stack" data-prep data-tour="prep">
-  <div><div class="eyebrow">Next · {label}</div><h2>{L.prepTitle}<TermHelp of="seasonPrep" /></h2></div>
+  <div><h2>{L.prepTitle}<TermHelp of="seasonPrep" /></h2></div>
   <div class="meters">
     <div class="meter"><span>{L.condition}</span><div class="bar"><i class={meterCls(s.cond, 40, 65)} style="width:{Math.round(s.cond)}%"></i></div><span class="v">{Math.round(s.cond)}</span></div>
     <div class="meter"><span>{L.morale}</span><div class="bar"><i class={meterCls(s.morale, 40, 60)} style="width:{Math.round(s.morale)}%"></i></div><span class="v">{Math.round(s.morale)}</span></div>
@@ -321,7 +320,7 @@
 
 <section class="card stack" data-invest-card data-tour="invest">
   <div class="row" style="justify-content:space-between">
-    <div><div class="eyebrow">Invest</div><h2>{L.investTitle}</h2></div>
+    <div><h2>{L.investTitle}</h2></div>
     <span class="pill" data-invest-money
       >{spend ? L.fundsAfter({ v: W.won({ v: fmtMoney(s.money) }), after: W.won({ v: fmtMoney(Math.max(0, s.money - spend)) }) }) : L.funds({ v: W.won({ v: fmtMoney(s.money) }) })}</span
     >
@@ -355,7 +354,6 @@
 
 {#if activeStories.length}
   <section class="card" data-stories data-tour="stories">
-    <div class="eyebrow">Storylines</div>
     <h2 style="margin-bottom:6px">{L.storiesTitle}</h2>
     {#each activeStories as [k, v] (k)}
       <div class="story-row">
@@ -373,7 +371,6 @@
 
 {#if feed.length}
   <section class="card" data-feed data-tour="feed">
-    <div class="eyebrow">Timeline</div>
     <h2 style="margin-bottom:6px">{L.feedTitle}</h2>
     <div class="feed">
       {#each feedAll ? feed : feed.slice(0, FEED_SHORT) as l, i (i)}

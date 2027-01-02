@@ -86,8 +86,8 @@ function LinkList({ label, items }: { label: string; items: LinkItem[] }) {
               borderTopColor: c.line,
             }}
           >
-            <Txt style={{ fontSize: rem(FONT.body1), fontWeight: '600' }}>{it.text}</Txt>
-            <Txt tone="accent" accessible={false}>
+            <Txt style={{ fontSize: rem(FONT.body), fontWeight: '600' }}>{it.text}</Txt>
+            <Txt tone="tint" accessible={false}>
               ›
             </Txt>
           </Press>
@@ -97,21 +97,10 @@ function LinkList({ label, items }: { label: string; items: LinkItem[] }) {
   );
 }
 
-function Group({
-  eyebrow,
-  title,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  children: React.ReactNode;
-}) {
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: 2, marginTop: 6 }}>
-      <Txt tone="accent" v="eyebrow" style={{ paddingHorizontal: 2 }}>
-        {eyebrow}
-      </Txt>
-      <Txt v="h2" accessibilityRole="header" style={{ marginBottom: 8, paddingHorizontal: 2 }}>
+      <Txt v="h3" accessibilityRole="header" style={{ marginBottom: 8, paddingHorizontal: 2 }}>
         {title}
       </Txt>
       {children}
@@ -207,13 +196,7 @@ export default function Settings() {
 
   return (
     <Screen>
-      <Topbar />
-      <View style={{ paddingHorizontal: 2, paddingTop: 4 }}>
-        <Txt v="eyebrow">Settings</Txt>
-        <Txt v="h1" accessibilityRole="header" style={{ marginTop: 2 }}>
-          {L.title}
-        </Txt>
-      </View>
+      <Topbar title={L.title} />
       {/* T-11-567 계정(로그인 · 연동 · 로그아웃 · 탈퇴)과 운영 도구 입구는 내 구단 화면에서 설정 맨 위로 옮겼다. */}
       <View testID="account-slot" accessibilityLabel={OL.accountSection}>
         <SettingsCard>
@@ -239,7 +222,7 @@ export default function Settings() {
 
       <SettingsCard>
         <SettingsRow>
-          <SettingsLabel eyebrow="Display" title={L.darkTitle} muted={L.darkBodyApp} />
+          <SettingsLabel title={L.darkTitle} muted={L.darkBodyApp} />
           <Switch value={dark} onChange={setDark} label={L.darkTitle} testID="dark" />
         </SettingsRow>
         <SettingsRow first={false}>
@@ -314,7 +297,7 @@ export default function Settings() {
 
       <SettingsCard>
         <SettingsRow>
-          <SettingsLabel eyebrow="Privacy" title={L.namePublicTitle} muted={L.namePublicBody} />
+          <SettingsLabel title={L.namePublicTitle} muted={L.namePublicBody} />
           <Switch
             value={namePublic}
             onChange={(on) => {
@@ -331,7 +314,7 @@ export default function Settings() {
       {nativeAnalytics.choosable() ? (
         <SettingsCard>
           <SettingsRow>
-            <SettingsLabel eyebrow="Privacy" title={L.analyticsTitle} muted={analyticsBody()} />
+            <SettingsLabel title={L.analyticsTitle} muted={analyticsBody()} />
             <Switch
               value={consent === 'granted'}
               onChange={(on) => nativeAnalytics.setConsent(on ? 'granted' : 'denied')}
@@ -360,7 +343,7 @@ export default function Settings() {
       <ClubCustomSettings />
       <CustomNamesSettings />
 
-      <Group eyebrow="Help" title={L.help}>
+      <Group title={L.help}>
         <LinkList
           label={L.help}
           items={[
@@ -380,7 +363,7 @@ export default function Settings() {
         {voiceOpen ? <VoiceSheet screen="settings" close={() => setVoiceOpen(false)} /> : null}
       </Group>
 
-      <Group eyebrow="Legal" title={L.legal}>
+      <Group title={L.legal}>
         <LinkList
           label={L.legal}
           items={[

@@ -95,7 +95,6 @@
 
 <section class="card stack board-comments tc" style="gap:10px" aria-label={L.profCommentsTitle} data-team-comments={teamId}>
   <div>
-    <div class="eyebrow">Squad talk</div>
     <h2>{L.profCommentsTitle}{#if comments?.length} <small class="muted tc-count">{boardLabelText.commentCount({ n: comments.length })}</small>{/if}</h2>
     <p class="muted fs-sm" style="margin:4px 0 0">{L.profCommentsHint}</p>
   </div>

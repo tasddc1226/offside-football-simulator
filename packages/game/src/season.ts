@@ -669,7 +669,7 @@ export function acceptOption(
   }
   if (opt.kind === 'offer' && opt.loan === 'out') startLoan(s, opt);
   else if (opt.kind === 'uni') {
-    const c = pick(clubsIn('uni'));
+    const c = pick(clubsIn('uni', s));
     // T-10-034: 마친 학년 수. endSeason이 시즌마다 1씩 올린다 — 1로 시작하면 3시즌 만에 4학년 졸업이 됐다.
     s.leagueId = 'uni';
     s.club = { ...c };

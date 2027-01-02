@@ -1,5 +1,6 @@
 // T-11-929 지난주 길드 순위 탭(웹 guild/GuildRank.svelte). /v1/guilds/me의 rankOpen이 참일 때만 탭이 있다. 이 탭을 열 때만
 // 순위 API를 부르고(메모 5분), 다시 열어도 메모에서 온다. 순위 보상은 없고 순위 표시만 한다. 내 길드 줄은 강조한다.
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { fetchGuildRanking, type GuildRankingResponse } from '@offside/app-core/api/guild';
@@ -71,7 +72,7 @@ export function GuildRank({ mine }: { mine: string | null }) {
                     gap: 10,
                     paddingVertical: 8,
                     paddingHorizontal: 4,
-                    borderRadius: 8,
+                    borderRadius: RADIUS.sm,
                     backgroundColor: isMine ? alpha(c.pitch, 0.08) : 'transparent',
                   }}
                 >

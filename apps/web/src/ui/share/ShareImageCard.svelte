@@ -89,7 +89,7 @@
 
 <section class="card stack" data-share-image>
  <ShareFormat {busy} {story} change={(v)=>{story=v;if(shot)URL.revokeObjectURL(shot.url);shot=null;}}/>
-  <div><div class="eyebrow">Share</div><h2>{L.imageTitle}</h2></div>
+  <div><h2>{L.imageTitle}</h2></div>
   {#if member}<label class="share-option"><input type="checkbox" disabled={busy} bind:checked={gold} onchange={reset}/> ★ {P.premium}</label>{/if}
   {#if portrait}<label class="share-option"><input type="checkbox" disabled={busy} bind:checked={include} onchange={reset}/> {P.include}</label><button class="link-btn" style="min-height:44px" disabled={busy} onclick={()=>{if(h.id&&writePortrait(h.id,{...readPortrait(h.id),image:''})){include=false;portrait='';reset()}else toast(P.error)}}>{P.remove}</button>{/if}
   {#if shot}
@@ -118,4 +118,4 @@
     </button>
   {/if}
 </section>
-<style>.share-option{display:flex;align-items:center;gap:10px;min-height:44px}.share-option input{width:20px;height:20px;accent-color:var(--accent)}</style>
+<style>.share-option{display:flex;align-items:center;gap:10px;min-height:44px}.share-option input{width:20px;height:20px;accent-color:var(--tint)}</style>

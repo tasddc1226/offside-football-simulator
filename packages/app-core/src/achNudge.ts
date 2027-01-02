@@ -156,7 +156,7 @@ export function achieveView(n: AchNudge): Extract<SheetView, { kind: 'achieve' }
   const shown = n.fresh.slice(0, LIST_MAX);
   return {
     kind: 'achieve',
-    eyebrow: n.from ? 'Grade up' : 'Achievement',
+    eyebrow: '',
     title: n.from ? L.gradeUp({ grade: achGradeName(n.grade) }) : L.achieved({ n: n.fresh.length }),
     grade: { id: n.grade.id, name: achGradeName(n.grade) },
     from: n.from ? { id: n.from.id, name: achGradeName(n.from) } : null,

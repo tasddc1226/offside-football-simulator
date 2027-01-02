@@ -26,7 +26,7 @@ export const seasonPass: Translation<SeasonPassMsgs> = {
   nowTiers: (p) => `已合計開放的 ${p.tier} 個階段的獎勵。`,
   buyBusy: '付款中…',
   owned: '已擁有通行證',
-  bought: '已開通通行證',
+  bought: '已開通通行證，目前開放的獎勵已入帳',
   claim: '領取已開放階段的獎勵',
   claimBusy: '領取中…',
   got: (p) => `已領取的道具：${p.reward}`,
@@ -48,5 +48,5 @@ export const seasonPass: Translation<SeasonPassMsgs> = {
   entryOwned: (p) => `${p.tier}/${p.total} 階段`,
   entryClaim: '有可領取的獎勵',
   entryNew: '本賽季獎勵階段',
-  back: '返回球隊老闆畫面',
+  back: '返回我的球隊',
 };

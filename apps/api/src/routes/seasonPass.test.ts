@@ -146,15 +146,14 @@ describe('T-11-511 시즌 패스', () => {
     expect((await claim(me.cookie, 2)).status).toBe(404);
     appleTx.current = appleFor(me.profileId, '3000000001');
     const bought = PassRes.parse(await (await buy(me.cookie)).json()).data;
-    expect(bought.seasons[0]).toEqual({ season: 2, owned: true, progress: 5, tier: 5, claimed: 0 });
+    // T-11-1018 사면 열린 1~5단계 보상이 바로 들어온다.
+    expect(bought.seasons[0]).toEqual({ season: 2, owned: true, progress: 5, tier: 5, claimed: 5 });
     // 같은 거래 재전송은 같은 결과다.
     expect(PassRes.parse(await (await buy(me.cookie)).json()).data).toEqual(bought);
     expect(await ctx.db.select().from(seasonPasses)).toHaveLength(1);
 
-    const first = ClaimRes.parse(await (await claim(me.cookie, 2)).json()).data;
     // 1~5단계: 사면 바로(스카우트 2 · 강화 10 · 리롤 10) + 리롤 5 + 강화 3 + 리롤 5 · 스카우트 1 + 강화 5.
-    expect(first.granted).toEqual({ reroll: 20, boost: 18, scout: 3, rename: 0 });
-    expect(first.pass.seasons[0]).toMatchObject({ tier: 5, claimed: 5 });
+    expect(await items(me.cookie)).toMatchObject({ reroll: 20, boost: 18, scout: 3 });
     const again = ClaimRes.parse(await (await claim(me.cookie, 2)).json()).data;
     expect(again.granted).toEqual({ reroll: 0, boost: 0, scout: 0, rename: 0 });
     expect(await items(me.cookie)).toMatchObject({ reroll: 20, boost: 18, scout: 3 });
@@ -175,6 +174,8 @@ describe('T-11-511 시즌 패스', () => {
       [2, true],
       [3, true],
     ]);
+    // T-11-1018 미리 산 다음 시즌 패스는 그 시즌에 받는다(바로 주지 않는다).
+    expect(two.seasons.map((s) => s.claimed)).toEqual([1, 0]);
     const other = await issueGoogleCookie(ctx);
     expect((await buy(other.cookie)).status).toBe(409);
   });
@@ -252,12 +253,7 @@ describe('T-11-511 시즌 패스', () => {
     await retire(me.profileId, 5);
     appleTx.current = appleFor(me.profileId, 'tx-first');
     await buy(me.cookie);
-    expect(ClaimRes.parse(await (await claim(me.cookie, 2)).json()).data.granted).toEqual({
-      reroll: 20,
-      boost: 18,
-      scout: 3,
-      rename: 0,
-    });
+    expect(await items(me.cookie)).toMatchObject({ reroll: 20, boost: 18, scout: 3, rename: 0 });
     expect(await appleNotify('REFUND')).toBe('revoked');
     expect(await items(me.cookie)).toMatchObject({ reroll: 0, boost: 0, scout: 0, rename: 0 });
 
@@ -453,11 +449,10 @@ describe('T-11-511 시즌 패스', () => {
       owned: true,
       progress: 25,
       tier: 11,
-      claimed: 0,
+      claimed: 11,
     });
-    const got = ClaimRes.parse(await (await claim(me.cookie, 3)).json()).data;
-    // 1~11단계: 시즌 2 표(스카우트 10장)보다 11단계에서 1장 더.
-    expect(got.granted).toEqual({ reroll: 41, boost: 45, scout: 11, rename: 2 });
+    // 1~11단계: 시즌 2 표(스카우트 10장)보다 11단계에서 1장 더. 사면 바로 들어온다.
+    expect(await items(me.cookie)).toMatchObject({ reroll: 41, boost: 45, scout: 11, rename: 2 });
     appleNote.current = {
       notificationType: 'REFUND',
       data: { bundleId: 'com.offsidelab.app', signedTransactionInfo: 'jws' },

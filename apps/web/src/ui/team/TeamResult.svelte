@@ -320,13 +320,13 @@
     min-height: 28px;
     padding: 0 10px;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     background: var(--surface-2);
     font-size: var(--fs-label);
   }
   .tm-chip.gain {
-    border-color: var(--accent);
-    color: var(--accent-text);
+    border-color: var(--tint);
+    color: var(--tint);
   }
   .tm-chip.gain b {
     margin-left: 2px;
@@ -418,8 +418,8 @@
     gap: 6px;
     padding: 12px 14px;
     border-radius: var(--radius-md);
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
+    border: 1px solid transparent;
+    border-left: 3px solid var(--tint);
     background: var(--surface-2);
   }
   .tm-streak b {
@@ -431,8 +431,8 @@
   .tm-streak-fix {
     justify-self: start;
     margin-top: 4px;
-    border-color: var(--accent);
-    color: var(--accent-text);
+    border-color: var(--tint);
+    color: var(--tint);
     background: transparent;
   }
   .tm-div-shift {
@@ -440,13 +440,13 @@
     align-items: center;
     gap: 12px;
     padding: 12px 14px;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     border: 1px solid var(--line);
     background: color-mix(in srgb, var(--bad) 8%, var(--surface));
   }
   .tm-div-shift.up {
-    border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
-    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+    border-color: color-mix(in srgb, var(--tint) 50%, var(--line));
+    background: var(--tint-fill);
   }
   .tm-div-shift div {
     display: grid;

@@ -37,6 +37,6 @@ export const shellInstall: Translation<ShellInstallMsgs> = {
   promoMoveTitle: (p) => `轉移到 ${p.device} App`,
   promoMoveTitleAny: '轉移到 App',
   promoMoveStep1: (p) => `在 ${p.stores.join(' 或 ')} 下載 OFFSIDE。`,
-  promoMoveStep2: '在 App 的球隊老闆畫面用同一個 Google 帳號登入，名人堂 · 球隊紀錄就會延續。',
+  promoMoveStep2: '在 App 的「我的球隊」畫面用同一個 Google 帳號登入，名人堂 · 球隊紀錄就會延續。',
   promoMoveStep3: '進行中的生涯，請複製下方的備份碼，貼到 App 設定的備份中。',
 };

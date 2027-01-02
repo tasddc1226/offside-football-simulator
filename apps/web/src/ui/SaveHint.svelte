@@ -25,7 +25,7 @@
 {/if}
 
 <style>
-  .save-hint { display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .save-hint { display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; border: 0; }
   .sh-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .sh-text p { margin: 0; overflow-wrap: anywhere; }
   .icon-btn { flex: none; }

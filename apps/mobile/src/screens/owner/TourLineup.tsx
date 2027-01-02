@@ -422,7 +422,7 @@ export function TourLineup({
                         style={{
                           borderRadius: RADIUS.md,
                           borderWidth: selectedCard === r.id ? 2 : 0,
-                          borderColor: c.accent,
+                          borderColor: c.tint,
                           opacity: off ? 0.6 : 1,
                         }}
                       >

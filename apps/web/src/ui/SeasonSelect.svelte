@@ -68,9 +68,9 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 4px 12px;
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background: var(--surface-2);
     color: var(--ink);
@@ -128,12 +128,13 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    min-height: 0;
     opacity: 0;
     cursor: pointer;
     font-size: 16px;
   }
   .ss-box:focus-within .ss-face {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--tint);
     outline-offset: 2px;
   }
   .ss-box:hover .ss-face {

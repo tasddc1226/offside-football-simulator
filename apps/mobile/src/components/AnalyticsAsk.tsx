@@ -21,7 +21,6 @@ export function AnalyticsAsk() {
   if (asking !== 'ask') return null;
   return (
     <PopSheet label={L.analyticsTitle} testID="analytics-ask">
-      <Txt v="eyebrow">Privacy</Txt>
       <Txt v="h3" bold accessibilityRole="header">
         {L.analyticsTitle}
       </Txt>
@@ -30,7 +29,7 @@ export function AnalyticsAsk() {
       </Txt>
       <Txt
         v="sm"
-        tone="accent"
+        tone="tint"
         accessibilityRole="link"
         onPress={() => openWeb('/legal/privacy/#analytics')}
       >

@@ -96,6 +96,7 @@ import { alpha } from '../../theme/colors';
 import { DISPLAY, num, rem } from '../../theme/type';
 import { useColors, useIsDark } from '../../theme/useColors';
 import {
+  Ground,
   ActionBar,
   Btn,
   RewardBtn,
@@ -428,7 +429,7 @@ export default function Create() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {/* 라이브 카드가 위에 붙어 다니려면 스크롤 밖 위쪽 안전 영역을 따로 비운다 */}
-      <View style={{ height: insets.top, backgroundColor: c.bg }} />
+      <View style={{ height: insets.top, backgroundColor: c.pitch }} />
       <ScrollView
         ref={setScroll}
         onLayout={keyboardScroll.onLayout}
@@ -446,12 +447,8 @@ export default function Create() {
           gap: 10,
         }}
       >
-        <View style={{ gap: 4 }}>
-          <Txt
-            v="h1"
-            accessibilityRole="header"
-            style={{ fontSize: rem(FONT.title2), lineHeight: rem(FONT.title2) * 1.25 }}
-          >
+        <Ground gap={10} style={{ gap: 8, marginTop: -8 }}>
+          <Txt v="h1" accessibilityRole="header" style={{ color: c.onPitch }}>
             {title}
           </Txt>
           <View
@@ -487,13 +484,16 @@ export default function Create() {
                     style={{
                       height: 4,
                       borderRadius: 2,
-                      backgroundColor: i <= progressAt ? progressColor : c.line,
+                      backgroundColor: i <= progressAt ? c.accent : 'rgba(255,255,255,0.2)',
                     }}
                   />
                   <Txt
                     numberOfLines={1}
-                    tone={on ? undefined : 'muted'}
-                    style={{ fontSize: rem(FONT.caption2), fontWeight: '600' }}
+                    style={{
+                      fontSize: rem(FONT.caption2),
+                      fontWeight: '600',
+                      color: on ? c.onPitch : c.onPitch2,
+                    }}
                   >
                     {name}
                   </Txt>
@@ -501,7 +501,7 @@ export default function Create() {
               );
             })}
           </View>
-        </View>
+        </Ground>
 
         {step === 'form' ? (
           <View

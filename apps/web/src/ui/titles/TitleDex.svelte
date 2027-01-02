@@ -33,7 +33,6 @@
 <section class="card stack" id="titles" data-title-dex>
   <div class="row" style="justify-content:space-between;align-items:baseline">
     <div>
-      <div class="eyebrow">Titles</div>
       <h2>{L.dexTitle}</h2>
     </div>
     <span class="muted num fs-sm">{earned.length} / {pool.length}</span>

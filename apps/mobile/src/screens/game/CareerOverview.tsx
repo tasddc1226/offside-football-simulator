@@ -12,7 +12,6 @@ import {
 import { careerOverviewText as L } from '@offside/app-core/i18n/ko/careerOverview';
 import { Card, Txt, Press, Pill, Opt } from '../../ui';
 import { Chevron } from '../../ui/Disclosure';
-import { alpha } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { rem } from '../../theme/type';
 
@@ -99,10 +98,10 @@ export function CareerOverview({ s }: { s: GameState }) {
                   gap: 10,
                   paddingLeft: 10,
                   borderLeftWidth: 2,
-                  borderLeftColor: y.current ? c.accent : c.line,
+                  borderLeftColor: y.current ? c.tint : c.line,
                 }}
               >
-                <Txt num style={{ ...small, width: 72, color: y.current ? c.accent : c.muted }}>
+                <Txt num style={{ ...small, width: 72, color: y.current ? c.tint : c.muted }}>
                   {y.head}
                 </Txt>
                 <View style={{ flex: 1, gap: 10 }}>
@@ -177,20 +176,17 @@ export function CareerOverview({ s }: { s: GameState }) {
                             borderTopWidth: i && !r.gap && !r.me ? 1 : 0,
                             borderTopColor: c.line,
                             ...(r.me
-                              ? { borderRadius: RADIUS.sm, backgroundColor: alpha(c.accent, 0.12) }
+                              ? { borderRadius: RADIUS.sm, backgroundColor: c.tintFill }
                               : null),
                           }}
                         >
-                          <Txt
-                            num
-                            style={{ ...small, width: 40, color: r.me ? c.accent : c.muted }}
-                          >
+                          <Txt num style={{ ...small, width: 40, color: r.me ? c.tint : c.muted }}>
                             {L.rankLabel({ rank: r.rank })}
                           </Txt>
                           <Txt bold={r.me} style={{ flex: 1 }}>
                             {r.name}
                             {r.me ? (
-                              <Txt style={{ color: c.accent, fontSize: rem(FONT.caption) }}>
+                              <Txt style={{ color: c.tint, fontSize: rem(FONT.caption) }}>
                                 {` ${L.mine}`}
                               </Txt>
                             ) : null}

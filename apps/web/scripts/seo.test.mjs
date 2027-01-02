@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { brandSvg } from '../brand/build-icons.mjs';
 import guideKo from '../../../packages/app-core/src/i18n/ko/publicGuide.mjs';
 import guideEn from '../../../packages/app-core/src/i18n/en/publicGuide.mjs';
@@ -11,7 +11,6 @@ import articlesEn from '../../../packages/app-core/src/i18n/en/publicArticles.mj
 import articlesJa from '../../../packages/app-core/src/i18n/ja/publicArticles.mjs';
 import articlesZh from '../../../packages/app-core/src/i18n/zh/publicArticles.mjs';
 import {
-  BRAND_VERSION,
   businessSection,
   GUIDE_LOCALES,
   PUBLIC_PAGES,
@@ -144,13 +143,6 @@ test('stripAppBundle은 속성 순서와 무관하게 앱 스크립트·modulepr
   assert.ok(!out.includes('/assets/a.js'));
   assert.ok(!out.includes('modulepreload'));
   assert.ok(out.includes('inline()'));
-});
-
-test('in-app badge uses the current brand version', () => {
-  // T-10-001: 인앱 배지 마크업은 ui.ts에서 Topbar.svelte로 옮겨졌다.
-  const topbar = readFileSync(new URL('../src/ui/Topbar.svelte', import.meta.url), 'utf8');
-  assert.match(topbar, new RegExp(`/brand/offside-icon-${BRAND_VERSION}-64\\.png`));
-  assert.match(topbar, new RegExp(`/brand/offside-icon-${BRAND_VERSION}-dark-64\\.png`));
 });
 
 test('structured data: home is a free web game, FAQ mirrors visible Q&A, no-index shells get none', () => {

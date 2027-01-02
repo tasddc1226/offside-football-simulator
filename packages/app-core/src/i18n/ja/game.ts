@@ -4,11 +4,11 @@ import type { GameMsgs } from '../ko/game';
 export const game: Translation<GameMsgs> = {
   formerAway: '古巣への初遠征',
   menuLabel: 'ゲームメニュー',
+  seasonBar: (p) => `${p.y}シーズン`,
   tabSeason: 'シーズン',
   tabPlayer: '選手',
-  tabCareer: 'キャリア',
+  tabCareer: '記録',
   tabTrophy: 'トロフィー',
-  tabHome: 'ホーム',
   age: (p) => `${p.n}歳`,
   salary: (p) => `年俸 ${p.v}`,
   amateur: 'アマチュア',

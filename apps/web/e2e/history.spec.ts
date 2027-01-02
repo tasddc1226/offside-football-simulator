@@ -37,8 +37,8 @@ test('뒤로 가기: 하단 탭끼리는 넘어가지 않고, 탭 안에서 들�
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const nav = page.locator('nav.main-nav');
-  await nav.locator('[data-act="settings"]').click();
-  await expect(nav.locator('[data-act="settings"]')).toHaveAttribute('aria-current', 'page');
+  await nav.locator('[data-act="owner"]').click();
+  await expect(nav.locator('[data-act="owner"]')).toHaveAttribute('aria-current', 'page');
   await nav.locator('[data-act="hof"]').click();
   await expect(nav.locator('[data-act="hof"]')).toHaveAttribute('aria-current', 'page');
   // 탭 안의 화면(홈 → 확률 도감)은 쌓인다.
@@ -47,7 +47,7 @@ test('뒤로 가기: 하단 탭끼리는 넘어가지 않고, 탭 안에서 들�
   await expect(page.locator('[data-dex]').first()).toBeVisible();
   await page.goBack();
   await expect(nav.locator('[data-act="home"]')).toHaveAttribute('aria-current', 'page');
-  // 홈은 하단 탭이라 그 아래 기록(기록실 · 설정)으로 넘어가지 않는다.
+  // 홈은 하단 탭이라 그 아래 기록(기록실 · 내 구단)으로 넘어가지 않는다.
   const before = page.url();
   expect(await page.evaluate(() => history.state?.i)).toBe(0);
   expect(page.url()).toBe(before);

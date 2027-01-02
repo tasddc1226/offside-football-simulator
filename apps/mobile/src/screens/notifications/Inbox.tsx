@@ -165,7 +165,7 @@ export default function Inbox() {
         accessibilityLiveRegion="polite"
         style={{ gap: 8, alignItems: 'center', paddingVertical: 24 }}
       >
-        <ActivityIndicator color={c.accentText} />
+        <ActivityIndicator color={c.tint} />
         <InboxText tone="muted">{L.checking}</InboxText>
       </View>
     ) : null;
@@ -205,11 +205,7 @@ export default function Inbox() {
             opacity: state.busy ? 0.5 : 1,
           }}
         >
-          {refreshing ? (
-            <ActivityIndicator color={c.accentText} />
-          ) : (
-            <Icon name="refresh" size={24} />
-          )}
+          {refreshing ? <ActivityIndicator color={c.tint} /> : <Icon name="refresh" size={24} />}
         </Press>
       ) : null}
     </View>
@@ -222,7 +218,7 @@ export default function Inbox() {
         {detail ? (
           <Card gap={20} testID="inbox-detail">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-              <InboxText tone="accent" bold>
+              <InboxText tone="tint" bold>
                 {labels()[detail.kind]}
               </InboxText>
               <InboxText tone="muted" v="sm">
@@ -283,10 +279,8 @@ export default function Inbox() {
           flexDirection: 'row',
           gap: 8,
           padding: 4,
-          borderRadius: RADIUS.lg,
-          backgroundColor: c.surface2,
-          borderWidth: 1,
-          borderColor: 'transparent',
+          borderRadius: RADIUS.pill,
+          backgroundColor: c.fill,
         }}
       >
         {[false, true].map((unread) => (
@@ -303,18 +297,14 @@ export default function Inbox() {
               flex: 1,
               minHeight: 48,
               padding: 10,
-              borderRadius: RADIUS.md,
+              borderRadius: RADIUS.pill,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: state.onlyUnread === unread ? c.pitch : 'transparent',
+              backgroundColor: state.onlyUnread === unread ? c.segOn : 'transparent',
               opacity: state.busy ? 0.6 : 1,
             }}
           >
-            <InboxText
-              bold
-              center
-              style={{ color: state.onlyUnread === unread ? c.onPitch : c.muted }}
-            >
+            <InboxText bold center style={{ color: state.onlyUnread === unread ? c.ink : c.muted }}>
               {unread ? L.unreadN({ n: state.unreadCount }) : L.all}
             </InboxText>
           </Press>
@@ -369,8 +359,8 @@ export default function Inbox() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh()}
-            tintColor={c.accentText}
-            colors={[c.accentText]}
+            tintColor={c.tint}
+            colors={[c.tint]}
           />
         }
         ListHeaderComponent={
@@ -403,7 +393,7 @@ export default function Inbox() {
                   opacity: state.busy || !state.items.length || !state.unreadCount ? 0.45 : 1,
                 }}
               >
-                <InboxText tone="accent" bold>
+                <InboxText tone="tint" bold>
                   {L.readAll}
                 </InboxText>
               </Press>
@@ -443,17 +433,17 @@ export default function Inbox() {
                   marginBottom: 8,
                   borderRadius: RADIUS.lg,
                   borderWidth: 1,
-                  borderColor: c.line,
+                  borderColor: 'transparent',
                   backgroundColor: item.readAt ? c.surface2 : c.surface,
                 }}
               >
                 <View
                   style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}
                 >
-                  <InboxText tone={item.readAt ? 'muted' : 'accent'} v="sm" bold>
+                  <InboxText tone={item.readAt ? 'muted' : 'tint'} v="sm" bold>
                     {labels()[item.kind]}
                   </InboxText>
-                  <InboxText tone={item.readAt ? 'muted' : 'accent'} v="sm" bold={!item.readAt}>
+                  <InboxText tone={item.readAt ? 'muted' : 'tint'} v="sm" bold={!item.readAt}>
                     {`· ${item.readAt ? L.read : L.unread}`}
                   </InboxText>
                   <InboxText tone="muted" v="sm" style={{ marginLeft: 'auto' }}>

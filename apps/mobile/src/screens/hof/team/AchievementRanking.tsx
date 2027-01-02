@@ -22,7 +22,6 @@ import { achGradeName } from '@offside/app-core/teamOwner';
 import { teamAchText as L } from '@offside/app-core/i18n/ko/teamAch';
 import { accountCache, appState, prefs } from '../../../store';
 import { toast } from '../../../game/host';
-import { alpha } from '../../../theme/colors';
 import { rem } from '../../../theme/type';
 import { useColors } from '../../../theme/useColors';
 import { Btn } from '../../../ui/Btn';
@@ -211,9 +210,7 @@ export default function AchievementRanking() {
                   paddingVertical: 12,
                   borderBottomWidth: 1,
                   borderBottomColor: c.line,
-                  ...(isMine
-                    ? { backgroundColor: alpha(c.accent, 0.12), borderRadius: RADIUS.sm }
-                    : null),
+                  ...(isMine ? { backgroundColor: c.tintFill, borderRadius: RADIUS.sm } : null),
                 }}
               >
                 <Txt num tone="muted" center style={{ width: 24, fontSize: 15 }}>

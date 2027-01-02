@@ -241,7 +241,7 @@ function Track({
                 style={{
                   width: 32,
                   minHeight: 32,
-                  borderRadius: 16,
+                  borderRadius: RADIUS.md,
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: t.state === 'locked' ? c.surface2 : c.accent,

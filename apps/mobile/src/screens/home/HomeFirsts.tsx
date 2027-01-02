@@ -28,7 +28,6 @@ export function HomeFirsts() {
   return (
     <Tile
       testID="firsts"
-      eyebrow="Server firsts"
       title={latest ? latest.label : L.firstsTitle}
       sub={`${count ? L.firstsCount(count) : L.firstsEmpty} →`}
       subNum

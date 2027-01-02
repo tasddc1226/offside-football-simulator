@@ -182,11 +182,11 @@ export function TeamResult({
         paddingHorizontal: 10,
         borderRadius: RADIUS.pill,
         borderWidth: 1,
-        borderColor: accent ? c.accent : c.line,
+        borderColor: accent ? c.tint : c.line,
         backgroundColor: c.surface2,
       }}
     >
-      <Txt v="sm" tone={accent ? 'accent' : 'muted'} bold={accent}>
+      <Txt v="sm" tone={accent ? 'tint' : 'muted'} bold={accent}>
         {text}
       </Txt>
     </View>
@@ -350,15 +350,15 @@ export function TeamResult({
             alignItems: 'center',
             gap: 12,
             padding: 12,
-            borderRadius: 14,
+            borderRadius: RADIUS.md,
             borderWidth: 1,
-            borderColor: moved.up ? c.accent : c.line,
+            borderColor: moved.up ? c.tint : c.line,
             backgroundColor: c.surface2,
           }}
         >
           <DivisionEmblem division={moved.division} size={44} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Txt bold tone={moved.up ? 'accent' : 'bad'}>
+            <Txt bold tone={moved.up ? 'tint' : 'bad'}>
               {moved.title}
             </Txt>
             <Txt v="sm" tone="muted">
@@ -377,9 +377,9 @@ export function TeamResult({
             paddingHorizontal: 14,
             borderRadius: RADIUS.md,
             borderWidth: 1,
-            borderColor: c.line,
+            borderColor: 'transparent',
             borderLeftWidth: 3,
-            borderLeftColor: c.accent,
+            borderLeftColor: c.tint,
             backgroundColor: c.surface2,
           }}
         >

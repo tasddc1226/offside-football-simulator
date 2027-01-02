@@ -84,7 +84,7 @@ import { loadKey } from '@offside/game/storage';
     const ask = replaceConfirmText(appState.G);
     if (!ask) return apply(r.backup);
     showSheet(
-      { kind: 'notice', eyebrow: 'Backup', title: L.importLabel, muted: true, text: ask },
+      { kind: 'notice', eyebrow: '', title: L.importLabel, muted: true, text: ask },
       [
         { label: L.replaceOk, cls: 'btn-primary', fn: () => (closeSheet(), apply(r.backup)) },
         { label: L.cancel, fn: closeSheet },
@@ -118,7 +118,7 @@ import { loadKey } from '@offside/game/storage';
 
 <section class="card settings-card" data-settings="backup">
   <div class="settings-label">
-    <small class="eyebrow">Backup</small>
+    
     <strong>{L.title}</strong>
     <span class="muted">{L.bodyWeb}</span>
   </div>

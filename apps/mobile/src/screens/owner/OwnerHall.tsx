@@ -117,7 +117,7 @@ export function OwnerHall({ onpick }: { onpick?: (title: string | null) => void 
                 {titleTierText(id)}
               </Txt>
             ) : null}
-            {isNew ? <Txt style={{ ...small, color: c.accentText }}>{L.newTitle}</Txt> : null}
+            {isNew ? <Txt style={{ ...small, color: c.tint }}>{L.newTitle}</Txt> : null}
           </View>
         </View>
       </View>
@@ -143,7 +143,7 @@ export function OwnerHall({ onpick }: { onpick?: (title: string | null) => void 
   };
   return (
     <View testID="owner-hall" style={{ gap: 16 }}>
-      <Card gap={12} style={{ borderTopWidth: 2, borderTopColor: c.accent }}>
+      <Card gap={12} style={{ borderTopWidth: 2, borderTopColor: c.tint }}>
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
@@ -193,7 +193,7 @@ export function OwnerHall({ onpick }: { onpick?: (title: string | null) => void 
               paddingHorizontal: 14,
               borderRadius: RADIUS.lg,
               borderWidth: 1,
-              borderColor: shown === key ? c.accent : c.line,
+              borderColor: shown === key ? c.tint : c.line,
               backgroundColor: shown === key ? c.surface2 : 'transparent',
             }}
           >
@@ -225,7 +225,7 @@ export function OwnerHall({ onpick }: { onpick?: (title: string | null) => void 
                       accessibilityState={{ selected: hall.title === id, disabled: saving }}
                       disabled={saving}
                       onPress={() => void pick(id)}
-                      style={{ ...itemStyle, borderColor: hall.title === id ? c.accent : c.line }}
+                      style={{ ...itemStyle, borderColor: hall.title === id ? c.tint : c.line }}
                     >
                       <View
                         style={{
@@ -237,7 +237,7 @@ export function OwnerHall({ onpick }: { onpick?: (title: string | null) => void 
                       >
                         {identity(id, t?.isNew)}
                         {hall.title === id ? (
-                          <Txt style={{ ...small, color: c.accentText }}>✓ {L.titleUsing}</Txt>
+                          <Txt style={{ ...small, color: c.tint }}>✓ {L.titleUsing}</Txt>
                         ) : null}
                       </View>
                       {t ? (

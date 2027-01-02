@@ -31,7 +31,7 @@ export function Steps({
               tone={on ? 'ink' : 'muted'}
               style={{ fontSize: rem(FONT.body2), lineHeight: rem(FONT.body2) * 1.55 }}
             >
-              {on ? <Txt style={{ color: c.accent }}>{'▸ '}</Txt> : null}
+              {on ? <Txt style={{ color: c.tint }}>{'▸ '}</Txt> : null}
               {done ? <Txt style={{ color: c.good }}>{'✓ '}</Txt> : null}
               {t}
             </Txt>

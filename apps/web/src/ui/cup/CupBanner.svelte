@@ -25,7 +25,7 @@
       <span class="pill" class:good={data.phase === 'open' || data.phase === 'group' || data.phase === 'knockout'}>{phaseLabel(data.phase)}</span>
     </div>
     <div class="cb-who">
-      <small class="eyebrow">Offside Cup</small>
+      
       <strong class="cb-title">{L.fullTitle({ n: data.cup.edition })}</strong>
       <span class="muted fs-sm" data-cup-line>{phaseLine(data)}</span>
     </div>
@@ -47,7 +47,7 @@
     cursor: pointer;
   }
   .cup-banner:hover {
-    background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+    background: var(--tint-fill);
   }
   .cb-title {
     font-size: var(--fs-body1);

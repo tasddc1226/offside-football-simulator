@@ -5,8 +5,8 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import type { AchGrade } from '@offside/contracts/owner-team';
 import { teamHomeText as L } from '@offside/app-core/i18n/ko/teamHome';
 import { achGradeName } from '@offside/app-core/teamOwner';
-import { alpha, mix } from '../../theme/colors';
-import { useColors, useIsDark } from '../../theme/useColors';
+import { mix } from '../../theme/colors';
+import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
 import { Press, Txt } from '../../ui';
 import { GradeEmblem } from '../../ui/GradeEmblem';
@@ -30,8 +30,6 @@ export function SegBtn({
   center?: boolean;
 }) {
   const c = useColors();
-  const dark = useIsDark();
-  const on = dark ? c.accent : c.pitch;
   return (
     <Press
       scale={0.985}
@@ -42,12 +40,12 @@ export function SegBtn({
       accessibilityState={{ selected, disabled: !!disabled }}
       style={{
         flex: 1,
-        borderWidth: selected ? 2 : 1.5,
-        borderColor: selected ? on : c.line,
-        backgroundColor: selected ? alpha(c.pitch, 0.08) : c.surface,
+        borderWidth: 1.5,
+        borderColor: selected ? c.tint : 'transparent',
+        backgroundColor: selected ? c.tintFill : c.surface2,
         borderRadius: RADIUS.md,
-        paddingVertical: selected ? 9.5 : 10,
-        paddingHorizontal: selected ? 11.5 : 12,
+        paddingVertical: 10,
+        paddingHorizontal: 12,
         minHeight: 44,
         justifyContent: 'center',
         alignItems: center ? 'center' : 'flex-start',
@@ -209,7 +207,7 @@ export function Stats({
                 fontFamily: DISPLAY[700],
                 fontSize: rem(accent && i === 0 ? 1.75 : small ? 1.0625 : 1.25),
                 fontVariant: ['tabular-nums'],
-                ...(accent && i === 0 ? { color: c.accentText } : null),
+                ...(accent && i === 0 ? { color: c.tint } : null),
               }}
             >
               {v}

@@ -351,7 +351,7 @@
             <p class="auto-status" role="status" data-enhance-auto-progress>{L.autoRunning({ n: autoRun?.tries ?? 0, spent: fmtValue(autoRun?.spent ?? 0) })}</p>
             <button class="btn btn-block" disabled={autoStopAsked} onclick={() => (autoStopAsked = true)} data-act="enhance-auto-stop">{autoStopAsked ? L.autoStopping : L.autoStop}</button>
           {:else}
-            <button class="btn btn-primary btn-block" disabled={busy || held || !view.body || !budgetNow} onclick={startAuto} data-act="enhance-auto-go">{L.autoStart}</button>
+            <button class="btn btn-tonal btn-block" disabled={busy || held || !view.body || !budgetNow} onclick={startAuto} data-act="enhance-auto-go">{L.autoStart}</button>
           {/if}
           {#if autoText}<p class="auto-status" role="status" data-enhance-auto-result={autoRun?.stop}>{#if autoText.done}{autoText.done}<br />{/if}{autoText.why}</p>{/if}
           {#if !autoBusy && autoRun && enhanceTitleText(autoRun.titles)}<p class="result good" role="status">{enhanceTitleText(autoRun.titles)}</p>{/if}
@@ -392,15 +392,15 @@
 {/if}
 
 <style>
-  dialog{box-sizing:border-box;width:min(400px,calc(100% - 24px));max-width:100%;max-height:85dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--surface);color:var(--ink);}
-  dialog::backdrop{background:#0009;}
-  .effect{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.45;}
+  dialog{box-sizing:border-box;width:min(400px,calc(100% - 24px));max-width:100%;max-height:85dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:var(--radius-xl);padding:20px;background:var(--surface);color:var(--ink);}
+  dialog::backdrop{background:var(--scrim);}
+  .effect{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:10px 12px;border-radius: var(--radius-sm);border:1px solid var(--line);font-size:13px;line-height:1.45;}
   .effect b{color:var(--accent-text);font-size:15px;}
   .effect span{color:var(--muted);}
   header{display:flex;align-items:center;justify-content:space-between;gap:8px;}
   h2{font-size:18px;margin:0;}
   .close{flex:none;width:44px;height:44px;border:0;background:transparent;color:inherit;font-size:28px;cursor:pointer;}
-  .stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 12px;padding:14px 12px;border-radius:14px;background:var(--surface-2);text-align:center;transition:box-shadow .3s;}
+  .stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 12px;padding:14px 12px;border-radius: var(--radius-md);background:var(--surface-2);text-align:center;transition:box-shadow .3s;}
   .stage.charging{box-shadow:0 0 0 2px #ffd35c,0 0 28px #ffb80099;}
   .who{overflow-wrap:anywhere;}
   .lv{font-family:var(--display);font-weight:700;font-size:2.8rem;line-height:1.1;color:var(--accent-text);font-variant-numeric:tabular-nums;}
@@ -434,19 +434,19 @@
   @keyframes enh-nudge{0%,100%{transform:none;}35%{transform:translateX(-4px);}70%{transform:translateX(4px);}}
   @keyframes enh-kick{0%{transform:scale(.97);}50%{transform:scale(1.02);}100%{transform:none;}}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px;}
-  .grid div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;}
+  .grid div{border:1px solid var(--line);border-radius: var(--radius-sm);padding:8px 10px;}
   .grid dt{font-size:.72rem;color:var(--muted);}
   .grid dd{margin:2px 0 0;font-weight:700;font-variant-numeric:tabular-nums;}
   .ovr{margin:0 0 6px;font-weight:600;}
-  .note{padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:13px;line-height:1.6;}
+  .note{padding:10px 12px;border-radius: var(--radius-sm);background:var(--surface-2);font-size:13px;line-height:1.6;}
   .result{margin:6px 0 0;min-height:1.5em;line-height:1.5;font-weight:600;}
   .result.good{color:var(--good);}
   .result.bad{color:var(--bad);}
   .foot{margin-top:10px;line-height:1.6;}
-  .rank-income{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.5;}
+  .rank-income{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 10px;padding:10px 12px;border-radius: var(--radius-sm);border:1px solid var(--line);font-size:13px;line-height:1.5;}
   .rank-income p{margin:0;flex:1 1 180px;}
   .rank-income .btn{min-height:44px;}
-  .auto{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;}
+  .auto{margin-top:10px;border:1px solid var(--line);border-radius: var(--radius-sm);padding:0 12px;}
   .auto summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;}
   .auto-body{display:flex;flex-direction:column;gap:10px;padding-bottom:12px;}
   .auto-body label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);}
@@ -464,7 +464,7 @@
     font-weight: 400;
     color: var(--muted);
   }
-  .pity{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.5;}
+  .pity{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius: var(--radius-sm);font-size:13px;line-height:1.5;}
   .pity.full{border-color:#e0a91b;box-shadow:0 0 0 1px #e0a91b inset;}
   .pity-head{display:flex;justify-content:space-between;gap:8px;}
   .pity-head span{color:var(--muted);font-variant-numeric:tabular-nums;}

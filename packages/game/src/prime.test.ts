@@ -69,3 +69,22 @@ describe('T-11-733 전성기 연장', () => {
     expect(peakEndAge(s)).toBe(before + 2);
   });
 });
+
+describe('T-11-1018 이번 시즌 도전을 쓴 뒤의 광고 도전', () => {
+  it('자금이 넉넉해도 이번 시즌을 쓴 뒤 커리어 합계 두 번까지 더 도전한다', () => {
+    const s = vet(30);
+    s.age = peakEndAge(s);
+    expect(primeAdLeft(s)).toBe(0);
+    expect(tryPrime(s, 'ad')).toBeNull();
+    s.prime = { lv: 0, fails: 0, year: s.year, log: [] };
+    expect(primeAdLeft(s)).toBe(2);
+    const money = s.money;
+    expect(tryPrime(s, 'ad')).not.toBeNull();
+    expect(s.money).toBe(money);
+    if (primeStatus(s) === 'done') {
+      expect(primeAdLeft(s)).toBe(1);
+      tryPrime(s, 'ad');
+      expect(primeAdLeft(s)).toBe(0);
+    }
+  });
+});

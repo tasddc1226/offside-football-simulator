@@ -104,7 +104,6 @@ export function TeamHistory({
       <Press scale={0.985} testID="team-stats" accessibilityLabel={L.statsOpen} onPress={onStats}>
         <Card gap={12} style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Txt v="eyebrow">Stats</Txt>
             <Txt bold>{L.statsCardTitle}</Txt>
             {record ? (
               <Txt v="sm">
@@ -122,7 +121,6 @@ export function TeamHistory({
       </Press>
       <Card gap={12}>
         <View>
-          <Txt v="eyebrow">Matches</Txt>
           <Txt v="h1" accessibilityRole="header">
             {L.historyTitle}
           </Txt>

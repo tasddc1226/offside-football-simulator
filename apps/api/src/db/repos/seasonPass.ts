@@ -177,6 +177,17 @@ export async function claimSeasonPass(
   return NONE();
 }
 
+/**
+ * T-11-1018 패스를 연 바로 뒤 열린 단계 보상을 넣는다. 전엔 '받기'를 눌러야 해서 산 뒤에도 강화권이 없다는 문의가 왔다.
+ * 미리 산 다음 시즌 패스는 그 시즌이 열린 뒤 화면에서 받는다. 실패해도 구매는 그대로고, 화면의 '받기'가 남아 있다.
+ */
+export async function claimOnOpen(db: Db, profileId: string, season: number, now: string) {
+  if (season !== passSaleSeason(now)) return;
+  await claimSeasonPass(db, profileId, season, now).catch((e: unknown) => {
+    console.error(JSON.stringify({ job: 'pass-auto-claim', error: String(e).slice(0, 200) }));
+  });
+}
+
 /** 환불 회수 결과. fresh = 이번 호출이 닫았다(같은 거래를 다시 받으면 false). 패스 거래가 아니면 null. */
 export type PassRevoke = { fresh: boolean; profileId: string; test: boolean } | null;
 

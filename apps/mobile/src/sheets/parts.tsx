@@ -44,7 +44,7 @@ export function SkipLink({ onPress }: { onPress: () => void }) {
 export function Hl({ children }: { children: ReactNode }) {
   const c = useColors();
   return (
-    <View style={{ paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: c.accent }}>
+    <View style={{ paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: c.tint }}>
       {typeof children === 'string' ? (
         <Txt style={{ fontSize: rem(FONT.body2) }}>{children}</Txt>
       ) : (

@@ -1,3 +1,4 @@
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { milestone } from '@offside/app-core/featureMilestones';
 import { useEffect, lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { View, Image } from 'react-native';
@@ -74,7 +75,7 @@ export function PortraitVault({
                 <View key={e.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8 }}>
                   <Image
                     source={{ uri: e.image }}
-                    style={{ width: 64, height: 64, borderRadius: 12 }}
+                    style={{ width: 64, height: 64, borderRadius: RADIUS.sm }}
                   />
                   <View style={{ flex: 1, gap: 8 }}>
                     {purging === e.id ? (
@@ -139,7 +140,12 @@ export function PortraitVault({
                 <>
                   <Image
                     source={{ uri: image }}
-                    style={{ alignSelf: 'center', width: 104, height: 104, borderRadius: 12 }}
+                    style={{
+                      alignSelf: 'center',
+                      width: 104,
+                      height: 104,
+                      borderRadius: RADIUS.sm,
+                    }}
                   />
                   <Txt bold>{L[confirmation.kind]}</Txt>
                   <Txt v="sm">{L.transfer}</Txt>
@@ -185,7 +191,7 @@ export function PortraitVault({
                     >
                       <Image
                         source={{ uri: e.image }}
-                        style={{ width: 64, height: 64, borderRadius: 12 }}
+                        style={{ width: 64, height: 64, borderRadius: RADIUS.sm }}
                       />
                       <View style={{ flex: 1, gap: 8 }}>
                         <Btn onPress={() => apply(e.image)}>

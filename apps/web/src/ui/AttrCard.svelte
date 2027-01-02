@@ -11,7 +11,6 @@
 </script>
 
 <section class="card">
-  <div class="eyebrow">Attributes</div>
   <div class="attr-head"><h2>{L.title}</h2><span class="pill">{d.roleName ?? ''} · OVR {ovr(s)}</span></div>
   <Radar {s} />
   <p class="radar-legend muted"><i class="lg-now"></i>{L.legendNow} <i class="lg-prev"></i>{L.legendPrev}</p>

@@ -175,7 +175,7 @@ export const manager3: Translation<Manager3Msgs> = {
   fastLead:
     'Keeps playing with your current plan until a story, a transfer window, or the season review comes up. Results are the same as playing by hand.',
   fastLocked:
-    'Fast forward is a Club membership perk. You can join from Club membership on the owner screen.',
+    'Fast forward is a Club membership perk. You can join from Club membership on the My club screen.',
   fastDone: (p) => `Played ${p.n} block${p.n === 1 ? '' : 's'}: ${p.w}W ${p.d}D ${p.l}L.`,
   fastStop_event: 'Stopped for a story choice.',
   fastStop_window: 'Stopped because the winter window opened.',
@@ -384,7 +384,8 @@ export const manager3: Translation<Manager3Msgs> = {
   retireConfirm:
     'End your manager career here? A manager card will be created and this can’t be undone.',
   retireMinNote: (p) => `You can retire after ${p.n} ${p.n === 1 ? 'season' : 'seasons'}.`,
-  forcedEnd: 'Your career ends after 20 seasons or at age 65.',
+  forcedEnd:
+    'Your career ends after 25 seasons or at age 70. Growth points come through season 20.',
   // Manager card
   cardHeading: 'Manager card',
   cardSeasons: (p) => `${p.n} ${p.n === 1 ? 'season' : 'seasons'}`,

@@ -1,56 +1,223 @@
-// 상단 브랜드 줄(웹 Topbar.svelte): 앱 아이콘 배지(라이트·다크) + '풀타임: 휘슬이 울릴 때까지 / 오프사이드'. right에 스위치 등을 둔다.
+// T-11-1016 화면 머리(웹 Topbar.svelte). 잔디가 화면 위 끝까지 이어지고 아래 콘텐츠 시트의 둥근 모서리가 겹친다.
+// 왼쪽은 뒤로(탭의 첫 화면이면 없다), 오른쪽은 소식 · 설정. 화면 이름은 title로 주면 큰 제목이 된다. 선수 그림처럼 머리에 더 그릴
+// 것은 children으로 넣는다. behind는 시트 뒤로 내려가는 그림(머리 아래 끝에 붙는다).
 import { FONT, RADIUS } from '@offside/app-core/design-tokens';
-import type { ReactNode } from 'react';
-import { Image } from 'expo-image';
-import { View } from 'react-native';
-import { useIsDark } from '../theme/useColors';
-import { DISPLAY, rem } from '../theme/type';
-import { Txt } from './Txt';
+import { hasMainNav, isTabRoot, parentScreen } from '@offside/app-core/mainNavigation';
 import { shellText as L } from '@offside/app-core/i18n/ko/shell';
-import badgeDark from '../../assets/brand/offside-icon-v7-dark-180.png';
-import badgeLight from '../../assets/brand/offside-icon-v7-180.png';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { useSnapshot } from 'valtio';
+import { go, goBack, openBoard } from '../game/nav';
+import { appState } from '../store';
+import { useColors } from '../theme/useColors';
+import { DISPLAY, rem } from '../theme/type';
+import { Ground } from './ground';
+import { Press } from './Press';
+import { TabIcon } from './TabIcon';
+import { Txt } from './Txt';
 
-export function Topbar({ right }: { right?: ReactNode }) {
-  const dark = useIsDark();
+export function Topbar({
+  title,
+  label,
+  sub,
+  back,
+  side,
+  right,
+  behind,
+  gap = 14,
+  sheet,
+  children,
+}: {
+  title?: string;
+  /** 막대 안 작은 이름(홈 · 시즌처럼 머리 안에 큰 제목이 따로 있을 때). */
+  label?: string;
+  sub?: string;
+  /** 화면 안에서 한 단계 들어간 곳의 뒤로(없으면 방문 기록을 따른다). */
+  back?: (() => void) | undefined;
+  /** 제목 오른쪽 숫자(구단 자금 등). */
+  side?: ReactNode;
+  /** 소식 · 설정 앞에 더 둘 도구 버튼. */
+  right?: ReactNode;
+  behind?: ReactNode;
+  /** 이 머리를 담은 Screen의 줄 간격(다르면 넘긴다). */
+  gap?: number;
+  /** 아래 시트 색(라커룸처럼 바탕이 다른 화면). */
+  sheet?: string;
+  children?: ReactNode;
+}) {
+  const c = useColors();
+  const { screen } = useSnapshot(appState);
+  const root = !back && isTabRoot(screen);
+  const nav = hasMainNav(screen);
+  const h1 = (
+    <Txt
+      v="h1"
+      accessibilityRole="header"
+      numberOfLines={root ? 1 : 2}
+      style={{ flexShrink: 1, color: c.onPitch }}
+    >
+      {title}
+    </Txt>
+  );
+  return (
+    <Ground behind={behind} gap={gap} {...(sheet ? { sheet } : {})}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+        {!root ? (
+          <ToolGroup>
+            <ToolBtn
+              icon="back"
+              label={L.navBack}
+              testID="topbar-back"
+              onPress={() => (back ? back() : goBack(() => go(parentScreen(screen))))}
+            />
+          </ToolGroup>
+        ) : title ? (
+          <View style={{ flex: 1, minWidth: 0 }}>{h1}</View>
+        ) : null}
+        {label ? (
+          <Txt
+            bold
+            numberOfLines={1}
+            style={{ flex: 1, minWidth: 0, fontSize: rem(FONT.body), color: c.onPitch }}
+          >
+            {label}
+          </Txt>
+        ) : root && title ? null : (
+          <View style={{ flex: 1 }} />
+        )}
+        {right || nav ? (
+          <ToolGroup>
+            {right}
+            {nav && screen !== 'board' ? (
+              <ToolBtn
+                icon="news"
+                label={L.navBoard}
+                testID="topbar-board"
+                onPress={() => openBoard('notice')}
+              />
+            ) : null}
+            {nav && screen !== 'settings' ? (
+              <ToolBtn
+                icon="gear"
+                label={L.navSettings}
+                testID="topbar-settings"
+                onPress={() => go('settings')}
+              />
+            ) : null}
+          </ToolGroup>
+        ) : null}
+      </View>
+      {(title && !root) || side ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: 12,
+            marginTop: 10,
+          }}
+        >
+          {title && !root ? h1 : <View />}
+          {side ? <View style={{ alignItems: 'flex-end' }}>{side}</View> : null}
+        </View>
+      ) : null}
+      {sub ? (
+        <Txt style={{ marginTop: 4, fontSize: rem(FONT.body2), color: c.onPitch2 }}>{sub}</Txt>
+      ) : null}
+      {children}
+    </Ground>
+  );
+}
+
+/** 머리 오른쪽 숫자(웹 .ground-side): 작은 이름 위, 금색 큰 숫자 아래. */
+export function GroundFigure({
+  label,
+  value,
+  testID,
+}: {
+  label: string;
+  value: string;
+  testID?: string;
+}) {
+  const c = useColors();
+  return (
+    <>
+      <Txt style={{ fontSize: rem(FONT.label), color: c.onPitch2 }}>{label}</Txt>
+      <Txt
+        testID={testID}
+        style={{
+          fontFamily: DISPLAY[700],
+          fontSize: rem(FONT.display),
+          lineHeight: rem(FONT.display) * 1.1,
+          color: c.pitchAccent,
+          fontVariant: ['tabular-nums'],
+        }}
+      >
+        {value}
+      </Txt>
+    </>
+  );
+}
+
+/** 머리의 도구 버튼 묶음(웹 .glass-group). */
+export function ToolGroup({ children }: { children: ReactNode }) {
+  const c = useColors();
   return (
     <View
       style={{
         flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        paddingTop: 14,
-        paddingBottom: 4,
+        borderRadius: RADIUS.pill,
+        borderWidth: 0.5,
+        borderColor: 'rgba(255,255,255,0.35)',
+        backgroundColor: c.pitch2,
       }}
     >
-      <Image
-        source={dark ? badgeDark : badgeLight}
-        style={{ width: 38, height: 38, borderRadius: RADIUS.sm }}
-        accessibilityIgnoresInvertColors
-      />
-      <View style={{ flex: 1 }}>
-        <Txt
-          tone="muted"
-          style={{
-            fontSize: rem(FONT.caption),
-            lineHeight: rem(FONT.caption) * 1.2,
-            letterSpacing: 0.2,
-          }}
-        >
-          {L.brandTag}
-        </Txt>
-        <Txt
-          accessibilityRole="header"
-          style={{
-            fontFamily: DISPLAY[700],
-            fontSize: rem(FONT.title2),
-            lineHeight: rem(FONT.title2) * 1.15,
-            letterSpacing: 0.4,
-          }}
-        >
-          {L.brandName}
-        </Txt>
-      </View>
-      {right}
+      {children}
     </View>
+  );
+}
+
+export function ToolBtn({
+  icon,
+  label,
+  onPress,
+  testID,
+  dot,
+  children,
+}: {
+  icon?: React.ComponentProps<typeof TabIcon>['name'];
+  label: string;
+  onPress: () => void;
+  testID?: string;
+  dot?: boolean;
+  /** 메뉴 아이콘이 아닌 그림(알림함 등). */
+  children?: ReactNode;
+}) {
+  const c = useColors();
+  return (
+    <Press
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ width: 46, height: 44, alignItems: 'center', justifyContent: 'center' }}
+    >
+      {icon ? <TabIcon name={icon} size={22} color={c.onPitch} /> : children}
+      {dot ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 9,
+            right: 10,
+            width: 9,
+            height: 9,
+            borderRadius: 5,
+            backgroundColor: c.bad,
+            borderWidth: 1.5,
+            borderColor: c.pitch2,
+          }}
+        />
+      ) : null}
+    </Press>
   );
 }

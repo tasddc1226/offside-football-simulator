@@ -63,7 +63,6 @@
 
 <section class="card stack" style="gap:12px">
   <div>
-    <div class="eyebrow">Match</div>
     <h1>{ladder ? L.matchTitle : L.oppTitle}</h1>
     {#if !hint && !ladder}<p class="muted fs-sm">{L.oppNear({ rating, left: matchesLeft, per: perDay })}</p>{/if}
     <p class="muted fs-xs">{ladder ? L.matchRule({ n: RANK_REPICKS_DAILY }) : L.oppRuleWeb({ days: TEAM_REPEAT_WINDOW_DAYS })}</p>
@@ -127,7 +126,7 @@
     font-family: var(--display);
     font-size: var(--fs-title2);
     font-weight: 700;
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .tm-opp-score small {
     font-size: var(--fs-caption2);

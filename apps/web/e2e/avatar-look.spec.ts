@@ -93,10 +93,10 @@ for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await resumeWithSave(page, { money: 1_000_000, age: 26 });
     const avatar = page.locator('.player .avatar');
-    // T-11-270 한 번 합성한 캔버스 한 장(24×32칸 × 10px).
+    // T-11-270 한 번 합성한 캔버스 한 장(T-11-1016 머리에는 상반신 24×21칸 × 10px).
     await expect(avatar).toHaveAttribute('data-avatar-renderer', 'image');
     await expect(avatar).toHaveAttribute('width', '240');
-    await expect(avatar).toHaveAttribute('height', '320');
+    await expect(avatar).toHaveAttribute('height', '210');
     await expect(avatar).toHaveAttribute('data-ready', 'true');
     await page.locator('[data-act="avatar-look"]').click();
     const dialog = page.getByRole('dialog', { name: '선수 꾸미기' });

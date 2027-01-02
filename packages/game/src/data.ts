@@ -1,5 +1,12 @@
 // ───────── 정적 데이터: 리그 · 클럽 · 포지션 · 유형 · 특성 ─────────
-import { CLUB_NAMES, clubIdOf, LEAGUE_BASE, type LeagueBase } from '@offside/contracts/club-names';
+import {
+  CLUB_NAMES,
+  clubIdOf,
+  JP_SCHOOL_FROM,
+  JP_SCHOOL_NAMES,
+  LEAGUE_BASE,
+  type LeagueBase,
+} from '@offside/contracts/club-names';
 import { CLUB_LEAGUE_AVG } from '@offside/contracts/club-strength-spec';
 import {
   DETAILS_OF,
@@ -82,6 +89,26 @@ for (const L of LEAGUES) {
       str: L.avg + clubOffset(i, names.length),
     }),
   );
+}
+
+/** T-11-1018 일본 고교 · 대학. CLUBS에는 넣지 않는다(리그 구성 · 제의 · 난수가 그대로다) — clubsIn이 일본 학교 소속일 때만 준다. */
+export const JP_SCHOOLS: Club[] = (['hs', 'uni'] as const).flatMap((lg) => {
+  const avg = CLUB_LEAGUE_AVG[lg]!;
+  return JP_SCHOOL_NAMES[lg].map((name, i, all) => ({
+    id: clubIdOf(lg, JP_SCHOOL_FROM + i),
+    name,
+    baseName: name,
+    leagueId: lg,
+    str: avg + clubOffset(i, all.length),
+  }));
+});
+
+export const isJpSchool = (id: string): boolean => JP_SCHOOLS.some((c) => c.id === id);
+/** 같은 자리(전력 순서)의 한국 · 일본 학교 id. 학교가 아니거나 이미 그 나라면 그대로. */
+export function schoolIdFor(id: string, jp: boolean): string {
+  const m = /^(hs|uni)-(\d+)$/.exec(id);
+  if (!m || isJpSchool(id) === jp) return id;
+  return clubIdOf(m[1]!, Number(m[2]) + (jp ? JP_SCHOOL_FROM : -JP_SCHOOL_FROM));
 }
 
 export const ATTR_KEYS = ['pac', 'sho', 'pas', 'dri', 'def', 'phy'] as const;
