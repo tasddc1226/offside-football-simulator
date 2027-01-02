@@ -24,6 +24,7 @@ export const gamePrime: Translation<GamePrimeMsgs> = {
   adWatch: 'Watch the whole ad to try.',
   note: (p) =>
     `Starting the season before your peak age, try once per season, up to ${p.max} levels. Each failure adds ${p.pct}%p to the next try.`,
+  noteGrowth: 'Extending only delays when stats start to drop. It does not speed up growth again.',
   noteGreat: (p) => `${p.pct}% of successes are great successes that add two years at once.`,
   historyOk: (p) => `${p.y} +${p.lv} success (${p.pct}% · ${p.cost})`,
   historyGreat: (p) => `${p.y} +${p.lv} great success (${p.pct}% · ${p.cost})`,

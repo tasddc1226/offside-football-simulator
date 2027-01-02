@@ -10,6 +10,7 @@ import {
   INVESTS,
 } from './engine.js';
 import { createRng, getActiveRng, rnd, setActiveRng } from './rng.js';
+import { ovr, syncFace } from './attributes.js';
 import type { GameState } from './types.js';
 
 // T-11-012: 자기 투자 — 비용·효과·자금 부족·기존 저장 호환.
@@ -96,17 +97,89 @@ describe('자기 투자 (T-11-012)', () => {
   });
 });
 
-describe('T-11-1018 거의 오르지 않는 특훈', () => {
-  it('0.1 안팎만 오르면 카드와 설명에서 미리 알리고, 잘 오를 때는 알리지 않는다', () => {
+describe('거의 오르지 않는 특훈 (T-11-1018 · T-11-1022)', () => {
+  const weak = inv('weak');
+  /** 나이 · 잠재력까지 남은 여유만 바꾼 같은 선수. */
+  const at = (age: number, gap: number) => {
     const s = fw();
-    expect(investCard(s, inv('weak')).tag).not.toContain('거의 안 올라요');
-    const before = getActiveRng().getState();
-    s.age = 34;
-    s.pot = 60;
+    s.age = age;
     s.bloom = 0;
-    expect(investCard(s, inv('weak')).tag).toContain('거의 안 올라요');
-    expect(investHelp(s, inv('weak'))).toContain('0.1 안팎');
-    // 안내를 그리는 것만으로 게임 난수를 쓰지 않는다.
-    expect(getActiveRng().getState()).toEqual(before);
+    s.pot = ovr(s) + gap;
+    return s;
+  };
+  /** 실제로 특훈했을 때 능력치가 그대로인 비율. */
+  const zeroRate = (s: GameState) => {
+    const k = investTarget(s, 'weak');
+    setActiveRng(createRng(11));
+    let zero = 0;
+    for (let i = 0; i < 300; i++) {
+      const x = structuredClone(s);
+      x.invest = 'weak';
+      applyInvest(x);
+      if (x.attrs[k] === s.attrs[k]) zero++;
+    }
+    return zero / 300;
+  };
+
+  it('잘 오르는 선수에게는 알리지 않는다', () => {
+    const s = at(20, 15);
+    expect(investCard(s, weak).note).toBe('');
+    expect(investCard(s, weak).effect[0]).toContain('▲');
+    expect(investHelp(s, weak)).toContain('40% 정도 올라요');
+    expect(investHelp(s, weak)).not.toMatch(/0\.1|가능성이 커요/);
+    expect(zeroRate(s)).toBe(0);
+  });
+
+  it('31세 · 잠재력에 닿은 선수는 오르지 않을 가능성이 크다고 알리고 ▲를 뺀다', () => {
+    const s = at(31, 0);
+    expect(investCard(s, weak).note).toBe('거의 안 올라요');
+    expect(investCard(s, weak).effect).toEqual(['컨디션 −3']);
+    expect(investHelp(s, weak)).toContain('오르지 않을 가능성이 커요');
+    expect(investHelp(s, weak)).not.toContain('40% 정도 올라요');
+    expect(zeroRate(s)).toBeGreaterThan(0.9);
+    // 전성기 연장은 성장에 영향이 없다.
+    s.prime = { lv: 3, fails: 0, log: [] };
+    expect(investHelp(s, weak)).toContain('오르지 않을 가능성이 커요');
+  });
+
+  it('조금 오르는 선수는 0일 때가 있는지에 따라 문장이 갈린다', () => {
+    const seen = new Set<string>();
+    for (let age = 26; age <= 33; age++)
+      for (let gap = 0; gap <= 12; gap++) {
+        const s = at(age, gap);
+        const help = investHelp(s, weak);
+        if (!investCard(s, weak).note) continue;
+        const z = zeroRate(s);
+        if (help.includes('0.1 안팎만 올라요')) {
+          seen.add('tiny');
+          expect(z).toBe(0);
+        } else if (help.includes('0.1도 안 오를 때가')) {
+          seen.add('maybe');
+          expect(z).toBeGreaterThan(0);
+        } else {
+          seen.add('stuck');
+          expect(z).toBeGreaterThan(0.9);
+        }
+      }
+    expect([...seen].sort()).toEqual(['maybe', 'stuck', 'tiny']);
+  });
+
+  it('세부 능력치가 모두 99면 최고치 도달을 알린다', () => {
+    const s = at(20, 15);
+    for (const k of Object.keys(s.sub)) s.sub[k] = 99;
+    syncFace(s);
+    expect(investCard(s, weak).note).toContain('최고치 도달');
+    expect(investCard(s, weak).effect).toEqual(['컨디션 −3']);
+    expect(zeroRate(s)).toBe(1);
+  });
+
+  it('안내를 그리는 것만으로 상태와 게임 난수를 바꾸지 않는다', () => {
+    const s = at(31, 0);
+    const rng = getActiveRng().getState();
+    const before = JSON.stringify(s);
+    investCard(s, weak);
+    investHelp(s, weak);
+    expect(JSON.stringify(s)).toBe(before);
+    expect(getActiveRng().getState()).toEqual(rng);
   });
 });

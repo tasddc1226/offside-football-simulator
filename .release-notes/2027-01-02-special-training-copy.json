@@ -1,0 +1,30 @@
+{
+  "id": "special-training-copy-0102",
+  "availability": "web-app",
+  "title": "특훈 효과 안내 개선",
+  "items": [
+    "거의 안 오르는 특훈은 고르기 전에 비용 옆에서 알려 줘요.",
+    "전성기 연장은 능력치가 떨어지는 때만 늦춘다고 카드에 적었어요."
+  ],
+  "en": {
+    "title": "Clearer drill info",
+    "items": [
+      "Drills that barely help are now marked next to their cost.",
+      "The prime extension card now says it only delays when stats start to drop."
+    ]
+  },
+  "ja": {
+    "title": "特訓の効果がわかりやすく",
+    "items": [
+      "ほとんど伸びない特訓は、選ぶ前に費用の横でお知らせします。",
+      "全盛期延長は能力値が下がり始める時期を遅らせるだけだと、カードに書きました。"
+    ]
+  },
+  "zh": {
+    "title": "特訓效果說明更清楚",
+    "items": [
+      "幾乎不會成長的特訓，選擇前就會在費用旁顯示。",
+      "全盛期延長卡片現在會說明，它只會延後能力值開始下降的時間。"
+    ]
+  }
+}

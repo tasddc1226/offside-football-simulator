@@ -2525,6 +2525,16 @@ details[open] > summary .disc-chev,
 .more-chev[aria-expanded='true'] .chev {
   transform: rotate(180deg);
 }
+.iv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+/* T-11-1022 고르기 전에 알리는 말(거의 안 올라요 · 최고치 도달). 좁으면 비용 아래 줄로 내려간다. */
+.invest-grid .iv-warn {
+  font-weight: 600;
+}
 .invest-grid .iv-cost {
   font-size: var(--fs-label);
   font-weight: 700;

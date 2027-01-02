@@ -58,6 +58,10 @@ export const gTraining: Translation<GTrainingMsgs> = {
   helpInvestBest: (p) => `進一步磨練最高的核心能力值（${p.attr}）。`,
   helpInvestGain: (p) => `與訓練分開計算，約提升一次能力值訓練的${p.pct}%。`,
   helpInvestLopsided: (p) => `比其他能力值領先太多，成長減少${p.pct}%。`,
-  helpInvestTiny: '目前特訓一次只提升 0.1 左右。資金用在潛力強化或身體管理會更有效。',
+  helpInvestTiny: '目前特訓一次只提升 0.1 左右。',
+  helpInvestMaybe: '目前幾乎不會成長。特訓後有時連 0.1 都不會提升。',
+  helpInvestStuck: '目前就算特訓，能力值也很可能不會提升。',
+  helpInvestInstead: (p) =>
+    `資金用在${p.boost && p.care ? '潛力強化或狀態管理' : p.boost ? '潛力強化' : '狀態管理'}會更有效。`,
   helpInvestSkip: '資金不足時會跳過投資，改為「不投資」。',
 };

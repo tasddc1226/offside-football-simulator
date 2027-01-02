@@ -31,6 +31,7 @@ const ko = {
   adWatch: '광고를 끝까지 보면 도전할 수 있어요.',
   note: (p: { max: number; pct: number }) =>
     `정점 나이 1년 전 시즌부터 시즌마다 한 번, 최대 ${p.max}단계까지 도전해요. 실패할 때마다 다음 확률이 ${p.pct}%p 올라요.`,
+  noteGrowth: '연장하면 능력치가 떨어지는 때가 늦어져요. 성장이 다시 빨라지지는 않아요.',
   noteGreat: (p: { pct: number }) => `성공 중 ${p.pct}%는 두 해를 한꺼번에 늘리는 대성공이에요.`,
   historyOk: (p: { y: number; lv: number; pct: number; cost: string }) =>
     `${p.y}년 +${p.lv}단계 성공 (${p.pct}% · ${p.cost})`,

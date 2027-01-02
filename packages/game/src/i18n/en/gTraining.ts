@@ -71,7 +71,11 @@ export const gTraining: Translation<GTrainingMsgs> = {
     `On top of your training, it adds about ${p.pct}% of the gain from one attribute session.`,
   helpInvestLopsided: (p) =>
     `It is too far ahead of your other attributes, so growth is down ${p.pct}%.`,
-  helpInvestTiny:
-    'Right now one session adds only about 0.1. Funds go further on a potential boost or body care.',
+  helpInvestTiny: 'Right now one session adds only about 0.1.',
+  helpInvestMaybe:
+    'It barely grows right now. Some sessions add less than 0.1, so nothing changes.',
+  helpInvestStuck: 'Right now this training will most likely not raise the attribute at all.',
+  helpInvestInstead: (p) =>
+    `Funds go further on ${p.boost && p.care ? 'Potential boost or Conditioning' : p.boost ? 'Potential boost' : 'Conditioning'}.`,
   helpInvestSkip: 'If funds run short, the investment is skipped and set to “No investment”.',
 };

@@ -78,8 +78,11 @@ const ko = {
     `훈련과 별개로, 능력치 훈련 한 번의 ${p.pct}% 정도 올라요.`,
   helpInvestLopsided: (p: { pct: number }) =>
     `다른 능력치보다 너무 앞서 있어 성장이 ${p.pct}% 줄었어요.`,
-  helpInvestTiny:
-    '지금은 특훈 한 번에 0.1 안팎만 올라요. 잠재력 강화나 몸 관리에 자금을 쓰는 편이 나아요.',
+  helpInvestTiny: '지금은 특훈 한 번에 0.1 안팎만 올라요.',
+  helpInvestMaybe: '지금은 거의 오르지 않아요. 특훈을 해도 0.1도 안 오를 때가 있어요.',
+  helpInvestStuck: '지금은 특훈을 해도 능력치가 오르지 않을 가능성이 커요.',
+  helpInvestInstead: (p: { boost: boolean; care: boolean }) =>
+    `${p.boost && p.care ? '잠재력 강화나 몸 관리' : p.boost ? '잠재력 강화' : '몸 관리'}에 자금을 쓰는 편이 나아요.`,
   helpInvestSkip: '자금이 모자라면 투자를 건너뛰고 ‘투자 안 함’으로 바뀌어요.',
 };
 export type GTrainingMsgs = typeof ko;

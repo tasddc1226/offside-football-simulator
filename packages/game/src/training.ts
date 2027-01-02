@@ -19,6 +19,7 @@ import {
   faceOf,
   SUBS,
   maxedShare,
+  spreadPreview,
 } from './attributes.js';
 import { clamp, ri, pick, chance, rnd } from './rng.js';
 import { baseline } from './candidates.js';
@@ -398,29 +399,43 @@ function investEffect(s: GameState, id: InvestId): string[] {
       L.investMedicalInjury({ games: MEDICAL.injury }),
     ];
   if (id === 'mental') return [L.morale({ v: `+${MENTAL_MORALE}` })];
-  return [
-    L.attrUp({ attr: labelOf(s, investTarget(s, id)) }),
-    L.condition({ v: signed(SPECIAL_COND) }),
-  ];
+  const k = investTarget(s, id);
+  const cond = L.condition({ v: signed(SPECIAL_COND) });
+  // 오르지 않는 특훈에 '▲'를 보이지 않는다.
+  return investStuck(s, k) ? [cond] : [L.attrUp({ attr: labelOf(s, k) }), cond];
 }
-/** 카드 한 장: 효과(항목별)와 비용 태그. 자금이 모자라면 affordable=false(화면이 버튼을 막는다)·태그 '자금 부족'. */
+/** 카드 한 장: 효과(항목별), 비용 태그, 고르기 전에 알릴 것(note — 최고치 도달 · 거의 안 올라요).
+ * 자금이 모자라면 affordable=false(화면이 버튼을 막는다)·태그 '자금 부족'. */
 export function investCard(
   s: GameState,
   d: InvestDef,
-): { effect: string[]; tag: string; affordable: boolean } {
+): { effect: string[]; tag: string; note: string; affordable: boolean } {
   const cost = investCost(s, d);
   const affordable = s.money >= cost;
-  const money = !cost ? '' : affordable ? L.cost({ money: fmtMoney(cost) }) : L.investShort;
+  const tag = !cost ? '' : affordable ? L.cost({ money: fmtMoney(cost) }) : L.investShort;
   const k = d.id === 'weak' || d.id === 'best' ? investTarget(s, d.id) : null;
-  const tag = [money, k ? maxNote(s, k).tag || (investTiny(s, k) ? L.investTiny : '') : '']
-    .filter(Boolean)
-    .join(' · ');
-  return { effect: investEffect(s, d.id), tag, affordable };
+  const max = k ? maxNote(s, k) : null;
+  const note = max?.maxed ? max.tag : k && investTiny(s, k) ? L.investTiny : '';
+  return { effect: investEffect(s, d.id), tag, note, affordable };
 }
 /** T-11-1018 지금 특훈해도 능력치가 보통 0.1 안팎밖에 오르지 않는지 — 돈을 쓰기 전에 알린다(표시만, RNG를 쓰지 않는다). */
-export const investTiny = (s: GameState, k: AttrKey): boolean =>
-  attrGainAt(s, k, growthFactor(s), 0.5) * BAL.investGain < 0.15;
-export function investHelp(s: GameState, d: InvestDef): string {
+export const investTiny = (s: GameState, k: AttrKey): boolean => investGainAt(s, k, 0.5) < 0.15;
+/** 특훈 한 번의 상승폭(roll 0~1 — 0이 가장 적게, 1이 가장 많이). applyInvest와 같은 식이다. */
+const investGainAt = (s: GameState, k: AttrKey, roll: number) =>
+  attrGainAt(s, k, growthFactor(s), roll) * BAL.investGain;
+/** T-11-1022 가장 많이(roll 1) 나와도 반올림에서 사라져 오르지 않는 특훈인지. */
+const investStuck = (s: GameState, k: AttrKey) => !spreadPreview(s, k, investGainAt(s, k, 1)).any;
+/** 거의 안 오르는 특훈의 설명: 오르지 않을 때가 있으면(가장 적게 나오면 0) 그렇게 적는다. */
+function tinyHelp(s: GameState, k: AttrKey): string {
+  if (investStuck(s, k)) return L.helpInvestStuck;
+  return spreadPreview(s, k, investGainAt(s, k, 0)).face ? L.helpInvestTiny : L.helpInvestMaybe;
+}
+/** instead: 거의 안 오를 때 대신 권할 것 — 지금 이 선수가 쓸 수 있는 것만(app-core invest-view.ts가 정한다). */
+export function investHelp(
+  s: GameState,
+  d: InvestDef,
+  instead: { boost?: boolean; care?: boolean } = {},
+): string {
   if (d.id === 'none') return L.helpInvestNone;
   if (d.id === 'medical') return L.helpInvestMedical({ games: MEDICAL.injury });
   if (d.id === 'mental') return L.helpInvestMental;
@@ -429,14 +444,18 @@ export function investHelp(s: GameState, d: InvestDef): string {
   const { bf, lopsided } = attrInfo(s, k);
   const potF = potGrowth(s);
   const age = ageGrowth(s);
+  const { maxed, help } = maxNote(s, k);
+  const tiny = !maxed && investTiny(s, k);
+  const { boost = false, care = false } = instead;
   return [
     d.id === 'weak' ? L.helpInvestWeak({ attr: name }) : L.helpInvestBest({ attr: name }),
-    L.helpInvestGain({ pct: pct(BAL.investGain) }),
+    maxed || tiny ? '' : L.helpInvestGain({ pct: pct(BAL.investGain) }),
     lopsided ? L.helpInvestLopsided({ pct: pct(1 - bf) }) : '',
-    maxNote(s, k).help,
+    help,
     potF <= 0.5 ? L.helpNearPot({ pct: pct(1 - potF) }) : '',
     age.f / age.peak <= 0.5 ? L.helpAge({ pct: pct(1 - age.f / age.peak) }) : '',
-    !maxNote(s, k).maxed && investTiny(s, k) ? L.helpInvestTiny : '',
+    tiny ? tinyHelp(s, k) : '',
+    (maxed || tiny) && (boost || care) ? L.helpInvestInstead({ boost, care }) : '',
     L.helpInvestSkip,
   ]
     .filter(Boolean)

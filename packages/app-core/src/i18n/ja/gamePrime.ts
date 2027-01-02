@@ -25,6 +25,8 @@ export const gamePrime: Translation<GamePrimeMsgs> = {
   adWatch: '広告を最後まで見ると挑戦できます。',
   note: (p) =>
     `ピーク年齢の1年前のシーズンから、シーズンごとに1回、最大${p.max}段階まで挑戦できます。失敗するたびに次の確率が${p.pct}%p上がります。`,
+  noteGrowth:
+    '延長すると能力値が下がり始める時期が遅くなります。成長が再び速くなることはありません。',
   noteGreat: (p) => `成功のうち${p.pct}%は2年まとめて延びる大成功です。`,
   historyOk: (p) => `${p.y}年 +${p.lv}段階 成功（${p.pct}%・${p.cost}）`,
   historyGreat: (p) => `${p.y}年 +${p.lv}段階 大成功（${p.pct}%・${p.cost}）`,

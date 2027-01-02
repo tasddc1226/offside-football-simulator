@@ -19,7 +19,8 @@
   import { coachFeedback } from '@offside/app-core/career-feedback';
   import { visibleCareerLog } from '@offside/app-core/potential-view';
   import { PHASES, LAST_PHASE } from '@offside/game/data';
-  import { roundRange, logLabel, TRAININGS, trainingLabel, trainingCard, trainingGrowthNotes, trainingOvrNote, INVESTS, investCard, investCost, investHelp, investName, investNote, investDef, plannedSpend, fmtMoney, STORIES, turnNo } from '@offside/game/engine';
+  import { investHelpText } from '@offside/app-core/invest-view';
+  import { roundRange, logLabel, TRAININGS, trainingLabel, trainingCard, trainingGrowthNotes, trainingOvrNote, INVESTS, investCard, investCost, investName, investNote, investDef, plannedSpend, fmtMoney, STORIES, turnNo } from '@offside/game/engine';
   import { eventById } from '@offside/game/events-data';
   import type { GameState } from '@offside/game/types';
   import { save } from '../helpers.js';
@@ -333,7 +334,7 @@
       {@const note = investNote(d)}
       <button class="opt" data-invest={d.id} aria-pressed={invest.id === d.id} disabled={!c.affordable} onclick={(e) => setInvest(invest.id === d.id ? 'none' : d.id, e.currentTarget)}>
         <b>{investName(s, d)}{#if note}<small class="iv-note">{note}</small>{/if}</b>
-        {#if cost}<small class="iv-cost num">{c.affordable ? W.won({ v: fmtMoney(cost) }) : c.tag.split(' · ')[0]}</small>{/if}
+        {#if cost}<span class="iv-foot"><small class="iv-cost num">{c.affordable ? W.won({ v: fmtMoney(cost) }) : c.tag}</small>{#if c.note}<small class="iv-warn" data-invest-note>{c.note}</small>{/if}</span>{/if}
       </button>
     {/each}
   </div>
@@ -347,7 +348,7 @@
         <button class="iv-clear" data-invest="none" onclick={(e) => setInvest('none', e.currentTarget)}>{investName(s, invest)}</button>
       {/if}
     </div>
-    <p>{investHelp(s, invest)}</p>
+    <p>{investHelpText(s, invest)}</p>
   </div>
 </section>
 {/if}

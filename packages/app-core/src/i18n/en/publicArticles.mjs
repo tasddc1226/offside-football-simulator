@@ -63,7 +63,7 @@ export default [
         'When to use self-investment',
         [
           'Separately from training, you can spend funds each phase on weakness drills, strength drills, medical care and mental coaching. Costs scale with salary, so the same investment is cheaper in your low-salary younger years.',
-          'The growth from drills is also affected by age, potential and morale. In a phase where morale has dropped, recovering it first with mental coaching or rest can help next phase’s growth more than drills. If you get injured often, consider medical care first.',
+          'The growth from drills is also affected by age, potential and morale. An older player whose OVR has reached potential may gain nothing from a drill. In a phase where morale has dropped, recovering it first with mental coaching or rest can help next phase’s growth more than drills. If you get injured often, consider medical care first.',
         ],
       ],
     ],
@@ -78,7 +78,7 @@ export default [
       [
         'Potential is not a cap',
         [
-          'Growth depends on age, how much room remains up to your potential, and morale. Growth slows as OVR approaches potential, but it keeps going a little even after OVR reaches it. So it is more accurate to think that the higher the potential, the faster and longer the same training makes a player grow.',
+          'Growth depends on age, how much room remains up to your potential, and morale. Growth slows as OVR approaches potential, but it keeps going a little even after OVR reaches it. At an older age it nearly stops. So it is more accurate to think that the higher the potential, the faster and longer the same training makes a player grow.',
           'True potential is revealed at retirement. During the career, the scout sums up the player’s level in a single line in the season review, and the retirement report breaks it down for the first time into initial potential, changes during the growth years, boosts and events. The grades are S 90 or higher, A 84–89, B 78–83, C 70–77 and D 69 or lower.',
         ],
       ],

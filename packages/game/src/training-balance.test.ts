@@ -110,7 +110,7 @@ describe('최고치 도달·소수 성장 칩 (T-11-183)', () => {
     for (const k of Object.keys(s.sub)) s.sub[k] = 99;
     syncFace(s);
     const best = INVESTS.find((d) => d.id === 'best')!;
-    expect(investCard(s, best).tag).toContain('최고치 도달');
+    expect(investCard(s, best).note).toContain('최고치 도달');
   });
 
   it('1 미만으로 오른 능력치도 칩에 소수로 남는다', () => {
