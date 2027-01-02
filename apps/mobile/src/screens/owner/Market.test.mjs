@@ -56,6 +56,7 @@ vi.mock('../../ui/seasonOptions', () => ({ seasonOptions: () => [] }));
 vi.mock('../../ui', () => ({
   ActionBar: 'ActionBar',
   Btn: 'Btn',
+  GroundFigure: 'GroundFigure',
   Press: 'Press',
   Screen: 'Screen',
   Tabs: 'Tabs',
