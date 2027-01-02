@@ -98,7 +98,8 @@ function HeroPill({
   );
 }
 
-/** T-11-756 웹 .ovr-delta — OVR 숫자 왼쪽에 +2 · −1이 튀어 올랐다가 1.6초 뒤 줄어들며 사라진다. opacity는 그대로 둔다.
+/** T-11-756 웹 .ovr-delta — 'OVR' 글자 옆에 +2 · −1이 튀어 올랐다가 1.6초 뒤 줄어들며 사라진다. opacity는 그대로 둔다.
+ *  숫자가 화면 왼쪽 끝에 있으므로 왼쪽으로 내밀지 않는다(잘린다, T-11-1021).
  *  동작 줄이기면 움직임 없이 떠 있다가 부모가 치운다. */
 function OvrDelta({ d }: { d: number }) {
   const c = useColors();
@@ -126,9 +127,8 @@ function OvrDelta({ d }: { d: number }) {
       accessibilityLabel={`OVR ${text}`}
       style={{
         position: 'absolute',
-        right: '100%',
-        top: 2,
-        marginRight: 6,
+        left: 32,
+        bottom: -4,
         borderRadius: RADIUS.pill,
         paddingVertical: 3,
         paddingHorizontal: 9,
