@@ -16,7 +16,12 @@ export const M3_SAVE_VERSION = 1;
 /** 은퇴할 수 있는 최소 시즌 · 강제 은퇴 시즌 · 나이. */
 export const M3_MIN_SEASONS = 5;
 export const M3_MAX_SEASONS = MANAGER3_SEASONS_MAX;
-export const M3_MAX_AGE = 65;
+export const M3_MAX_AGE = 70;
+/**
+ * T-11-1018 상한을 20시즌 · 65세에서 25시즌 · 70세로 늘리면서 성장(점수 · 시즌마다 오르는 능력치)은 20시즌까지만 준다.
+ * 계속 주면 감독 카드 숙련 S가 39%에서 75%로 늘어 팀 경기 균형이 흔들린다(manager3-sim 성실 정책).
+ */
+export const M3_GROWTH_SEASONS = 20;
 /** 한 시즌의 구간 수와 겨울 이적시장이 열리는 구간(이 구간을 마친 뒤). */
 export const M3_BLOCKS = 6;
 export const M3_WINTER_AFTER = 3;

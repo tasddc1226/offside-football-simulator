@@ -1,3 +1,4 @@
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useState } from 'react';
 import { Modal, View, Image, ScrollView, useWindowDimensions } from 'react-native';
 import { useSnapshot } from 'valtio';
@@ -100,7 +101,7 @@ export default function PortraitProgress({
             maxWidth: 360,
             maxHeight: '90%',
             backgroundColor: c.surface,
-            borderRadius: 24,
+            borderRadius: RADIUS.lg,
           }}
           contentContainerStyle={{ padding: 20, gap: 12 }}
           accessibilityViewIsModal
@@ -113,14 +114,14 @@ export default function PortraitProgress({
               alignSelf: 'center',
               borderWidth: 2,
               borderColor: result ? c.pitchAccent : 'transparent',
-              borderRadius: 20,
+              borderRadius: RADIUS.lg,
             }}
           >
             <View
               style={{
                 width: size,
                 height: size,
-                borderRadius: 18,
+                borderRadius: RADIUS.lg,
                 overflow: 'hidden',
                 backgroundColor: c.pitch,
               }}

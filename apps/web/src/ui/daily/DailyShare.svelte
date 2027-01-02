@@ -84,6 +84,6 @@
   .daily-share-img {
     width: 100%;
     height: auto;
-    border-radius: 12px;
+    border-radius: var(--radius-sm);
   }
 </style>

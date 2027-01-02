@@ -44,14 +44,13 @@
   import LoadState, { type LoadStatus } from '../LoadState.svelte';
   import { appState, hofStart, type TeamView } from '../state.svelte.js';
   import Topbar from '../Topbar.svelte';
-  import BackBar from '../BackBar.svelte';
+  import Tabs from '../Tabs.svelte';
   import TeamAchievements from './TeamAchievements.svelte';
   import TeamHead from './TeamHead.svelte';
   import TeamHistory from './TeamHistory.svelte';
   import TeamStats from './TeamStats.svelte';
   import TeamLineup from './TeamLineup.svelte';
   import TeamLive from './TeamLive.svelte';
-  import TeamNav from './TeamNav.svelte';
   import TeamOpponents from './TeamOpponents.svelte';
   import TeamResult from './TeamResult.svelte';
   import TeamFriends from './TeamFriends.svelte';
@@ -504,6 +503,12 @@
     if (i === null || !hasBetterBench(slotCodes[i]!, ratings[i] ?? null, slots, players, YOUTH_OVR)) return null;
     return { pos: slotName(slotCodes[i]!), go: () => ((focusSlot = i), switchView('team')) };
   }
+  const teamTabs = () => [
+    { key: 'team' as TeamView, label: L.navLineup },
+    { key: 'opponents' as TeamView, label: L.navMatches, badge: appState.friendReq, badgeLabel: S.friendReq({ n: appState.friendReq }) },
+    { key: 'achievements' as TeamView, label: L.navAch, badge: appState.achNew, badgeLabel: L.navNewAch({ n: appState.achNew }) },
+    { key: 'history' as TeamView, label: L.navHistory },
+  ];
   /** 탭을 바꾸면 맨 위에서 시작하고, 보고 있는 탭을 다시 누르면 맨 위로 부드럽게 올린다(게임 화면 탭과 같다). */
   function switchView(v: TeamView) {
     if (view === v) return window.scrollTo({ top: 0, behavior: dur(1) ? 'smooth' : 'instant' });
@@ -521,14 +526,13 @@
   </div>
 {/snippet}
 
-<div class="wrap" class:has-tabbar={!needLogin}>
-  <Topbar />
+<div class="wrap">
+  <Topbar title={L.myTeam} />
+  {#if !needLogin}<Tabs tabs={teamTabs()} value={navOn} label={L.navLabel} onpick={switchView} data="team-tab" cls="pinned" />{/if}
 
   <LoadState {status} failText={L.loadFail} retry={load} skeleton={pitchSkeleton}>
     {#if needLogin}
       <section class="card stack" style="gap:10px">
-        <div class="eyebrow">My team</div>
-        <h1>{L.myTeam}</h1>
         <ResultState variant="loginGate" body={L.loginOnly} compact>
           {#snippet action()}<LoginButtons back={null} place="team" />{/snippet}
         </ResultState>
@@ -728,12 +732,7 @@
       />
     {/if}
   </LoadState>
-  {#if needLogin}<BackBar act="team-back" fallback={() => (appState.screen = 'owner')} />{/if}
 </div>
-
-{#if !needLogin}
-  <TeamNav {navOn} onswitch={switchView} />
-{/if}
 
 <style>
   .tm-sk {display:grid;gap:14px;padding-block:4px;opacity:0;animation:sk-in .2s ease-out .2s forwards;}

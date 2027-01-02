@@ -1,4 +1,4 @@
-// 앱 하단 메뉴(TabBar)를 스크롤 방향에 따라 숨기고 올린다. 메뉴는 화면 위에 떠 있고, 화면은 메뉴 높이만큼 아래 여백을 둔다.
+// 앱 하단 메뉴(MainNav)를 스크롤 방향에 따라 숨기고 올린다. 메뉴는 화면 위에 떠 있고, 화면은 메뉴 높이만큼 아래 여백을 둔다.
 // JS는 방향이 바뀔 때만 목표를 정하고 움직임은 UI 스레드에서 돈다. 키보드 · 화면 읽기 · 첫 커리어 안내 중에는 숨기지 않는다.
 import { createContext, useContext } from 'react';
 import { AccessibilityInfo, Keyboard } from 'react-native';
@@ -6,6 +6,7 @@ import { Easing, makeMutable, useAnimatedStyle, withTiming } from 'react-native-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { proxy, useSnapshot } from 'valtio';
 import { saveKey } from '@offside/game/storage';
+import { SIZE } from '@offside/app-core/design-tokens';
 import { prefs } from '../store';
 import { BAR_SCROLL_START, nextBarScroll } from './barScroll';
 import { coachState } from '../components/Coachmark';
@@ -16,7 +17,7 @@ export const BarBelow = createContext(false);
 /** 0이면 보이고 1이면 숨었다. */
 export const barHidden = makeMutable(0);
 /** 안전 영역까지 포함한 메뉴 높이. 처음 잴 때까지는 어림값이다. */
-const BAR_H_GUESS = 60;
+const BAR_H_GUESS = SIZE.tabbar + 20;
 export const barHeightUI = makeMutable(BAR_H_GUESS);
 const bar = proxy({ h: BAR_H_GUESS });
 

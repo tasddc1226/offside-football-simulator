@@ -171,7 +171,7 @@ export const manager3: Translation<Manager3Msgs> = {
   toReview: '賽季總結',
   fastBtn: '快速進行',
   fastLead: '以目前的指示繼續進行，直到出現故事、轉會窗或賽季總結。結果與手動進行相同。',
-  fastLocked: '快速進行是俱樂部會員福利。可在老闆畫面的「俱樂部會員」中加入。',
+  fastLocked: '快速進行是俱樂部會員福利。可在「我的球隊」畫面的「俱樂部會員」中加入。',
   fastDone: (p) => `已進行 ${p.n} 個區段：${p.w} 勝 ${p.d} 和 ${p.l} 負。`,
   fastStop_event: '出現需要選擇的故事，已暫停。',
   fastStop_window: '冬季轉會窗開啟，已暫停。',
@@ -362,7 +362,7 @@ export const manager3: Translation<Manager3Msgs> = {
   retire: '退休',
   retireConfirm: '要在這裡結束總教練生涯嗎？會產生總教練卡，且無法復原。',
   retireMinNote: (p) => `完成 ${p.n} 個賽季後就能退休。`,
-  forcedEnd: '滿 20 個賽季或到 65 歲時，生涯就會結束。',
+  forcedEnd: '滿 25 個賽季或到 70 歲時，生涯就會結束。成長點數可領到第 20 個賽季。',
   // 總教練卡
   cardHeading: '總教練卡',
   cardSeasons: (p) => `${p.n}個賽季`,

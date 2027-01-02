@@ -1,9 +1,9 @@
-// T-11-005 글자 크기·서체. 웹은 html font-size 93.75%(=15px)를 1rem으로 두고 모든 크기를 rem으로 적었다 —
+// T-11-005 글자 크기·서체. 웹과 같이 1rem = 16이다(T-11-1016, 글자 단계는 design-tokens FONT) —
 // 앱은 rem(n)으로 같은 값을 쓴다. 기기 글자 크기 설정은 RN Text가 알아서 따른다(allowFontScaling 기본값).
 import { FONT } from '@offside/app-core/design-tokens';
 import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 
-export const REM = 15;
+export const REM = 16;
 export const rem = (n: number) => Math.round(n * REM * 100) / 100;
 
 /** 숫자·영문 제목 서체(웹 --display: Barlow Condensed). 한글은 시스템 서체로 떨어진다. */
@@ -66,13 +66,10 @@ export const T = {
     fontWeight: '700',
     letterSpacing: -0.4,
   },
-  h3: { fontSize: rem(FONT.title3), lineHeight: rem(FONT.title3) * 1.4, fontWeight: '700' },
+  /** 카드 제목(T-11-1020). 카드 안의 h2도 Txt가 이 모양으로 그린다. */
+  h3: { fontSize: rem(FONT.body), lineHeight: rem(FONT.body) * 1.4, fontWeight: '700' },
   sm: { fontSize: rem(FONT.label), lineHeight: rem(FONT.label) * 1.5 },
   xs: { fontSize: rem(FONT.caption), lineHeight: rem(FONT.caption) * 1.5 },
-  eyebrow: {
-    fontFamily: DISPLAY[600],
-    fontSize: rem(FONT.caption),
-    letterSpacing: rem(0.75) * 0.16,
-    textTransform: 'uppercase',
-  },
+  /** 제목 위 작은 보조 글자(날짜 · 시즌). 영문 장식으로 쓰지 않는다. */
+  eyebrow: { fontSize: rem(FONT.label), lineHeight: rem(FONT.label) * 1.4, fontWeight: '600' },
 } satisfies Record<string, TextStyle>;

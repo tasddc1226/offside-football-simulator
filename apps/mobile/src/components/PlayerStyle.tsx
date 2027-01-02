@@ -1,3 +1,4 @@
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { milestone } from '@offside/app-core/featureMilestones';
 import { PortraitVault } from './PortraitVault';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -150,8 +151,8 @@ export function StyleEditor({
           minHeight: 44,
           paddingHorizontal: 10,
           borderWidth: on ? 2 : 1,
-          borderRadius: 10,
-          borderColor: on ? c.accent : c.line,
+          borderRadius: RADIUS.sm,
+          borderColor: on ? c.tint : c.line,
           opacity: disabled ? 0.65 : 1,
         }}
       >
@@ -167,7 +168,7 @@ export function StyleEditor({
     );
   }
   return (
-    <View style={{ gap: 10, backgroundColor: c.surface2, padding: 14, borderRadius: 14 }}>
+    <View style={{ gap: 10, backgroundColor: c.surface2, padding: 14, borderRadius: RADIUS.md }}>
       <View style={row}>
         <Txt bold>{L.photo}</Txt>
         {option(p.image ? L.change : L.add, false, () => void choose())}

@@ -8,6 +8,7 @@ import { subscribe, useSnapshot } from 'valtio';
 import { subscribeKey } from 'valtio/utils';
 import { achCheckable, isAchDirty, onAchDirty } from '@offside/app-core/achDirty';
 import type { Screen } from '@offside/app-core/state';
+import { SIZE } from '@offside/app-core/design-tokens';
 import { trackPage } from '../analytics';
 import { appState, sheetState } from '../store';
 import { achNudge } from '../game/achNudge';
@@ -18,7 +19,6 @@ import { EdgeSwipeBack } from '../ui/EdgeSwipeBack';
 import { RefreshRoot } from '../ui/refresh';
 import { Sheet } from '../ui/Sheet';
 import { Coachmark, startCoach } from '../components/Coachmark';
-import { TABBAR_H } from '../ui/TabBar';
 import { Toast } from '../ui/Toast';
 import { NewsBanner } from '../banners/NewsBanner';
 import { UpdateBanner } from '../banners/UpdateBanner';
@@ -160,7 +160,7 @@ export default function App() {
         <ReviewNudge />
         <AnalyticsAsk />
         {/* 아래 탭 막대(메인·게임)가 있으면 그 위로 띄운다(웹 body:has(nav.tabs) .toast). */}
-        <Toast lift={main || snap.screen === 'game' ? TABBAR_H : 0} />
+        <Toast lift={main ? SIZE.tabbar + 8 : 0} />
       </View>
       <Sheet />
       {/* T-11-473 첫 커리어 따라가기 안내(시트가 열려 있으면 시트 안의 덮개가 대신한다). */}

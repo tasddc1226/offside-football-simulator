@@ -73,6 +73,7 @@ export const gameActions: Translation<GameActionsMsgs> = {
   strLine: (p) => `${p.league} · チーム戦力 ${p.str}（リーグ平均 ${p.avg}）`,
   feeAbout: (p) => `移籍金 約${p.fee}`,
   freeAgent: '自由契約（FA）',
+  clubTenure: (p) => `在籍${p.n}年目`,
   contractYears: (p) => `${p.years}年契約`,
   renewExtension: (p) => `残り1年 · ${p.ext}年延長 · 計${p.total}年。${p.desc}`,
   retireAgeLimit: (p) => `引退は${p.age}歳からできます。`,

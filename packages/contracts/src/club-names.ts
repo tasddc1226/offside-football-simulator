@@ -383,6 +383,42 @@ export const CLUB_NAMES: Record<string, string[]> = {
   ],
 };
 
+/**
+ * T-11-1018 일본 국적 선수가 시작하는 고교 · 대학(가상 학교). 한국 학교와 수 · 전력 순서가 같아 난수와 결과는 그대로고 이름만
+ * 다르다. id는 리그 앞부분을 지켜(`hs-100`~) 서버의 아마추어 판정(`hs-%` · leagueOfClub)이 그대로 맞는다.
+ */
+export const JP_SCHOOL_FROM = 100;
+export const JP_SCHOOL_NAMES: Record<'hs' | 'uni', readonly string[]> = {
+  hs: [
+    '세이란고',
+    '유즈키고',
+    '하야미고',
+    '시오카제고',
+    '아카네고',
+    '호시미고',
+    '츠키시로고',
+    '미나세고',
+    '유키노고',
+    '코하루고',
+    '카자마공고',
+    '시라사기고',
+  ], // i18n-ignore 저장값
+  uni: [
+    '세이요대',
+    '아마네대',
+    '후지미네대',
+    '난요대',
+    '루리대',
+    '카에데대',
+    '미카게대',
+    '스이렌대',
+    '유메사키대',
+    '깅가대',
+    '아사기리대',
+    '타마키대',
+  ], // i18n-ignore 저장값
+};
+
 /** 클럽 id = `${리그}-${배열 위치}`. */
 export const clubIdOf = (leagueId: string, i: number): string => `${leagueId}-${i}`;
 
@@ -396,7 +432,12 @@ export const isAmateurClubId = (id: string): boolean => !!leagueOfClub(id)?.amat
 /** 게임에 있는 클럽 id(`${리그}-${배열 위치}`)의 기본 이름. 유저가 바꿔 부른 이름이 아니라 게임 원래 이름이다. 모르는 id면 null. */
 export function defaultClubName(id: string): string | null {
   const m = /^([a-z0-9]+)-(\d+)$/.exec(id);
-  return (m && CLUB_NAMES[m[1]!]?.[Number(m[2])]) ?? null;
+  if (!m) return null;
+  const lg = m[1]!,
+    i = Number(m[2]);
+  if (i >= JP_SCHOOL_FROM && (lg === 'hs' || lg === 'uni'))
+    return JP_SCHOOL_NAMES[lg][i - JP_SCHOOL_FROM] ?? null;
+  return CLUB_NAMES[lg]?.[i] ?? null;
 }
 
 /** 게임에 있는 클럽 id(`${리그}-${배열 위치}`)인지. */

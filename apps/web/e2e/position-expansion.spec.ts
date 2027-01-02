@@ -8,7 +8,8 @@ for (const locale of ['ko-KR', 'en-US', 'ja-JP']) {
       await page.clock.setFixedTime(new Date('2026-10-11T00:00:00+09:00'));
       await page.goto('/');
       await expect(page.locator('html')).toHaveAttribute('lang', locale.slice(0, 2));
-      await expect(page.locator('.main-nav [data-act="settings"]')).toHaveText(
+      await expect(page.locator('.ground [data-act="settings"]')).toHaveAttribute(
+        'aria-label',
         locale === 'en-US' ? 'Settings' : locale === 'ja-JP' ? '設定' : '설정',
       );
       await page.locator('[data-act="new"]').click();

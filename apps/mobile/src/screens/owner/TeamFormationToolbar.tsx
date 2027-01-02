@@ -115,7 +115,7 @@ export function TeamFormationToolbar({
                   justifyContent: 'center',
                   borderRadius: RADIUS.sm,
                   borderWidth: on ? 2 : 1,
-                  borderColor: on ? c.accent : c.line,
+                  borderColor: on ? c.tint : c.line,
                 }}
               >
                 <Txt num bold={on} style={{ fontSize: 12 }}>

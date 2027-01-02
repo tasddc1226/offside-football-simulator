@@ -10,7 +10,6 @@
   import { PHASES, LAST_PHASE, posLabel } from '@offside/game/data';
   import { ovr } from '@offside/game/attributes';
   import { appState } from './state.svelte.js';
-  import { chatState } from './chat-state.svelte.js';
   import { goNew, goContinue, go, warmGame } from './nav.js';
   import Topbar from './Topbar.svelte';
   import HomeAppStrip from './HomeAppStrip.svelte';
@@ -21,6 +20,7 @@
   import HomeTicker from './HomeTicker.svelte';
   import { adoptCareer, keepOnDevice } from './ownerConflict.js';
   import { DC_GALLERY_URL } from '@offside/app-core/links';
+  import { shellText as S } from '@offside/app-core/i18n/ko/shell';
   import { homeText as L } from '@offside/app-core/i18n/ko/home';
   import { dailyTileOff } from '@offside/app-core/dailyTileOff';
   import { homeOrder, NO_HOME_TODO, type HomeBlock, type HomeTodo } from '@offside/app-core/homeOrder';
@@ -54,46 +54,45 @@
 </script>
 
 <div class="wrap">
-  <Topbar />
   <!-- T-10-115 카톡·인스타 같은 앱 안 브라우저에서만 한 번 보이는 외부 브라우저 안내 -->
   <!-- T-11-604 인앱 브라우저 안내는 인앱에서만 보이므로 첫 화면 청크 밖에서 받는다(PartnerPopup과 같다). -->
   {#await import('./InAppBanner.svelte') then { default: InAppBanner }}<InAppBanner />{/await}
-  <!-- T-11-506 휴대폰 웹에서 맨 위 한 줄 앱 안내(자세한 카드는 아래 타일 밑 AppConversion). 첫 화면에서 바로 정해 화면을 밀지 않는다. -->
-  <HomeAppStrip />
   {#if live && appState.G}
     {@const G = appState.G}
-    <!-- 진행 중인 커리어가 있으면 첫 카드를 '이번 커리어'로 바꿔 이어하기를 가장 먼저 보여 준다. -->
+    <!-- T-11-1016 머리에 내 선수(큰 OVR · 이름 · 그림), 바로 아래 시트 첫 줄에 이어하기. -->
     <section class="hero-home hero-current" data-home-current>
-      <div class="chalk"></div>
-      <!-- T-11-412 오른쪽에 선수 그림과 마지막 계약서 사인(첫 화면 번들 밖 지연 청크). -->
-      {#await import('./HeroFigure.svelte') then { default: HeroFigure }}<HeroFigure {G} />{/await}
-      <div class="eyebrow">Current career</div>
-      <h1><span>{L.currentSub}</span><b><strong>{G.name}</strong></b></h1>
-      <!-- T-11-412 소속 앞에 구단 엠블럼. 두 줄은 한 줄로 두고 넘치면 말줄임(오른쪽 선수 그림은 이 줄 위에서 끝난다). -->
-      <p class="hero-line"><ClubBadge club={G.club} size={18} /><span>{L.currentLine({ club: tn(G.club.name), age: G.age, pos: posLabel(G) })}</span></p>
-      <p class="hero-meta num">{L.currentMeta({ year: G.year, phase: tn(PHASES[Math.min(G.phase, LAST_PHASE + 1)] ?? ''), ovr: ovr(G) })}</p>
+      <Topbar label={S.brandName}>
+        <!-- T-11-412 오른쪽에 선수 그림과 마지막 계약서 사인(첫 화면 번들 밖 지연 청크). -->
+        {#await import('./HeroFigure.svelte') then { default: HeroFigure }}<HeroFigure {G} />{/await}
+        <div class="hero-ovr num">{ovr(G)}<small>OVR</small></div>
+        <h1><span class="sr-only">{L.currentSub} </span>{G.name}</h1>
+        <p class="hero-line"><ClubBadge club={G.club} size={18} /><span>{L.currentLine({ club: tn(G.club.name), age: G.age, pos: posLabel(G) })}</span></p>
+        <p class="hero-meta">{L.currentMeta({ year: G.year, phase: tn(PHASES[Math.min(G.phase, LAST_PHASE + 1)] ?? '') })}</p>
+      </Topbar>
       <!-- T-11-221 이어하기를 전폭 한 줄로(이름은 위 제목에 있어 버튼에서 뺀다 — 긴 이름이 잘리지 않게), 새 커리어는 아래 글자 버튼. -->
       <div class="hero-actions">
-        <button class="btn btn-accent" data-act="continue" aria-label={L.continueCareer({ name: G.name })} onclick={goContinue} onpointerenter={warmGame} onfocus={warmGame}>
-          <svg class="hero-play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m10 7.8 6 4.2-6 4.2Z" /></svg>
-          <span>{L.continueBtn}</span>
-        </button>
-        <button class="hero-new" data-act="new" data-coach="new" onclick={goNew} onpointerenter={warmGame} onfocus={warmGame}>{L.newCareer}</button>
+        <button class="btn btn-accent btn-block" data-act="continue" aria-label={L.continueCareer({ name: G.name })} onclick={goContinue} onpointerenter={warmGame} onfocus={warmGame}>{L.continueBtn}</button>
+        <button class="text-btn hero-new" data-act="new" data-coach="new" onclick={goNew} onpointerenter={warmGame} onfocus={warmGame}>{L.newCareer}</button>
       </div>
+      <HomeAppStrip />
     </section>
   {:else}
     <section class="hero-home">
-      <div class="chalk"></div>
-      <div class="eyebrow">Kick-off · 0′</div>
-      <h1>{L.kickoffLine1}<br />{L.kickoffLine2}<br />{L.kickoffLine3}</h1>
-      {#await import('./homeGoal.js')}
-        <p>{L.kickoffSub}</p>
-      {:then mod}
-        <p>{mod.homeGoal()?.text ?? L.kickoffSub}</p>
-      {:catch}
-        <p>{L.kickoffSub}</p>
-      {/await}
-      <button class="btn btn-accent btn-block" data-act="new" data-coach="new" onclick={goNew} onpointerenter={warmGame} onfocus={warmGame}>{L.kickoffBtn}</button>
+      <Topbar label={S.brandName}>
+        <h1>{L.kickoffLine1}<br />{L.kickoffLine2}<br />{L.kickoffLine3}</h1>
+        {#await import('./homeGoal.js')}
+          <p>{L.kickoffSub}</p>
+        {:then mod}
+          <p>{mod.homeGoal()?.text ?? L.kickoffSub}</p>
+        {:catch}
+          <p>{L.kickoffSub}</p>
+        {/await}
+      </Topbar>
+      <div class="hero-actions">
+        <button class="btn btn-accent btn-block" data-act="new" data-coach="new" onclick={goNew} onpointerenter={warmGame} onfocus={warmGame}>{L.kickoffBtn}</button>
+      </div>
+      <!-- T-11-506 휴대폰 웹에서 맨 위 한 줄 앱 안내(자세한 카드는 아래 타일 밑 AppConversion). 첫 화면에서 바로 정해 화면을 밀지 않는다. -->
+      <HomeAppStrip />
     </section>
   {/if}
   <!-- T-11-865 · T-11-970 오늘의 커리어(열려 있을 때만 보인다)는 히어로 바로 아래. 첫 화면 번들 밖 지연 청크, 불러오는 동안 같은 높이의 뼈대를 둔다(CLS, 지난번에 닫혀 있었으면 두지 않는다). -->
@@ -159,15 +158,15 @@
   <div class="tiles">
     <!-- T-11-080f 구단주 화면을 거치지 않고 이적시장으로 바로 간다(뒤로 가기는 홈으로). 홈에서는 서버를 부르지 않는다. -->
     <button class="tile tile-link" data-act="home-market" onclick={() => go('market')}>
-      <span class="eyebrow">Transfer market</span><b>{L.marketTitle}</b><span class="muted fs-sm">{L.marketSub}</span>
+      <b>{L.marketTitle}</b><span class="muted fs-sm">{L.marketSub}</span>
     </button>
     <HomeFirsts />
     <button class="tile tile-link" data-act="dex" onclick={() => go('dex')}>
-      <span class="eyebrow">Events</span><b>{L.dexTitle}</b><span class="muted fs-sm">{L.dexSubWeb}</span>
+      <b>{L.dexTitle}</b><span class="muted fs-sm">{L.dexSubWeb}</span>
     </button>
     <!-- T-11-009 디시인사이드 마이너 갤러리로 가는 커뮤니티 타일. -->
     <a class="tile tile-link" data-act="dc-gallery" href={DC_GALLERY_URL} target="_blank" rel="noopener noreferrer">
-      <span class="eyebrow">Community</span><b>{L.galleryTitle}</b><span class="muted fs-sm">{L.gallerySub}</span>
+      <b>{L.galleryTitle}</b><span class="muted fs-sm">{L.gallerySub}</span>
     </a>
     <!-- T-11-175 친구 초대 이벤트는 구단주 → 경기 → 친구까지 들어가야 보여서 홈에서 바로 친구 화면(이벤트 카드가 맨 위)으로 간다. 첫 화면 번들 밖 지연 청크. -->
     {#await import('./HomeInvite.svelte') then { default: HomeInvite }}<HomeInvite />{/await}
@@ -180,12 +179,6 @@
   {#await homePrompts}<div class="card" style="min-height:64px;box-sizing:border-box" aria-hidden="true"></div>{:then widgets}{#if widgets}<widgets.HomeVoice />{/if}{/await}
   <!-- 푸터는 홈 맨 아래라 첫 화면 번들 밖 지연 청크로(소식은 앱 시작 때 새 글 점과 같은 요청을 함께 써야 해서 그대로 둔다). -->
   {#await import('./SiteFooter.svelte') then { default: SiteFooter }}<SiteFooter />{/await}
-  <!-- T-11-015 라운지 채팅으로 가는 떠 있는 버튼(하단 메뉴 위). -->
-  <button class="chat-fab" data-act="chat" aria-label={chatState.unread ? L.chatLabelUnread({ n: chatState.unread }) : L.chatLabel} onclick={() => go('chat')}>
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"/></svg>
-    {#if chatState.unread}<span class="chat-unread num" data-chat-unread aria-hidden="true">{chatState.unread > 99 ? '99+' : chatState.unread}</span>{/if}
-    <span class="visually-hidden" role="status" aria-atomic="true">{chatState.unread ? L.chatStatusUnread({ n: chatState.unread }) : ''}</span>
-  </button>
 </div>
 
 <style>

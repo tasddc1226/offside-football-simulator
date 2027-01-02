@@ -57,6 +57,7 @@ export const gTraining: Translation<GTrainingMsgs> = {
   investSaveMoney: '資金を節約する',
   investMedicalInjury: (p) => `ケガの欠場 −${p.games}試合`,
   investShort: '資金不足',
+  investTiny: 'ほぼ伸びない',
   helpInvestNone: 'この期間は資金を使いません。',
   helpInvestMedical: (p) =>
     `専属のメディカルチームが体を管理します。コンディションが上がり、ケガをしていれば復帰が${p.games}試合早まります。`,
@@ -66,5 +67,7 @@ export const gTraining: Translation<GTrainingMsgs> = {
   helpInvestBest: (p) => `最も高い主要能力値（${p.attr}）をさらに磨きます。`,
   helpInvestGain: (p) => `トレーニングとは別に、能力値トレーニング1回分の${p.pct}%ほど上がります。`,
   helpInvestLopsided: (p) => `他の能力値より突出しすぎているため、成長が${p.pct}%落ちています。`,
+  helpInvestTiny:
+    '今は特訓1回で0.1前後しか伸びません。資金はポテンシャル強化や体調管理に使うほうが効果的です。',
   helpInvestSkip: '資金が足りないと投資をスキップし、「投資しない」に切り替わります。',
 };

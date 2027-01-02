@@ -2,6 +2,7 @@
 // 웹은 장면(data-credit)이 화면 아래쪽 15%를 넘어 들어오면 한 번 올라온다. 앱은 ScrollView의 onScroll·onLayout으로
 // '들어왔는가'를 재서 Animated로 올린다 — 스크롤이 움직이거나 장면의 배치가 바뀔 때만(묶어서) 아직 안 나온 장면들의
 // 화면 위치를 재고, 나온 장면은 관찰을 멈춘다. 동작 줄이기(prefs.motionOK 꺼짐)면 처음부터 다 보인다.
+import { TopInset } from '../../ui/ground';
 import {
   createContext,
   useContext,
@@ -168,54 +169,68 @@ export function CreditScreen({
   };
   return (
     <Ctx.Provider value={ctl}>
-      <View
-        ref={root}
-        collapsable={false}
-        style={{ flex: 1, backgroundColor: c.bg, marginBottom: barInset }}
-        onLayout={() => ctl.check()}
-      >
-        <ScrollView
-          ref={registerScroll}
-          onScroll={(e) => {
-            const y = e.nativeEvent.contentOffset.y;
-            noteScrollY(y);
-            ctl.setY(y);
-            ctl.check();
-          }}
-          scrollEventThrottle={16}
-          onLayout={(e) => report(e.nativeEvent.layout.height, size.current.c)}
-          onContentSizeChange={(_, h) => report(size.current.v, h)}
-          onTouchStart={ctl.touch}
-          onScrollBeginDrag={ctl.touch}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            paddingTop: insets.top,
-            paddingHorizontal: 16,
-            paddingBottom: 24 + (footer || barBelow ? 0 : insets.bottom),
-            gap: 14,
-          }}
+      <TopInset.Provider value>
+        <View
+          ref={root}
+          collapsable={false}
+          style={{ flex: 1, backgroundColor: c.bg, marginBottom: barInset }}
+          onLayout={() => ctl.check()}
         >
-          {children}
-        </ScrollView>
-        {footer ? (
-          <View onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>{footer}</View>
-        ) : null}
-        {overlay ? (
-          <View
-            pointerEvents="box-none"
-            style={{
-              position: 'absolute',
-              left: 16,
-              right: 16,
-              bottom: footerH + 12,
-              flexDirection: 'row',
-              justifyContent: 'space-between',
+          <ScrollView
+            ref={registerScroll}
+            onScroll={(e) => {
+              const y = e.nativeEvent.contentOffset.y;
+              noteScrollY(y);
+              ctl.setY(y);
+              ctl.check();
+            }}
+            scrollEventThrottle={16}
+            onLayout={(e) => report(e.nativeEvent.layout.height, size.current.c)}
+            onContentSizeChange={(_, h) => report(size.current.v, h)}
+            onTouchStart={ctl.touch}
+            onScrollBeginDrag={ctl.touch}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingTop: insets.top,
+              paddingHorizontal: 16,
+              paddingBottom: 24 + (footer || barBelow ? 0 : insets.bottom),
+              gap: 14,
             }}
           >
-            {overlay}
-          </View>
-        ) : null}
-      </View>
+            {children}
+          </ScrollView>
+          {/* 스크롤한 글이 시계 뒤로 비치지 않게 상태 막대 자리를 덮는다. */}
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: insets.top,
+              backgroundColor: c.pitch,
+            }}
+          />
+          {footer ? (
+            <View onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>{footer}</View>
+          ) : null}
+          {overlay ? (
+            <View
+              pointerEvents="box-none"
+              style={{
+                position: 'absolute',
+                left: 16,
+                right: 16,
+                bottom: footerH + 12,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+              }}
+            >
+              {overlay}
+            </View>
+          ) : null}
+        </View>
+      </TopInset.Provider>
     </Ctx.Provider>
   );
 }

@@ -1,5 +1,6 @@
 // T-11-865 오늘의 커리어 소개 · 시작(웹 daily/Daily.svelte). 그날 선수(엔진이 시드로 만든다) · 규칙 · 남은 시간 · 참여 인원을 보이고
 // [시작]으로 판에 들어간다. 진행 중인 일반 커리어는 덮지 않는다(데일리 판은 따로 저장). 화면을 열 때 today를 한 번 부른다.
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { DailyTodayResponse } from '@offside/contracts';
@@ -10,10 +11,9 @@ import { dailyChallengeText as L } from '@offside/app-core/i18n/ko/dailyChalleng
 import { LoadState, type LoadStatus } from '../../components/LoadState';
 import { trackFunnel } from '../../analytics';
 import { openDailyBoard, playDaily } from '../../game/daily';
-import { goHome } from '../../game/nav';
 import { appState } from '../../store';
 import { useColors } from '../../theme/useColors';
-import { BackBar, Btn, Card, Screen, Topbar, Txt } from '../../ui';
+import { Btn, Card, Screen, Topbar, Txt } from '../../ui';
 
 export default function Daily() {
   const c = useColors();
@@ -49,16 +49,13 @@ export default function Daily() {
   }
 
   return (
-    <Screen footer={<BackBar fallback={goHome} testID="daily-back" />}>
-      <Topbar />
+    <Screen>
+      <Topbar title={L.title} />
       <Card>
         <LoadState status={status} failText={L.loadFailed} retry={() => void load()} rows={4}>
           {t ? (
             <View style={{ gap: 10 }} testID="daily">
               <Txt v="eyebrow">{L.eyebrow({ date: dailyDateLabel(t.day) })}</Txt>
-              <Txt v="h2" accessibilityRole="header">
-                {L.title}
-              </Txt>
               {!t.open ? (
                 <Txt tone="muted">{L.closed}</Txt>
               ) : !player ? (
@@ -70,7 +67,12 @@ export default function Daily() {
                   </Txt>
                   <View
                     testID="daily-player"
-                    style={{ gap: 4, padding: 12, borderRadius: 12, backgroundColor: c.surface2 }}
+                    style={{
+                      gap: 4,
+                      padding: 12,
+                      borderRadius: RADIUS.sm,
+                      backgroundColor: c.surface2,
+                    }}
                   >
                     <Txt bold>{`${player.pos}${player.type ? ` · ${player.type}` : ''}`}</Txt>
                     <Txt v="sm" tone="muted">

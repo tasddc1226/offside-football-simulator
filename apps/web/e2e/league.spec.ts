@@ -380,8 +380,8 @@ test('T-11-418b 배치 뒤: 내 배치 · 순위표 · 라운드 경기 · 경�
   await page.locator('[data-act="league-round-prev"]').click();
   await expect(page.locator('[data-league-round]')).toHaveAttribute('data-league-round', '3');
   await page.locator('[data-league-match="lgm_3_2"] [data-act="league-match-open"]').click();
-  await expect(page.locator('[data-act="league-detail-back"]')).toBeVisible();
-  await page.locator('[data-act="league-detail-back"]').click();
+  await expect(page.locator('.ground [data-act="back"]')).toBeVisible();
+  await page.locator('.ground [data-act="back"]').click();
   await expect(board).toBeVisible();
   // T-11-640 리그 이름표에서 고르고, 화살표로 앞뒤 리그로 넘긴다.
   await page.locator('[data-act="league-pick-open"]').click();
@@ -416,8 +416,8 @@ test('T-11-418b 배치 뒤: 내 배치 · 순위표 · 라운드 경기 · 경�
   await expect(page.locator('[data-league-my-last]')).toBeVisible();
   await expect(page.locator('[data-league-my-next]')).toBeVisible();
   await page.locator('[data-act="league-my-watch"]').click();
-  await expect(page.locator('[data-act="league-detail-back"]')).toBeVisible();
-  await page.locator('[data-act="league-detail-back"]').click();
+  await expect(page.locator('.ground [data-act="back"]')).toBeVisible();
+  await page.locator('.ground [data-act="back"]').click();
   expect(hits['/v1/leagues/2/matches/lgm_3_2']).toBe(1);
 });
 

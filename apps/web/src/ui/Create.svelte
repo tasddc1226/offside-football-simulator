@@ -285,7 +285,7 @@
 
 
 <div class="wrap has-cta create-wizard" class:compact-candidates={!!appState.candidates && quiet} class:extra={appState.createStep === 'extra' && !appState.candidates}>
-  <div class="cw-head">
+  <header class="ground cw-head">
     <h1 bind:this={heading} tabindex="-1">{title}</h1>
     <nav class="cw-steps" aria-label={L.stepNav}>
       {#each CREATE_PROGRESS as s, i (s)}
@@ -296,7 +296,7 @@
         {/if}
       {/each}
     </nav>
-  </div>
+  </header>
 
   {#if step === 'form'}
     <section class="live-card compact" aria-label={L.previewLabel}>
@@ -687,15 +687,16 @@
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme='light'])) .create-wizard { --progress: var(--ink); --sel: var(--accent); }
 }
-.create-wizard { padding-top: calc(10px + var(--safe-t)); }
-.cw-head { display: flex; flex-direction: column; gap: 4px; }
+.cw-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 0; padding-top: calc(var(--safe-t) + 6px); padding-bottom: 8px; }
 .cw-head h1 { margin: 0; font-size: var(--fs-title2); line-height: 1.25; outline: none; word-break: keep-all; }
 .cw-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.cw-step { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-caption2); font-weight: 600; text-align: left; word-break: keep-all; }
-.cw-step i { display: block; height: 4px; border-radius: 2px; background: var(--line); }
-.cw-step.done i, .cw-step.on i { background: var(--progress); }
-.cw-step.on { color: var(--ink); }
+.cw-step { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--on-pitch-2); font-size: var(--fs-caption2); font-weight: 600; text-align: left; word-break: keep-all; }
+.cw-step i { display: block; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.2); }
+.cw-step.done i, .cw-step.on i { background: var(--accent); }
+.cw-step.on { color: var(--on-pitch); }
 .cw-note { margin: 0; }
+/* 더 꾸미기에는 꾸미는 선수 그림이 따로 있어 위 미리보기를 접는다. */
+.extra .live-card { display: none; }
 .live-card.compact { padding: 8px 12px; gap: 10px; box-shadow: none; }
 .compact .lc-num b { font-size: var(--fs-title1); line-height: 1; }
 .compact .lc-num small { margin-right: 1px; font-size: var(--fs-caption); }
@@ -719,7 +720,7 @@
 .ovr-more p { margin: 0; }
 .trait-list { gap: 8px; }
 .cw-quick { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.cw-quick .link-btn { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
+.cw-quick .link-btn { min-height: 44px; padding: 8px 16px; border-radius: var(--radius-pill); background: var(--fill); color: var(--ink); text-decoration: none; }
 .create-wizard .name-input input { padding-right: 74px; }
 .create-wizard .name-input .dice { display: flex; align-items: center; justify-content: center; gap: 2px; width: auto; padding: 0 6px; font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; }
 .cand-card.compact { gap: 2px; padding: 8px 14px; }
@@ -739,6 +740,7 @@
   .compact-candidates .cand-list { gap: 8px; }
   .compact-candidates .cand-card { padding-block: 6px; }
   .compact-candidates .cand-tools { padding: 0; }
+  .compact-candidates .muted { line-height: 1.35; }
   .compact-candidates .cand-body.after-pick { display: none; }
 }
 /* 주소창까지 있는 브라우저의 작은 화면: 보조 설명을 접어 고르는 칸을 먼저 보인다. */

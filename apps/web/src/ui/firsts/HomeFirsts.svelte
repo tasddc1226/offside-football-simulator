@@ -19,7 +19,7 @@
 </script>
 
 <button class="tile tile-link" data-act="firsts" onclick={() => go('firsts')}>
-  <span class="eyebrow">Server firsts</span><b>{latest ? latest.label : L.firstsTitle}</b><span class="muted num fs-sm"
+  <b>{latest ? latest.label : L.firstsTitle}</b><span class="muted num fs-sm"
     >{count ? L.firstsCount(count) : L.firstsEmpty} →</span
   >
 </button>

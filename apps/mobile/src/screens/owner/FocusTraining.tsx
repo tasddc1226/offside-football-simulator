@@ -57,10 +57,14 @@ import { goFairness } from '../../game/nav';
 import { hapticsOn, toast } from '../../game/host';
 import { playSfx, primeSfx } from '../../platform/sfx';
 import { enhanceTry } from '../../platform/enhanceMetrics';
+import { FONT, RADIUS, SIZE } from '@offside/app-core/design-tokens';
+import { Switch } from '../settings/parts';
 import { offerHint } from '../../platform/offerHint';
 import { prefs } from '../../store';
-import { num } from '../../theme/type';
-import { Press, Skeleton, Txt } from '../../ui';
+import { alpha, DARK, mix } from '../../theme/colors';
+import { num, rem } from '../../theme/type';
+import { Night } from '../../theme/useColors';
+import { Opt, Press, Skeleton, Tabs, Txt, type TabItem } from '../../ui';
 import { useComposedAvatar } from '../../ui/avatarCompose';
 import { useSideInsets } from '../../ui/sideInsets';
 import {
@@ -71,25 +75,17 @@ import {
   type Said,
 } from './focusSession';
 
+// 늘 어두운 연출 장면이라 다크 토큰을 그대로 쓴다. 정보판(머리와 같은 잔디 면) 위 글자는 onPitch 짝을 쓴다.
 const C = {
-  ink: '#f4efe0',
-  mut: '#b7ad95',
-  body: '#e3dcc6',
-  panel: '#171d1a',
-  board: '#19211d',
-  edge: '#38423c',
-  line: 'rgba(255,255,255,0.14)',
-  main: '#d99a12',
-  mainInk: '#241700',
-  btn: '#1f2823',
-  btnLine: '#47524b',
-  cell: '#ffd98a',
-  hotCell: '#ff7a2a',
-  gold: '#ffd75e',
-  great: '#ffc94d',
-  up: '#6fe3a8',
-  keep: '#c9cfc9',
-  down: '#ff7a6b',
+  ink: DARK.ink,
+  mut: DARK.onPitch2,
+  body: DARK.onPitch2,
+  gold: DARK.accent,
+  great: DARK.accent,
+  up: DARK.good,
+  keep: DARK.onPitch2,
+  down: DARK.bad,
+  hot: mix(DARK.bad, DARK.accent, 0.6),
 };
 const ORDER: readonly FocusKind[] = ['down', 'keep', 'up', 'great'];
 const COACH_KEY = 'ft_focus_coach';
@@ -101,7 +97,7 @@ const AWAY_MS = 60_000;
 const MAX_FONT = 1.4;
 
 function T({
-  size = 13,
+  size = rem(FONT.label),
   color = C.body,
   bold,
   n,
@@ -154,7 +150,7 @@ function Button({
   onPressIn?: () => void;
   onPressOut?: () => void;
 }) {
-  const ink = disabled ? '#a9aea7' : main ? C.mainInk : C.ink;
+  const ink = disabled ? DARK.muted : main ? DARK.accentInk : C.ink;
   return (
     <Press
       {...rest}
@@ -163,24 +159,22 @@ function Button({
       accessibilityLabel={sub ? `${label}, ${sub}` : label}
       style={[
         {
-          minHeight: 54,
+          minHeight: SIZE.cta,
           paddingVertical: 6,
-          paddingHorizontal: 10,
-          borderRadius: 3,
-          borderWidth: 1,
+          paddingHorizontal: 14,
+          borderRadius: RADIUS.pill,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: disabled ? '#262c28' : main ? C.main : C.btn,
-          borderColor: disabled ? 'rgba(255,255,255,0.12)' : main ? '#f0b437' : C.btnLine,
+          backgroundColor: main && !disabled ? DARK.accent : DARK.surface2,
         },
         style,
       ]}
     >
-      <T size={15} bold color={ink} style={{ textAlign: 'center' }}>
+      <T size={rem(FONT.body1)} bold color={ink} style={{ textAlign: 'center' }}>
         {label}
       </T>
       {sub ? (
-        <T size={12} color={ink} style={{ textAlign: 'center' }}>
+        <T size={rem(FONT.caption)} color={ink} style={{ textAlign: 'center' }}>
           {sub}
         </T>
       ) : null}
@@ -188,7 +182,8 @@ function Button({
   );
 }
 
-const Link = ({
+/** 작은 알약 버튼. */
+const Small = ({
   children,
   onPress,
   testID,
@@ -202,10 +197,33 @@ const Link = ({
   <Press
     testID={testID}
     onPress={onPress}
+    hitSlop={{ top: 4, bottom: 4 }}
     accessibilityState={pressed === undefined ? {} : { selected: pressed }}
-    style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}
+    style={{
+      minHeight: 36,
+      justifyContent: 'center',
+      paddingHorizontal: 12,
+      borderRadius: RADIUS.pill,
+      backgroundColor: DARK.surface2,
+    }}
   >
-    <T color="#ddd6c2" style={{ textDecorationLine: 'underline' }}>
+    <T bold color={C.ink}>
+      {children}
+    </T>
+  </Press>
+);
+
+const Link = ({
+  children,
+  onPress,
+  testID,
+}: {
+  children: string;
+  onPress: () => void;
+  testID: string;
+}) => (
+  <Press testID={testID} onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}>
+    <T bold color={C.ink} style={{ textDecorationLine: 'underline' }}>
       {children}
     </T>
   </Press>
@@ -233,16 +251,17 @@ function Odds({
             style={{
               flex: 1,
               alignItems: 'center',
-              borderTopWidth: 2,
-              borderTopColor: C[k],
-              paddingTop: small ? 2 : 4,
+              borderRadius: RADIUS.sm,
+              backgroundColor: alpha(DARK.bg, 0.45),
+              paddingHorizontal: 2,
+              paddingVertical: small ? 3 : 6,
             }}
           >
-            <T size={12} color={C[k]} numberOfLines={1} adjustsFontSizeToFit>
+            <T size={rem(FONT.caption)} bold color={C[k]} numberOfLines={1} adjustsFontSizeToFit>
               {k === 'great' && greatStep > 0 ? L.greatStep({ n: greatStep }) : focusKindName(k)}
             </T>
             <T
-              size={small ? 19 : 21}
+              size={rem(FONT.title3)}
               n={700}
               color={hot && (k === 'up' || k === 'great') && odds[k] ? C.great : C.ink}
               testID={`focus-odds-${k}`}
@@ -252,7 +271,16 @@ function Odds({
           </View>
         ))}
       </View>
-      <View style={{ flexDirection: 'row', height: 4, backgroundColor: 'rgba(0,0,0,0.5)' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: 2,
+          height: 6,
+          marginTop: 2,
+          borderRadius: RADIUS.pill,
+          overflow: 'hidden',
+        }}
+      >
         {ORDER.map((k) => (
           <View key={k} style={{ flex: odds[k], backgroundColor: C[k] }} />
         ))}
@@ -284,62 +312,38 @@ function Panel({
       <Pressable
         accessibilityLabel={CE.close}
         onPress={close}
-        style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(4,7,6,0.6)' }}
+        style={{ position: 'absolute', inset: 0, backgroundColor: DARK.scrim }}
       />
       <View
         style={{
           maxHeight: '88%',
           width: '100%',
-          maxWidth: 560,
+          maxWidth: 480,
           alignSelf: 'center',
-          backgroundColor: C.panel,
-          borderTopWidth: 1,
-          borderTopColor: 'rgba(255,255,255,0.18)',
+          overflow: 'hidden',
+          backgroundColor: DARK.surface,
+          borderTopLeftRadius: RADIUS.xl,
+          borderTopRightRadius: RADIUS.xl,
         }}
       >
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 12, gap: 12 }}>
+        <View
+          style={{
+            width: 36,
+            height: 5,
+            marginTop: 10,
+            alignSelf: 'center',
+            borderRadius: RADIUS.pill,
+            backgroundColor: DARK.line,
+          }}
+        />
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 14, gap: 12 }}>
           {children}
         </ScrollView>
-        <View style={{ paddingHorizontal: 16, paddingBottom: 16 + insets.bottom }}>{foot}</View>
+        <View style={{ paddingHorizontal: 18, paddingBottom: 16 + insets.bottom }}>{foot}</View>
       </View>
     </View>
   );
 }
-
-const Option = ({
-  on,
-  onPress,
-  children,
-  testID,
-  role = 'radio',
-}: {
-  on: boolean;
-  onPress: () => void;
-  children: ReactNode;
-  testID: string;
-  role?: 'radio' | 'switch';
-}) => (
-  <Press
-    testID={testID}
-    onPress={onPress}
-    scale={0.985}
-    accessibilityRole={role}
-    accessibilityState={role === 'radio' ? { selected: on, checked: on } : { checked: on }}
-    style={{
-      minHeight: 44,
-      justifyContent: 'center',
-      paddingVertical: 9,
-      paddingHorizontal: 12,
-      borderRadius: 3,
-      borderWidth: on ? 2 : 1,
-      margin: on ? 0 : 1,
-      borderColor: on ? C.main : C.line,
-      backgroundColor: on ? '#29271a' : '#1c2420',
-    }}
-  >
-    {children}
-  </Press>
-);
 
 function CoachPanel({
   focus,
@@ -358,19 +362,19 @@ function CoachPanel({
       foot={<Button main label={CE.close} onPress={close} testID="focus-coach-done" />}
     >
       <View>
-        <T size={22} bold color={C.ink}>
+        <T size={rem(FONT.title3)} bold color={C.ink}>
           {L.title}
         </T>
-        <T color={C.mut}>{L.lead}</T>
+        <T color={DARK.muted}>{L.lead}</T>
       </View>
-      <T size={14} bold color={C.ink}>
+      <T size={rem(FONT.body2)} bold color={C.ink}>
         {L.coachLabel}
       </T>
       <View accessibilityRole="radiogroup" style={{ gap: 6 }}>
         {FOCUS_COACHES.map((k) => {
           const o = focus.coaches.find((x) => x.coach === k)?.next.odds;
           return (
-            <Option key={k} on={k === coach} onPress={() => pick(k)} testID={`focus-coach-${k}`}>
+            <Opt key={k} selected={k === coach} onPress={() => pick(k)} testID={`focus-coach-${k}`}>
               <View
                 style={{
                   flexDirection: 'row',
@@ -380,11 +384,11 @@ function CoachPanel({
                   columnGap: 8,
                 }}
               >
-                <T size={16} bold color={C.ink}>
+                <T size={rem(FONT.body1)} bold color={C.ink}>
                   {focusCoachName(k)}
                 </T>
                 {o ? (
-                  <T size={14} bold color={C.great}>
+                  <T size={rem(FONT.body2)} bold color={C.ink}>
                     {(['great', 'up', 'down'] as const)
                       .filter((x) => x !== 'great' || o.great)
                       .map((x) => `${focusKindName(x)} ${focusPct(o[x])}`)
@@ -392,8 +396,8 @@ function CoachPanel({
                   </T>
                 ) : null}
               </View>
-              <T color="#cfc8b4">{focusCoachNote(k)}</T>
-            </Option>
+              <T color={DARK.muted}>{focusCoachNote(k)}</T>
+            </Opt>
           );
         })}
       </View>
@@ -406,7 +410,7 @@ const CELL_FIRST = 104;
 function Cells({ rows }: { rows: (string | number)[][] }) {
   const { width, fontScale } = useWindowDimensions();
   // 열이 칸 끝에 딱 맞게 잘리면 +8 · +9가 더 있는 줄 모른다. 열 폭을 화면에 맞춰 한 번에 보이고, 글씨가 커서 모자랄 때만 옆으로 민다.
-  const room = Math.min(width, 560) - 32 - CELL_FIRST;
+  const room = Math.min(width, 480) - 36 - CELL_FIRST;
   const cell = Math.min(
     34,
     Math.max(22 * Math.min(Math.max(fontScale, 1), 1.3), room / (rows[0]!.length - 1)),
@@ -418,7 +422,7 @@ function Cells({ rows }: { rows: (string | number)[][] }) {
         flexDirection: 'row',
         paddingVertical: 6,
         borderBottomWidth: 1,
-        borderBottomColor: C.line,
+        borderBottomColor: DARK.line,
       }}
     >
       {r.map((v, j) => (
@@ -466,65 +470,43 @@ function MenuPanel({
       live = false;
     };
   }, [tab]);
-  const tabs: [Tab, string][] = [
-    ['auto', L.tabAuto],
-    ['record', L.tabRecord],
-    ['rules', L.tabRules],
+  const tabs: TabItem<Tab>[] = [
+    { key: 'auto', label: L.tabAuto },
+    { key: 'record', label: L.tabRecord },
+    { key: 'rules', label: L.tabRules },
   ];
   return (
     <Panel
       close={close}
       foot={<Button label={CE.close} onPress={close} testID="focus-menu-close" />}
     >
-      <View
-        accessibilityRole="tablist"
-        style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line }}
-      >
-        {tabs.map(([k, label]) => (
-          <Press
-            key={k}
-            testID={`focus-tab-${k}`}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: k === tab }}
-            onPress={() => setTab(k)}
-            style={{
-              flex: 1,
-              minHeight: 44,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderBottomWidth: 3,
-              borderBottomColor: k === tab ? C.main : 'transparent',
-            }}
-          >
-            <T size={14} bold={k === tab} color={k === tab ? C.ink : C.mut}>
-              {label}
-            </T>
-          </Press>
-        ))}
-      </View>
+      <Tabs tabs={tabs} value={tab} label={L.menu} onPick={setTab} testIDPrefix="focus-tab" />
       {tab === 'auto' ? (
         <>
-          <T size={14}>{L.autoNote}</T>
-          <T color={C.mut}>{L.autoStopAt}</T>
+          <T size={rem(FONT.body2)}>{L.autoNote}</T>
+          <T color={DARK.muted}>{L.autoStopAt}</T>
           <View accessibilityRole="radiogroup" style={{ gap: 4 }}>
             {[1, 2, 3, null].map((n) => (
-              <Option
+              <Opt
                 key={String(n)}
-                on={n === want}
+                selected={n === want}
                 onPress={() => setWant(n)}
                 testID={`focus-auto-${n ?? 'end'}`}
               >
-                <T size={14} color={C.ink}>
+                <T size={rem(FONT.body2)} color={C.ink}>
                   {n === null ? L.autoUntilEnd : L.autoUntil({ n })}
                 </T>
-              </Option>
+              </Opt>
             ))}
           </View>
-          <Option on={fast} onPress={() => setFast(!fast)} role="switch" testID="focus-auto-fast">
-            <T size={14} color={C.ink}>
-              {`${fast ? '✓ ' : ''}${L.autoFast}`}
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', minHeight: SIZE.row, gap: 12 }}
+          >
+            <T size={rem(FONT.body2)} color={C.ink} style={{ flex: 1 }}>
+              {L.autoFast}
             </T>
-          </Option>
+            <Switch value={fast} onChange={setFast} label={L.autoFast} testID="focus-auto-fast" />
+          </View>
           <Button
             main
             disabled={!canHit}
@@ -537,18 +519,18 @@ function MenuPanel({
         mine === null ? (
           <Skeleton height={120} />
         ) : mine === 'error' ? (
-          <T size={14}>{CE.statsFail}</T>
+          <T size={rem(FONT.body2)}>{CE.statsFail}</T>
         ) : !mine.view ? (
-          <T size={14} color={C.mut}>
+          <T size={rem(FONT.body2)} color={C.mut}>
             {CE.mineEmpty}
           </T>
         ) : (
           <>
-            <T size={14} bold color={C.ink} testID="focus-mine">
+            <T size={rem(FONT.body2)} bold color={C.ink} testID="focus-mine">
               {mine.view.summary}
             </T>
             {mine.tally.map((t) => (
-              <T key={t} size={14}>
+              <T key={t} size={rem(FONT.body2)}>
                 {t}
               </T>
             ))}
@@ -568,7 +550,7 @@ function MenuPanel({
                     flexDirection: 'row',
                     paddingVertical: 6,
                     borderBottomWidth: 1,
-                    borderBottomColor: C.line,
+                    borderBottomColor: DARK.line,
                   }}
                 >
                   <T color={i ? C.body : C.mut} style={{ flex: 1.4 }}>
@@ -582,7 +564,7 @@ function MenuPanel({
                 </View>
               ))}
             </View>
-            <T size={12} color={C.mut}>
+            <T size={rem(FONT.caption)} color={C.mut}>
               {[mine.view.spent, CE.mineNote, mine.view.since].filter(Boolean).join('\n')}
             </T>
           </>
@@ -590,7 +572,7 @@ function MenuPanel({
       ) : (
         <>
           {[...focusRuleLines(), L.gaugeMoved, CE.effectNote].map((t) => (
-            <T key={t} size={14}>
+            <T key={t} size={rem(FONT.body2)}>
               {t}
             </T>
           ))}
@@ -847,9 +829,9 @@ export default function FocusTraining({
       accessibilityLabel={`${L.focus} ${zone ? L.zoneReady({ n: card.zone }) : L.focusCount({ n: card.focus, max: FOCUS_RULES.focusMax })}`}
       style={{ alignItems: 'flex-end', gap: 4 }}
     >
-      <T size={12} color={C.mut}>
+      <T size={rem(FONT.caption)} color={C.mut}>
         {`${L.focus} `}
-        <T size={15} bold color={C.ink} testID="focus-gauge">
+        <T size={rem(FONT.body2)} bold color={C.ink} testID="focus-gauge">
           {zone
             ? L.zoneReady({ n: card.zone })
             : L.focusCount({ n: card.focus, max: FOCUS_RULES.focusMax })}
@@ -862,9 +844,8 @@ export default function FocusTraining({
             style={{
               width: win.width < 350 ? 11 : 15,
               height: 8,
-              borderWidth: 1,
-              borderColor: 'rgba(255,255,255,0.15)',
-              backgroundColor: zone ? C.hotCell : i < card.focus ? C.cell : '#0b1510',
+              borderRadius: RADIUS.pill,
+              backgroundColor: zone ? C.hot : i < card.focus ? C.gold : DARK.chalk,
             }}
           />
         ))}
@@ -876,10 +857,9 @@ export default function FocusTraining({
       accessibilityLabel={L.boardAria}
       style={{
         marginHorizontal: 12,
-        borderRadius: 3,
-        borderWidth: 1,
-        borderColor: C.edge,
-        backgroundColor: C.board,
+        borderRadius: RADIUS.lg,
+        overflow: 'hidden',
+        backgroundColor: DARK.pitch,
         flexShrink: 1,
       }}
     >
@@ -887,17 +867,28 @@ export default function FocusTraining({
         style={{ flexGrow: 0 }}
         alwaysBounceVertical={false}
         contentContainerStyle={{
-          paddingHorizontal: small ? 14 : 16,
-          paddingTop: small ? 4 : 8,
-          paddingBottom: small ? 6 : 10,
+          paddingHorizontal: small ? 16 : 18,
+          paddingTop: small ? 8 : 12,
+          paddingBottom: small ? 8 : 12,
           gap: small ? 3 : 5,
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <T size={small ? 17 : 20} bold color={C.ink} numberOfLines={1} style={{ flexShrink: 1 }}>
+          <T
+            size={rem(small ? FONT.body : FONT.title3)}
+            bold
+            color={C.ink}
+            numberOfLines={1}
+            style={{ flexShrink: 1 }}
+          >
             {name}
           </T>
-          <T size={small ? 25 : 30} n={800} color={C.ink} testID="focus-level">
+          <T
+            size={rem(small ? FONT.title2 : FONT.title1)}
+            n={800}
+            color={C.ink}
+            testID="focus-level"
+          >
             {`+${card.level}`}
           </T>
           <View style={{ flex: 1 }} />
@@ -905,16 +896,18 @@ export default function FocusTraining({
             testID="focus-close"
             accessibilityLabel={CE.close}
             onPress={close}
-            hitSlop={6}
+            hitSlop={8}
             style={{
-              width: 40,
-              height: 40,
+              width: 32,
+              height: 32,
               alignItems: 'center',
               justifyContent: 'center',
-              marginRight: -8,
+              marginRight: -4,
+              borderRadius: RADIUS.pill,
+              backgroundColor: DARK.chalk,
             }}
           >
-            <T size={20} color={C.mut}>
+            <T size={rem(FONT.body2)} bold color={C.ink}>
               ✕
             </T>
           </Press>
@@ -922,10 +915,15 @@ export default function FocusTraining({
         <View
           style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
         >
-          <T size={12} color={C.mut}>
+          <T size={rem(FONT.caption)} color={C.mut}>
             {L.value}
           </T>
-          <T size={small ? 28 : 34} n={800} color="#fff6da" testID="focus-value">
+          <T
+            size={rem(small ? FONT.title1 : FONT.display)}
+            n={800}
+            color={C.ink}
+            testID="focus-value"
+          >
             {fundsText(enhanceValue(worth))}
           </T>
         </View>
@@ -939,7 +937,7 @@ export default function FocusTraining({
         >
           <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
             <T
-              size={16}
+              size={rem(FONT.body1)}
               bold
               color={said.kind === 'info' ? C.ink : C[said.kind]}
               testID="focus-result"
@@ -947,14 +945,19 @@ export default function FocusTraining({
               {!canHit && said.text === L.tapCard ? '' : said.text}
             </T>
             {said.gain ? (
-              <T size={14} color={C.mut}>
+              <T size={rem(FONT.body2)} color={C.mut}>
                 {said.gain}
               </T>
             ) : null}
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
             {maxed ? null : cells}
-            <T size={12} bold={sure} color={sure ? C.gold : C.mut} testID="focus-sure">
+            <T
+              size={rem(FONT.caption)}
+              bold={sure}
+              color={sure ? C.gold : C.mut}
+              testID="focus-sure"
+            >
               {maxed ? '' : sure ? L.sureNow : L.sureLeft({ n: card.sureLeft ?? 0 })}
             </T>
           </View>
@@ -975,7 +978,12 @@ export default function FocusTraining({
           ))}
         </View>
         <View
-          style={{ borderTopWidth: 1, borderTopColor: C.line, paddingTop: 5, minHeight: 42 * fs }}
+          style={{
+            borderTopWidth: 1,
+            borderTopColor: DARK.chalk,
+            paddingTop: 5,
+            minHeight: 42 * fs,
+          }}
         >
           {view.error ? (
             <T color={C.down} testID="focus-error">
@@ -1021,7 +1029,7 @@ export default function FocusTraining({
     saveKey('ft_sfx', !sfx);
   };
   const hud = (
-    <View style={{ paddingHorizontal: 12, paddingBottom: 6 + insets.bottom, gap: 4 }}>
+    <View style={{ paddingHorizontal: 12, paddingBottom: 6 + insets.bottom, gap: 8 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {auto ? (
           <Button
@@ -1063,13 +1071,13 @@ export default function FocusTraining({
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <T size={11} color={C.mut}>
+          <T size={rem(FONT.caption2)} color={C.mut}>
             {CE.balance}
           </T>
           <T
-            size={19}
+            size={rem(FONT.title3)}
             n={700}
-            color="#ffdf8f"
+            color={C.ink}
             numberOfLines={1}
             adjustsFontSizeToFit
             testID="focus-funds"
@@ -1077,7 +1085,7 @@ export default function FocusTraining({
             {fundsText(view.balance)}
           </T>
         </View>
-        <Link
+        <Small
           testID="focus-menu"
           onPress={() => {
             session.current?.release();
@@ -1085,10 +1093,10 @@ export default function FocusTraining({
           }}
         >
           {L.menu}
-        </Link>
-        <Link testID="focus-sound" onPress={setSound} pressed={sfx}>
+        </Small>
+        <Small testID="focus-sound" onPress={setSound} pressed={sfx}>
           {sfx ? L.soundOn : L.soundOff}
-        </Link>
+        </Small>
       </View>
     </View>
   );
@@ -1127,62 +1135,64 @@ export default function FocusTraining({
     </View>
   );
   return (
-    <View
-      testID="focus-training"
-      accessibilityLabel={L.sceneAria}
-      style={{ flex: 1, backgroundColor: '#1b1b1a' }}
-    >
-      {arena ? (
-        <ForgeScene
-          ref={scene}
-          width={win.width}
-          arena={arena}
-          level={card.level}
-          zone={zone}
-          face={face}
-          motion={motionOK}
-        />
-      ) : null}
-      {wide ? (
-        <View style={[{ flex: 1, paddingTop: insets.top + pad }, side]}>
-          <View style={{ flex: 1, flexDirection: 'row' }}>
-            <View style={{ width: '42%', maxWidth: 440, justifyContent: 'center' }}>{board}</View>
-            {stage}
+    <Night value={true}>
+      <View
+        testID="focus-training"
+        accessibilityLabel={L.sceneAria}
+        style={{ flex: 1, backgroundColor: DARK.bg }}
+      >
+        {arena ? (
+          <ForgeScene
+            ref={scene}
+            width={win.width}
+            arena={arena}
+            level={card.level}
+            zone={zone}
+            face={face}
+            motion={motionOK}
+          />
+        ) : null}
+        {wide ? (
+          <View style={[{ flex: 1, paddingTop: insets.top + pad }, side]}>
+            <View style={{ flex: 1, flexDirection: 'row' }}>
+              <View style={{ width: '42%', maxWidth: 440, justifyContent: 'center' }}>{board}</View>
+              {stage}
+            </View>
+            {hud}
           </View>
-          {hud}
-        </View>
-      ) : (
-        <View style={[{ flex: 1, paddingTop: insets.top + pad }, side]}>
-          {board}
-          {stage}
-          {hud}
-        </View>
-      )}
-      {panel === 'coach' && !run ? (
-        <CoachPanel
-          focus={focus}
-          coach={coach}
-          pick={(c) => {
-            saveKey(COACH_KEY, c);
-            void session.current?.pick(c);
-          }}
-          close={() => setPanel(null)}
-        />
-      ) : panel === 'menu' ? (
-        <MenuPanel
-          view={view}
-          canHit={canHit}
-          start={(want, fast) => {
-            setPanel(null);
-            void session.current?.autoRun(want, fast);
-          }}
-          close={() => setPanel(null)}
-          leave={() => {
-            close();
-            goFairness();
-          }}
-        />
-      ) : null}
-    </View>
+        ) : (
+          <View style={[{ flex: 1, paddingTop: insets.top + pad }, side]}>
+            {board}
+            {stage}
+            {hud}
+          </View>
+        )}
+        {panel === 'coach' && !run ? (
+          <CoachPanel
+            focus={focus}
+            coach={coach}
+            pick={(c) => {
+              saveKey(COACH_KEY, c);
+              void session.current?.pick(c);
+            }}
+            close={() => setPanel(null)}
+          />
+        ) : panel === 'menu' ? (
+          <MenuPanel
+            view={view}
+            canHit={canHit}
+            start={(want, fast) => {
+              setPanel(null);
+              void session.current?.autoRun(want, fast);
+            }}
+            close={() => setPanel(null)}
+            leave={() => {
+              close();
+              goFairness();
+            }}
+          />
+        ) : null}
+      </View>
+    </Night>
   );
 }

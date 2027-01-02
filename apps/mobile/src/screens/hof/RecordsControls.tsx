@@ -80,11 +80,9 @@ export function RecordsFilters({
                 justifyContent: 'space-between',
                 gap: 4,
                 minHeight: RECORDS_TOUCH,
-                borderWidth: 1,
-                borderColor: 'transparent',
-                borderRadius: RADIUS.sm,
-                paddingHorizontal: 10,
-                backgroundColor: c.surface2,
+                borderRadius: RADIUS.pill,
+                paddingHorizontal: 14,
+                backgroundColor: c.fill,
               }}
             >
               <Txt numberOfLines={1} style={{ flex: 1, fontSize: 13 }}>

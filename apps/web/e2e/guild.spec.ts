@@ -578,7 +578,7 @@ test('길드: 가입한 구단주도 정보 탭의 다른 길드 보기로 목�
   await expect(root.locator('[data-act="guild-empty-create"]')).toHaveCount(0);
 
   // 돌아가면 보던 정보 탭이다. 내 길드 상태는 다시 부르지 않는다.
-  await page.locator('[data-act="guild-browse-back"]').click();
+  await page.locator('.ground [data-act="back"]').click();
   await expect(root.locator('[data-guild-tab="manage"]')).toHaveAttribute('aria-selected', 'true');
   await expect(root.locator('[data-guild-code-value]')).toHaveText('ABC234');
   expect(s.me).toBe(1);

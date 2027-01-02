@@ -31,8 +31,8 @@ const p = (i: number, type: string | null, over: Partial<SynergyPlayer> = {}): S
   x: L433[i]!.x,
   type,
   foot: '오른발',
-  // 국적을 번갈아 둬 국가대표 라인업(같은 국적 7명)이 다른 규칙의 검사에 끼지 않게 한다.
-  nation: i % 2 ? 'JP' : 'KR',
+  // 국적을 셋으로 나눠 국가대표 라인업(같은 국적 6명)이 다른 규칙의 검사에 끼지 않게 한다.
+  nation: ['KR', 'JP', 'BR'][i % 3]!,
   raised: false,
   ...over,
 });
@@ -253,6 +253,7 @@ describe('T-11-105 팀 색깔', () => {
     });
     expect(s.lines).toMatchObject({ atk: 0, mid: 1, def: 0.5, gk: 0 });
     players.slice(0, 5).forEach((x) => (x.nation = 'BR'));
+    players.slice(5, 7).forEach((x) => (x.nation = 'AR'));
     expect(ids(teamSynergy(players))).not.toContain('national');
     players.slice(0, 7).forEach((x) => (x.nation = 'JP'));
     const jp = teamSynergy(players);
@@ -264,6 +265,15 @@ describe('T-11-105 팀 색깔', () => {
     // 표에 없는 나라는 대륙연맹 색깔.
     players.forEach((x) => (x.nation = 'NZ'));
     expect(teamSynergy(players).active.find((a) => a.id === 'national')?.style).toBe('ofc');
+  });
+  it('T-11-1018 시즌 3부터 필요 인원이 한 명씩 줄고, 시즌 2까지는 옛 인원으로 센다', () => {
+    const own = full(HOMEGROWN_MIN);
+    expect(ids(teamSynergy(own, 3))).toContain('homegrown');
+    expect(ids(teamSynergy(own, 2))).not.toContain('homegrown');
+    expect(ids(teamSynergy(full(HOMEGROWN_MIN + 1), 2))).toContain('homegrown');
+    const six = full(0).map((x, i) => ({ ...x, nation: i < NATIONAL_MIN ? 'KR' : 'JP' }));
+    expect(ids(teamSynergy(six, 3))).toContain('national');
+    expect(ids(teamSynergy(six, 2))).not.toContain('national');
   });
   it('T-11-542 고유 색깔이 있는 나라는 23개(공개 가이드 문구와 같이 고친다)', () => {
     expect(Object.keys(NATION_STYLES)).toHaveLength(23);
@@ -306,7 +316,7 @@ describe('T-11-467 리그 컬러 · 클럽 동료', () => {
         NATIONAL_POWER,
       );
   });
-  it('같은 주 리그 7명이면 리그 컬러가 켜진다', () => {
+  it(`같은 주 리그 ${LEAGUE_MIN}명이면 리그 컬러가 켜진다`, () => {
     const s = teamSynergy(all((i) => ({ league: i < LEAGUE_MIN ? 'll' : 'pl' })));
     expect(s.active.find((a) => a.id === 'league')).toMatchObject({
       league: 'll',
@@ -315,7 +325,7 @@ describe('T-11-467 리그 컬러 · 클럽 동료', () => {
     });
     expect(synergyPower(s)).toBeCloseTo(NATIONAL_POWER);
     expect(
-      ids(teamSynergy(all((i) => ({ league: i < LEAGUE_MIN - 1 ? 'll' : 'pl' })))),
+      ids(teamSynergy(all((i) => ({ league: i < LEAGUE_MIN - 1 ? 'll' : i < 8 ? 'pl' : 'bl' })))),
     ).not.toContain('league');
   });
   it('국가대표와 함께 켜지면 인원이 많은 쪽만 효과가 있다(같으면 국가대표)', () => {

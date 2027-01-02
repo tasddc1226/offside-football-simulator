@@ -3,17 +3,29 @@
 import { lazy, Suspense, useState } from 'react';
 import type { LegendView } from '@offside/app-core/state';
 import { lookButtonLabel, retiredLookLockOf } from '@offside/app-core/retiredLookLock';
-import { Btn } from '../../ui';
+import { alpha } from '../../theme/colors';
+import { useColors } from '../../theme/useColors';
+import { Btn, Txt } from '../../ui';
 
 const Editor = lazy(() => import('./RetiredLook'));
 export function RetiredLookButton({ v }: { v: LegendView }) {
+  const c = useColors();
   const [open, setOpen] = useState(false);
   // 편집기를 닫을 때 다시 읽는다(닫힘이 곧 다시 그리기다).
   const lock = open ? undefined : retiredLookLockOf(v);
   return (
     <>
-      <Btn sm testID="retired-look" disabled={!!lock} onPress={() => setOpen(true)}>
-        {lookButtonLabel(lock)}
+      <Btn
+        sm
+        testID="retired-look"
+        accessibilityLabel={lookButtonLabel(lock)}
+        disabled={!!lock}
+        onPress={() => setOpen(true)}
+        style={{ backgroundColor: alpha(c.onPitch, 0.14) }}
+      >
+        <Txt bold style={{ color: c.onPitch }}>
+          {lookButtonLabel(lock)}
+        </Txt>
       </Btn>
       {open ? (
         <Suspense fallback={null}>

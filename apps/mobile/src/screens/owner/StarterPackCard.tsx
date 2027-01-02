@@ -40,7 +40,6 @@ export function StarterPackCard({
   return (
     <Card gap={12} testID={`starter-pack-${place}`}>
       <View>
-        <Txt v="eyebrow">Starter pack</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.title}
         </Txt>

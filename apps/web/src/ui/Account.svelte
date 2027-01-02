@@ -44,7 +44,7 @@
   function askUnlink() {
     const apple = !!profile && profile !== 'error' && profile.linked.apple;
     showSheet(
-      { kind: 'notice', eyebrow: 'Account', title: L.unlinkTitle, muted: true, text: apple ? L.unlinkBodyApple : L.unlinkBodyOnly },
+      { kind: 'notice', eyebrow: '', title: L.unlinkTitle, muted: true, text: apple ? L.unlinkBodyApple : L.unlinkBodyOnly },
       [
         { label: L.unlinkConfirm, cls: 'btn-primary', fn: () => void doUnlink() },
         { label: L.cancel, fn: closeSheet },
@@ -61,7 +61,7 @@
   }
   function askLogout() {
     showSheet(
-      { kind: 'notice', eyebrow: 'Account', title: L.logoutTitle, muted: true, text: L.logoutBodyWeb },
+      { kind: 'notice', eyebrow: '', title: L.logoutTitle, muted: true, text: L.logoutBodyWeb },
       [
         { label: L.logout, cls: 'btn-primary', fn: () => void doLogout() },
         { label: L.cancel, fn: closeSheet },
@@ -99,7 +99,7 @@
   {@const label = accountLabel(profile)}
   <div class="account-card">
     <div class="who"><b>{label.title}</b><span class="muted">{label.via}</span></div>
-    <button class="btn btn-primary btn-sm" data-act="logout" onclick={askLogout}>{L.logout}</button>
+    <button class="btn btn-sm" data-act="logout" onclick={askLogout}>{L.logout}</button>
   </div>
   {#key profile.id}
     <AccountManagement google={!!profile.linked.google} unlink={askUnlink} remove={doDelete} />

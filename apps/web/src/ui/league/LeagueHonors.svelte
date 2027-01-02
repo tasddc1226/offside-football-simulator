@@ -12,7 +12,6 @@
 {#if honors.length}
   <section class="card stack" style="gap:10px" data-league-honors>
     <div>
-      <div class="eyebrow">Offside League</div>
       <h2>{L.honorsTitle}</h2>
     </div>
     <ul class="lh-list">

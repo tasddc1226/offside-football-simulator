@@ -324,10 +324,19 @@ export const DUOS: readonly DuoDef[] = [
 ];
 
 /** 팀 색깔 '우리가 키운 팀'에 필요한 직접 키운 선발 수와 효과. */
-export const HOMEGROWN_MIN = 8;
+export const HOMEGROWN_MIN = 7;
+/**
+ * T-11-1018 시즌 3부터 팀 색깔 셋의 필요 인원을 한 명씩 줄인다(효과는 그대로). 유스 8명을 맞추면 영입할 자리가 셋뿐이라
+ * 이적시장을 쓰기 어렵다는 건의(12-01). 시즌 2까지의 팀 · 경기는 옛 인원으로 센다.
+ */
+const TEAM_MIN_S2 = { homegrown: 8, national: 7, league: 7 } as const;
+const teamMins = (season: number | undefined) =>
+  ruleOn(SYNERGY_S3_SEASON, season)
+    ? { homegrown: HOMEGROWN_MIN, national: NATIONAL_MIN, league: LEAGUE_MIN }
+    : TEAM_MIN_S2;
 export const HOMEGROWN_EFFECT: Partial<SynergyLines> = { atk: 1, mid: 1, def: 1 };
 /** 팀 색깔 '국가대표 라인업'에 필요한 같은 국적(어느 나라든) 선발 수. */
-export const NATIONAL_MIN = 7;
+export const NATIONAL_MIN = 6;
 
 /**
  * T-11-225 국가대표 라인업의 나라별 축구 색깔. 배지가 아니라 경기 효과를 주고, 나라마다 줄에 나누는 몫만 다르다.
@@ -394,7 +403,7 @@ export const nationStyle = (code: string, season?: number): NationStyle => {
 };
 
 /** T-11-467 팀 색깔 '리그 컬러'에 필요한 같은 주 리그 선발 수. 합은 국가대표 라인업과 같다. */
-export const LEAGUE_MIN = 7;
+export const LEAGUE_MIN = 6;
 /** 리그마다 줄에 나누는 몫. 합은 어느 리그든 NATIONAL_POWER다. 표에 없는 리그는 켜지지 않는다. */
 export const LEAGUE_STYLES: Readonly<Record<string, NationStyle>> = {
   pl: style('pl_pace', '프리미어리그의 속도', { atk: 1, def: 0.5 }),
@@ -548,7 +557,8 @@ export function teamSynergy(
 
   const field = players.flatMap((p, i) => (p ? [{ p, i }] : []));
   const raised = field.filter(({ p }) => p.raised);
-  if (raised.length >= HOMEGROWN_MIN) {
+  const min = teamMins(season);
+  if (raised.length >= min.homegrown) {
     for (const l of SYN_LINES) lines[l] += HOMEGROWN_EFFECT[l] ?? 0;
     active.push({
       ...TEAM_RULES.homegrown,
@@ -565,10 +575,10 @@ export function teamSynergy(
     }
     return [...by];
   };
-  // 11명이라 7명 이상인 국적 · 리그는 많아야 하나다.
-  const top = groups((p) => p.nation).find(([, m]) => m.length >= NATIONAL_MIN);
+  // 11명이라 6명 이상인 국적 · 리그는 많아야 하나다.
+  const top = groups((p) => p.nation).find(([, m]) => m.length >= min.national);
   const topLeague = groups((p) => (p.league && LEAGUE_STYLES[p.league] ? p.league : null)).find(
-    ([, m]) => m.length >= LEAGUE_MIN,
+    ([, m]) => m.length >= min.league,
   );
   // 국가대표 라인업과 리그 컬러는 한 칸 — 둘 다 켜지면 인원이 많은 쪽(같으면 국가대표)만 효과가 있다.
   const leagueWins = !!topLeague && (!top || topLeague[1].length > top[1].length);

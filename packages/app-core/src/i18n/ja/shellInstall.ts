@@ -42,7 +42,7 @@ export const shellInstall: Translation<ShellInstallMsgs> = {
   promoMoveTitleAny: 'アプリに移る',
   promoMoveStep1: (p) => `${p.stores.join('または')}でOFFSIDEを入手します。`,
   promoMoveStep2:
-    'アプリのオーナー画面で同じGoogleアカウントでログインすると、殿堂 · クラブの記録が引き継がれます。',
+    'アプリのマイクラブ画面で同じGoogleアカウントでログインすると、殿堂 · クラブの記録が引き継がれます。',
   promoMoveStep3:
     '進行中のキャリアは、下のバックアップコードをコピーしてアプリの設定のバックアップに貼り付けます。',
 };

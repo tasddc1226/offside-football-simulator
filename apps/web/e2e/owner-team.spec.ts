@@ -303,8 +303,11 @@ test('팀을 만들고(자동 배치) 다른 구단주와 경기한다', async (
   await page.locator('[data-act="owner"]').click();
   await page.locator('[data-act="team"]').click();
   // T-11-842 팀이 없으면 닉네임으로 팀 이름을 미리 넣고 가진 선수를 자동 배치해 둔다.
-  await expect(page.locator('h1')).toHaveText('구단주 FC');
+  await expect(page.locator('.card h1')).toHaveText('구단주 FC');
   await expect(page.locator('[data-team-prefilled]')).toContainText('가진 선수로 선발을 채우고');
+  // T-11-1019 길게 내려도 편성 · 경기 … 탭이 위에 붙어 있다.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('[data-team-tab="opponents"]')).toBeInViewport({ ratio: 1 });
   // 저장 전에는 경기할 수 없다 — 하단 '경기' 탭은 상대 대신 이유를 보인다.
   await page.locator('[data-team-tab="opponents"]').click();
   await expect(page.locator('[data-match-hint]')).toContainText('저장');
@@ -312,9 +315,9 @@ test('팀을 만들고(자동 배치) 다른 구단주와 경기한다', async (
   await page.locator('[data-team-tab="team"]').click();
 
   // 구단주 화면을 오가도 같은 요청을 다시 하지 않는다(메모).
-  await page.locator('[data-act="team-back"]').click();
+  await page.locator('.ground [data-act="back"]').click();
   await page.locator('[data-act="team"]').click();
-  await expect(page.locator('h1')).toHaveText('구단주 FC');
+  await expect(page.locator('.card h1')).toHaveText('구단주 FC');
   expect(getCount).toBe(1);
 
   await page.locator('[data-team-name]').fill('우리 동네 FC');
@@ -359,7 +362,7 @@ test('팀을 만들고(자동 배치) 다른 구단주와 경기한다', async (
 
   await page.locator('[data-act="team-save"]').click();
   await expect(page.locator('#toast')).toContainText('팀을 만들었어요');
-  await expect(page.locator('h1')).toHaveText('우리 동네 FC');
+  await expect(page.locator('.card h1')).toHaveText('우리 동네 FC');
   expect(body).toMatchObject({ name: '우리 동네 FC', manager: '홍감독', formation: '4-3-3' });
   await expect(page.locator('[data-team-record] dd').nth(1)).toHaveText('1,000');
 
@@ -1129,13 +1132,13 @@ test('시즌별 팀 — 지난 시즌 팀은 보기만 하고, 라이브 랭킹�
   await page.locator('[data-act="owner"]').click();
   await page.locator('[data-act="team"]').click();
   // 새 시즌 — 팀이 없고 감독 이름은 지난 팀에서 채워 둔다(팀 이름은 지난 팀 이름이 없으면 닉네임으로, T-11-842).
-  await expect(page.locator('h1')).toHaveText('구단주 FC');
+  await expect(page.locator('.card h1')).toHaveText('구단주 FC');
   await expect(page.locator('[data-team-manager]')).toHaveValue('홍감독');
   await expect(page.locator('.tm-head')).toContainText('지난 시즌 선수도 쓸 수 있어요');
 
   // T-11-113 개막 뒤 프리시즌 팀은 친선전 전용으로 고칠 수 있다(랭크 경기 기록은 그대로 보인다).
   await page.locator('[data-team-season]').selectOption('0');
-  await expect(page.locator('h1')).toHaveText('프리 FC');
+  await expect(page.locator('.card h1')).toHaveText('프리 FC');
   await expect(page.locator('[data-team-legacy]')).toContainText('친선전에만');
   await expect(page.locator('[data-team-readonly]')).toHaveCount(0);
   await expect(page.locator('[data-act="team-save"]')).toHaveCount(0);
@@ -1145,7 +1148,7 @@ test('시즌별 팀 — 지난 시즌 팀은 보기만 하고, 라이브 랭킹�
   await expectNoA11yViolations(page);
 
   // 기록실의 팀 랭킹 → 다른 팀 프로필(조회수 한 번) → 좋아요.
-  await page.locator('[data-act="team-back"]').click();
+  await page.locator('.ground [data-act="back"]').click();
   await page.locator('[data-act="hof"]').click();
   await page.locator('[data-hof-tab="teams"]').click();
   await expect(page.locator('[data-hof-tab="teams"]')).toHaveAttribute('aria-selected', 'true');
@@ -1365,7 +1368,7 @@ test('모바일 편성 초안은 화면 왕복·새로고침에도 복원되고 
     .click();
   await page.locator('[data-slot="9"]').click();
   await expect(page.locator('[data-act="team-save"]')).toBeVisible();
-  await page.locator('[data-act="team-back"]').click();
+  await page.locator('.ground [data-act="back"]').click();
   await page.locator('[data-act="team"]').click();
   await expect(page.locator('[data-slot="9"]')).toContainText('공개 골잡이');
   await expect(page.locator('[data-act="team-draft-discard"]')).toBeVisible();
@@ -1782,7 +1785,7 @@ test('받은 친구 신청이 있으면 메뉴 점을 따라 친구 목록으로
   await teamBtn.click();
   const panel = page.locator('[data-friends]');
   await expect(panel.locator('[data-friend-received="FRND2345"]')).toBeVisible();
-  await expect(page.locator('[data-team-tab="opponents"] [data-friend-dot]')).toBeAttached();
+  await expect(page.locator('[data-team-tab="opponents"] .tab-badge')).toBeAttached();
   await panel.locator('[data-friend-received="FRND2345"] [data-act="friend-accept"]').click();
   await expect(panel.locator('[data-friend="FRND2345"]')).toBeVisible();
   await expect(page.locator('[data-friend-dot]')).toHaveCount(0);
@@ -2585,7 +2588,7 @@ test('T-11-375 · T-11-510 시즌 2 디비전 — 머리 카드 · 승격 띠 ·
       .screenshot({ path: `${process.env.SHOT_DIR}/web-team-division-notice.png` });
 
   // 라이브 랭킹: 레이팅순에만 디비전 탭, 팀 수는 한 번만 받는다.
-  await page.locator('[data-act="team-back"]').click();
+  await page.locator('.ground [data-act="back"]').click();
   await page.locator('[data-act="hof"]').click();
   await page.locator('[data-hof-tab="teams"]').click();
   const list = page.locator('[data-team-ranking]');

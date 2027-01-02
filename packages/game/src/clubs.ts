@@ -4,7 +4,7 @@
 // - 이름: CLUBS[].name을 직접 바꾼다 — 오퍼·경기 상대·기록 문구가 모두 CLUBS에서 이름을 읽으므로
 //   바꾼 뒤부터 생기는 기록에 새 이름이 쓰인다(이미 남은 기록·로그 문구는 그대로다).
 // - 로고: 게임 로직과 무관한 표시 전용 값이라 CLUBS에 넣지 않고 id → 로고 맵으로만 둔다.
-import { CLUBS, type Club } from './data.js';
+import { CLUBS, JP_SCHOOLS, type Club } from './data.js';
 import { clubInitial, crestOf } from './crests.js';
 import { SANGMU } from './sangmu-data.js';
 import { CLUB_CUSTOM_IMG_MAX } from '@offside/contracts/club-limits';
@@ -87,7 +87,7 @@ export function defaultLogo(club: Pick<Club, 'id' | 'name'>): ClubLogo {
  * T-10-064. T-10-066 이전 기록(커리어 표·우승·명예의 전당·라이브)은 클럽을 id 없이 이름으로만 남겼다 — 이름으로 클럽을 되찾는다.
  * 지금 이름(유저가 바꾼 이름 포함)이나 기본 별칭이 같으면 그 클럽. 다른 유저가 바꿔 부른 이름·대표팀은 null.
  */
-const allClubs = (): Pick<Club, 'id' | 'name'>[] => [...CLUBS, SANGMU];
+const allClubs = (): Pick<Club, 'id' | 'name'>[] => [...CLUBS, ...JP_SCHOOLS, SANGMU];
 let byName: Map<string, Pick<Club, 'id' | 'name'>> | null = null;
 /** 이름 색인을 비운다(applyClubNames 밖에서 이름을 되돌렸을 때 — daily.ts captureWorld). */
 export function resetClubNameIndex(): void {
@@ -96,7 +96,7 @@ export function resetClubNameIndex(): void {
 export function clubByName(name: string): Pick<Club, 'id' | 'name'> | null {
   // 이름이 바뀌는 곳은 applyClubNames(와 daily captureWorld 되돌리기)뿐 — 거기서 비우고 다음 조회 때 다시 만든다. 지금 이름이 기본 별칭보다 우선.
   byName ??= new Map<string, Pick<Club, 'id' | 'name'>>([
-    ...CLUBS.flatMap((c) => (c.baseName ? [[c.baseName, c] as const] : [])),
+    ...[...CLUBS, ...JP_SCHOOLS].flatMap((c) => (c.baseName ? [[c.baseName, c] as const] : [])),
     ...allClubs().map((c) => [c.name, c] as const),
   ]);
   return byName.get(name) ?? null;

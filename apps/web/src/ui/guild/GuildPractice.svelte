@@ -40,7 +40,7 @@
 <style>
 .practice{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
 button,select{min-height:44px;max-width:100%;white-space:normal}
-select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px}
+select{background: var(--surface-2);color:var(--ink);border:1px solid transparent;border-radius: var(--radius-sm);padding:8px}
 small{line-height:1.5}
-strong{text-align:center;background:var(--surface-2);padding:10px;border-radius:10px}
+strong{text-align:center;background:var(--surface-2);padding:10px;border-radius: var(--radius-sm)}
 </style>

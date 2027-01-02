@@ -16,7 +16,7 @@
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } }} />
 
 <div class="market-head">
-  <div class="eyebrow">{v.eyebrow}</div>
+  {#if v.eyebrow}<div class="eyebrow">{v.eyebrow}</div>{/if}
   <h2>{L.marketTitle}</h2>
   <!-- 계약서(.contract-x)와 같은 자리·모양의 닫기. -->
   <button class="market-x" data-market-close aria-label={S.close} onclick={close}>×</button>

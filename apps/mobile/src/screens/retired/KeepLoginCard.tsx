@@ -30,7 +30,6 @@ export function KeepLoginCard({ id }: { id: string }) {
   return (
     <Card>
       <View>
-        <Txt v="eyebrow">Account</Txt>
         <Txt v="h2" accessibilityRole="header">
           {team ? shellMoreText.keepLoginTeamTitle : shellMoreText.keepLoginTitle}
         </Txt>

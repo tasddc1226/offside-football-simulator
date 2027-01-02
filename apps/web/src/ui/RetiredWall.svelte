@@ -8,6 +8,7 @@
 
 <script lang="ts">
   import OwnerLegends from './OwnerLegends.svelte';
+  import Tabs from './Tabs.svelte';
   import {rnSections} from '@offside/app-core/retiredWall';
   let section=$state('clubs');
   import SeasonSelect from './SeasonSelect.svelte';
@@ -172,11 +173,7 @@
 {/snippet}
 
 <section class="card" data-rn-wall data-rn-screen={view.screen}>
-  <div class="rn-tabs">
-    {#each rnSections() as tab (tab.key)}
-      <button class="btn" class:btn-primary={section===tab.key} aria-pressed={section===tab.key} onclick={()=>section=tab.key}>{tab.label}</button>
-    {/each}
-  </div>
+  <Tabs tabs={rnSections()} value={section} label={L.rnName} onpick={(k) => (section = k)} data="rn-tab" activate="auto" />
   {#if section!=='clubs'}
    {#key section}<OwnerLegends mine={section==='mine'} {now}/>{/key}
   {:else}
@@ -289,6 +286,4 @@
 {/if}
 </section>
 <style>
- .rn-tabs{display:flex;gap:8px;margin-bottom:12px}
- .rn-tabs button{flex:1 1 auto;min-width:0;white-space:normal;min-height:44px;padding:6px;font-size:var(--fs-body2)}
 </style>

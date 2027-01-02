@@ -4,7 +4,7 @@
 // 저장 형식을 바꾸면 이 함수에 변환을 더하고 save.test.ts에 옛 저장본 사례를 추가한다.
 import { clubsIn, leagueOf } from './engine.js';
 import { initSubs, legacyOvr } from './attributes.js';
-import { natInit } from './national.js';
+import { natInit } from './nat-init.js';
 import { createRng, freshSeed, setActiveRng } from './rng.js';
 import { ensureTitles } from './titles.js';
 import { SAVE_VERSION } from './data.js';

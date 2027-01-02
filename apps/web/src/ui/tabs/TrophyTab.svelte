@@ -15,7 +15,6 @@
 </script>
 
 <section class="card">
-  <div class="eyebrow">Team Honours</div>
   <h2 style="margin-bottom:4px">{L.honours}</h2>
   {#if s.trophies.length}
     <!-- T-11-695 같은 해 우승은 한 묶음(연도 한 번). 리그·대회 우승 · 아시안게임 · 올림픽 금메달은 그 대회 로고 -->
@@ -26,7 +25,6 @@
 </section>
 
 <section class="card">
-  <div class="eyebrow">Individual</div>
   <h2 style="margin-bottom:4px">{L.individual}</h2>
   {#if s.awards.length}
     <TrophyYears items={s.awards} icons={false} />
@@ -37,7 +35,6 @@
 
 {#if ballon.length}
   <section class="card">
-    <div class="eyebrow">Ballon d'Or</div>
     <h2 style="margin-bottom:4px">{L.ballon}</h2>
     {#each ballon as b, i (i)}
       <div class="trophy"><span class="y">{b.year}</span><div><b>{b.rank === 1 ? L.ballonWon : L.ballonRank({ n: b.rank })}</b> <span class="muted fs-xs">{L.nominees}</span></div></div>
@@ -48,7 +45,6 @@
 {#if era}<EraTab v={era} />{/if}
 
 <section class="card">
-  <div class="eyebrow">Story Album</div>
   <h2 style="margin-bottom:4px">{L.stories}</h2>
   {#if stories.length}
     {#each stories as x, i (i)}

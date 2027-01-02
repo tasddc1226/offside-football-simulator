@@ -156,7 +156,7 @@
   summary::after {content:"";position:absolute;right:14px;top:18px;width:6px;height:6px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);}
   details[open] summary::after {transform:rotate(225deg);}
   details p {padding:0 14px 14px;margin:0;}
-  strong {font-size:var(--fs-title2);color:var(--accent-text);}
+  strong {font-size:var(--fs-title2);color:var(--tint);}
   .mb-hero {background:linear-gradient(115deg,var(--pitch),color-mix(in srgb,var(--pitch),#008c57 45%));color:var(--on-pitch);}
   .mb-hero summary {padding:16px 78px 16px 16px;}
   .mb-hero svg {position:absolute;right:10px;top:calc(50% - 35px);transform:rotate(10deg);}

@@ -4,11 +4,11 @@ import type { GameMsgs } from '../ko/game';
 export const game: Translation<GameMsgs> = {
   formerAway: '首次作客老東家',
   menuLabel: '遊戲選單',
+  seasonBar: (p) => `${p.y} 賽季`,
   tabSeason: '賽季',
   tabPlayer: '球員',
-  tabCareer: '生涯',
+  tabCareer: '紀錄',
   tabTrophy: '獎盃',
-  tabHome: '首頁',
   age: (p) => `${p.n}歲`,
   salary: (p) => `年薪 ${p.v}`,
   amateur: '業餘',

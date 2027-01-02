@@ -4,14 +4,12 @@ import { ns } from '../core';
 import { withEulReul } from '../../format.js';
 
 const ko = {
-  eyebrow: 'Manager career',
   title: '감독 커리어',
   // 구단주 화면 진입 카드
   entryTitle: '감독 커리어',
   entrySub: '은퇴한 선수로 감독 인생을 이어 가요',
   entryAria: '감독 커리어 열기',
   /** T-11-338 진행 중 감독 커리어 이어 하기(홈 · 내 구단 맨 위). */
-  resumeEyebrow: 'Manager career',
   resumeTitle: '감독 커리어 이어 하기',
   resumeLine: (p: { club: string; n: number; total: number }) =>
     `${p.club} · ${p.n}/${p.total}시즌`,

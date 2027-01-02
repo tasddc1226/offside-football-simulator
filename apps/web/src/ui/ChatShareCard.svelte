@@ -60,9 +60,9 @@
 {/if}
 
 <style>
-  .share {display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:var(--radius-md,12px);background:var(--surface);color:inherit;font:inherit;text-align:left;}
+  .share {display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px;border:1px solid transparent;border-radius:var(--radius-md,12px);background:var(--surface);color:inherit;font:inherit;text-align:left;}
   .team {width:min(280px,100%);cursor:pointer;}
-  .team:focus-visible,.link:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .team:focus-visible,.link:focus-visible {outline:2px solid var(--tint);outline-offset:2px;}
   .head {display:flex;align-items:center;gap:8px;min-width:0;}
   .who {display:flex;flex:1;flex-direction:column;min-width:0;line-height:1.3;}
   .who small,.tag {color:var(--muted);font-size:11px;font-weight:600;}
@@ -70,19 +70,19 @@
   .meta {color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;}
   .ovr {display:flex;flex:none;flex-direction:column;align-items:center;line-height:1.1;}
   .ovr b {font-size:22px;font-variant-numeric:tabular-nums;}
-  .ovr small {color:var(--muted);font-size:10px;}
+  .ovr small {color:var(--muted);font-size:11px;}
   .pitch {display:flex;flex-direction:column;gap:6px;padding:10px 4px;border-radius:var(--radius-sm);background:#1c4a35;color:#f2f6f1;}
   .line {display:flex;justify-content:space-around;gap:2px;}
   .dot {display:flex;flex:1 1 0;flex-direction:column;align-items:center;min-width:0;line-height:1.2;}
   .dot b {display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#f2f6f1;color:#14201a;font-size:12px;font-variant-numeric:tabular-nums;}
   .dot.youth b {background:#ffffff33;color:#f2f6f1;}
-  .dot small {overflow:hidden;max-width:100%;margin-top:2px;font-size:10px;text-overflow:ellipsis;white-space:nowrap;}
-  .open {align-self:flex-end;color:var(--accent-text);font-size:12px;font-weight:600;}
+  .dot small {overflow:hidden;max-width:100%;margin-top:2px;font-size:11px;text-overflow:ellipsis;white-space:nowrap;}
+  .open {align-self:flex-end;color:var(--tint);font-size:12px;font-weight:600;}
   .player {align-items:center;width:fit-content;max-width:min(190px,100%);}
   .tag {align-self:flex-start;}
   /* 팀 그라운드(TeamPitch .tm-slot)의 카드 크기와 같다. */
   .player-wrap {display:block;width:77px;padding:0;border:0;border-radius:var(--radius-md);background:none;color:inherit;font:inherit;cursor:zoom-in;touch-action:manipulation;}
-  .player-wrap:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .player-wrap:focus-visible {outline:2px solid var(--tint);outline-offset:2px;}
   .player-wrap :global(.compact) {--pad-t:8px;--art-h:34px;}
   .player-wrap :global(.compact .card-face) {height:86px;padding:var(--pad-t) 3px 10px;}
   @media(max-width:440px) {

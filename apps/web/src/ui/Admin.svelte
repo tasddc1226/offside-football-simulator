@@ -52,12 +52,8 @@
 </script>
 
 <div class="wrap" class:push-wide={tab === 'push'}>
-  <Topbar />
+  <Topbar title="운영 도구" />
   <section class="card stack" style="gap:14px">
-    <div>
-      <div class="eyebrow">Admin</div>
-      <h1>운영 도구</h1>
-    </div>
     {#if admin === null}
       <p class="muted" aria-live="polite">확인하는 중…</p>
     {:else if !admin}

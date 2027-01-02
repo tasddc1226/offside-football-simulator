@@ -8,8 +8,6 @@
   import { ovr } from '@offside/game/attributes';
   import { leagueOf, roleOf, fmtMoney, focusOf, labelOf } from '@offside/game/engine';
   import { appState, type Tab } from './state.svelte.js';
-  import { goHome } from './nav.js';
-  import { rootHere } from './history.svelte.js';
   import {onMount} from 'svelte';
   import {accountCache,ensureAccount} from './account-state.svelte.js';
   import {clubMemberNow} from '@offside/app-core/account';
@@ -19,8 +17,7 @@
   import { buzz, dur } from './motion.js';
   import ClubBadge from './ClubBadge.svelte';
   import Topbar from './Topbar.svelte';
-  import TabIcon from './TabIcon.svelte';
-  import NavIntro from './NavIntro.svelte';
+  import Tabs from './Tabs.svelte';
   import PlayerNudge from './PlayerNudge.svelte';
   import SaveHint from './SaveHint.svelte';
   import SeasonTab from './tabs/SeasonTab.svelte';
@@ -31,6 +28,7 @@
   import { mainTitle } from '@offside/game/titles';
   import { marketValue } from '@offside/game/season';
   import { fmtValue } from '@offside/app-core/format';
+  import { seasonLabel } from '@offside/app-core/career';
   import { seasonAction } from '@offside/app-core/seasonAction';
   import { nextOvrShown, ovrDeltaText, OVR_DELTA_MS, type OvrShown } from '@offside/app-core/ovr-delta';
   import { sheetState } from './sheetState.svelte.js';
@@ -122,11 +120,11 @@
   }
   const focusName = $derived(T.focus({ names: focusOf(s).map((k) => labelOf(s, k)).join('·') }));
 
-  const tabs = (): [Tab, string][] => [
-    ['season', T.tabSeason],
-    ['player', T.tabPlayer],
-    ['career', T.tabCareer],
-    ['trophy', T.tabTrophy],
+  const tabs = (): { key: Tab; label: string }[] => [
+    { key: 'season', label: T.tabSeason },
+    { key: 'player', label: T.tabPlayer },
+    { key: 'career', label: T.tabCareer },
+    { key: 'trophy', label: T.tabTrophy },
   ];
 
   // T-10-117 탭을 바꾸면 이전 탭에서 내려 둔 스크롤을 물려받지 않게 맨 위로 올린다(즉시 이동).
@@ -154,30 +152,32 @@
 
 </script>
 
-<div class="wrap" class:has-tabbar={!showAction} class:has-actionbar={showAction}>
-  <Topbar sticky />
+<div class="wrap" class:has-actionbar={showAction}>
+  <!-- T-11-1016 머리에 선수(OVR · 이름 · 그림), 아래 시트 맨 위에 게임 메뉴(시즌 · 선수 · 기록 · 트로피) 탭. -->
+  <Topbar label={T.seasonBar({ y: seasonLabel(s, s.pending?.type === 'market' ? s.year - 1 : s.year) })}>
+    <section class="player">
+      <div class="ovr">
+        {#key ovrShown.seq}<div class="n num" class:bump={ovrShown.seq > 0}>{Math.round(ovrTween.current)}</div>{/key}
+        <div class="l">OVR</div>
+        {#if ovrBadge}{#key ovrBadge.seq}<span class="ovr-delta {ovrBadge.d > 0 ? 'up' : 'down'}" role="status" aria-label="OVR {ovrDeltaText(ovrBadge.d)}" data-ovr-delta={ovrBadge.d}>{ovrDeltaText(ovrBadge.d)}</span>{/key}{/if}
+      </div>
+      <div class="who">
+        <div class="name-row"><h1>{s.name}</h1><button class="name-edit" data-act={freeEdit ? 'player-edit-name' : 'rename-open'} aria-label={freeEdit ? PE.entryLabel({ name: s.name }) : RN.entryLabel({ name: s.name })} onclick={() => (renameOpen = true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" /></svg></button></div>
+        <div class="shirt">No.{s.number} · {posLabel(s)} · {T.age({ n: s.age })}</div>
+        {#if title}<button class="card-title r{title.rarity}" data-act="titles" aria-label={T.titleOpen({ name: tn(title.name) })} onclick={openTitles}>{tn(title.name)}</button>{/if}
+      </div>
+      <div class="meta"><ClubBadge club={s.club} size={16} /> {tn(s.club.name)} · {tn(L.name)}{#if contract}<br />{contract}{/if}</div>
+      <div class="foot">
+        <span class="pill role-{role}">{tn(role)}</span>
+        {#if s.injury}<span class="pill hurt">{T.injury({ n: s.injury })}</span>{/if}
+        <span class="pill">{focusName}</span>
+      </div>
+      <button class="avatar-btn" class:fresh={!lookSeenNow} data-act="avatar-look" aria-label={LK.open} onclick={openLook}><Portrait cid={s.cid} trophy={s.trophies.length>0}><PixelAvatar spec={avatar} portrait /></Portrait><span class="avatar-chip" aria-hidden="true">{LK.chip}</span></button>
+    </section>
+  </Topbar>
   <!-- T-11-865 오늘의 커리어 판이면 맨 위에 띠와 남은 시간(1분마다 다시 그린다). -->
-  {#if s.daily}<div class="daily-band fs-sm" style="text-align:center;font-weight:700;padding:8px 4px;line-height:1.5" data-daily-band role="status">{dailyBand(s.daily.day, now, s.career.length)}</div>{/if}
-  <section class="player">
-    <div class="chalk"></div>
-    <button class="avatar-btn" class:fresh={!lookSeenNow} data-act="avatar-look" aria-label={LK.open} onclick={openLook}><Portrait cid={s.cid} trophy={s.trophies.length>0}><PixelAvatar spec={avatar} /></Portrait><span class="avatar-chip" aria-hidden="true">✎ {LK.chip}</span></button>
-    <div>
-      <div class="shirt">No.{s.number} · {posLabel(s)}</div>
-      {#if title}<button class="card-title r{title.rarity}" data-act="titles" aria-label={T.titleOpen({ name: tn(title.name) })} onclick={openTitles}>{tn(title.name)}</button>{/if}
-      <div class="name-row"><h1>{s.name}</h1><button class="name-edit" data-act={freeEdit ? 'player-edit-name' : 'rename-open'} aria-label={freeEdit ? PE.entryLabel({ name: s.name }) : RN.entryLabel({ name: s.name })} onclick={() => (renameOpen = true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" /></svg></button></div>
-      <div class="meta">{T.age({ n: s.age })} · <ClubBadge club={s.club} size={16} /> {tn(s.club.name)}<br />{tn(L.name)}{contract ? ` · ${contract}` : ''}</div>
-    </div>
-    <div class="ovr">
-      {#key ovrShown.seq}<div class="n num" class:bump={ovrShown.seq > 0}>{Math.round(ovrTween.current)}</div>{/key}
-      <div class="l">OVR</div>
-      {#if ovrBadge}{#key ovrBadge.seq}<span class="ovr-delta {ovrBadge.d > 0 ? 'up' : 'down'}" role="status" aria-label="OVR {ovrDeltaText(ovrBadge.d)}" data-ovr-delta={ovrBadge.d}>{ovrDeltaText(ovrBadge.d)}</span>{/key}{/if}
-    </div>
-    <div class="foot">
-      <span class="pill role-{role}">{tn(role)}</span>
-      {#if s.injury}<span class="pill" style="background:var(--bad);border-color:var(--bad)">{T.injury({ n: s.injury })}</span>{/if}
-      <span class="pill">{focusName}</span>
-    </div>
-  </section>
+  {#if s.daily}<div class="daily-band" data-daily-band role="status">{dailyBand(s.daily.day, now, s.career.length)}</div>{/if}
+  <Tabs tabs={tabs()} value={appState.tab} label={T.menuLabel} onpick={switchTab} cls="pinned" />
   <!-- T-11-437 첫 시즌에 한 번 · 기록 저장 위치와 백업 코드 자리. 오늘의 커리어는 백업 코드로 옮길 수 없어 띄우지 않는다. -->
   {#if appState.tab === 'season' && !s.daily}<SaveHint pastSeasons={s.career.length} />{/if}
   <!-- 탭 전환 모션(T-10-003 goal 3): appState.tab을 key로 써서 탭이 바뀔 때만 새로 마운트해
@@ -211,23 +211,5 @@
     </div>
   </div>
 {/if}
-<!-- 게임 탭 4개 + 가운데 홈. 홈은 화면을 떠나는 버튼이라 tablist 밖에 두고, CSS order로 가운데에 놓는다
-     (.tabs-inner는 display: contents라 탭들이 .tabs 그리드에 그대로 들어간다). -->
-<!-- T-11-031 메인 메뉴와 구분되게 위쪽 강조선(sub-nav)·가운데 나가기 버튼 둥근 바탕을 두고, 처음 볼 때 한 번 말풍선으로 알린다.
-     --i는 메뉴가 올라오는 순서(왼쪽부터 화면 순서). -->
-<nav class="tabs sub-nav" aria-label={T.menuLabel}>
-  <div class="tabs-inner" role="tablist">
-    {#each tabs() as [k, l], i (k)}
-      <button role="tab" data-tab={k} aria-selected={appState.tab === k} style:--i={i < 2 ? i : i + 1} onclick={() => switchTab(k)}>
-        <TabIcon name={k} />{l}
-      </button>
-    {/each}
-  </div>
-  <button class="tab-home" data-act="home" style:--i={2} onclick={() => (goHome(), rootHere())}>
-    <TabIcon name="home" />{T.tabHome}
-  </button>
-  <NavIntro kind="game" />
-</nav>
-
 {#if lookOpen}{#await import('./AvatarLook.svelte') then { default: AvatarLook }}<AvatarLook {s} onclose={() => (lookOpen = false)} />{/await}{/if}
 {#if renameOpen && freeEdit}{#await import('./PlayerEditSheet.svelte') then { default: PlayerEditSheet }}<PlayerEditSheet {s} onclose={() => (renameOpen = false)} />{/await}{:else if renameOpen}{#await import('./RenameSheet.svelte') then { default: RenameSheet }}<RenameSheet careerId={s.cid} name={s.name} back="game" onclose={() => (renameOpen = false)} />{/await}{/if}

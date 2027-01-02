@@ -41,7 +41,6 @@ export function PassNudgeCard() {
   return (
     <Card testID="pass-nudge">
       <View>
-        <Txt v="eyebrow">Season pass</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.passNudgeTitle}
         </Txt>

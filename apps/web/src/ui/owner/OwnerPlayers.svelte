@@ -1,8 +1,7 @@
 <script lang="ts">
   import Topbar from '../Topbar.svelte';
-  import BackBar from '../BackBar.svelte';
-  import { go } from '../nav.js';
+  import { ownerPlayersText as L } from '@offside/app-core/i18n/ko/ownerPlayers';
   import MyPlayers from '../MyPlayers.svelte';
 </script>
-<div class="wrap" data-owner-players-screen><Topbar /><MyPlayers /></div>
-<BackBar act="players-back" fallback={() => go('owner')} />
+<div class="wrap" data-owner-players-screen><Topbar title={L.title} /><MyPlayers /></div>
+

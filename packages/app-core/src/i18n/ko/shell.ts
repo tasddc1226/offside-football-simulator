@@ -9,6 +9,8 @@ const ko = {
   navHof: '기록실',
   navBoard: '소식',
   navHome: '홈',
+  navCareer: '커리어',
+  navBack: '이전으로',
   navOwner: '내 구단',
   navSettings: '설정',
   achNew: (p: { n: number }) => `새 업적 ${p.n}개`,

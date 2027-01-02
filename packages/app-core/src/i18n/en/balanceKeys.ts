@@ -51,6 +51,7 @@ export const balanceKeys: Translation<BalanceKeysMsgs> = {
   agRelease: 'Overseas club release for the Asian Games',
   olyRelease: 'Overseas club release for the Olympics',
   sangmuBase: 'Sangmu base acceptance rate',
+  sangmuSureOvr: 'OVR that guarantees Sangmu',
   marketReleaseRate: 'Release payout rate',
   marketRetireBonusRate: 'Retirement bonus rate',
   marketFeeRate: 'Transfer fee rate',

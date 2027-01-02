@@ -1,5 +1,6 @@
 // T-11-373 카드 강화 창(웹 team/EnhanceSheet.svelte). 열 때 그 카드 상태를 한 번 받고, 시도는 서버가 판정한다. 응답을 받지 못한
 // 시도는 같은 멱등 키로 다시 보내 두 번 판정되지 않는다. 결과는 열린 카드(careerId)에만 돌려준다.
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { TeamPlayer } from '@offside/app-core/api/team';
@@ -50,6 +51,7 @@ import { offerHint } from '../../platform/offerHint';
 import { EnhanceStage, type EnhanceRoll } from '../../components/EnhanceStage';
 import { TeamDialog } from '../../components/TeamDialog';
 import { prefs } from '../../store';
+import { DARK } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { Btn, Skeleton, Txt } from '../../ui';
 
@@ -285,8 +287,9 @@ export function EnhanceSheet({
         flexBasis: '47%',
         flexGrow: 1,
         borderWidth: 1,
-        borderColor: c.line,
-        borderRadius: 10,
+        borderColor: 'transparent',
+        backgroundColor: c.surface2,
+        borderRadius: RADIUS.sm,
         padding: 8,
       }}
     >
@@ -331,7 +334,14 @@ export function EnhanceSheet({
   const rankLine = rankHint ? (
     <View
       testID={`enhance-rank-${rankPlace}`}
-      style={{ gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: c.line }}
+      style={{
+        gap: 8,
+        padding: 10,
+        borderRadius: RADIUS.sm,
+        borderWidth: 1,
+        borderColor: 'transparent',
+        backgroundColor: c.surface2,
+      }}
     >
       <Txt v="sm">{rankHint}</Txt>
       {matchesLeft > 0 ? (
@@ -356,7 +366,7 @@ export function EnhanceSheet({
     <TeamDialog
       full={
         info && focus ? (
-          <Suspense fallback={<View style={{ flex: 1, backgroundColor: '#121313' }} />}>
+          <Suspense fallback={<View style={{ flex: 1, backgroundColor: DARK.bg }} />}>
             <FocusTraining
               player={player}
               name={name}
@@ -396,7 +406,14 @@ export function EnhanceSheet({
           {/* T-11-728 강화가 무엇을 바꾸는지 맨 위에 둔다(예전에는 창 맨 아래 자금 줄 밑에 있었다). */}
           <View
             testID="enhance-effect"
-            style={{ gap: 2, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: c.line }}
+            style={{
+              gap: 2,
+              padding: 10,
+              borderRadius: RADIUS.sm,
+              borderWidth: 1,
+              borderColor: 'transparent',
+              backgroundColor: c.surface2,
+            }}
           >
             {enhanceEffectText(view.level) ? (
               <Txt bold style={{ color: c.accentText }}>
@@ -431,7 +448,7 @@ export function EnhanceSheet({
               style={{
                 gap: 4,
                 padding: 10,
-                borderRadius: 12,
+                borderRadius: RADIUS.sm,
                 borderWidth: 1,
                 borderColor: view.gauge.sure ? '#e0a91b' : c.line,
               }}
@@ -533,7 +550,14 @@ export function EnhanceSheet({
           {view.next !== null ? (
             <View
               testID="enhance-auto"
-              style={{ borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 10, gap: 8 }}
+              style={{
+                borderWidth: 1,
+                borderColor: 'transparent',
+                backgroundColor: c.surface2,
+                borderRadius: RADIUS.sm,
+                padding: 10,
+                gap: 8,
+              }}
             >
               <Btn
                 sm
@@ -554,7 +578,7 @@ export function EnhanceSheet({
                       <Btn
                         key={t}
                         sm
-                        kind={t === targetNow ? 'accent' : 'ghost'}
+                        kind={t === targetNow ? 'tonal' : 'default'}
                         disabled={autoBusy}
                         accessibilityState={{ selected: t === targetNow }}
                         onPress={() => setTarget(t)}
@@ -574,7 +598,7 @@ export function EnhanceSheet({
                       <Btn
                         key={b.value}
                         sm
-                        kind={b.value === budgetNow ? 'accent' : 'ghost'}
+                        kind={b.value === budgetNow ? 'tonal' : 'default'}
                         disabled={autoBusy}
                         accessibilityState={{ selected: b.value === budgetNow }}
                         onPress={() => setBudgetPick(b.value)}
@@ -610,7 +634,7 @@ export function EnhanceSheet({
                   ) : (
                     <Btn
                       block
-                      kind="primary"
+                      kind="tonal"
                       disabled={busy || held || !view.body || !budgetNow}
                       onPress={() => void startAuto()}
                       testID="enhance-auto-go"
@@ -634,7 +658,14 @@ export function EnhanceSheet({
           ) : null}
           <View
             testID="enhance-mine"
-            style={{ borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 10, gap: 8 }}
+            style={{
+              borderWidth: 1,
+              borderColor: 'transparent',
+              backgroundColor: c.surface2,
+              borderRadius: RADIUS.sm,
+              padding: 10,
+              gap: 8,
+            }}
           >
             <Btn
               sm

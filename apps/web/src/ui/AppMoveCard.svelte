@@ -10,7 +10,7 @@
 
 <section class="card settings-card" data-settings="app-move">
   <div class="settings-label">
-    <small class="eyebrow">App</small>
+    
     <strong>{move.title}</strong>
   </div>
   <ol class="notice-steps app-move-steps">
@@ -18,7 +18,7 @@
   </ol>
   <div class="app-move-stores">
     {#each oses as os (os)}
-      <button class="btn btn-primary btn-block" data-act="app-store-settings-{os}" onclick={() => openAppStore(os, 'settings')}>{APP_PROMO.getApp(os)}</button>
+      <button class="btn btn-tonal btn-block" data-act="app-store-settings-{os}" onclick={() => openAppStore(os, 'settings')}>{APP_PROMO.getApp(os)}</button>
     {/each}
   </div>
 </section>

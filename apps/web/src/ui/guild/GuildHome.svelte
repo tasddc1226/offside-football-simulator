@@ -184,7 +184,7 @@
 {:else}
 <div class="wrap chat-wrap" data-guild use:viewport>
 <section class="guild-frame" data-guild-home={g.id}>
-<header class="chat-head guild-frame-head">
+<header class="chat-head">
   <button class="icon-btn chat-back" data-act="guild-back" aria-label={L.back} onclick={() => goBack(() => go('owner'))}>
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m14 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
   </button>
@@ -351,8 +351,7 @@
 {/if}
 
 <style>
-  .guild-frame {flex:1;min-height:0;display:flex;flex-direction:column;}
-  .guild-frame-head {background:var(--surface);}
+  .guild-frame {flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);}
   .guild-frame-body {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:14px var(--pad-r) 24px var(--pad-l);}
   .guild-head-name {overflow-wrap:anywhere;}
   @media (min-width: 720px) {
@@ -361,7 +360,7 @@
   .guild-members {list-style:none;margin:0;padding:0;}
   .guild-member {display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);}
   .guild-member:first-child {border-top:0;}
-  .guild-member.me {background:color-mix(in srgb, var(--pitch) 8%, transparent);border-radius:var(--radius-sm);}
+  .guild-member.me {background:var(--tint-fill);border-radius:var(--radius-sm);}
   .guild-member-name {display:flex;gap:4px;align-items:center;flex-wrap:wrap;}
   .guild-rank {width:22px;text-align:center;font-weight:700;}
   .guild-grow {flex:1;min-width:0;}
@@ -372,8 +371,8 @@
   .guild-pill {margin-left:2px;}
   .guild-intro {margin:0;overflow-wrap:anywhere;}
   .guild-more {flex:none;width:44px;padding:0;display:grid;place-items:center;}
-  .guild-h {margin:0;font-size:var(--fs-body1);font-weight:700;}
-  .guild-tidy {padding:8px 10px;border-radius:var(--radius-sm);background:color-mix(in srgb, var(--line) 40%, transparent);}
+  .guild-h {margin:0;font-size:var(--fs-body);font-weight:700;}
+  .guild-tidy {padding:8px 10px;border-radius:var(--radius-md);background:var(--surface-2);}
   .guild-tidy-list {list-style:none;margin:0;padding:0;max-height:50vh;overflow-y:auto;}
   .guild-tidy-list li {padding:6px 0;border-top:1px solid var(--line);}
   .guild-tidy-list li:first-child {border-top:0;}

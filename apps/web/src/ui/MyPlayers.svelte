@@ -1,5 +1,6 @@
 <script lang="ts">
   import SeasonSelect from './SeasonSelect.svelte';
+  import Tabs from './Tabs.svelte';
   import Skeleton from './Skeleton.svelte';
   // 내 선수 전용 화면 — 시즌별 전체 기록과 보유 선수 관리.
   // T-10-013: 계정에 연결돼 있으면 계정 기록(서버), 아니면 이 기기 기록(ft_hof)이다. 서버에는 선수 이름이
@@ -130,9 +131,7 @@
   });
 </script>
 
-<section class="card" data-my-players aria-labelledby="my-players-title">
-  <div class="eyebrow">My players</div>
-  <h1 id="my-players-title" style="margin-bottom:8px">{L.title}</h1>
+<section class="card" data-my-players aria-label={L.title}>
   {#if source === 'loading'}
     <Skeleton rows={5} />
   {:else}
@@ -149,10 +148,7 @@
       </div>
     {/if}
     {#if source === 'account'}
-      <div class="mp-tabs" role="group" aria-label={L.menu}>
-        <button class="btn" aria-pressed={appState.playersView === 'records'} data-act="players-records" onclick={() => appState.playersView = 'records'}>{L.records}</button>
-        <button class="btn" aria-pressed={appState.playersView === 'manage'} data-act="players-manage" onclick={() => appState.playersView = 'manage'}>{L.manage}</button>
-      </div>
+      <Tabs tabs={[{ key: 'players-records', label: L.records }, { key: 'players-manage', label: L.manage }]} value={appState.playersView === 'manage' ? 'players-manage' : 'players-records'} label={L.menu} onpick={(k) => (appState.playersView = k === 'players-manage' ? 'manage' : 'records')} data="act" activate="auto" />
     {/if}
     {#if source === 'account' && appState.playersView === 'manage'}
       <PlayerRelease {season} />
@@ -169,7 +165,4 @@
 </section>
 
 <style>
-.mp-tabs {display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}
-.mp-tabs button {flex:1;min-height:44px;}
-.mp-tabs button[aria-pressed="true"] {background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--good);}
 </style>

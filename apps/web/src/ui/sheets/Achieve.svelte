@@ -8,7 +8,7 @@
   let { v }: { v: Extract<SheetView, { kind: 'achieve' }> } = $props();
 </script>
 
-<div class="eyebrow">{v.eyebrow}</div>
+{#if v.eyebrow}<div class="eyebrow">{v.eyebrow}</div>{/if}
 <div class="ach-up" class:grade={!!v.from} data-ach-sheet>
   <span class="ach-up-emblem"><GradeEmblem id={v.grade.id} size={v.from ? 96 : 64} /></span>
   <h2>{v.title}</h2>
@@ -87,7 +87,7 @@
   .ach-up-reward {
     margin: 10px 0 0;
     padding: 8px 12px;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
     color: var(--accent-text);
     font-size: 0.875rem;

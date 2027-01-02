@@ -21,7 +21,6 @@ import { leagueWhen } from '@offside/app-core/leagueView';
 import { shareToLounge } from '../../components/loungeShare';
 import { TeamLogo } from '../../components/TeamLogo';
 import { toast } from '../../game/host';
-import { alpha } from '../../theme/colors';
 import { DISPLAY, rem } from '../../theme/type';
 import { useColors } from '../../theme/useColors';
 import { Btn, Card, Pill, Press, Skeleton, Txt } from '../../ui';
@@ -107,7 +106,7 @@ export function LeagueDaily({
       testID={testID}
       style={{ minHeight: 32, justifyContent: 'center' }}
     >
-      <Txt v="sm" bold tone="accent">
+      <Txt v="sm" bold tone="tint">
         {text}
       </Txt>
     </Press>
@@ -216,9 +215,9 @@ export function LeagueDaily({
                 gap: 8,
                 padding: 12,
                 borderWidth: 1,
-                borderColor: c.line,
+                borderColor: 'transparent',
                 borderRadius: RADIUS.md,
-                backgroundColor: alpha(c.accent, 0.05),
+                backgroundColor: c.tintFill,
               }}
             >
               <View
@@ -262,7 +261,7 @@ export function LeagueDaily({
                     <View key={p} style={{ flex: 1 }}>
                       <Btn
                         block
-                        kind={myPick === p ? 'primary' : 'default'}
+                        kind={myPick === p ? 'tonal' : 'default'}
                         disabled={busy}
                         onPress={() => void pick(p)}
                         testID={`league-pick-${p}`}

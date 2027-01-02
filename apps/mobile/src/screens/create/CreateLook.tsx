@@ -39,7 +39,7 @@ export function CreateLook({ compact = false }: { compact?: boolean }) {
     paddingHorizontal: swatch ? 4 : 10,
     borderRadius: RADIUS.pill,
     borderWidth: on ? 2 : 1,
-    borderColor: on ? c.accent : c.line,
+    borderColor: on ? c.tint : c.line,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   });

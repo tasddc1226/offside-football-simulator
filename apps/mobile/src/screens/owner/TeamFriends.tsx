@@ -46,7 +46,6 @@ import { acceptPushAsk, laterPushAsk, trackPushAskView } from '../../platform/pu
 import { LoadState, type LoadStatus } from '../../components/LoadState';
 import { TeamLogo } from '../../components/TeamLogo';
 import { toast } from '../../game/host';
-import { alpha } from '../../theme/colors';
 import { useColors } from '../../theme/useColors';
 import { DISPLAY, rem } from '../../theme/type';
 import { Btn, Card, Press, Txt } from '../../ui';
@@ -254,7 +253,7 @@ function InviteEvent({ invite }: { invite: NonNullable<FriendsResponse['invite']
   const c = useColors();
   const ev = inviteEventLines(invite);
   return (
-    <Card gap={6} testID="invite-event" style={{ backgroundColor: alpha(c.accent, 0.1) }}>
+    <Card gap={6} testID="invite-event" style={{ backgroundColor: c.tintFill }}>
       <Txt v="h2" accessibilityRole="header">
         {ev.title}
       </Txt>
@@ -431,7 +430,6 @@ export function TeamFriends({
       {data ? (
         <>
           <Card gap={4}>
-            <Txt v="eyebrow">Friends</Txt>
             <Txt v="h1" accessibilityRole="header">
               {L.title}
             </Txt>

@@ -1,5 +1,6 @@
 // 기록실(하단 메뉴, 웹 Hof.svelte) — 명예의 전당 전체 보기(100명씩 페이지 → 앱은 10명씩)와 영구결번(T-10-076), 라이브 랭킹(팀 랭킹,
 // T-10-092), 구단주 랭킹(T-11-028), 시즌 BEST 11(T-11-463), 오늘의 랭킹(T-11-723)을 탭으로 오간다. 데일리 탭은 오늘의 커리어가 열려 있으면 '같은 선수' · '자유 커리어' 두 칸(T-11-865c). 팀 프로필에서는 뒤로 가기(T-11-213 스와이프·Android 뒤로)로 돌아온다.
+import { shellText as S } from '@offside/app-core/i18n/ko/shell';
 import { View } from 'react-native';
 import { Txt, Btn } from '../../ui';
 import { go } from '../../game/nav';
@@ -35,7 +36,7 @@ export default function Hof() {
   const { hof } = useSnapshot(appState);
   return (
     <Screen>
-      <Topbar />
+      <Topbar title={S.navHof} />
       <Tabs
         tabs={(Object.entries(tabs()) as [HofTab, string][]).map(([key, label]) => ({
           key,
@@ -47,7 +48,6 @@ export default function Hof() {
           appState.hof.tab = key;
         }}
         testIDPrefix="hof-tab"
-        style={{ marginBottom: 12 }}
       />
       {hof.tab === 'rn' ? (
         <RetiredWall />

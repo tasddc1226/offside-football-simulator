@@ -281,7 +281,6 @@ export default function OwnerProfile({ teamId }: { teamId: string }) {
             <CupHonors honors={owner.cupHonors} />
           ) : (
             <Card gap={6}>
-              <Txt v="eyebrow">Offside Cup</Txt>
               <Txt tone="muted" style={{ fontSize: rem(FONT.body2) }}>
                 {L.trophiesEmpty}
               </Txt>
@@ -290,7 +289,6 @@ export default function OwnerProfile({ teamId }: { teamId: string }) {
 
           <Card gap={10} testID="owner-seasons">
             <View>
-              <Txt v="eyebrow">Seasons</Txt>
               <Txt v="h2" accessibilityRole="header">
                 {L.seasons}
               </Txt>

@@ -142,7 +142,7 @@ const ko = {
   lossTitle: (p: { n: string }) => `${p.n}패`,
   formDot: (p: { i: number; label: string }) => `${p.i}번째 최근 경기: ${p.label}`,
   teamsEmpty:
-    '아직 랭킹에 오른 팀이 없어요. 구단주 화면에서 은퇴한 선수로 팀을 꾸리면 여기에 올라요.',
+    '아직 랭킹에 오른 팀이 없어요. 내 구단 화면에서 은퇴한 선수로 팀을 꾸리면 여기에 올라요.',
   teamsFoot: '레이팅은 팀 경기 결과로 오르내려요. 랭킹은 5분마다 갱신돼요.',
   teamsFootRp: 'RP는 랭크 경기 결과로 오르내려요. 랭킹은 5분마다 갱신돼요.',
   valueFoot:

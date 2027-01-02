@@ -1,4 +1,4 @@
-// T-11-895d 거르기 · 정렬 칩 한 벌(웹 ChipGroup.svelte · .hof-sort). 높이 36 알약, 고른 칩은 잉크 면 + 흰 글자, 나머지는 옅은 면.
+// T-11-895d 거르기 · 정렬 칩 한 벌(웹 ChipGroup.svelte · .hof-sort). 높이 36 알약, 고른 칩은 틴트 면, 나머지는 옅은 면.
 // 칩 사이에 다른 버튼을 섞어야 하는 화면은 Chip을 바로 쓴다.
 import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import type { ReactNode } from 'react';
@@ -43,17 +43,15 @@ export function Chip({
         paddingHorizontal: 14,
         borderRadius: RADIUS.pill,
         borderWidth: 1,
-        borderColor: on ? c.ink : 'transparent',
-        backgroundColor: on ? c.ink : c.surface2,
+        borderColor: 'transparent',
+        backgroundColor: on ? c.tint : c.fill,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: disabled ? 0.6 : 1,
       }}
     >
       {children ?? (
-        <Txt
-          style={{ fontSize: rem(FONT.label), fontWeight: '600', color: on ? c.surface : c.ink }}
-        >
+        <Txt style={{ fontSize: rem(FONT.label), fontWeight: '600', color: on ? c.onTint : c.ink }}>
           {label}
         </Txt>
       )}

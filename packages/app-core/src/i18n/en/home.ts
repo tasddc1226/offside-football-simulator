@@ -5,7 +5,7 @@ import { plural } from './_util';
 export const home: Translation<HomeMsgs> = {
   currentSub: 'Career in progress',
   currentLine: (p) => `${p.club} · Age ${p.age} · ${p.pos}`,
-  currentMeta: (p) => `${p.year} season · ${p.phase} · OVR ${p.ovr}`,
+  currentMeta: (p) => `${p.year} season · ${p.phase}`,
   newCareer: 'New career',
   continueCareer: (p) => `Continue as ${p.name} →`,
   continueBtn: 'Continue →',

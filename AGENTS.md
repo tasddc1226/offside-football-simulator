@@ -10,6 +10,13 @@
 - Balance patch history (2026-10-17, T-11-333): a change that alters career outcomes, odds, or score formulas without a server balance version must add `"balance"` to its release-note entry — `true` for copy only, or `{ "changes": [{ "key", "from", "to" }] }` when a balance-spec default changes. Publishing records it in `balance_patches` so it appears in the public `GET /v1/balance/history` (Odds guide → Odds and fairness). Prefer a server balance version for tunable values; those are recorded automatically. Adding `balance` to an already-published entry does nothing. See `.release-notes/README.md`.
 - Preserve immutable old saves: any change to the save format must ship the matching migration code in `packages/game/src` so existing `localStorage` saves keep loading. Preserve unrelated user work.
 
+## Design system (canonical)
+
+- `docs/operations/design-system.md` is the canonical design system for every web and app screen (2027-01-01, T-11-1016). Read it before creating or changing a screen. When a general design skill below disagrees with it, the design system wins: do not introduce a new palette, typeface, header, tab, or sheet style.
+- Start a new screen by copying the sample: `apps/web/src/ui/dev/DesignSample.svelte` (dev server `/design.html`) and `apps/mobile/src/screens/dev/DesignSample.tsx` (dev build `offside://design`). Use the shared parts in its table (`Topbar`, `Tabs`, `PopSheet`, `ListRow`, `LoadState`, `ResultState`, `ActionBar`).
+- One gold button per screen (the next action), `tint` for selection, 44px touch targets, 11px minimum text, tokens only. The bottom menu stays at four tabs.
+- `pnpm lint:design` fails on new raw values, hand-made tabs or sheets, and screens without the shared header. Call `expectDesign(page)` in the web e2e of every new screen.
+
 ## UI and UX skills
 
 - For UI/UX design, implementation, or review, read and apply `frontend-design` and `ui-ux-pro-max` before changing screens. They are installed user-wide at `~/.codex/skills/frontend-design/SKILL.md` and `~/.codex/skills/ui-ux-pro-max/SKILL.md`.

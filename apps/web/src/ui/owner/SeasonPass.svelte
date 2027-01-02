@@ -203,7 +203,7 @@
   .sp-meter {height:8px;border-radius:4px;background:color-mix(in srgb, var(--chalk) 35%, transparent);overflow:hidden;}
   .sp-meter i {display:block;height:100%;background:var(--pitch-accent);}
   .sp-tiers {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
-  .sp-tier {display:flex;align-items:center;position:relative;gap:6px;padding:10px 8px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--surface);}
+  .sp-tier {display:flex;align-items:center;position:relative;gap:6px;padding:10px 8px;border-radius:var(--radius-md);border:1px solid transparent;background:var(--surface);}
   .sp-tier.locked {color:var(--muted);}
   .sp-tier.target {color:var(--ink);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));}
   .sp-tier:not(:last-child)::after {content:"";position:absolute;left:20px;bottom:-8px;height:7px;border-left:2px solid var(--line);}

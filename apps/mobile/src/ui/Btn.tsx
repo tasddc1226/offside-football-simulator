@@ -2,8 +2,8 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle, type AccessibilityState } from 'react-native';
 import { useColors, useIsDark } from '../theme/useColors';
-import { FONT, RADIUS } from '@offside/app-core/design-tokens';
-import { alpha, mix } from '../theme/colors';
+import { FONT, RADIUS, SIZE } from '@offside/app-core/design-tokens';
+import { alpha } from '../theme/colors';
 import { rem } from '../theme/type';
 import { Txt } from './Txt';
 import { Press } from './Press';
@@ -56,16 +56,14 @@ export function Btn({
   const k = kind ?? kindFromCls(cls);
   const small = sm ?? !!cls?.includes('btn-sm');
   const palette = {
-    // T-11-396 기본은 테두리 없는 옅은 면(웹 .btn), 주요 동작은 초록(primary) · 금색(accent) 하나.
-    default: { bg: mix(c.ink, c.surface, 0.06), border: 'transparent', fg: c.ink },
-    primary: { bg: c.pitch, border: c.pitch, fg: c.onPitch },
-    accent: { bg: c.accent, border: c.accent, fg: c.accentInk },
-    ghost: { bg: 'transparent', border: c.line, fg: c.ink },
-    danger: { bg: c.surface, border: c.bad, fg: c.bad },
-    // T-11-221 화면 중간 동작(평가 보기 · 강화) — 옅은 초록 바탕(웹 .btn-tonal).
-    tonal: dark
-      ? { bg: alpha(c.accent, 0.16), border: 'transparent', fg: c.accent }
-      : { bg: alpha(c.pitch, 0.12), border: 'transparent', fg: c.pitch },
+    // T-11-1016 기본은 옅은 면, 금색은 '다음에 누를 버튼'(primary · accent, 화면에 하나), 목록 안 작은 채운 버튼은 틴트(웹 .btn).
+    default: { bg: c.fill, fg: c.ink },
+    primary: small ? { bg: c.tint, fg: c.onTint } : { bg: c.accent, fg: c.accentInk },
+    accent: { bg: c.accent, fg: c.accentInk },
+    // 둘째 버튼은 모두 옅은 면이다(웹 .btn). 선만 있는 버튼은 두지 않는다.
+    ghost: { bg: c.fill, fg: c.ink },
+    danger: { bg: alpha(c.bad, 0.12), fg: c.bad },
+    tonal: { bg: alpha(c.tint, dark ? 0.16 : 0.13), fg: c.tint },
   }[k];
   return (
     <Press
@@ -76,12 +74,12 @@ export function Btn({
       style={[
         {
           backgroundColor: palette.bg,
-          borderColor: palette.border,
           borderWidth: 1,
-          borderRadius: small ? RADIUS.sm : RADIUS.md,
-          minHeight: small ? 44 : 48,
+          borderColor: 'transparent',
+          borderRadius: RADIUS.pill,
+          minHeight: small ? SIZE.touch : SIZE.btn,
           paddingVertical: small ? 9 : 12,
-          paddingHorizontal: small ? 14 : 16,
+          paddingHorizontal: small ? 16 : 20,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
@@ -97,9 +95,9 @@ export function Btn({
           lineBreakStrategyIOS="hangul-word"
           style={{
             color: palette.fg,
-            fontSize: rem(small ? 0.875 : 0.9375),
+            fontSize: rem(small ? FONT.body2 : FONT.body),
             fontWeight: '700',
-            lineHeight: rem(small ? 0.875 : 0.9375) * 1.25,
+            lineHeight: rem(small ? FONT.body2 : FONT.body) * 1.25,
             textAlign: 'center',
             flexShrink: 1,
             minWidth: 0,
@@ -136,7 +134,7 @@ export function Btn({
             borderRadius: RADIUS.xs,
             backgroundColor: c.bad,
             borderWidth: 2,
-            borderColor: palette.bg === 'transparent' ? c.surface : palette.bg,
+            borderColor: c.surface,
           }}
         />
       ) : null}

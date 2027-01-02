@@ -51,13 +51,7 @@ export default function Shop() {
 
   return (
     <Screen>
-      <Topbar />
-      <View style={{ paddingHorizontal: 2, paddingTop: 4 }}>
-        <Txt v="eyebrow">Shop</Txt>
-        <Txt v="h1" accessibilityRole="header" style={{ marginTop: 2 }}>
-          {L.shopTitle}
-        </Txt>
-      </View>
+      <Topbar title={L.shopTitle} />
       {linked ? (
         <>
           <Press

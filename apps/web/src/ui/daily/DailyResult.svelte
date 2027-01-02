@@ -56,10 +56,9 @@
 </script>
 
 <div class="wrap" data-daily-result>
-  <Topbar />
+  <Topbar title={L.resultTitle} />
   <section class="card stack">
     {#if day}<div class="eyebrow">{L.eyebrow({ date: dailyDateLabel(day) })}</div>{/if}
-    <h1 class="daily-title">{L.resultTitle}</h1>
     {#if view}
       <div class="daily-score">
         <span class="fs-sm">{L.score}</span>
@@ -116,7 +115,7 @@
   .daily-mark {
     margin: 0;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .daily-stats {
     display: grid;

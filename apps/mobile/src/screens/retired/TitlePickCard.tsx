@@ -49,7 +49,6 @@ export function TitlePickCard({ h }: { h: HofEntry }) {
   return (
     <Card>
       <View testID="legend-titles">
-        <Txt v="eyebrow">Titles</Txt>
         <Txt v="h2" accessibilityRole="header">
           {L.mainTitle}
         </Txt>
@@ -93,7 +92,7 @@ export function TitlePickCard({ h }: { h: HofEntry }) {
                   paddingHorizontal: on ? 9 : 10,
                   borderRadius: RADIUS.sm,
                   borderWidth: on ? 2.5 : 1.5,
-                  borderColor: on ? c.accent : c.line,
+                  borderColor: on ? c.tint : c.line,
                   backgroundColor: c.surface,
                 }}
               >

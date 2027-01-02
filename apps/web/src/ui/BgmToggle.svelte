@@ -5,7 +5,7 @@
 </script>
 
 <button
-  class="icon-btn bgm-toggle"
+  class="bgm-toggle"
   role="switch"
   aria-checked={bgm.on}
   aria-label={L.bgm}

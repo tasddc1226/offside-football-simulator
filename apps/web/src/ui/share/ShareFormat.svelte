@@ -4,7 +4,7 @@
 </script>
 <div class="formats" role="group" aria-label={L.smformat}>
  {#each [false,true] as mode (mode)}
- <button class="btn" class:btn-primary={story===mode} disabled={busy} aria-pressed={story===mode} onclick={()=>{if(story!==mode)change(mode)}}>{mode?L.smstoryBtn:L.smfeed}</button>
+ <button class="btn" class:btn-tonal={story===mode} disabled={busy} aria-pressed={story===mode} onclick={()=>{if(story!==mode)change(mode)}}>{mode?L.smstoryBtn:L.smfeed}</button>
  {/each}
 </div>
 <style>

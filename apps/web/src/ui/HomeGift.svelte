@@ -43,7 +43,6 @@
 {#if done}
   <section class="card home-gift" data-home-gift-done role="status">
     <div class="hg-text">
-      <small class="eyebrow">Gift</small>
       <b>{L.doneTitle}</b>
       <span class="fs-sm">{done}</span>
       <span class="muted fs-xs">{L.useHint}</span>
@@ -54,7 +53,6 @@
 {#if gift && copy}
   <section class="card home-gift" data-home-gift={gift.id}>
     <div class="hg-text">
-      <small class="eyebrow">Gift</small>
       <b>{copy.title}</b>
       <span class="muted fs-sm">{copy.sub}</span>
       {#if copy.detail}<span class="fs-xs" data-home-gift-detail>{copy.detail}</span>{/if}
@@ -68,7 +66,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border: 0;
   }
   .hg-text {
     flex: 1;

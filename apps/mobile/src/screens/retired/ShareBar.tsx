@@ -136,7 +136,7 @@ export function ShareBar({
             paddingHorizontal: 12,
             borderRadius: RADIUS.sm,
             borderWidth: 1,
-            borderColor: c.line,
+            borderColor: 'transparent',
             backgroundColor: c.bg,
             color: c.ink,
           }}

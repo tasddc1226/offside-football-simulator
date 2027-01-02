@@ -87,7 +87,7 @@
   "packages/contracts/src/board-limits.ts": 3,
   "packages/contracts/src/body.ts": 6,
   "packages/contracts/src/careers.ts": 9,
-  "packages/contracts/src/club-names.ts": 320,
+  "packages/contracts/src/club-names.ts": 344,
   "packages/contracts/src/clubs.ts": 3,
   "packages/contracts/src/content-filter.ts": 11,
   "packages/contracts/src/friends.ts": 1,

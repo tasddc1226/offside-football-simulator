@@ -159,7 +159,7 @@ export function CustomNamesSettings() {
         label={T.title}
         onPress={() => setOpen(!open)}
       >
-        <SettingsLabel eyebrow="Name settings" title={T.title} />
+        <SettingsLabel title={T.title} />
       </SettingsTrigger>
       {open ? (
         <View
@@ -185,7 +185,7 @@ export function CustomNamesSettings() {
               <Btn
                 key={g.id}
                 sm
-                kind={group === g.id ? 'accent' : 'ghost'}
+                kind={group === g.id ? 'tonal' : 'default'}
                 testID={`name-group-${g.id}`}
                 accessibilityState={{ selected: group === g.id }}
                 onPress={() => {

@@ -109,7 +109,7 @@
 <div class="home-ticker" class:paused data-home-ticker>
   <div class="tk-view" role="marquee" aria-label={L.tickerAria}>
   {#if !items.length}
-    <span class="tk-item tk-idle"><b class="tk-tag">Transfer</b>{L.tickerIdle}</span>
+    <span class="tk-item tk-idle"><b class="tk-tag">{L.tagTransfer}</b>{L.tickerIdle}</span>
   {:else if !motionOK}
     {@render line(items[still % items.length]!)}
   {:else}

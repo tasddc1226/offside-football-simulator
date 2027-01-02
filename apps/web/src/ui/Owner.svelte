@@ -193,10 +193,7 @@
 {/snippet}
 
 <div class="wrap">
-  <Topbar />
-  <header class="settings-head">
-    <h1>{L.hubTitle}</h1>
-  </header>
+  <Topbar title={L.hubTitle} />
 
   {#if linked || guest}
     <!-- T-11-567 구단 가치 · 자금은 따로 카드를 두지 않고 프로필 카드 아래 줄에 둔다. -->
@@ -444,7 +441,7 @@
   }
   .owner-stats .owner-value dd {
     font-size: var(--fs-title1);
-    color: var(--accent-text);
+    color: var(--tint);
   }
   .owner-team-stats div {
     padding-inline: 6px;
@@ -538,7 +535,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-  .owner-tiles h3 {grid-column:1/-1;margin:10px 0 0;font-size:var(--fs-body1);color:var(--accent-text);}
+  .owner-tiles h3 {grid-column:1/-1;margin:10px 0 0;font-size:var(--fs-body);color:var(--ink);}
   .owner-tiles [data-owner-shop] {grid-column:1/-1;}
   .owner-tile {
     position: relative;
@@ -549,7 +546,7 @@
     min-width: 0;
     min-height: 76px;
     padding: 14px;
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     border-radius: var(--radius-lg);
     background: var(--surface);
     color: var(--ink);

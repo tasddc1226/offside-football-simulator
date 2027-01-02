@@ -136,7 +136,7 @@ function LockedPitch() {
 
 function GroupTitle({ title }: { title: string }) {
   return (
-    <Txt bold tone="accent" accessibilityRole="header" style={{ width: '100%', marginTop: 10 }}>
+    <Txt v="h3" accessibilityRole="header" style={{ width: '100%', marginTop: 10 }}>
       {title}
     </Txt>
   );
@@ -177,7 +177,7 @@ function Tile({
           padding: 14,
           borderRadius: RADIUS.lg,
           borderWidth: 1,
-          borderColor: c.line,
+          borderColor: 'transparent',
           backgroundColor: c.surface,
         }}
       >
@@ -386,12 +386,7 @@ export default function Owner() {
 
   return (
     <Screen>
-      <Topbar />
-      <View style={{ paddingHorizontal: 2, paddingTop: 4 }}>
-        <Txt v="h1" accessibilityRole="header" style={{ marginTop: 2 }}>
-          {L.hubTitle}
-        </Txt>
-      </View>
+      <Topbar title={L.hubTitle} />
 
       {linked || guest ? (
         // T-11-567 구단 가치 · 자금은 따로 카드를 두지 않고 프로필 카드 아래 줄에 둔다.
@@ -504,7 +499,7 @@ export default function Owner() {
       {/* T-11-338 진행 중인 감독 커리어가 있으면 맨 위에서 이어 한다. */}
       {linked ? <ManagerResume /> : null}
       {linked || guest ? (
-        <Txt v="h2" accessibilityRole="header">
+        <Txt v="h3" accessibilityRole="header">
           {L.teamsHeading}
         </Txt>
       ) : null}

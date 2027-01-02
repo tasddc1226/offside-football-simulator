@@ -7,7 +7,6 @@
 </script>
 
 <section class="story-end era-card" data-era={v.kind}>
-  <div class="eyebrow">Era Rival</div>
   <b>{v.title}</b>
   {#if v.intro}<p class="muted fs-sm">{v.intro}</p>{/if}
   <p class="era-who"><span aria-hidden="true">{v.who.flag}</span> <b>{v.who.name}</b> <span class="muted fs-xs">{v.who.line}</span></p>

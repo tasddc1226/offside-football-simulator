@@ -8,6 +8,7 @@
   import AchievementRanking from './team/AchievementRanking.svelte';
   import TeamRanking from './team/TeamRanking.svelte';
   import Topbar from './Topbar.svelte';
+  import { shellText as S } from '@offside/app-core/i18n/ko/shell';
   import { appState, type HofTab } from './state.svelte.js';
   import { hofText as L } from '@offside/app-core/i18n/ko/hof';
   import { best11Text as B } from '@offside/app-core/i18n/ko/best11';
@@ -27,8 +28,7 @@
 </script>
 
 <div class="wrap">
-  <Topbar />
-  <h1 class="sr-only">{tabs()[appState.hof.tab]}</h1>
+  <Topbar title={S.navHof} />
   <Tabs
     tabs={Object.entries(tabs()).map(([key, label]) => ({ key: key as HofTab, label }))}
     value={appState.hof.tab}

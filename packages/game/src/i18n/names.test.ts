@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setLocale } from '@offside/contracts/i18n';
-import { CLUB_NAMES, LEAGUE_BASE } from '@offside/contracts/club-names';
+import { CLUB_NAMES, JP_SCHOOL_NAMES, LEAGUE_BASE } from '@offside/contracts/club-names';
 import { CONFEDS, NATIONS } from '@offside/contracts/nations';
 import { DETAIL_LABEL, POS_LABEL } from '@offside/contracts/positions';
 import { CONT, CUPS, POTY, TOP_SCORER } from '../comps.js';
@@ -75,7 +75,7 @@ describe.each(LANGS)('저장된 이름 → %s', (lang, dict) => {
   });
 
   it('모든 리그·구단·상무·나라가 영어로 옮겨진다', () => {
-    const clubs = Object.values(CLUB_NAMES).flat();
+    const clubs = [...Object.values(CLUB_NAMES), ...Object.values(JP_SCHOOL_NAMES)].flat();
     expect(untranslated(LEAGUE_BASE.map((l) => l.name))).toEqual([]);
     expect(untranslated(clubs)).toEqual([]);
     expect(untranslated([SANGMU.name, '김천 상무'])).toEqual([]);

@@ -1,4 +1,5 @@
 // T-11-375 팀 화면 머리의 디비전 카드(웹 team/TeamDivision.svelte) — 엠블럼 · 이름 · 다음 디비전까지 막대 · 받은 경기로 바뀐 디비전 알림.
+import { RADIUS } from '@offside/app-core/design-tokens';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { divisionHead, divisionRewardNote } from '@offside/app-core/teamDivision';
@@ -32,8 +33,8 @@ export function TeamDivision({
           gap: 10,
           padding: 10,
           borderWidth: 1,
-          borderColor: c.line,
-          borderRadius: 12,
+          borderColor: 'transparent',
+          borderRadius: RADIUS.sm,
           backgroundColor: c.surface2,
         }}
       >

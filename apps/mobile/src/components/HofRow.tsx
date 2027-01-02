@@ -385,7 +385,7 @@ export function HofRow({
                   paddingHorizontal: 9,
                   backgroundColor: c.surface2,
                   borderWidth: 1,
-                  borderColor: c.accent,
+                  borderColor: c.tint,
                 }}
               >
                 <Txt style={{ fontSize: rem(FONT.caption), fontWeight: '700', color: c.muted }}>
@@ -405,7 +405,7 @@ export function HofRow({
                   paddingHorizontal: 9,
                   backgroundColor: c.surface2,
                   borderWidth: 1,
-                  borderColor: c.accent,
+                  borderColor: c.tint,
                 }}
               >
                 <Txt style={{ fontSize: rem(FONT.caption), fontWeight: '700', color: c.muted }}>

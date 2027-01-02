@@ -46,7 +46,7 @@ pnpm --filter @offside/fulltime-sim sim
 pnpm --filter @offside/fulltime-sim analyze
 ```
 
-머지 전 검증 범위는 [CI 테스트 정책](docs/operations/ci-test-policy.md)을 따른다. 검토된 운영 지표 변경은 관련 웹 E2E만 실행하고, 공통·미분류·CI 변경은 전체 E2E를 실행한다. 전체 검증이 필요한 경우의 체인: `pnpm install --frozen-lockfile && pnpm lint && pnpm lint:deps && pnpm lint:i18n && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm --filter @offside/web check:bundle` + e2e.
+머지 전 검증 범위는 [CI 테스트 정책](docs/operations/ci-test-policy.md)을 따른다. 검토된 운영 지표 변경은 관련 웹 E2E만 실행하고, 공통·미분류·CI 변경은 전체 E2E를 실행한다. 전체 검증이 필요한 경우의 체인: `pnpm install --frozen-lockfile && pnpm lint && pnpm lint:deps && pnpm lint:i18n && pnpm lint:design && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm --filter @offside/web check:bundle` + e2e.
 
 ## 주요 구성 요소
 
@@ -160,6 +160,17 @@ D1은 마이그레이션이 도는 동안 운영 DB가 다른 요청을 받지 �
 핵심만: UI는 해요체, 문장을 `—`로 잇지 않기, 미사여구·번역투 금지, 빈 화면에 "~해 보세요" 꼬리 금지,
 이벤트 결과는 장면으로 끝내기, 웹·앱 문구는 같이 고치기.
 엔딩 라벨(`stories.ts` endStory ↔ `titles.ts` STORY_ENDINGS)은 칭호 키이자 세이브 저장값이라 문구만 바꾸면 안 된다.
+
+## 화면 디자인 규칙 (2027-01-01, T-11-1016)
+
+화면을 새로 만들거나 고칠 때는 [`docs/operations/design-system.md`](docs/operations/design-system.md)(정본)를 먼저 연다. 웹 · 앱 모든 화면이 "그라운드형" 한 벌이다.
+
+- 새 화면은 견본을 복사해 시작한다: 웹 `apps/web/src/ui/dev/DesignSample.svelte`(dev 서버 `/design.html`), 앱 `apps/mobile/src/screens/dev/DesignSample.tsx`(개발 빌드 `offside://design`).
+- 머리는 `Topbar`, 탭은 `Tabs`, 팝업은 `PopSheet`, 목록 줄은 `ListRow`, 불러오기 · 빈 화면은 `LoadState` · `ResultState`. 화면 안에 새로 만들지 않는다.
+- 금색 버튼은 화면에 하나(다음에 누를 것), 고른 것은 `tint`. 누르는 자리 44px, 글자 11px 이상. 색 · 크기 · 모서리 · 층은 토큰만 쓴다.
+- 하단 메뉴는 홈 · 커리어 · 내 구단 · 기록실 네 개로 고정이다. 새 기능은 그 안쪽 화면으로 넣는다.
+- **게이트:** `pnpm lint:design`이 새로 생긴 직접 값 · 직접 만든 탭 · 팝업 · 머리 없는 화면을 막는다. 새 화면의 웹 e2e는 `expectDesign(page)`를 부른다.
+- 이 규칙과 일반 디자인 스킬(`frontend-design` 등)의 권고가 다르면 이 규칙을 따른다.
 
 ## 다국어 규칙 (2026-10-05, T-11-102·T-11-106)
 

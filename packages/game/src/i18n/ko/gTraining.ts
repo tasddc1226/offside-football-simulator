@@ -67,6 +67,7 @@ const ko = {
   investSaveMoney: '자금을 아낀다',
   investMedicalInjury: (p: { games: number }) => `부상 결장 −${p.games}경기`,
   investShort: '자금 부족',
+  investTiny: '거의 안 올라요',
   helpInvestNone: '이번 구간에는 자금을 쓰지 않아요.',
   helpInvestMedical: (p: { games: number }) =>
     `전담 메디컬 팀이 몸을 관리해요. 컨디션이 오르고, 부상 중이면 복귀가 ${p.games}경기 빨라져요.`,
@@ -77,6 +78,8 @@ const ko = {
     `훈련과 별개로, 능력치 훈련 한 번의 ${p.pct}% 정도 올라요.`,
   helpInvestLopsided: (p: { pct: number }) =>
     `다른 능력치보다 너무 앞서 있어 성장이 ${p.pct}% 줄었어요.`,
+  helpInvestTiny:
+    '지금은 특훈 한 번에 0.1 안팎만 올라요. 잠재력 강화나 몸 관리에 자금을 쓰는 편이 나아요.',
   helpInvestSkip: '자금이 모자라면 투자를 건너뛰고 ‘투자 안 함’으로 바뀌어요.',
 };
 export type GTrainingMsgs = typeof ko;

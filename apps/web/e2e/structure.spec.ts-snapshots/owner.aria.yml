@@ -1,7 +1,8 @@
 - main:
-  - text: "풀타임: 휘슬이 울릴 때까지 오프사이드"
-  - switch "배경음악"
   - heading "내 구단" [level=1]
+  - switch "배경음악"
+  - button "소식"
+  - button "설정"
   - region "구단주 요약":
     - text: 게스트 구단주 기록은 이 기기에만 저장돼요
     - term: 구단 가치
@@ -14,8 +15,9 @@
     - button "구글로 로그인"
     - button "Apple로 로그인"
 - navigation "메인 메뉴":
-  - button "기록실"
-  - button "소식"
   - button "홈"
+  - button "커리어"
   - button "내 구단"
-  - button "설정"
+  - button "기록실"
+  - button "채팅":
+    - status

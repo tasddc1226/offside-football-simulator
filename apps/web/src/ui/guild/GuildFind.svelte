@@ -226,5 +226,5 @@
   .guild-card-act {gap:8px;align-items:center;}
   .guild-welcome {color:var(--good);font-weight:600;}
   .guild-more {flex:none;width:44px;padding:0;display:grid;place-items:center;}
-  .guild-h {margin:0;font-size:var(--fs-body1);font-weight:700;}
+  .guild-h {margin:0;font-size:var(--fs-body);font-weight:700;}
 </style>

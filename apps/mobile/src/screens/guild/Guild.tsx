@@ -7,9 +7,8 @@ import { fetchGuildMe, type GuildMeResponse } from '@offside/app-core/api/guild'
 import { guildText as L } from '@offside/app-core/i18n/ko/guild';
 import { trackFunnel } from '../../analytics';
 import { LoadState } from '../../components/LoadState';
-import { go } from '../../game/nav';
 import { sheetState } from '../../store';
-import { ActionBar, BackBar, Btn, Card, Screen, Topbar, Txt } from '../../ui';
+import { Card, Screen, Topbar, Txt } from '../../ui';
 import { setScreenBack } from '../../ui/screenBack';
 import { LoginButtons } from '../owner/LoginButtons';
 import { GuildCreate, GuildFind } from './GuildFind';
@@ -79,23 +78,11 @@ export default function Guild() {
       />
     );
   return (
-    <Screen
-      footer={
-        browsing ? (
-          <ActionBar>
-            <Btn block testID="guild-browse-back" onPress={() => setBrowse(false)}>
-              {L.backToMine}
-            </Btn>
-          </ActionBar>
-        ) : (
-          <BackBar testID="guild-back" fallback={() => go('owner')} />
-        )
-      }
-    >
-      <Topbar />
-      <Txt v="h1" accessibilityRole="header" style={{ paddingHorizontal: 4 }}>
-        {browsing ? L.browseTitle : L.title}
-      </Txt>
+    <Screen>
+      <Topbar
+        title={browsing ? L.browseTitle : L.title}
+        back={browsing ? () => setBrowse(false) : undefined}
+      />
       <LoadState
         status={failed ? 'error' : me ? 'ready' : 'loading'}
         failText={L.loadFail}

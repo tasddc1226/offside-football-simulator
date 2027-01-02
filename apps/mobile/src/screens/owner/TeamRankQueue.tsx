@@ -1,7 +1,7 @@
 // T-11-603 랭크 매칭 큐(웹 team/TeamRankQueue.svelte): 첫 화면(내 팀 정보 + 매칭 찾기) → 찾는 중(반경 · 시간 · 취소) →
 // 매칭 완료(두 팀 · 걸린 RP · 경기 시작). 상대는 누른 뒤에야 받는다. 찾는 시간은 연출이고 서버 응답이 늦으면 그만큼 더 기다린다.
 // 반복 움직임은 찾는 동안에만 돌고 화면을 벗어나면 멈춘다(T-11-602 ANR).
-import { FONT } from '@offside/app-core/design-tokens';
+import { FONT, RADIUS } from '@offside/app-core/design-tokens';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, {
@@ -361,7 +361,9 @@ export function TeamRankQueue({
           <Txt tone="muted" v="sm" style={{ textAlign: 'center' }}>
             {`${found.shape ?? found.formation} · ${L.oppOvr({ n: found.ovr })} · ${recordText(found.record)}`}
           </Txt>
-          <View style={{ gap: 6, padding: 10, borderRadius: 12, backgroundColor: c.surface2 }}>
+          <View
+            style={{ gap: 6, padding: 10, borderRadius: RADIUS.sm, backgroundColor: c.surface2 }}
+          >
             <Txt tone="muted" v="xs">
               {L.stakesTitle}
             </Txt>
@@ -399,7 +401,7 @@ export function TeamRankQueue({
               alignSelf: 'stretch',
               gap: 6,
               padding: 10,
-              borderRadius: 12,
+              borderRadius: RADIUS.sm,
               backgroundColor: c.surface2,
             }}
           >

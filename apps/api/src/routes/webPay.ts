@@ -23,7 +23,7 @@ import { cupKo } from '../cupText.js';
 import { attributeCreator, creatorTrackingOf } from '../db/repos/creatorAttribution.js';
 import { grantIapPurchase, revokeIapPurchase } from '../db/repos/iap.js';
 import { grantWebMembership, revokeWebMembership } from '../db/repos/memberships.js';
-import { openSeasonPass, revokeSeasonPass } from '../db/repos/seasonPass.js';
+import { claimOnOpen, openSeasonPass, revokeSeasonPass } from '../db/repos/seasonPass.js';
 import {
   createWebPayOrder,
   markWebPayCanceled,
@@ -362,6 +362,7 @@ export function registerWebPayRoutes(app: Hono<AppEnv>) {
         return c.body(null, 204);
       }
       await markWebPayPaid(db, xsollaOrderId, now);
+      if (typeof opened === 'object') await claimOnOpen(db, profileId, opened.season, now);
       await recordBillingAlert(
         c.env,
         {

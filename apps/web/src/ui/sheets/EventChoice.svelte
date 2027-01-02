@@ -9,7 +9,7 @@
 {#if v.story}
   <div class="story-tag">{L.storyTag({ name: tn(v.story.name) })} <b>{v.story.stage}/{v.story.total}</b></div>
 {/if}
-<div class="eyebrow">{v.eyebrow}</div>
+{#if v.eyebrow}<div class="eyebrow">{v.eyebrow}</div>{/if}
 <h2>{v.title}</h2>
 <p>{v.text}</p>
 <div class="stack" data-coach="choice">

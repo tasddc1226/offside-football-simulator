@@ -132,7 +132,7 @@ export const teamSynergy: Translation<TeamSynergyMsgs> = {
   chipNoEffect: 'No effect',
   chipOff: 'Inactive',
   chipHint:
-    'Tap a synergy to show its players. Match effects apply regardless of selection. National team lineup applies when 7+ starters share any nationality, and the effect differs by country. League colors applies when 7+ starters share their longest-played league; if National team lineup is also on, only the side with more players applies.',
+    'Tap a synergy to show its players. Match effects apply regardless of selection. National team lineup applies when 6+ starters share any nationality, and the effect differs by country. League colors applies when 6+ starters share their longest-played league; if National team lineup is also on, only the side with more players applies.',
   pitchAll: (p) => `All ${p.n} synergies active`,
   pitchFocus: (p) => `Showing ${p.name} · all ${p.n} active`,
   pitchMemberAria: 'In an active synergy',

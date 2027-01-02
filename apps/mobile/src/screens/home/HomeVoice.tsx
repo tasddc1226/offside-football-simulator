@@ -34,8 +34,7 @@ export function HomeVoice() {
         ]}
       >
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt v="eyebrow">Feedback</Txt>
-          <Txt bold style={{ fontSize: rem(FONT.body1) }}>
+          <Txt bold style={{ fontSize: rem(FONT.body) }}>
             {VT.homeTitle}
           </Txt>
           <Txt v="sm" tone="muted">
